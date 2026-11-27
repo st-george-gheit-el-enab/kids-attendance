@@ -1,0 +1,1859 @@
+{
+ "asOf": "2026-11-25",
+ "families": [
+  {
+   "id": "demo_fam_1",
+   "name": "مارجرجس",
+   "stage": "حضانة",
+   "year": 1,
+   "sex": "ولاد",
+   "color": "#3DBE8B",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_2",
+   "name": "قديسة دميانة",
+   "stage": "حضانة",
+   "year": 1,
+   "sex": "بنات",
+   "color": "#9B7EDE",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_3",
+   "name": "أبو سيفين",
+   "stage": "حضانة",
+   "year": 2,
+   "sex": "ولاد",
+   "color": "#F2B544",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_4",
+   "name": "قديسة مارينا",
+   "stage": "حضانة",
+   "year": 2,
+   "sex": "بنات",
+   "color": "#E8735A",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_5",
+   "name": "مارمينا",
+   "stage": "ابتدائي",
+   "year": 1,
+   "sex": "ولاد",
+   "color": "#4FB3BF",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_6",
+   "name": "قديسة مريم",
+   "stage": "ابتدائي",
+   "year": 1,
+   "sex": "بنات",
+   "color": "#5AA9E6",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_7",
+   "name": "الأنبا أنطونيوس",
+   "stage": "ابتدائي",
+   "year": 2,
+   "sex": "ولاد",
+   "color": "#3DBE8B",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_8",
+   "name": "قديسة إيريني",
+   "stage": "ابتدائي",
+   "year": 2,
+   "sex": "بنات",
+   "color": "#9B7EDE",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_9",
+   "name": "الأنبا بيشوي",
+   "stage": "ابتدائي",
+   "year": 3,
+   "sex": "ولاد",
+   "color": "#F2B544",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_10",
+   "name": "قديسة بربارة",
+   "stage": "ابتدائي",
+   "year": 3,
+   "sex": "بنات",
+   "color": "#E8735A",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_11",
+   "name": "الأنبا شنودة",
+   "stage": "ابتدائي",
+   "year": 4,
+   "sex": "ولاد",
+   "color": "#4FB3BF",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_12",
+   "name": "قديسة مارتا",
+   "stage": "ابتدائي",
+   "year": 4,
+   "sex": "بنات",
+   "color": "#5AA9E6",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_13",
+   "name": "الأنبا موسى الأسود",
+   "stage": "ابتدائي",
+   "year": 5,
+   "sex": "ولاد",
+   "color": "#3DBE8B",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_14",
+   "name": "قديسة فيرينا",
+   "stage": "ابتدائي",
+   "year": 5,
+   "sex": "بنات",
+   "color": "#9B7EDE",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_15",
+   "name": "مار مرقس",
+   "stage": "ابتدائي",
+   "year": 6,
+   "sex": "ولاد",
+   "color": "#F2B544",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_16",
+   "name": "قديسة تكلا",
+   "stage": "ابتدائي",
+   "year": 6,
+   "sex": "بنات",
+   "color": "#E8735A",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_17",
+   "name": "الأنبا كاراس",
+   "stage": "إعدادي",
+   "year": 1,
+   "sex": "ولاد",
+   "color": "#4FB3BF",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_18",
+   "name": "قديسة أنسطاسيا",
+   "stage": "إعدادي",
+   "year": 1,
+   "sex": "بنات",
+   "color": "#5AA9E6",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_19",
+   "name": "الأنبا بولا",
+   "stage": "إعدادي",
+   "year": 2,
+   "sex": "ولاد",
+   "color": "#3DBE8B",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_20",
+   "name": "قديسة أثناسيا",
+   "stage": "إعدادي",
+   "year": 2,
+   "sex": "بنات",
+   "color": "#9B7EDE",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_21",
+   "name": "مار يوحنا",
+   "stage": "إعدادي",
+   "year": 3,
+   "sex": "ولاد",
+   "color": "#F2B544",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_22",
+   "name": "قديسة يوستينا",
+   "stage": "إعدادي",
+   "year": 3,
+   "sex": "بنات",
+   "color": "#E8735A",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_23",
+   "name": "مار بطرس",
+   "stage": "ثانوي",
+   "year": 1,
+   "sex": "ولاد",
+   "color": "#4FB3BF",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_24",
+   "name": "قديسة صوفيا",
+   "stage": "ثانوي",
+   "year": 1,
+   "sex": "بنات",
+   "color": "#5AA9E6",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_25",
+   "name": "الأنبا رويس",
+   "stage": "ثانوي",
+   "year": 2,
+   "sex": "ولاد",
+   "color": "#3DBE8B",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_26",
+   "name": "قديسة كاترين",
+   "stage": "ثانوي",
+   "year": 2,
+   "sex": "بنات",
+   "color": "#9B7EDE",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_27",
+   "name": "الأنبا صموئيل",
+   "stage": "ثانوي",
+   "year": 3,
+   "sex": "ولاد",
+   "color": "#F2B544",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_28",
+   "name": "قديسة مريم المجدلية",
+   "stage": "ثانوي",
+   "year": 3,
+   "sex": "بنات",
+   "color": "#E8735A",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_29",
+   "name": "الأنبا إبرام",
+   "stage": "كلية",
+   "year": 1,
+   "sex": "ولاد",
+   "color": "#4FB3BF",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_30",
+   "name": "قديسة سارة",
+   "stage": "كلية",
+   "year": 1,
+   "sex": "بنات",
+   "color": "#5AA9E6",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_31",
+   "name": "القديس تادرس",
+   "stage": "كلية",
+   "year": 2,
+   "sex": "ولاد",
+   "color": "#3DBE8B",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_32",
+   "name": "قديسة ريبكا",
+   "stage": "كلية",
+   "year": 2,
+   "sex": "بنات",
+   "color": "#9B7EDE",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_33",
+   "name": "الأنبا باخوميوس",
+   "stage": "كلية",
+   "year": 3,
+   "sex": "ولاد",
+   "color": "#F2B544",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_34",
+   "name": "قديسة إليصابات",
+   "stage": "كلية",
+   "year": 3,
+   "sex": "بنات",
+   "color": "#E8735A",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_35",
+   "name": "مار توما",
+   "stage": "كلية",
+   "year": 4,
+   "sex": "ولاد",
+   "color": "#4FB3BF",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_36",
+   "name": "قديسة حنة",
+   "stage": "كلية",
+   "year": 4,
+   "sex": "بنات",
+   "color": "#5AA9E6",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_37",
+   "name": "القديس كيرلس",
+   "stage": "شباب",
+   "year": 0,
+   "sex": "ولاد",
+   "color": "#3DBE8B",
+   "demo": true
+  },
+  {
+   "id": "demo_fam_38",
+   "name": "قديسة فيلوباتير",
+   "stage": "شباب",
+   "year": 0,
+   "sex": "بنات",
+   "color": "#9B7EDE",
+   "demo": true
+  }
+ ],
+ "kids": [
+  {
+   "code": "K101",
+   "name": "مينا مكرم",
+   "nameEn": "Mina Makram",
+   "cls": "demo_fam_1",
+   "sex": "ولد",
+   "dob": "2022-02-08",
+   "demo": true
+  },
+  {
+   "code": "K102",
+   "name": "بيتر عادل",
+   "nameEn": "Peter Adel",
+   "cls": "demo_fam_1",
+   "sex": "ولد",
+   "dob": "2022-07-15",
+   "demo": true
+  },
+  {
+   "code": "K103",
+   "name": "مريم ميلاد",
+   "nameEn": "Mariam Milad",
+   "cls": "demo_fam_2",
+   "sex": "بنت",
+   "dob": "2021-12-22",
+   "demo": true
+  },
+  {
+   "code": "K104",
+   "name": "ماريا شكري",
+   "nameEn": "Maria Shokry",
+   "cls": "demo_fam_2",
+   "sex": "بنت",
+   "dob": "2022-05-01",
+   "demo": true
+  },
+  {
+   "code": "K105",
+   "name": "مارك سمير",
+   "nameEn": "Mark Samir",
+   "cls": "demo_fam_3",
+   "sex": "ولد",
+   "dob": "2021-10-08",
+   "demo": true
+  },
+  {
+   "code": "K106",
+   "name": "كيرلس لبيب",
+   "nameEn": "Kyrillos Labib",
+   "cls": "demo_fam_3",
+   "sex": "ولد",
+   "dob": "2021-03-15",
+   "demo": true
+  },
+  {
+   "code": "K107",
+   "name": "يوستينا جرجس",
+   "nameEn": "Yostina Gerges",
+   "cls": "demo_fam_4",
+   "sex": "بنت",
+   "dob": "2021-08-22",
+   "demo": true
+  },
+  {
+   "code": "K108",
+   "name": "فريدة حنا",
+   "nameEn": "Farida Hanna",
+   "cls": "demo_fam_4",
+   "sex": "بنت",
+   "dob": "2021-01-01",
+   "demo": true
+  },
+  {
+   "code": "K109",
+   "name": "أنطونيوس زكي",
+   "nameEn": "Antonios Zaki",
+   "cls": "demo_fam_5",
+   "sex": "ولد",
+   "dob": "2020-06-08",
+   "demo": true
+  },
+  {
+   "code": "K110",
+   "name": "يوسف نجيب",
+   "nameEn": "Youssef Naguib",
+   "cls": "demo_fam_5",
+   "sex": "ولد",
+   "dob": "2020-11-15",
+   "demo": true
+  },
+  {
+   "code": "K111",
+   "name": "سارة يعقوب",
+   "nameEn": "Sara Yacoub",
+   "cls": "demo_fam_6",
+   "sex": "بنت",
+   "dob": "2020-04-22",
+   "demo": true
+  },
+  {
+   "code": "K112",
+   "name": "ماجدة صموئيل",
+   "nameEn": "Magda Samuel",
+   "cls": "demo_fam_6",
+   "sex": "بنت",
+   "dob": "2020-09-01",
+   "demo": true
+  },
+  {
+   "code": "K113",
+   "name": "مرقس فؤاد",
+   "nameEn": "Morcos Fouad",
+   "cls": "demo_fam_7",
+   "sex": "ولد",
+   "dob": "2019-02-08",
+   "demo": true
+  },
+  {
+   "code": "K114",
+   "name": "دانيال رزق",
+   "nameEn": "Daniel Rizk",
+   "cls": "demo_fam_7",
+   "sex": "ولد",
+   "dob": "2019-07-15",
+   "demo": true
+  },
+  {
+   "code": "K115",
+   "name": "إيرين وجيه",
+   "nameEn": "Irene Wageeh",
+   "cls": "demo_fam_8",
+   "sex": "بنت",
+   "dob": "2018-12-22",
+   "demo": true
+  },
+  {
+   "code": "K116",
+   "name": "مارتينا بشاي",
+   "nameEn": "Martina Bishay",
+   "cls": "demo_fam_8",
+   "sex": "بنت",
+   "dob": "2019-05-01",
+   "demo": true
+  },
+  {
+   "code": "K117",
+   "name": "شنودة مكرم",
+   "nameEn": "Shenouda Makram",
+   "cls": "demo_fam_9",
+   "sex": "ولد",
+   "dob": "2018-10-08",
+   "demo": true
+  },
+  {
+   "code": "K118",
+   "name": "بولس عادل",
+   "nameEn": "Boulos Adel",
+   "cls": "demo_fam_9",
+   "sex": "ولد",
+   "dob": "2018-03-15",
+   "demo": true
+  },
+  {
+   "code": "K119",
+   "name": "دميانة ميلاد",
+   "nameEn": "Demiana Milad",
+   "cls": "demo_fam_10",
+   "sex": "بنت",
+   "dob": "2018-08-22",
+   "demo": true
+  },
+  {
+   "code": "K120",
+   "name": "نانسي شكري",
+   "nameEn": "Nancy Shokry",
+   "cls": "demo_fam_10",
+   "sex": "بنت",
+   "dob": "2018-01-01",
+   "demo": true
+  },
+  {
+   "code": "K121",
+   "name": "فادي سمير",
+   "nameEn": "Fady Samir",
+   "cls": "demo_fam_11",
+   "sex": "ولد",
+   "dob": "2017-06-08",
+   "demo": true
+  },
+  {
+   "code": "K122",
+   "name": "جورج لبيب",
+   "nameEn": "George Labib",
+   "cls": "demo_fam_11",
+   "sex": "ولد",
+   "dob": "2017-11-15",
+   "demo": true
+  },
+  {
+   "code": "K123",
+   "name": "كارولين جرجس",
+   "nameEn": "Caroline Gerges",
+   "cls": "demo_fam_12",
+   "sex": "بنت",
+   "dob": "2017-04-22",
+   "demo": true
+  },
+  {
+   "code": "K124",
+   "name": "جوليا حنا",
+   "nameEn": "Julia Hanna",
+   "cls": "demo_fam_12",
+   "sex": "بنت",
+   "dob": "2017-09-01",
+   "demo": true
+  },
+  {
+   "code": "K125",
+   "name": "إيهاب زكي",
+   "nameEn": "Ehab Zaki",
+   "cls": "demo_fam_13",
+   "sex": "ولد",
+   "dob": "2016-02-08",
+   "demo": true
+  },
+  {
+   "code": "K126",
+   "name": "كريم نجيب",
+   "nameEn": "Karim Naguib",
+   "cls": "demo_fam_13",
+   "sex": "ولد",
+   "dob": "2016-07-15",
+   "demo": true
+  },
+  {
+   "code": "K127",
+   "name": "فيبي يعقوب",
+   "nameEn": "Phoebe Yacoub",
+   "cls": "demo_fam_14",
+   "sex": "بنت",
+   "dob": "2015-12-22",
+   "demo": true
+  },
+  {
+   "code": "K128",
+   "name": "ريتا صموئيل",
+   "nameEn": "Rita Samuel",
+   "cls": "demo_fam_14",
+   "sex": "بنت",
+   "dob": "2016-05-01",
+   "demo": true
+  },
+  {
+   "code": "K129",
+   "name": "أندرو فؤاد",
+   "nameEn": "Andrew Fouad",
+   "cls": "demo_fam_15",
+   "sex": "ولد",
+   "dob": "2015-10-08",
+   "demo": true
+  },
+  {
+   "code": "K130",
+   "name": "سامح رزق",
+   "nameEn": "Sameh Rizk",
+   "cls": "demo_fam_15",
+   "sex": "ولد",
+   "dob": "2015-03-15",
+   "demo": true
+  },
+  {
+   "code": "K131",
+   "name": "هدى وجيه",
+   "nameEn": "Huda Wageeh",
+   "cls": "demo_fam_16",
+   "sex": "بنت",
+   "dob": "2015-08-22",
+   "demo": true
+  },
+  {
+   "code": "K132",
+   "name": "مونيكا بشاي",
+   "nameEn": "Monica Bishay",
+   "cls": "demo_fam_16",
+   "sex": "بنت",
+   "dob": "2015-01-01",
+   "demo": true
+  },
+  {
+   "code": "K133",
+   "name": "رامي مكرم",
+   "nameEn": "Ramy Makram",
+   "cls": "demo_fam_17",
+   "sex": "ولد",
+   "dob": "2014-06-08",
+   "demo": true
+  },
+  {
+   "code": "K134",
+   "name": "وجيه عادل",
+   "nameEn": "Wageeh Adel",
+   "cls": "demo_fam_17",
+   "sex": "ولد",
+   "dob": "2014-11-15",
+   "demo": true
+  },
+  {
+   "code": "K135",
+   "name": "تيريزا ميلاد",
+   "nameEn": "Teresa Milad",
+   "cls": "demo_fam_18",
+   "sex": "بنت",
+   "dob": "2014-04-22",
+   "demo": true
+  },
+  {
+   "code": "K136",
+   "name": "نورهان شكري",
+   "nameEn": "Nourhan Shokry",
+   "cls": "demo_fam_18",
+   "sex": "بنت",
+   "dob": "2014-09-01",
+   "demo": true
+  },
+  {
+   "code": "K137",
+   "name": "ماريو سمير",
+   "nameEn": "Mario Samir",
+   "cls": "demo_fam_19",
+   "sex": "ولد",
+   "dob": "2013-02-08",
+   "demo": true
+  },
+  {
+   "code": "K138",
+   "name": "كاراس لبيب",
+   "nameEn": "Karas Labib",
+   "cls": "demo_fam_19",
+   "sex": "ولد",
+   "dob": "2013-07-15",
+   "demo": true
+  },
+  {
+   "code": "K139",
+   "name": "أنجي جرجس",
+   "nameEn": "Angie Gerges",
+   "cls": "demo_fam_20",
+   "sex": "بنت",
+   "dob": "2012-12-22",
+   "demo": true
+  },
+  {
+   "code": "K140",
+   "name": "سوزان حنا",
+   "nameEn": "Suzan Hanna",
+   "cls": "demo_fam_20",
+   "sex": "بنت",
+   "dob": "2013-05-01",
+   "demo": true
+  },
+  {
+   "code": "K141",
+   "name": "توما زكي",
+   "nameEn": "Toma Zaki",
+   "cls": "demo_fam_21",
+   "sex": "ولد",
+   "dob": "2012-10-08",
+   "demo": true
+  },
+  {
+   "code": "K142",
+   "name": "داود نجيب",
+   "nameEn": "Dawoud Naguib",
+   "cls": "demo_fam_21",
+   "sex": "ولد",
+   "dob": "2012-03-15",
+   "demo": true
+  },
+  {
+   "code": "K143",
+   "name": "ميرنا يعقوب",
+   "nameEn": "Mirna Yacoub",
+   "cls": "demo_fam_22",
+   "sex": "بنت",
+   "dob": "2012-08-22",
+   "demo": true
+  },
+  {
+   "code": "K144",
+   "name": "ماهيتاب صموئيل",
+   "nameEn": "Mahitab Samuel",
+   "cls": "demo_fam_22",
+   "sex": "بنت",
+   "dob": "2012-01-01",
+   "demo": true
+  },
+  {
+   "code": "K145",
+   "name": "يوحنا فؤاد",
+   "nameEn": "Youhanna Fouad",
+   "cls": "demo_fam_23",
+   "sex": "ولد",
+   "dob": "2011-06-08",
+   "demo": true
+  },
+  {
+   "code": "K146",
+   "name": "إبرام رزق",
+   "nameEn": "Abram Rizk",
+   "cls": "demo_fam_23",
+   "sex": "ولد",
+   "dob": "2011-11-15",
+   "demo": true
+  },
+  {
+   "code": "K147",
+   "name": "كيرلا وجيه",
+   "nameEn": "Kerolla Wageeh",
+   "cls": "demo_fam_24",
+   "sex": "بنت",
+   "dob": "2011-04-22",
+   "demo": true
+  },
+  {
+   "code": "K148",
+   "name": "ليديا بشاي",
+   "nameEn": "Lydia Bishay",
+   "cls": "demo_fam_24",
+   "sex": "بنت",
+   "dob": "2011-09-01",
+   "demo": true
+  },
+  {
+   "code": "K149",
+   "name": "صموئيل مكرم",
+   "nameEn": "Samuel Makram",
+   "cls": "demo_fam_25",
+   "sex": "ولد",
+   "dob": "2010-02-08",
+   "demo": true
+  },
+  {
+   "code": "K150",
+   "name": "أثناسيوس عادل",
+   "nameEn": "Athanasius Adel",
+   "cls": "demo_fam_25",
+   "sex": "ولد",
+   "dob": "2010-07-15",
+   "demo": true
+  },
+  {
+   "code": "K151",
+   "name": "رحاب ميلاد",
+   "nameEn": "Rehab Milad",
+   "cls": "demo_fam_26",
+   "sex": "بنت",
+   "dob": "2009-12-22",
+   "demo": true
+  },
+  {
+   "code": "K152",
+   "name": "نيفين شكري",
+   "nameEn": "Nevine Shokry",
+   "cls": "demo_fam_26",
+   "sex": "بنت",
+   "dob": "2010-05-01",
+   "demo": true
+  },
+  {
+   "code": "K153",
+   "name": "بيشوي سمير",
+   "nameEn": "Bishoy Samir",
+   "cls": "demo_fam_27",
+   "sex": "ولد",
+   "dob": "2009-10-08",
+   "demo": true
+  },
+  {
+   "code": "K154",
+   "name": "تادرس لبيب",
+   "nameEn": "Tadros Labib",
+   "cls": "demo_fam_27",
+   "sex": "ولد",
+   "dob": "2009-03-15",
+   "demo": true
+  },
+  {
+   "code": "K155",
+   "name": "ماجي جرجس",
+   "nameEn": "Maggie Gerges",
+   "cls": "demo_fam_28",
+   "sex": "بنت",
+   "dob": "2009-08-22",
+   "demo": true
+  },
+  {
+   "code": "K156",
+   "name": "سالي حنا",
+   "nameEn": "Sally Hanna",
+   "cls": "demo_fam_28",
+   "sex": "بنت",
+   "dob": "2009-01-01",
+   "demo": true
+  },
+  {
+   "code": "K157",
+   "name": "نيقولا زكي",
+   "nameEn": "Nicola Zaki",
+   "cls": "demo_fam_29",
+   "sex": "ولد",
+   "dob": "2008-06-08",
+   "demo": true
+  },
+  {
+   "code": "K158",
+   "name": "لوقا نجيب",
+   "nameEn": "Luka Naguib",
+   "cls": "demo_fam_29",
+   "sex": "ولد",
+   "dob": "2008-11-15",
+   "demo": true
+  },
+  {
+   "code": "K159",
+   "name": "إيمان يعقوب",
+   "nameEn": "Eman Yacoub",
+   "cls": "demo_fam_30",
+   "sex": "بنت",
+   "dob": "2008-04-22",
+   "demo": true
+  },
+  {
+   "code": "K160",
+   "name": "أمل صموئيل",
+   "nameEn": "Amal Samuel",
+   "cls": "demo_fam_30",
+   "sex": "بنت",
+   "dob": "2008-09-01",
+   "demo": true
+  },
+  {
+   "code": "K161",
+   "name": "مكسيموس فؤاد",
+   "nameEn": "Maximos Fouad",
+   "cls": "demo_fam_31",
+   "sex": "ولد",
+   "dob": "2007-02-08",
+   "demo": true
+  },
+  {
+   "code": "K162",
+   "name": "ديمتري رزق",
+   "nameEn": "Dimitri Rizk",
+   "cls": "demo_fam_31",
+   "sex": "ولد",
+   "dob": "2007-07-15",
+   "demo": true
+  },
+  {
+   "code": "K163",
+   "name": "هبة وجيه",
+   "nameEn": "Heba Wageeh",
+   "cls": "demo_fam_32",
+   "sex": "بنت",
+   "dob": "2006-12-22",
+   "demo": true
+  },
+  {
+   "code": "K164",
+   "name": "مادونا بشاي",
+   "nameEn": "Madona Bishay",
+   "cls": "demo_fam_32",
+   "sex": "بنت",
+   "dob": "2007-05-01",
+   "demo": true
+  },
+  {
+   "code": "K165",
+   "name": "يعقوب مكرم",
+   "nameEn": "Yacoub Makram",
+   "cls": "demo_fam_33",
+   "sex": "ولد",
+   "dob": "2006-10-08",
+   "demo": true
+  },
+  {
+   "code": "K166",
+   "name": "إسحق عادل",
+   "nameEn": "Ishak Adel",
+   "cls": "demo_fam_33",
+   "sex": "ولد",
+   "dob": "2006-03-15",
+   "demo": true
+  },
+  {
+   "code": "K167",
+   "name": "شيري ميلاد",
+   "nameEn": "Sherry Milad",
+   "cls": "demo_fam_34",
+   "sex": "بنت",
+   "dob": "2006-08-22",
+   "demo": true
+  },
+  {
+   "code": "K168",
+   "name": "رنا شكري",
+   "nameEn": "Rana Shokry",
+   "cls": "demo_fam_34",
+   "sex": "بنت",
+   "dob": "2006-01-01",
+   "demo": true
+  },
+  {
+   "code": "K169",
+   "name": "موسى سمير",
+   "nameEn": "Moussa Samir",
+   "cls": "demo_fam_35",
+   "sex": "ولد",
+   "dob": "2005-06-08",
+   "demo": true
+  },
+  {
+   "code": "K170",
+   "name": "هاني لبيب",
+   "nameEn": "Hany Labib",
+   "cls": "demo_fam_35",
+   "sex": "ولد",
+   "dob": "2005-11-15",
+   "demo": true
+  },
+  {
+   "code": "K171",
+   "name": "دينا جرجس",
+   "nameEn": "Dina Gerges",
+   "cls": "demo_fam_36",
+   "sex": "بنت",
+   "dob": "2005-04-22",
+   "demo": true
+  },
+  {
+   "code": "K172",
+   "name": "بسمة حنا",
+   "nameEn": "Basma Hanna",
+   "cls": "demo_fam_36",
+   "sex": "بنت",
+   "dob": "2005-09-01",
+   "demo": true
+  },
+  {
+   "code": "K173",
+   "name": "ماهر زكي",
+   "nameEn": "Maher Zaki",
+   "cls": "demo_fam_37",
+   "sex": "ولد",
+   "dob": "2002-02-08",
+   "demo": true
+  },
+  {
+   "code": "K174",
+   "name": "نادر نجيب",
+   "nameEn": "Nader Naguib",
+   "cls": "demo_fam_37",
+   "sex": "ولد",
+   "dob": "2002-07-15",
+   "demo": true
+  },
+  {
+   "code": "K175",
+   "name": "جيهان يعقوب",
+   "nameEn": "Gehan Yacoub",
+   "cls": "demo_fam_38",
+   "sex": "بنت",
+   "dob": "2001-12-22",
+   "demo": true
+  },
+  {
+   "code": "K176",
+   "name": "سلوى صموئيل",
+   "nameEn": "Salwa Samuel",
+   "cls": "demo_fam_38",
+   "sex": "بنت",
+   "dob": "2002-05-01",
+   "demo": true
+  }
+ ],
+ "staff": [
+  {
+   "username": "demo.m1",
+   "name": "بولس ميلاد",
+   "nameEn": "Boulos Milad",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "2000-04-22",
+   "cls": "demo_fam_1",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f2",
+   "name": "ريتا نجيب",
+   "nameEn": "Rita Naguib",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "1999-09-01",
+   "cls": "demo_fam_2",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m3",
+   "name": "جورج مكرم",
+   "nameEn": "George Makram",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "1998-02-08",
+   "cls": "demo_fam_3",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f4",
+   "name": "مونيكا حنا",
+   "nameEn": "Monica Hanna",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "1997-07-15",
+   "cls": "demo_fam_4",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m5",
+   "name": "كريم وجيه",
+   "nameEn": "Karim Wageeh",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "1995-12-22",
+   "cls": "demo_fam_5",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f6",
+   "name": "نورهان لبيب",
+   "nameEn": "Nourhan Labib",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "1995-05-01",
+   "cls": "demo_fam_6",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m7",
+   "name": "سامح فؤاد",
+   "nameEn": "Sameh Fouad",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "1994-10-08",
+   "cls": "demo_fam_7",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f8",
+   "name": "سوزان شكري",
+   "nameEn": "Suzan Shokry",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "1993-03-15",
+   "cls": "demo_fam_8",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m9",
+   "name": "وجيه يعقوب",
+   "nameEn": "Wageeh Yacoub",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "1992-08-22",
+   "cls": "demo_fam_9",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f10",
+   "name": "ماهيتاب عادل",
+   "nameEn": "Mahitab Adel",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "1991-01-01",
+   "cls": "demo_fam_10",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m11",
+   "name": "كاراس زكي",
+   "nameEn": "Karas Zaki",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "1990-06-08",
+   "cls": "demo_fam_11",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f12",
+   "name": "ليديا بشاي",
+   "nameEn": "Lydia Bishay",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "1989-11-15",
+   "cls": "demo_fam_12",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m13",
+   "name": "داود جرجس",
+   "nameEn": "Dawoud Gerges",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "1988-04-22",
+   "cls": "demo_fam_13",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f14",
+   "name": "نيفين رزق",
+   "nameEn": "Nevine Rizk",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "1987-09-01",
+   "cls": "demo_fam_14",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m15",
+   "name": "إبرام سمير",
+   "nameEn": "Abram Samir",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "2001-02-08",
+   "cls": "demo_fam_15",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f16",
+   "name": "سالي صموئيل",
+   "nameEn": "Sally Samuel",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "2000-07-15",
+   "cls": "demo_fam_16",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m17",
+   "name": "أثناسيوس ميلاد",
+   "nameEn": "Athanasius Milad",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "1998-12-22",
+   "cls": "demo_fam_17",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f18",
+   "name": "أمل نجيب",
+   "nameEn": "Amal Naguib",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "1998-05-01",
+   "cls": "demo_fam_18",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m19",
+   "name": "تادرس مكرم",
+   "nameEn": "Tadros Makram",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "1997-10-08",
+   "cls": "demo_fam_19",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f20",
+   "name": "مادونا حنا",
+   "nameEn": "Madona Hanna",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "1996-03-15",
+   "cls": "demo_fam_20",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m21",
+   "name": "لوقا وجيه",
+   "nameEn": "Luka Wageeh",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "1995-08-22",
+   "cls": "demo_fam_21",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f22",
+   "name": "رنا لبيب",
+   "nameEn": "Rana Labib",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "1994-01-01",
+   "cls": "demo_fam_22",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m23",
+   "name": "ديمتري فؤاد",
+   "nameEn": "Dimitri Fouad",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "1993-06-08",
+   "cls": "demo_fam_23",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f24",
+   "name": "بسمة شكري",
+   "nameEn": "Basma Shokry",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "1992-11-15",
+   "cls": "demo_fam_24",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m25",
+   "name": "إسحق يعقوب",
+   "nameEn": "Ishak Yacoub",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "1991-04-22",
+   "cls": "demo_fam_25",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f26",
+   "name": "سلوى عادل",
+   "nameEn": "Salwa Adel",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "1990-09-01",
+   "cls": "demo_fam_26",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m27",
+   "name": "هاني زكي",
+   "nameEn": "Hany Zaki",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "1989-02-08",
+   "cls": "demo_fam_27",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f28",
+   "name": "فيفيان بشاي",
+   "nameEn": "Vivian Bishay",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "1988-07-15",
+   "cls": "demo_fam_28",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m29",
+   "name": "نادر جرجس",
+   "nameEn": "Nader Gerges",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "1986-12-22",
+   "cls": "demo_fam_29",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f30",
+   "name": "ماريا رزق",
+   "nameEn": "Maria Rizk",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "2001-05-01",
+   "cls": "demo_fam_30",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m31",
+   "name": "عادل سمير",
+   "nameEn": "Adel Samir",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "2000-10-08",
+   "cls": "demo_fam_31",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f32",
+   "name": "فريدة صموئيل",
+   "nameEn": "Farida Samuel",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "1999-03-15",
+   "cls": "demo_fam_32",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m33",
+   "name": "بيتر ميلاد",
+   "nameEn": "Peter Milad",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "1998-08-22",
+   "cls": "demo_fam_33",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f34",
+   "name": "ماجدة نجيب",
+   "nameEn": "Magda Naguib",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "1997-01-01",
+   "cls": "demo_fam_34",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m35",
+   "name": "كيرلس مكرم",
+   "nameEn": "Kyrillos Makram",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "1996-06-08",
+   "cls": "demo_fam_35",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f36",
+   "name": "مارتينا حنا",
+   "nameEn": "Martina Hanna",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "1995-11-15",
+   "cls": "demo_fam_36",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.m37",
+   "name": "يوسف وجيه",
+   "nameEn": "Youssef Wageeh",
+   "role": "servant",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "1994-04-22",
+   "cls": "demo_fam_37",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.f38",
+   "name": "نانسي لبيب",
+   "nameEn": "Nancy Labib",
+   "role": "servant",
+   "leader": false,
+   "sex": "أنثى",
+   "dob": "1993-09-01",
+   "cls": "demo_fam_38",
+   "perms": [
+    "viewAtt",
+    "recAtt"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.lead.kg.m",
+   "name": "أمين خدمة حضانة رجال",
+   "nameEn": "Nursery Men Leader",
+   "role": "servant",
+   "leader": true,
+   "leaderStage": "حضانة",
+   "leaderSex": "ولاد",
+   "sex": "ذكر",
+   "dob": "1989-10-08",
+   "cls": "demo_fam_1",
+   "perms": [
+    "viewAtt",
+    "recAtt",
+    "kids",
+    "notes",
+    "users"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.lead.kg.f",
+   "name": "أمينة خدمة حضانة سيدات",
+   "nameEn": "Nursery Women Leader",
+   "role": "servant",
+   "leader": true,
+   "leaderStage": "حضانة",
+   "leaderSex": "بنات",
+   "sex": "أنثى",
+   "dob": "1988-03-15",
+   "cls": "demo_fam_2",
+   "perms": [
+    "viewAtt",
+    "recAtt",
+    "kids",
+    "notes",
+    "users"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.lead.pri.m",
+   "name": "أمين خدمة ابتدائي رجال",
+   "nameEn": "Primary Men Leader",
+   "role": "servant",
+   "leader": true,
+   "leaderStage": "ابتدائي",
+   "leaderSex": "ولاد",
+   "sex": "ذكر",
+   "dob": "1987-08-22",
+   "cls": "demo_fam_5",
+   "perms": [
+    "viewAtt",
+    "recAtt",
+    "kids",
+    "notes",
+    "users"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.lead.pri.f",
+   "name": "أمينة خدمة ابتدائي سيدات",
+   "nameEn": "Primary Women Leader",
+   "role": "servant",
+   "leader": true,
+   "leaderStage": "ابتدائي",
+   "leaderSex": "بنات",
+   "sex": "أنثى",
+   "dob": "1986-01-01",
+   "cls": "demo_fam_6",
+   "perms": [
+    "viewAtt",
+    "recAtt",
+    "kids",
+    "notes",
+    "users"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.lead.prep.m",
+   "name": "أمين خدمة إعدادي رجال",
+   "nameEn": "Prep Men Leader",
+   "role": "servant",
+   "leader": true,
+   "leaderStage": "إعدادي",
+   "leaderSex": "ولاد",
+   "sex": "ذكر",
+   "dob": "1985-06-08",
+   "cls": "demo_fam_17",
+   "perms": [
+    "viewAtt",
+    "recAtt",
+    "kids",
+    "notes",
+    "users"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.lead.prep.f",
+   "name": "أمينة خدمة إعدادي سيدات",
+   "nameEn": "Prep Women Leader",
+   "role": "servant",
+   "leader": true,
+   "leaderStage": "إعدادي",
+   "leaderSex": "بنات",
+   "sex": "أنثى",
+   "dob": "1984-11-15",
+   "cls": "demo_fam_18",
+   "perms": [
+    "viewAtt",
+    "recAtt",
+    "kids",
+    "notes",
+    "users"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.lead.sec.m",
+   "name": "أمين خدمة ثانوي رجال",
+   "nameEn": "Secondary Men Leader",
+   "role": "servant",
+   "leader": true,
+   "leaderStage": "ثانوي",
+   "leaderSex": "ولاد",
+   "sex": "ذكر",
+   "dob": "1983-04-22",
+   "cls": "demo_fam_23",
+   "perms": [
+    "viewAtt",
+    "recAtt",
+    "kids",
+    "notes",
+    "users"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.lead.sec.f",
+   "name": "أمينة خدمة ثانوي سيدات",
+   "nameEn": "Secondary Women Leader",
+   "role": "servant",
+   "leader": true,
+   "leaderStage": "ثانوي",
+   "leaderSex": "بنات",
+   "sex": "أنثى",
+   "dob": "1982-09-01",
+   "cls": "demo_fam_24",
+   "perms": [
+    "viewAtt",
+    "recAtt",
+    "kids",
+    "notes",
+    "users"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.lead.col.m",
+   "name": "أمين خدمة كلية رجال",
+   "nameEn": "College Men Leader",
+   "role": "servant",
+   "leader": true,
+   "leaderStage": "كلية",
+   "leaderSex": "ولاد",
+   "sex": "ذكر",
+   "dob": "1981-02-08",
+   "cls": "demo_fam_29",
+   "perms": [
+    "viewAtt",
+    "recAtt",
+    "kids",
+    "notes",
+    "users"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.lead.col.f",
+   "name": "أمينة خدمة كلية سيدات",
+   "nameEn": "College Women Leader",
+   "role": "servant",
+   "leader": true,
+   "leaderStage": "كلية",
+   "leaderSex": "بنات",
+   "sex": "أنثى",
+   "dob": "1992-07-15",
+   "cls": "demo_fam_30",
+   "perms": [
+    "viewAtt",
+    "recAtt",
+    "kids",
+    "notes",
+    "users"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.lead.youth.m",
+   "name": "أمين خدمة شباب رجال",
+   "nameEn": "Youth Men Leader",
+   "role": "servant",
+   "leader": true,
+   "leaderStage": "شباب",
+   "leaderSex": "ولاد",
+   "sex": "ذكر",
+   "dob": "1990-12-22",
+   "cls": "demo_fam_37",
+   "perms": [
+    "viewAtt",
+    "recAtt",
+    "kids",
+    "notes",
+    "users"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.lead.youth.f",
+   "name": "أمينة خدمة شباب سيدات",
+   "nameEn": "Youth Women Leader",
+   "role": "servant",
+   "leader": true,
+   "leaderStage": "شباب",
+   "leaderSex": "بنات",
+   "sex": "أنثى",
+   "dob": "1990-05-01",
+   "cls": "demo_fam_38",
+   "perms": [
+    "viewAtt",
+    "recAtt",
+    "kids",
+    "notes",
+    "users"
+   ],
+   "demo": true
+  },
+  {
+   "username": "demo.admin",
+   "name": "أدمن تجريبي",
+   "nameEn": "Demo Admin",
+   "role": "admin",
+   "leader": false,
+   "sex": "ذكر",
+   "dob": "",
+   "cls": null,
+   "perms": [
+    "all"
+   ],
+   "demo": true
+  }
+ ]
+}
