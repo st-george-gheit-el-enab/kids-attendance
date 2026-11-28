@@ -39,6 +39,9 @@ OneSignalDeferred.push(async function (OneSignal) {
  var has=f('att.session.v1');
  if(has){try{sessionStorage.removeItem('att.entered')}catch(e){}}
  var skip=/[?&]app=1/.test(location.search)||sa||has||sessionStorage.getItem('att.entered')==='1';
+ var dk=null;try{var sd=localStorage.getItem('att.dark.v1');if(sd==='true')dk=true;else if(sd==='false')dk=false}catch(e){}
+ if(dk===null)dk=!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+ if(!dk)document.documentElement.className+=' landlight';
  if(force||!skip)document.documentElement.className+=' showland';
 }catch(e){}})();
 window.attEnter=function(){try{sessionStorage.setItem('att.entered','1')}catch(e){}document.documentElement.className=document.documentElement.className.replace(/\bshowland\b/,'');window.scrollTo(0,0);return false};
@@ -77,7 +80,18 @@ window.attEnter=function(){try{sessionStorage.setItem('att.entered','1')}catch(e
 #landing.out{animation:lout .45s ease forwards}
 @keyframes lout{to{opacity:0;transform:scale(1.04)}}
 @media(prefers-reduced-motion:reduce){#landing *{animation-duration:.01s!important;animation-delay:0s!important}}
-#landing .ent{position:absolute;left:0;right:0;bottom:26px;text-align:center;font-weight:800;font-size:17px;color:#F2B36B;opacity:0;animation:lB .9s 2.7s ease forwards,lblink 1.6s 3.8s ease-in-out infinite}@keyframes lblink{50%{opacity:.55}}</style>
+#landing .ent{position:absolute;left:0;right:0;bottom:26px;text-align:center;font-weight:800;font-size:17px;color:#F2B36B;opacity:0;animation:lB .9s 2.7s ease forwards,lblink 1.6s 3.8s ease-in-out infinite}@keyframes lblink{50%{opacity:.55}}
+/* landing follows the app theme: saved choice first, else the phone's setting */
+.landlight #landing{color:#1F3A5F;background:radial-gradient(ellipse at 50% 38%,#FFF1DC 0%,#FFF8EC 58%,#FBE9CF 100%)}
+.landlight #landing .bg i:nth-child(2){background:#FFD9A8}
+.landlight #landing .logo .im{box-shadow:0 18px 48px rgba(31,58,95,.28),0 0 0 0 rgba(242,140,40,.5)}
+.landlight #landing .ch{color:#B8620B}
+.landlight #landing h1 span{color:#E07F10}
+.landlight #landing .sub{color:#4A5B78}
+.landlight #landing .chips b{background:rgba(31,58,95,.06);border-color:rgba(242,140,40,.6);color:#6B3F0E}
+.landlight #landing .ent{color:#B8620B}
+.landlight #landing .bar{background:rgba(31,58,95,.1)}
+</style>
 </head>
 <body>
 <div id="landing" dir="rtl" onclick="attEnter()"><div class="bg"><i></i><i></i></div>
@@ -92,7 +106,7 @@ window.attEnter=function(){try{sessionStorage.setItem('att.entered','1')}catch(e
 var t=/noauto/.test(location.search)?0:setTimeout(function(){if(window.attEnter)attEnter()},5000);var o=window.attEnter;window.attEnter=function(){clearTimeout(t);if(l){l.className+=' out'}setTimeout(function(){o()},l?380:0);return false}})();</script>
 <script>if(/\bshowland\b/.test(document.documentElement.className)){document.querySelectorAll('#landing img[data-src]').forEach(function(i){i.src=i.getAttribute('data-src')})}</script>
 <div id="root"></div>
-<script src="bundle.js?v=r48"></script>
+<script src="bundle.js?v=r49"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
