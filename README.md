@@ -5,6 +5,34 @@
 
 A kids-service attendance app: a React PWA hosted on GitHub Pages, backed by a private Google Sheet through a Google Apps Script web app.
 
+
+## المميزات (Features)
+
+- تسجيل الحضور والغياب للأطفال حسب الخدمة والمرحلة والأسرة، وسجل اليوم والإحصائيات والتقارير.
+- الافتقاد (زيارة واتصال)، وأعياد الميلاد، وحضور الألحان.
+- مسابقات بالنقط والترتيب، وعرض خاص لولي الأمر يشوف ابنه بس.
+- عربي وإنجليزي، فاتح وداكن، ويشتغل أوفلاين كـ PWA.
+
+Attendance by service, stage and family, a daily log, statistics and reports. Follow-up visits and calls, birthdays and hymn attendance. Contests with points and a podium, and a parent view limited to their own child. Arabic and English, light and dark, installable and offline-capable as a PWA.
+
+## لقطات من التطبيق (Screenshots)
+
+كل اللقطات ببيانات تجريبية، مفيش أطفال أو مستخدمين حقيقيين. / All screenshots use demo data, no real children or users.
+
+### الوضع الداكن (Dark)
+
+<table>
+<tr><td align="center"><img src="screenshots/01-dark-login.png" width="180" alt="تسجيل الدخول / Login"><br><sub>تسجيل الدخول / Login</sub></td><td align="center"><img src="screenshots/02-dark-attendance.png" width="180" alt="تسجيل الحضور / Attendance"><br><sub>تسجيل الحضور / Attendance</sub></td><td align="center"><img src="screenshots/03-dark-admin-home.png" width="180" alt="لوحة المسؤول / Admin home"><br><sub>لوحة المسؤول / Admin home</sub></td><td align="center"><img src="screenshots/04-dark-children.png" width="180" alt="الأطفال / Children"><br><sub>الأطفال / Children</sub></td><td align="center"><img src="screenshots/05-dark-stats-alerts.png" width="180" alt="التنبيهات / Alerts"><br><sub>التنبيهات / Alerts</sub></td></tr>
+<tr><td align="center"><img src="screenshots/06-dark-stats-podium.png" width="180" alt="الترتيب / Podium"><br><sub>الترتيب / Podium</sub></td><td align="center"><img src="screenshots/07-dark-stats.png" width="180" alt="الإحصائيات / Stats"><br><sub>الإحصائيات / Stats</sub></td><td align="center"><img src="screenshots/08-dark-parent-home.png" width="180" alt="ولي الأمر / Parent home"><br><sub>ولي الأمر / Parent home</sub></td><td align="center"><img src="screenshots/09-dark-parent-contests.png" width="180" alt="مسابقات ولي الأمر / Parent contests"><br><sub>مسابقات ولي الأمر / Parent contests</sub></td><td align="center"><img src="screenshots/10-dark-parent-attendance-record.png" width="180" alt="سجل الحضور / Attendance record"><br><sub>سجل الحضور / Attendance record</sub></td></tr>
+</table>
+
+### الوضع الفاتح (Light)
+
+<table>
+<tr><td align="center"><img src="screenshots/01-light-login.png" width="180" alt="تسجيل الدخول / Login"><br><sub>تسجيل الدخول / Login</sub></td><td align="center"><img src="screenshots/02-light-stats.png" width="180" alt="الإحصائيات / Stats"><br><sub>الإحصائيات / Stats</sub></td><td align="center"><img src="screenshots/03-light-reports.png" width="180" alt="التقارير / Reports"><br><sub>التقارير / Reports</sub></td><td align="center"><img src="screenshots/04-light-day-log.png" width="180" alt="سجل اليوم / Day log"><br><sub>سجل اليوم / Day log</sub></td><td align="center"><img src="screenshots/05-light-parent-home.png" width="180" alt="ولي الأمر / Parent home"><br><sub>ولي الأمر / Parent home</sub></td></tr>
+<tr><td align="center"><img src="screenshots/06-light-parent-attendance-record.png" width="180" alt="سجل الحضور / Attendance record"><br><sub>سجل الحضور / Attendance record</sub></td><td align="center"><img src="screenshots/07-light-parent-contests.png" width="180" alt="مسابقات ولي الأمر / Parent contests"><br><sub>مسابقات ولي الأمر / Parent contests</sub></td><td align="center"><img src="screenshots/08-light-attendance.png" width="180" alt="تسجيل الحضور / Attendance"><br><sub>تسجيل الحضور / Attendance</sub></td><td align="center"><img src="screenshots/09-light-follow-up.png" width="180" alt="الافتقاد / Follow-up"><br><sub>الافتقاد / Follow-up</sub></td><td align="center"><img src="screenshots/10-light-stats-absentees.png" width="180" alt="الغياب / Absentees"><br><sub>الغياب / Absentees</sub></td></tr>
+</table>
+
 ---
 
 ## التشغيل عندك (Setup)
