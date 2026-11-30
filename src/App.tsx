@@ -4253,7 +4253,7 @@ export function App() {
         <FilesAdmin lang={lang} call={filesCall} />
     </AdminScreen>;
     const schedScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileSched" subKey="schedSub">
-        {schedD && <SchedPanel lang={lang} d={schedD} setD={setSchedD} classes={clsList as any} svcTypes={svcTypes} call={(a, p) => apiCall(a, { token: session ? session.token : '', ...(p || {}) })} role={role || ''} leader={!!(session && session.leader)} kids={kids as any} attRows={attRows as any} />}
+        {schedD && <SchedPanel renderDate={(v: string, on: (x: string) => void, min?: string) => <DateInput value={v} min={min} onChange={e => on(e.target.value)} />} lang={lang} d={schedD} setD={setSchedD} classes={clsList as any} svcTypes={svcTypes} call={(a, p) => apiCall(a, { token: session ? session.token : '', ...(p || {}) })} role={role || ''} leader={!!(session && session.leader)} kids={kids as any} attRows={attRows as any} />}
     </AdminScreen>;
     const settingsScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileSettings">
         {session && session.role === 'admin' && gapsCard}
@@ -6202,7 +6202,7 @@ export function App() {
                     <button type="button" className="att-btn att-btn-ghost" onClick={() => setConfirmDel(null)}>{t('cancel', lang)}</button>
                 </div>
             </Sheet>}
-            {schedOpen !== null && schedD && session && <Sheet onClose={() => setSchedOpen(null)}><SchedPanel lang={lang} d={schedD} setD={setSchedD} classes={clsList as any} svcTypes={svcTypes} call={(a2, p2) => apiCall(a2, { token: session.token, ...(p2 || {}) })} role={role || ''} leader={!!session.leader} kids={kids as any} attRows={attRows as any} initTab={schedOpen} /></Sheet>}
+            {schedOpen !== null && schedD && session && <Sheet onClose={() => setSchedOpen(null)}><SchedPanel renderDate={(v: string, on: (x: string) => void, min?: string) => <DateInput value={v} min={min} onChange={e => on(e.target.value)} />} lang={lang} d={schedD} setD={setSchedD} classes={clsList as any} svcTypes={svcTypes} call={(a2, p2) => apiCall(a2, { token: session.token, ...(p2 || {}) })} role={role || ''} leader={!!session.leader} kids={kids as any} attRows={attRows as any} initTab={schedOpen} /></Sheet>}
             {qrOpen && <QrOverlay lang={lang} onClose={() => setQrOpen(false)} onScan={() => {
                 const target = allInClass.find(k => marks[k.id] !== 'p') || allInClass[0];
                 if (target) { setMarks(m => ({ ...m, [target.id]: 'p' })); setSaved(false); }

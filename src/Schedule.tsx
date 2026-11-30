@@ -127,7 +127,7 @@ const TimesTab: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; classes: Cl
 };
 
 // ---------- Cancel a service ----------
-const CancelTab: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; classes: Cls[]; svcTypes: SvcT[]; call: Call; role: string }> = ({ lang, d, setD, classes, svcTypes, call, role }) => {
+const CancelTab: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; classes: Cls[]; svcTypes: SvcT[]; call: Call; role: string; renderDate?: (v: string, on: (x: string) => void, min?: string) => React.ReactNode }> = ({ lang, d, setD, classes, svcTypes, call, role, renderDate }) => {
     const svcs = svcTypes.filter(s => !s.archived);
     const mineCl = classes.filter(c => d.mine.indexOf(c.id) !== -1);
     const [si, setSi] = useState(0); const [date, setDate] = useState(d.today); const [all, setAll] = useState(role === 'admin');
@@ -142,7 +142,7 @@ const CancelTab: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; classes: C
     return <div className="att-card" style={card}>
         <span style={{ ...chipS('var(--orange)', false), alignSelf: 'flex-start', whiteSpace: 'normal' }}>{role === 'admin' ? L(lang, 'أنت أدمن: تلغي لأي مرحلة أو أسرة', 'You are admin: you can cancel any stage or family') : L(lang, 'تلغي لأسرتك أو مراحلك بس', 'You can cancel for your own families only')}</span>
         {svcs.length > 1 && <div><div style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>{L(lang, 'الخدمة', 'Service')}</div><Seg items={svcs.map(s => s.name)} on={si} set={setSi} /></div>}
-        <div><div style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>{L(lang, 'اليوم', 'Day')}</div><input className="sch-in" type="date" min={d.today} value={date} onChange={e => setDate(e.target.value)} style={{ width: '100%' }} /></div>
+        <div><div style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>{L(lang, 'اليوم', 'Day')}</div>{renderDate ? renderDate(date, setDate, d.today) : <input className="sch-in" type="date" min={d.today} value={date} onChange={e => setDate(e.target.value)} style={{ width: '100%' }} />}</div>
         <div><div style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>{L(lang, 'مين', 'Who')}</div>
             {role === 'admin' && <Seg items={[L(lang, 'كل الأسر', 'All families'), L(lang, 'أسر بعينها', 'Chosen families')]} on={all ? 0 : 1} set={i => setAll(i === 0)} />}
             {!all && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: role === 'admin' ? 8 : 0 }}>{mineCl.map(c => <button key={c.id} type="button" className={pick.indexOf(c.id) !== -1 ? 'att-chip on' : 'att-chip'} onClick={() => setPick(pick.indexOf(c.id) !== -1 ? pick.filter(x => x !== c.id) : [...pick, c.id])}>{c.name[lang]}</button>)}</div>}
@@ -152,8 +152,17 @@ const CancelTab: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; classes: C
         <div style={{ fontSize: 12.5, lineHeight: 1.8, padding: 12, borderRadius: 12, background: 'rgba(22,163,74,.12)' }}><b>{L(lang, 'اللي هيحصل:', 'What happens:')}</b><br />{L(lang, '· مفيش تذكيرات اليوم ده', '· No reminders that day')}<br />{L(lang, '· الأسر مش بتتحسب «لسه متسجلتش»', '· Families are not counted as "Not recorded"')}<br />{L(lang, '· الحضور لسه ينفع يتسجل لو حد عايز', '· Attendance can still be taken if someone wants')}</div>
         <button type="button" className="att-btn att-btn-orange" disabled={!canSave} style={{ opacity: canSave ? 1 : 0.5 }} onClick={save}>{L(lang, 'احفظ: مفيش خدمة', 'Save: no service')}</button>
         {msg && <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{msg}</div>}
-        {upcoming.length > 0 && <div><div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}>{L(lang, 'خدمات اتلغت جاية', 'Upcoming cancelled services')}</div>
-            {upcoming.map(x => <Row key={x.id} name={dayN(dowOf(x.date), lang) + ' ' + nd(x.date.slice(8), lang) + '/' + nd(x.date.slice(5, 7), lang)} sub={((svcs.find(s => s.id === x.svc) || { name: x.svc }).name) + ' · ' + nameOf(x) + (x.reason ? ' · ' + x.reason : '')} chip={<span style={{ display: 'flex', gap: 6, alignItems: 'center' }}><span className="nsv" style={chipS('#dc2626', false)}>{L(lang, 'مفيش خدمة', 'No service')}</span>{canDel(x) && <button type="button" className="att-mini att-mini-red" onClick={() => del(x.id)}>{L(lang, 'رجّع', 'Undo')}</button>}</span>} />)}</div>}
+        {upcoming.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="exc-list"><div style={{ fontSize: 15, fontWeight: 800, color: 'var(--title)' }}>{L(lang, 'خدمات اتلغت جاية', 'Upcoming cancelled services')} <span style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}>({nd(String(upcoming.length), lang)})</span></div>
+            {upcoming.map(x => { const byEv = String(x.id).indexOf('ev:') === 0 || (x as any).by === 'event' || !!(x as any).evId; return <div key={x.id} className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 6, border: '1.5px solid var(--line)', boxShadow: 'none' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}><b style={{ color: 'var(--title)', fontSize: 15 }}>{dayN(dowOf(x.date), lang) + ' ' + nd(x.date.slice(8), lang) + '/' + nd(x.date.slice(5, 7), lang)}</b><span style={{ ...chipS('var(--orange)', true), padding: '3px 10px', fontSize: 12 }}>{(svcs.find(s => s.id === x.svc) || { name: x.svc }).name}</span></div>
+                    {canDel(x) && !byEv && <button type="button" className="att-mini att-mini-red" onClick={() => del(x.id)}>{L(lang, 'حذف', 'Delete')}</button>}
+                </div>
+                <div style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.6 }}>{nameOf(x)}</div>
+                {x.reason ? <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{L(lang, 'السبب: ', 'Reason: ')}<b style={{ color: 'var(--ink)' }}>{x.reason}</b></div> : null}
+                <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{byEv ? L(lang, 'فعالية: ', 'Event: ') + (x.reason || '') : L(lang, 'اتلغت بواسطة: ', 'Cancelled by: ') + String((x as any).byName || (x as any).by || '')}</div>
+            </div>; })}
+            <div style={{ fontSize: 12, color: 'var(--muted)' }}>{L(lang, 'اللي تاريخها عدّى بتختفي من القايمة تاني يوم.', 'Past ones leave this list the next day.')}</div></div>}
     </div>;
 };
 
@@ -194,7 +203,7 @@ const ReportTab: React.FC<{ lang: Lang; d: SD; classes: Cls[]; kids: any[]; attR
 };
 
 // ---------- Panel ----------
-export const SchedPanel: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; classes: Cls[]; svcTypes: SvcT[]; call: Call; role: string; leader: boolean; kids: any[]; attRows: any[]; initTab?: number }> = ({ lang, d, setD, classes, svcTypes, call, role, leader, kids, attRows, initTab }) => {
+export const SchedPanel: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; classes: Cls[]; svcTypes: SvcT[]; call: Call; role: string; leader: boolean; kids: any[]; attRows: any[]; initTab?: number; renderDate?: (v: string, on: (x: string) => void, min?: string) => React.ReactNode }> = ({ lang, d, setD, classes, svcTypes, call, role, leader, kids, attRows, initTab, renderDate }) => {
     const [tab, setTab] = useState(initTab || 0);
     const scope = role === 'admin' ? null : d.mine;
     const tabs = [L(lang, 'النهاردة', 'Today'), L(lang, 'مواعيد الأسر', 'Family times'), L(lang, 'إلغاء خدمة', 'Cancel'), L(lang, 'ماتسجلتش', 'Not recorded')];
@@ -202,7 +211,7 @@ export const SchedPanel: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; cl
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{tabs.map((x, i) => <button key={i} type="button" className={tab === i ? 'att-chip on' : 'att-chip'} onClick={() => setTab(i)}>{x}</button>)}</div>
         {tab === 0 && <TodayTab lang={lang} d={d} classes={classes} svcTypes={svcTypes} scope={scope} />}
         {tab === 1 && <TimesTab lang={lang} d={d} setD={setD} classes={classes} svcTypes={svcTypes} call={call} role={role} />}
-        {tab === 2 && <CancelTab lang={lang} d={d} setD={setD} classes={classes} svcTypes={svcTypes} call={call} role={role} />}
+        {tab === 2 && <CancelTab lang={lang} d={d} setD={setD} classes={classes} svcTypes={svcTypes} call={call} role={role} renderDate={renderDate} />}
         {tab === 3 && <ReportTab lang={lang} d={d} classes={classes} kids={kids} attRows={attRows} scope={scope} />}
     </div>;
 };
