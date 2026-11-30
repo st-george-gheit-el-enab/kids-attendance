@@ -2609,6 +2609,7 @@ export function App() {
     const [alertOpenKey, setAlertOpenKey] = useState<string>('');
     const [alertBusy, setAlertBusy] = useState<string>('');
     const [alertSheet, setAlertSheet] = useState(false);
+    const [alertFromBell, setAlertFromBell] = useState(false);
     const [absenceAcks, setAbsenceAcks] = useState<Record<string, { runStart: string; by: string; at: string }>>({});
     const [ackConfirmId, setAckConfirmId] = useState<string | null>(null);
     const [waDraft, setWaDraft] = useState<{ phone: string; who: string; text: string } | null>(null);
@@ -4616,6 +4617,7 @@ export function App() {
             if (!r || !r.ok) { flashErr(t('connErr', lang)); return; }
             setAlertDec(m => ({ ...m, [a.key]: dec }));
             setAlertOpenKey('');
+            if (alertFromBell) { setAlertFromBell(false); setNotifOpen(true); }
             if (dec === 'remove') refresh(true);
         } finally { setAlertBusy(''); }
     };
@@ -4623,18 +4625,18 @@ export function App() {
     const chipStyle = (warn?: boolean): React.CSSProperties => ({ fontSize: 11, padding: '3px 9px', borderRadius: 999, whiteSpace: 'nowrap', background: warn ? 'rgba(224,90,90,.12)' : 'var(--surface)', border: '1px solid ' + (warn ? 'rgba(224,90,90,.4)' : 'var(--line)'), color: warn ? 'var(--red)' : 'var(--muted)' });
     const alertCard = (a: DAlert) => {
         const tn = alertTone[a.tone] || alertTone.miss;
-        return <div key={a.key} data-testid={'alertcard-' + a.key} role="button" tabIndex={0} className="att-card"
-            onClick={() => { setAlertOpenKey(a.key); }}
-            onKeyDown={e => { if (e.key === 'Enter') setAlertOpenKey(a.key); }}
+        return <div key={a.key} data-testid={'alertcard-' + a.key} role="button" tabIndex={0} className="att-card al-card"
+            onClick={() => { setAlertFromBell(true); setNotifOpen(false); setAlertOpenKey(a.key); }}
+            onKeyDown={e => { if (e.key === 'Enter') { setAlertFromBell(true); setNotifOpen(false); setAlertOpenKey(a.key); } }}
             style={{ display: 'flex', gap: 10, alignItems: 'flex-start', borderInlineStart: '3px solid ' + tn.color, cursor: 'pointer', marginBottom: 8 }}>
             <div style={{ width: 38, height: 38, borderRadius: 12, background: tn.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19, fontWeight: 800, flex: '0 0 auto' }}>{tn.ico}</div>
             <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 800, fontSize: 14 }}>{a.title}</div>
                 <div className="att-sub" style={{ fontSize: 12.5, lineHeight: 1.65, marginTop: 3 }}>{a.why}</div>
                 <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-                    <span style={chipStyle(true)}>{a.tags[0]}</span>
-                    {a.tags.slice(1).map(tg => <span key={tg} style={chipStyle()}>{tg}</span>)}
-                    <span style={chipStyle()}>{AL('دوسة تفتح السجل', 'Tap to open the record')}</span>
+                    <span className="al-chip al-warn" style={chipStyle(true)}>{a.tags[0]}</span>
+                    {a.tags.slice(1).map(tg => <span key={tg} className="al-chip" style={chipStyle()}>{tg}</span>)}
+                    <span className="al-chip" style={chipStyle()}>{AL('دوسة تفتح السجل', 'Tap to open the record')}</span>
                 </div>
             </div>
             <span className="att-sub" style={{ alignSelf: 'center' }}>{I.back}</span>
@@ -4650,20 +4652,21 @@ export function App() {
         {dataAlerts.map(a => alertCard(a))}
     </Sheet>;
     const openAlert = dataAlerts.find(a => a.key === alertOpenKey) || null;
-    const alertDetail = openAlert ? <Sheet onClose={() => setAlertOpenKey('')}>
+    const closeAlertDetail = () => { setAlertOpenKey(''); if (alertFromBell) { setAlertFromBell(false); setNotifOpen(true); } };
+    const alertDetail = openAlert ? <Sheet onClose={closeAlertDetail}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
             <div className="att-title" style={{ fontSize: 17, flex: 1 }}>{openAlert.title}</div>
-            <button type="button" data-testid="alertdetail-close" aria-label={AL('إغلاق', 'Close')} onClick={() => setAlertOpenKey('')} style={{ flex: '0 0 auto', width: 44, height: 44, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 24, lineHeight: 1, fontFamily: 'inherit' }}>×</button>
+            <button type="button" data-testid="alertdetail-close" aria-label={AL('إغلاق', 'Close')} onClick={closeAlertDetail} style={{ flex: '0 0 auto', width: 44, height: 44, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 24, lineHeight: 1, fontFamily: 'inherit' }}>×</button>
         </div>
         <div className="att-banner" style={{ marginBottom: 10 }}>{I.warn}<div style={{ flex: 1, fontSize: 12.5, lineHeight: 1.7 }}>{openAlert.why}</div></div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
-            {openAlert.recs.map(r => <div key={r.code} className="att-card" style={{ flex: 1, padding: 10, borderColor: r.dup ? 'var(--orange)' : undefined }}>
+            {openAlert.recs.map(r => <div key={r.code} className="att-card al-rec" style={{ flex: 1, padding: 10, borderColor: r.dup ? 'var(--orange)' : undefined }}>
                 <div className="att-avatar" style={{ width: 30, height: 30, fontSize: 13, background: r.color, marginBottom: 6 }}>{r.name ? r.name.slice(0, 1) : '?'}</div>
                 {r.rows.map(([k2, v2]) => <div key={k2}>
                     <div className="att-sub" style={{ fontSize: 10.5, marginTop: 5 }}>{k2}</div>
                     <div style={{ fontWeight: 700, fontSize: 12.5, lineHeight: 1.5 }}>{v2}</div>
                 </div>)}
-                {openAlert.canRemove && openAlert.kind === 'kid' && r.code && <button type="button" data-testid={'alert-remove-' + r.code} className="att-mini" style={{ marginTop: 8, width: '100%', color: 'var(--red)', borderColor: 'var(--red)' }} disabled={!!alertBusy} onClick={() => decideAlert(openAlert, 'remove', r.code)}>{AL('احذف ده', 'Delete this')}</button>}
+                {openAlert.canRemove && openAlert.kind === 'kid' && r.code && <button type="button" data-testid={'alert-remove-' + r.code} className="att-mini att-mini-red" style={{ marginTop: 8, width: '100%', padding: '9px 10px', fontSize: 12.5 }} disabled={!!alertBusy} onClick={() => decideAlert(openAlert, 'remove', r.code)}>{AL('احذف ده', 'Delete this')}</button>}
             </div>)}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 12 }}>
@@ -4677,7 +4680,7 @@ export function App() {
         <div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{I.warn}{lang === 'ar' ? `تنبيهات البيانات (${num(dataAlerts.length, lang)})` : `Data alerts (${dataAlerts.length})`}</div>
         <div className="att-sub" style={{ fontSize: 12 }}>{AL('كل تنبيه بيقول سببه. دوس عليه تشوف السجل وتقرر مرة واحدة: سيبه، أو بلّغ المسؤول، أو امسحه (لو عندك صلاحية).', 'Each alert says why. Tap it to see the record and decide once: keep it, report it, or delete it (if you have the right).')}</div>
         {dataAlerts.length === 0 && <div className="att-sub" data-testid="alerts-empty">{AL('مفيش تنبيهات مفتوحة.', 'No open alerts.')}</div>}
-        {dataAlerts.map(a => <button key={a.key} type="button" data-testid={'alert-' + a.key} onClick={() => setAlertOpenKey(a.key)}
+        {dataAlerts.map(a => <button key={a.key} type="button" data-testid={'alert-' + a.key} onClick={() => { setAlertFromBell(false); setAlertOpenKey(a.key); }}
             style={{ width: '100%', background: 'none', border: 'none', borderTop: '1px solid var(--line)', padding: '8px 0 0', textAlign: 'start', cursor: 'pointer', fontFamily: 'inherit', color: 'inherit', display: 'flex', alignItems: 'center', gap: 8 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{a.title}</div>
