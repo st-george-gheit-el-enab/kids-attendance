@@ -99,6 +99,7 @@ function schedHandle(b) {
       keep.push({ id: Utilities.getUuid().slice(0, 8), date: date, svc: svc, all: wantAll, cls: wantAll ? [] : cls.slice(0, 80), reason: reason, by: sess.username, byName: sess.name });
       settingSet(EXC_KEY, JSON.stringify(keep));
       try { auditLog(sess.username, 'إلغاء خدمة', date + ' ' + svc + (reason ? ' (' + reason + ')' : '')); } catch (e) {}
+      try { excNotify_(keep[keep.length - 1]); } catch (e) {}
       return { ok: true, exc: keep };
     }
     if (a === 'excDel') {
@@ -179,4 +180,34 @@ function cleanupTick() {
   } catch (e) {}
   try { retentionPruneArchive(); } catch (e) {}
   try { if (typeof filesPurgeTick === 'function') filesPurgeTick(); } catch (e) {}
+}
+
+// ===== Cancel-day notice: name-free, to parents, teachers and leaders of the cancelled families that have this service that day =====
+function excNotify_(x) {
+  const dow = Number(Utilities.formatDate(new Date(x.date + 'T12:00:00+02:00'), 'Africa/Cairo', 'u')) % 7;
+  const dn = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][dow];
+  const mn = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const p = x.date.split('-'); const dtxt = dn + ' ' + Number(p[2]) + ' ' + mn[Number(p[1]) - 1];
+  let sn = x.svc === 'school' ? 'مدارس أحد' : x.svc === 'hymn' ? 'الألحان' : x.svc;
+  try { serviceTypesList().forEach(st => { if (st.id === x.svc) sn = st.name; }); } catch (e) {}
+  const fam = schedLoad_();
+  const clsName = {}; classesList().forEach(c => { clsName[c.id] = c.name; });
+  const ids = (x.all ? Object.keys(fam) : x.cls).filter(c => (fam[c] || []).some(it => it.svc === x.svc && it.day === dow));
+  if (!ids.length) return;
+  const why = x.reason ? ' بسبب: ' + x.reason + '.' : '.';
+  const kidsByCls = {};
+  table(TAB.kids).data.forEach(r => { if (r[0]) { const c = clsIdFromName(r[2]) || String(r[2]); (kidsByCls[c] = kidsByCls[c] || []).push(String(r[0])); } });
+  const leaderFams = {};
+  ids.forEach(cid => {
+    const nm = clsName[cid] || '';
+    const par = [];
+    (kidsByCls[cid] || []).forEach(code => parentsOfKid(code).forEach(u => par.push(u)));
+    notify(par, 'cancel', 'مفيش خدمة يوم ' + dn, 'مفيش خدمة ' + sn + ' ' + dtxt + ' لأسرة ' + nm + why + ' نشوفكم في الخدمة اللي بعدها.', 'xp:' + x.id + ':' + cid);
+    notify(remTeachers_(cid), 'cancel', 'اتلغت خدمة أسرتك', 'خدمة ' + sn + ' ' + dtxt + ' (' + nm + ') اتلغت' + why + ' مش هتوصلك تذكيرات اليوم ده ومش هتتحسب لسه متسجلتش.', 'xt:' + x.id + ':' + cid);
+    remLeaders_(cid).forEach(u => { (leaderFams[u] = leaderFams[u] || []).push(nm); });
+  });
+  Object.keys(leaderFams).forEach(u => {
+    const l = leaderFams[u];
+    notify([u], 'cancel', l.length > 1 ? 'اتلغت خدمة ' + l.length + ' أسر' : 'اتلغت خدمة أسرة', sn + ' ' + dtxt + ': ' + l.join('، ') + (x.reason ? '. السبب: ' + x.reason : '') + '. اتلغت بواسطة: ' + (x.byName || x.by || '') + '.', 'xl:' + x.id + ':' + u);
+  });
 }

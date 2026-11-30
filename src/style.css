@@ -661,3 +661,9 @@ body{margin:0;background:#FFF8EC;}
 
 .sch-in{border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--surface,#fff);color:var(--ink,#0b1a3a);font:inherit;box-sizing:border-box}
 .att-dark .sch-in{background:var(--bg) !important;color:var(--ink) !important;border-color:var(--line) !important;color-scheme:dark}
+
+/* r80: compact follow-up cards */
+.att-fu-card{padding:11px 12px !important}
+.att-fu-btns .att-btn{min-height:42px !important;height:auto !important;padding:8px 10px !important;font-size:13.5px !important;border-radius:13px !important}
+.att-fu-btns{flex-wrap:nowrap !important}.att-fu-btns .att-btn{flex:1 1 0 !important;min-width:0;padding:8px 6px !important}.att-fu-btns .att-btn-ghost{flex:1.35 1 0 !important}
+.att-fu-btns .att-btn{line-height:1.25 !important;font-size:13px !important}

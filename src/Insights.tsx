@@ -182,7 +182,7 @@ export function FollowUpSection(p: Common) {
 
 // ---------- Admin: data check + events ----------
 interface Flag { id: string; kind: 'dup' | 'all' | 'nosvc' | 'drop'; title: string; text: string; date?: string }
-export function DataCheckPanel(p: Common & { onOpenKids: () => void; onOpenDay: (d: string) => void }) {
+export function DataCheckPanel(p: Common & { onOpenKids: () => void; onOpenDay: (d: string) => void; part?: 'checks' | 'events'; renderDate?: (v: string, on: (x: string) => void) => React.ReactNode }) {
     const { kids, attRows, lang, clsInfo, num } = p; const [keep, setKeep] = useKeep(); const [events, setEvents] = useEvents();
     const D = dataOf(attRows, false); const flags: Flag[] = []; const dtx = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     // duplicates: same normalized name or same parent phone
@@ -211,9 +211,11 @@ export function DataCheckPanel(p: Common & { onOpenKids: () => void; onOpenDay: 
     const effect = (e: Ev): number | null => { const i = D.dates.indexOf(e.d); if (i < 4) return null; const base = D.dates.slice(i - 4, i).map(pres).reduce((s, v) => s + v, 0) / 4; return Math.round(pres(e.d) - base); };
     const evs = <div className="k-card" data-testid="ins-events"><div className="k-h"><div className="k-ic">{IC.cal}</div><div>{L(lang, 'الفعاليات', 'Events')}<div className="k-sub">{L(lang, 'سجّل رحلة أو مسابقة أو إجازة، والتطبيق يحسب تأثيرها على الحضور.', 'Record a trip, contest or holiday. The app works out how it changes attendance.')}</div></div></div>
         <div><div className="k-lab">{L(lang, 'اسم الفعالية', 'Event name')}</div><input className="k-in" style={{ width: '100%', boxSizing: 'border-box' }} value={nm} onChange={e => setNm(e.target.value)} placeholder={L(lang, 'مثلًا: رحلة الدير', 'For example: Monastery trip')} /></div>
-        <div><div className="k-lab">{L(lang, 'التاريخ', 'Date')}</div><input type="date" className="k-in" style={{ width: '100%', boxSizing: 'border-box' }} value={dt} onChange={e => setDt(e.target.value)} /></div>
+        <div><div className="k-lab">{L(lang, 'التاريخ', 'Date')}</div>{p.renderDate ? p.renderDate(dt, setDt) : <input type="date" className="k-in" style={{ width: '100%', boxSizing: 'border-box' }} value={dt} onChange={e => setDt(e.target.value)} />}</div>
         <div><div className="k-lab">{L(lang, 'النوع', 'Type')}</div><div className="k-seg">{types.map(([id, a, e2]) => <button type="button" key={id} className={ty === id ? 'on' : ''} onClick={() => setTy(id)}>{L(lang, a, e2)}</button>)}</div></div>
         <button type="button" className="k-b o" style={{ justifyContent: 'center', padding: 12, opacity: nm.trim() && dt ? 1 : .55 }} disabled={!nm.trim() || !dt} onClick={() => { setEvents([...events, { id: String(Date.now()), name: nm.trim(), d: dt, type: ty }]); setNm(''); }}>{IC.plus} {L(lang, 'حفظ الفعالية', 'Save event')}</button>
         {events.slice().sort((a, b) => (a.d < b.d ? 1 : -1)).map(e => { const ef = effect(e); const tn = types.find(x => x[0] === e.type)!; return <div className="k-item" key={e.id}><div className="k-ic">{IC.cal}</div><div style={{ flex: 1 }}><b>{e.name} · {new Date(e.d + 'T12:00:00').toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long' })}</b><p style={{ marginBottom: 0 }}>{L(lang, tn[1], tn[2])} · {ef === null ? L(lang, 'لسه بنحسب التأثير', 'Still working out the effect') : ef === 0 ? L(lang, 'مفيش تغيير واضح في الحضور', 'No clear change in attendance') : ef > 0 ? L(lang, `زوّدت الحضور حوالي ${num(ef)} أطفال`, `Raised attendance by about ${ef} kids`) : L(lang, `قلّلت الحضور حوالي ${num(-ef)} أطفال`, `Lowered attendance by about ${-ef} kids`)}</p></div><button type="button" className="k-x" aria-label="delete" onClick={() => setEvents(events.filter(x => x.id !== e.id))}>{IC.x}</button></div>; })}</div>;
+    if (p.part === 'checks') return <div className="k-wrap"><div className="k-col">{checks}</div></div>;
+    if (p.part === 'events') return <div className="k-wrap"><div className="k-col">{evs}</div></div>;
     return <div className="k-wrap"><div className="k-col">{checks}</div><div className="k-col">{evs}</div></div>;
 }

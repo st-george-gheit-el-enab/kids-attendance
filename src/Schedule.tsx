@@ -81,11 +81,12 @@ export function validateItems(items: SItem[], lang: Lang): string | null {
     for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) if (items[i].day === items[j].day && hmN(items[i].from) < hmN(items[j].to) && hmN(items[j].from) < hmN(items[i].to)) return L(lang, 'خدمتين في نفس الوقت لنفس الأسرة. غيّر الوقت أو اليوم.', 'Two services overlap for this family. Change the time or day.');
     return null;
 }
-export const FamTimes: React.FC<{ lang: Lang; cls: Cls; items: SItem[]; svcTypes: SvcT[]; call: Call; onSaved: (fam: Record<string, SItem[]>) => void; canEdit: boolean }> = ({ lang, cls, items, svcTypes, call, onSaved, canEdit }) => {
+export const FamTimes: React.FC<{ lang: Lang; cls: Cls; items: SItem[]; svcTypes: SvcT[]; call: Call; onSaved: (fam: Record<string, SItem[]>) => void; canEdit: boolean; onChange?: (l: SItem[], err: string | null) => void }> = ({ lang, cls, items, svcTypes, call, onSaved, canEdit, onChange }) => {
     const svcs = svcTypes.filter(s => !s.archived);
     const [list, setList] = useState<SItem[]>(items.map(x => ({ ...x })));
     const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
     const err = validateItems(list, lang);
+    React.useEffect(() => { if (onChange) onChange(list, err); }, [list]);
     const upd = (i: number, p: Partial<SItem>) => setList(list.map((x, k) => k === i ? { ...x, ...p } : x));
     const free = svcs.filter(s => !list.some(x => x.svc === s.id));
     const save = async () => { if (err || busy) return; setBusy(true); setMsg(''); try { const r = await call('schedSet', { cls: cls.id, items: list.map(({ svc, day, from, to }) => ({ svc, day, from, to })) }); if (r && r.ok) { onSaved(r.fam); setMsg(L(lang, 'اتحفظ', 'Saved')); } else setMsg(r && r.error === 'no_permission' ? L(lang, 'مفيش صلاحية', 'No permission') : L(lang, 'مااتحفظش. جرّب تاني.', 'Not saved. Try again.')); } catch { setMsg(L(lang, 'مفيش اتصال', 'No connection')); } setBusy(false); };
@@ -102,7 +103,7 @@ export const FamTimes: React.FC<{ lang: Lang; cls: Cls; items: SItem[]; svcTypes
         {err && <div style={{ ...chipS('#dc2626', false), whiteSpace: 'normal', borderRadius: 12, padding: '8px 10px', lineHeight: 1.6 }} className="nsv">{err}</div>}
         {canEdit && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {free.length > 0 && <button type="button" className="att-mini" onClick={() => setList([...list, { svc: free[0].id, day: 5, from: '17:00', to: '19:00' }])}>+ {L(lang, 'أضف خدمة', 'Add a service')}</button>}
-            <button type="button" className="att-btn att-btn-orange" style={{ padding: '9px 14px', fontSize: 13.5, opacity: err ? 0.5 : 1 }} disabled={!!err || busy} onClick={save}>{L(lang, 'احفظ مواعيد الأسرة', 'Save family times')}</button>
+            {!onChange && <button type="button" className="att-btn att-btn-orange" style={{ padding: '9px 14px', fontSize: 13.5, opacity: err ? 0.5 : 1 }} disabled={!!err || busy} onClick={save}>{L(lang, 'احفظ مواعيد الأسرة', 'Save family times')}</button>}
         </div>}
         {msg && <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{msg}</div>}
     </div>;

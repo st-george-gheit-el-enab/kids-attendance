@@ -1,5 +1,5 @@
 import { Contests2 } from './Contests2';
-import { useSched, SchedPanel, TodayBanner, NotRecStats } from './Schedule';
+import { useSched, FamTimes, validateItems, SchedPanel, TodayBanner, NotRecStats } from './Schedule';
 import { FilesStaff, FilesParent, FilesAdmin, DayCompose, DayFilter } from './Files';
 import { CHURCH_IMG } from './churchImg';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -742,7 +742,9 @@ const T = {
     tileLessons: { ar: 'الدروس والأنشطة', en: 'Lessons & activities' },
     tileFollow: { ar: 'الافتقاد', en: 'Follow-up' },
     tileDcheck: { ar: 'مراجعة البيانات', en: 'Data check' },
-    dcheckSub: { ar: 'تسجيلات غريبة والفعاليات', en: 'Odd records and events' },
+    dcheckSub: { ar: 'تسجيلات غريبة بتحتاج مراجعة', en: 'Odd records to review' },
+    tileEvents: { ar: 'الفعاليات', en: 'Events' },
+    eventsSub: { ar: 'رحلة أو مسابقة أو إجازة وتأثيرها على الحضور', en: 'Trips, contests, holidays and how they change attendance' },
     notifTitle: { ar: 'الإشعارات', en: 'Notifications' },
     notifMore: { ar: 'المزيد', en: 'More' },
     notifGo: { ar: 'افتح', en: 'Open' },
@@ -2251,7 +2253,7 @@ export function App() {
     const [audit, setAudit] = useState(INIT_AUDIT);
     const [, setNamesV] = useState(0);
     const [hymnLessons, setHymnLessons] = useState<string[]>([]);
-    const [adminView, setAdminView] = useState<'home' | 'names' | 'users' | 'kids' | 'families' | 'assign' | 'compaccess' | 'svcs' | 'srvatt' | 'lessons' | 'follow' | 'dcheck' | 'bdays' | 'broadcast' | 'points' | 'settings' | 'reports' | 'sched' | 'files'>('home');
+    const [adminView, setAdminView] = useState<'home' | 'names' | 'users' | 'kids' | 'families' | 'assign' | 'compaccess' | 'svcs' | 'srvatt' | 'lessons' | 'follow' | 'dcheck' | 'events' | 'bdays' | 'broadcast' | 'points' | 'settings' | 'reports' | 'sched' | 'files'>('home');
     const [expandedUser, setExpandedUser] = useState<string | null>(null);
     const [nuName, setNuName] = useState('');
     const [nuNameEn, setNuNameEn] = useState('');
@@ -2677,6 +2679,8 @@ export function App() {
     const [nuLSex, setNuLSex] = useState('');
     const [kidAddOpen, setKidAddOpen] = useState(false);
     const [famAddOpen, setFamAddOpen] = useState(false);
+    const famNewTimes = React.useRef<{ l: any[]; err: string | null }>({ l: [], err: null });
+    const [famTimesKey, setFamTimesKey] = useState(0);
     const [svcAddOpen, setSvcAddOpen] = useState(false);
     const [marks, setMarks] = useState<Record<string, Mark>>(() => {
         const m: Record<string, Mark> = {};
@@ -2949,7 +2953,7 @@ export function App() {
         if (type === 'account') return adm ? go('/admin', 'users') : null;
         if (type === 'birthday' || type === 'bday') return adm ? go('/admin', 'bdays') : go('/');
         if (type === 'comp') return go('/comp');
-        if (type === 'assign' || type === 'absent' || type === 'noatt') return go('/');
+        if (type === 'assign' || type === 'absent' || type === 'noatt' || type === 'cancel') return go('/');
         return null;
     };
     // Day log loads only when its screen is open: opening the app used to cost
@@ -3587,6 +3591,7 @@ export function App() {
         { id: 'srvatt', key: 'tileSrvAtt', icon: TI.srvatt, bg: '#E7F3EC' },
         { id: 'follow', key: 'tileFollow', icon: TI.follow, bg: '#FDECEA' },
         { id: 'dcheck', key: 'tileDcheck', icon: TI.dcheck, bg: '#FDECEA' },
+        { id: 'events' as typeof adminView, key: 'tileEvents' as keyof typeof T, icon: TI.sched, bg: '#FFF3E2' },
         { id: 'bdays', key: 'tileBdays', icon: TI.bdays, bg: '#F1ECFA' },
         { id: 'broadcast', key: 'tileBroadcast', icon: TI.broadcast, bg: '#F6EBDD' },
         { id: 'points', key: 'tilePoints', icon: TI.points, bg: '#FFF3E2' },
@@ -4033,19 +4038,19 @@ export function App() {
             </div>; })()}
         {fuList.map(k => {
             const last = fuLastDone(k.id); const nxt = fuNextPlan(k.id);
-            return <div className="att-card" key={k.id} onClick={fuSel !== null ? () => setFuSel(v => (v || []).includes(k.id) ? (v || []).filter(x => x !== k.id) : [...(v || []), k.id]) : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 8, ...(fuSel !== null ? { cursor: 'pointer', outline: fuSel.includes(k.id) ? '2px solid var(--orange)' : 'none' } : {}) }}>
+            return <div className="att-card att-fu-card" key={k.id} onClick={fuSel !== null ? () => setFuSel(v => (v || []).includes(k.id) ? (v || []).filter(x => x !== k.id) : [...(v || []), k.id]) : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 8, ...(fuSel !== null ? { cursor: 'pointer', outline: fuSel.includes(k.id) ? '2px solid var(--orange)' : 'none' } : {}) }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div className="att-avatar" style={{ background: clsOf(k.cls).color, width: 40, height: 40 }}>{k.name[lang][0]}</div>
+                    <div className="att-avatar" style={{ background: clsOf(k.cls).color, width: 34, height: 34, fontSize: 14 }}>{k.name[lang][0]}</div>
                     <div className="att-kidname" style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: 14.5 }}>{k.name[lang]}</div>
                         <div className="att-kidclass"><span className="att-dot" style={{ background: clsOf(k.cls).color, width: 7, height: 7 }} />{clsOf(k.cls).name[lang]}{k.streak >= alertThreshold ? (ar ? ` · غايب ${num(k.streak, lang)} مرات ورا بعض` : ` · missed ${k.streak} in a row`) : ''}</div>
                     </div>
                 </div>
                 <div className={last ? 'att-sub' : 'att-sub att-fu-never'} style={{ margin: 0, ...(last ? { color: 'var(--green)', fontWeight: 700 } : {}) }}>{last ? (ar ? 'آخر تواصل: ' : 'Last contact: ') + (last.kind === 'visit' ? (ar ? 'زيارة ' : 'visit ') : (ar ? 'اتصال ' : 'call ')) + fuWhen(last, lang) : (ar ? 'لسه ماتواصلناش' : 'Not contacted yet')}{nxt ? (ar ? ` · مخطط: ${nxt.kind === 'visit' ? 'زيارة' : 'اتصال'} ${fuWhen(nxt, lang)}` : ` · planned: ${nxt.kind} ${fuWhen(nxt, lang)}`) : ''}</div>
-                {fuSel === null && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {fuSel === null && <div className="att-fu-btns" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button type="button" className="att-btn att-btn-orange" style={{ flex: '1 1 110px', width: 'auto' }} data-testid="fu-call" onClick={() => { setFuKind('call'); setFuTabInit('log'); setFuKid(k); }}>{ar ? 'اتصال' : 'Call'}</button>
                     <button type="button" className="att-btn att-btn-orange" style={{ flex: '1 1 110px', width: 'auto' }} data-testid="fu-visit" onClick={() => { setFuKind('visit'); setFuTabInit('log'); setFuKid(k); }}>{ar ? 'زيارة' : 'Visit'}</button>
-                    <button type="button" className="att-btn att-btn-ghost" style={{ flex: '1 1 110px', width: 'auto', minHeight: 48 }} data-testid="fu-open" onClick={() => { setFuTabInit('hist'); setFuKid(k); }}>{ar ? 'السجل والعنوان' : 'History & address'}</button>
+                    <button type="button" className="att-btn att-btn-ghost" style={{ flex: '1 1 110px', width: 'auto' }} data-testid="fu-open" onClick={() => { setFuTabInit('hist'); setFuKid(k); }}>{ar ? 'السجل والعنوان' : 'History & address'}</button>
                 </div>}
             </div>;
         })}
@@ -5516,10 +5521,12 @@ export function App() {
     const addFam = async () => {
         const nm = famForm.name.trim(); if (!nm || famIncomplete(famForm)) return;
         if (clsList.some(x => String(x.name.ar || '').trim() === nm)) { setFamErr(t('errNameTaken', lang)); return; }
+        if (famNewTimes.current.l.length && famNewTimes.current.err) { setFamErr(famNewTimes.current.err); return; }
         setFamErr(null);
         if (session) {
             const r = await runMut('addClass', { name: nm, color: famForm.color, stage: (famForm as any).stage || '', year: (famForm as any).year || 0, sex: (famForm as any).sex || '' }, false);
             if (!r) return;
+            if (famNewTimes.current.l.length && schedD) { try { const sr: any = await apiCall('schedSet', { token: session.token, cls: r.id, items: famNewTimes.current.l.map((x: any) => ({ svc: x.svc, day: x.day, from: x.from, to: x.to })) }); if (sr && sr.ok && sr.fam) setSchedD({ ...schedD, fam: sr.fam }); else setFamErr(lang === 'ar' ? 'الأسرة اتضافت، بس المواعيد مااتحفظتش. عدّلها من تعديل الأسرة.' : 'Family added, but times were not saved. Set them from the family edit card.'); } catch { setFamErr(lang === 'ar' ? 'الأسرة اتضافت، بس المواعيد مااتحفظتش.' : 'Family added, but times were not saved.'); } famNewTimes.current = { l: [], err: null }; setFamTimesKey(k => k + 1); }
             setClsList(cs => { const n = [...cs, { id: r.id, name: { ar: nm, en: nm }, color: r.color, stage: (famForm as any).stage || '', year: (famForm as any).year || 0, sex: (famForm as any).sex || '' }]; CLASSES_LIVE = n; return n; });
         } else {
             const id = 'c' + Date.now();
@@ -5553,6 +5560,8 @@ export function App() {
                     <button type="button" className={(famForm as any).sex === 'بنات' ? 'att-chip on' : 'att-chip'} onClick={() => setFamForm({ ...famForm, sex: 'بنات' } as any)}>{t('sexGirls', lang)}</button>
                 </div>
             </div>}
+            {schedD && <div style={{ borderTop: '1px solid var(--line)', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}><b style={{ fontSize: 15 }}>{lang === 'ar' ? 'مواعيد الخدمة' : 'Service times'}</b><div className="att-sub" style={{ margin: 0 }}>{lang === 'ar' ? 'اختياري. يوم واحد لكل خدمة.' : 'Optional. One day per service.'}</div>
+                <FamTimes key={'new' + famTimesKey} lang={lang} cls={{ id: '' } as any} items={[]} svcTypes={svcTypes} call={(a2, p2) => apiCall(a2, { token: session ? session.token : '', ...(p2 || {}) })} onSaved={() => {}} canEdit={true} onChange={(l, e) => { famNewTimes.current = { l, err: e }; }} /></div>}
             <button type="button" className="att-btn att-btn-orange" onClick={() => { if (!reqCheck(famItems(famForm, 'fa'), lang)) return; askConfirm('add', addFam, famForm.name.trim() && famIncomplete(famForm) ? (setFamErr(famNeed), null) : famForm.name.trim() ? (lang === 'ar' ? `هتضيف الأسرة «${famForm.name.trim()}». متأكد؟` : `Add the family '${famForm.name.trim()}'?`) : null); }}>{I.plus}{t('addFam', lang)}</button>
             </>}
         </div>}
@@ -5589,6 +5598,8 @@ export function App() {
                         <button type="button" className={famDraft.sex === 'بنات' ? 'att-chip on' : 'att-chip'} onClick={() => setFamDraft({ ...famDraft, sex: 'بنات' })}>{t('sexGirls', lang)}</button>
                     </div>
                 </div>}
+                {schedD && <div style={{ borderTop: '1px solid var(--line)', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}><b style={{ fontSize: 15 }}>{lang === 'ar' ? 'مواعيد الخدمة' : 'Service times'}</b><div className="att-sub" style={{ margin: 0 }}>{lang === 'ar' ? 'يوم واحد لكل خدمة. التذكيرات بتتحسب من هنا.' : 'One day per service. Reminders are worked out from here.'}</div>
+                    <FamTimes key={c.id + ':' + JSON.stringify(schedD.fam[c.id] || [])} lang={lang} cls={c as any} items={schedD.fam[c.id] || []} svcTypes={svcTypes} call={(a2, p2) => apiCall(a2, { token: session ? session.token : '', ...(p2 || {}) })} onSaved={fam => setSchedD({ ...schedD, fam })} canEdit={true} /></div>}
                 <div style={{ display: 'flex', gap: 8 }}>
                     <button type="button" className="att-mini" onClick={() => { if (!reqCheck(famItems(famDraft, 'fe'), lang)) return; askConfirm('save', saveFam, famDraft && famDraft.name.trim() && famIncomplete(famDraft) ? (setFamErr(famNeed), null) : famDraft && famDraft.name.trim() ? (lang === 'ar' ? `هتحفظ تعديلات الأسرة «${famDraft.name.trim()}». متأكد؟` : `Save changes to the family '${famDraft.name.trim()}'?`) : null); }}>{t('saveChanges', lang)}</button>
                     <button type="button" className="att-mini att-mini-red" onClick={() => setConfirmDel({ kind: 'cls', id: c.id, name: c.name[lang], count: kids.filter(k => k.cls === c.id).length, withKids: true })}>{I.trash}{t('delFam', lang)}</button>
@@ -5599,7 +5610,10 @@ export function App() {
 
     const dcheckScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileDcheck" subKey="dcheckSub">
         <DataCheckPanel kids={kids} attRows={attRows as any} lang={lang} clsInfo={(id: string) => ({ name: clsOf(id).name, color: clsOf(id).color })} num={(n: number | string) => num(n, lang)} who={session ? (session.name || session.username) : ''}
-            onOpenKids={() => setAdminView('kids')} onOpenDay={(d: string) => { setAttKind('school'); setViewDate(d); setAdminView('home'); navigate('/'); }} />
+            onOpenKids={() => setAdminView('kids')} onOpenDay={(d: string) => { setAttKind('school'); setViewDate(d); setAdminView('home'); navigate('/'); }} part="checks" />
+    </AdminScreen>;
+    const eventsScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileEvents" subKey="eventsSub">
+        <DataCheckPanel kids={kids} attRows={attRows as any} lang={lang} clsInfo={(id: string) => ({ name: clsOf(id).name, color: clsOf(id).color })} num={(n: number | string) => num(n, lang)} who={session ? (session.name || session.username || '') : ''} onOpenKids={() => setAdminView('kids')} onOpenDay={() => {}} part="events" renderDate={(v: string, on: (x: string) => void) => <DateInput value={v} onChange={e => on(e.target.value)} />} />
     </AdminScreen>;
     const adminHome = <div className="att-shell">
         <div>
@@ -5610,7 +5624,7 @@ export function App() {
             const shown = adminTiles.filter(tile => role === 'admin' || ((tile.id === 'users' || tile.id === 'assign' || tile.id === 'compaccess') && (!!session?.leader || !!session?.perms?.['users'] || !session)) || (tile.id === 'families' && !!session?.perms?.['nurseryFam']));
             const groups: { k: string; ar: string; en: string; ids: string[] }[] = [
                 { k: 'p', ar: 'الأطفال والأسر', en: 'Kids and families', ids: ['kids', 'families', 'assign', 'bdays'] },
-                { k: 's', ar: 'الخدمة', en: 'Service', ids: ['svcs', 'follow', 'dcheck', 'srvatt', 'points'] },
+                { k: 's', ar: 'الخدمة', en: 'Service', ids: ['svcs', 'follow', 'dcheck', 'events', 'srvatt', 'points'] },
                 { k: 'a', ar: 'الحسابات', en: 'Accounts', ids: ['users', 'compaccess'] },
                 { k: 'y', ar: 'النظام', en: 'System', ids: ['reports', 'broadcast', 'names', 'settings'] },
             ];
@@ -5919,6 +5933,7 @@ export function App() {
         : adminView === 'srvatt' ? srvAttScreen
         : adminView === 'follow' ? followScreen
         : adminView === 'dcheck' ? dcheckScreen
+        : adminView === 'events' ? eventsScreen
         : adminView === 'bdays' ? bdaysScreen
         : adminView === 'broadcast' ? broadcastScreen
         : adminView === 'points' ? pointsScreen
