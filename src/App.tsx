@@ -2277,6 +2277,9 @@ export function App() {
     const [bdTo, setBdTo] = useState(isoAdd(cairoTodayIso(), 7));
     const [bdYm, setBdYm] = useState(cairoTodayIso().slice(0, 7));
     const [bdDay, setBdDay] = useState('');
+    const [bdTypes, setBdTypes] = useState<string[]>([]);
+    const [bdStages, setBdStages] = useState<string[]>([]);
+    const [bdFams, setBdFams] = useState<string[]>([]);
     const fuLoad = async () => {
         if (!session || !(role === 'admin' || role === 'servant' || role === 'parent')) return;
         try { const r = await apiCall('followLoad', { token: session.token, _bg: true }); if (r && r.ok) { setFuRows(r.visits || []); setAddrs(r.addrs || []); } } catch { /* offline: keep what we have */ }
@@ -2306,6 +2309,10 @@ export function App() {
     const [dobEdits, setDobEdits] = useState<Record<string, string>>({});
     const [srvMarks, setSrvMarks] = useState<Record<string, Mark>>(() => ({ u1: 'p', u2: 'p', u3: 'a', u4: null, u5: 'p' }));
     const [srvSaved, setSrvSaved] = useState(false);
+    const [svRoles, setSvRoles] = useState<string[]>([]);
+    const [svStages, setSvStages] = useState<string[]>([]);
+    const [svFams, setSvFams] = useState<string[]>([]);
+    useEffect(() => { const u = session && session.username; if (!u) return; setSrvMarks(m => (m[u] === 'p' ? m : { ...m, [u]: 'p' })); }, [session && session.username]);
     const [lessons, setLessons] = useState<Lesson[]>(INIT_LESSONS);
     const [followSt, setFollowSt] = useState<Record<string, { runStart: string; status: string }>>({});
     const [followBusy, setFollowBusy] = useState(false);
@@ -2641,6 +2648,8 @@ export function App() {
     const [dlFilter, setDlFilter] = useState<DayFilter>({ stages: [], sex: '', fams: [] });
     const [dlFilesTick, setDlFilesTick] = useState(0);
     const [fuFam, setFuFam] = useState('all');
+    const [fuStages, setFuStages] = useState<string[]>([]);
+    const [fuFams, setFuFams] = useState<string[]>([]);
     const [dlShowEmpty, setDlShowEmpty] = useState(false);
     const [dlData, setDlDataRaw] = useState<any>(null);
     const setDlData = (r: any) => { if (r && r.ok && r.date) DL_CACHE[(session ? session.username : '') + '|' + r.date] = r; setDlDataRaw(r); };
@@ -3944,23 +3953,49 @@ export function App() {
         {demoMsg && <div className="att-sub" style={{ textAlign: 'center' }}>{demoMsg}</div>}
     </AdminScreen>;
 
+    const srvRoleOf = (u: SrvUser) => (u.role === 'admin' ? 'admin' : (u.role === 'parent' ? 'parent' : (u.leader ? 'leader' : 'teacher')));
+    const srvStageOf = (u: SrvUser) => (u.leader ? (u.leaderStage || '') : (() => { const c = (clsList as any[]).find(x => x.id === u.cls); return (c && c.stage) || ''; })());
+    const srvShown = users.filter(u => aqm(u.name[lang], u.id, u.staffId || '') && (svRoles.length === 0 || svRoles.includes(srvRoleOf(u))) && (svStages.length === 0 || (!!srvStageOf(u) && svStages.includes(srvStageOf(u)))) && (svFams.length === 0 || (!!u.cls && svFams.includes(u.cls))));
+    const srvChip = (on: boolean) => 'att-chip' + (on ? ' on' : '');
+    const srvTgl = (arr: string[], set: (v: string[]) => void, v: string) => () => { set(arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v]); setSrvSaved(false); };
     const srvAttScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileSrvAtt" subKey="srvAttSub">
         <div className="att-summary"><div style={{ fontWeight: 800, fontSize: 15 }}>{num(users.filter(u => srvMarks[u.id] === 'p').length, lang)} {t('presentOf', lang)} {num(users.length, lang)}</div></div>
+        <div className="att-card" data-testid="srv-filter" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ fontWeight: 800, fontSize: 13 }}>{lang === 'ar' ? 'الدور' : 'Role'}</div>
+            <div className="att-chips">
+                <button type="button" className={srvChip(svRoles.length === 0)} data-testid="srv-role-all" onClick={() => { setSvRoles([]); setSrvSaved(false); }}>{lang === 'ar' ? 'الكل' : 'All'}</button>
+                <button type="button" className={srvChip(svRoles.includes('admin'))} data-testid="srv-role-admin" onClick={srvTgl(svRoles, setSvRoles, 'admin')}>{lang === 'ar' ? 'مسؤول' : 'Admin'}</button>
+                <button type="button" className={srvChip(svRoles.includes('leader'))} data-testid="srv-role-leader" onClick={srvTgl(svRoles, setSvRoles, 'leader')}>{lang === 'ar' ? 'أمين خدمة' : 'Leader'}</button>
+                <button type="button" className={srvChip(svRoles.includes('teacher'))} data-testid="srv-role-teacher" onClick={srvTgl(svRoles, setSvRoles, 'teacher')}>{lang === 'ar' ? 'أستاذ' : 'Teacher'}</button>
+            </div>
+            <div style={{ fontWeight: 800, fontSize: 13 }}>{lang === 'ar' ? 'المرحلة' : 'Stage'}</div>
+            <div className="att-chips">
+                <button type="button" className={srvChip(svStages.length === 0)} data-testid="srv-stage-all" onClick={() => { setSvStages([]); setSvFams([]); setSrvSaved(false); }}>{lang === 'ar' ? 'كل المراحل' : 'All stages'}</button>
+                {Array.from(new Set((clsList as any[]).map(c => String(c.stage || '')).filter(Boolean))).map(s => <button key={s} type="button" className={srvChip(svStages.includes(s))} data-testid={'srv-stage-' + s} onClick={srvTgl(svStages, setSvStages, s)}>{s}</button>)}
+            </div>
+            <div style={{ fontWeight: 800, fontSize: 13 }}>{lang === 'ar' ? `الأسرة${svFams.length ? ' (' + num(svFams.length, lang) + ')' : ''}` : `Family${svFams.length ? ' (' + svFams.length + ')' : ''}`}</div>
+            <div className="att-chips" style={{ maxHeight: 104, overflowY: 'auto' }}>
+                <button type="button" className={srvChip(svFams.length === 0)} data-testid="srv-fam-all" onClick={() => { setSvFams([]); setSrvSaved(false); }}>{lang === 'ar' ? 'كل الأسر' : 'All families'}</button>
+                {(clsList as any[]).filter(c => svStages.length === 0 || svStages.includes(String(c.stage || ''))).slice().sort((a: any, b: any) => (svFams.includes(b.id) ? 1 : 0) - (svFams.includes(a.id) ? 1 : 0)).map((c: any) => <button key={c.id} type="button" className={srvChip(svFams.includes(c.id))} data-testid={'srv-fam-' + c.id} onClick={srvTgl(svFams, setSvFams, c.id)}><span className="att-dot" style={{ background: c.color }} />{c.name[lang]}</button>)}
+            </div>
+            <div className="att-sub" style={{ margin: 0 }} data-testid="srv-count">{lang === 'ar' ? `${num(srvShown.length, lang)} من ${num(users.length, lang)}` : `${srvShown.length} of ${users.length}`}</div>
+        </div>
         {aqBox}
-        {(() => { const vis = users.filter(u => aqm(u.name[lang], u.id, u.staffId || '')); const setAll = (v: 'p' | 'a' | null) => { setSrvMarks(m => { const n = { ...m }; vis.forEach(u => { n[u.id] = v; }); return n; }); setSrvSaved(false); }; return vis.length > 0 && <div className="att-chips" style={{ gap: 8 }}>
+        {(() => { const vis = srvShown; const setAll = (v: 'p' | 'a' | null) => { setSrvMarks(m => { const n = { ...m }; vis.forEach(u => { n[u.id] = v; }); return n; }); setSrvSaved(false); }; return vis.length > 0 && <div className="att-chips" style={{ gap: 8 }}>
             <button type="button" className="att-chip" onClick={() => setAll('p')}>{lang === 'ar' ? 'حضّر الكل' : 'All present'}</button>
             <button type="button" className="att-chip" onClick={() => setAll('a')}>{lang === 'ar' ? 'غيّب الكل' : 'All absent'}</button>
             <button type="button" className="att-chip" onClick={() => setAll(null)}>{lang === 'ar' ? 'مسح الاختيار' : 'Clear'}</button>
         </div>; })()}
-        {users.filter(u => aqm(u.name[lang], u.id, u.staffId || '')).map(u => <div className="att-kid" key={u.id}>
+        {srvShown.map(u => <div className="att-kid" key={u.id} style={session && u.id === session.username ? { border: '2px solid var(--orange)' } : undefined}>
             <div className="att-avatar" style={{ width: 40, height: 40, fontSize: 14, background: u.cls ? clsOf(u.cls).color : 'var(--navy)' }}>{u.name[lang][0]}</div>
             <div className="att-kidname">
-                <div style={{ fontWeight: 700, fontSize: 14 }}>{u.name[lang]}</div>
-                <div className="att-kidclass">{u.cls ? clsOf(u.cls).name[lang] : t('allClasses', lang)}</div>
+                <div style={{ fontWeight: 700, fontSize: 14 }}>{u.name[lang]}{session && u.id === session.username ? <span data-testid="srv-me" className="att-perm" style={{ background: 'var(--orange)', color: '#1b1204', fontWeight: 900, marginInlineStart: 6 }}>{lang === 'ar' ? 'أنت · اتحضر تلقائي' : 'You · auto'}</span> : null}</div>
+                <div className="att-kidclass">{u.role === 'admin' ? (lang === 'ar' ? 'مسؤول' : 'Admin') : u.role === 'parent' ? (lang === 'ar' ? 'ولي أمر' : 'Parent') : u.leader ? (lang === 'ar' ? 'أمين خدمة' : 'Leader') : (lang === 'ar' ? 'أستاذ' : 'Teacher')}{u.cls ? ' · ' + clsOf(u.cls).name[lang] : ''}</div>
             </div>
             <button type="button" className={srvMarks[u.id] === 'p' ? 'att-mark att-p-on' : 'att-mark att-p-off'} onClick={() => { setSrvMarks(m => ({ ...m, [u.id]: m[u.id] === 'p' ? null : 'p' })); setSrvSaved(false); }}>{t('present', lang)}</button>
             <button type="button" className={srvMarks[u.id] === 'a' ? 'att-mark att-a-on' : 'att-mark att-a-off'} onClick={() => { setSrvMarks(m => ({ ...m, [u.id]: m[u.id] === 'a' ? null : 'a' })); setSrvSaved(false); }}>{t('absent', lang)}</button>
         </div>)}
+        {srvShown.length === 0 && <div className="att-card att-sub" style={{ textAlign: 'center' }}>{lang === 'ar' ? 'مفيش حد بالفلاتر دي' : 'Nobody matches these filters'}</div>}
         {srvSaved && <div className="att-saved">{I.check}{t('savedOk', lang)}</div>}
         <button type="button" className="att-btn att-btn-orange" onClick={() => setSrvSaved(true)}>{t('saveSrv', lang)}</button>
     </AdminScreen>;
@@ -4026,7 +4061,9 @@ export function App() {
         try { const r = await apiCall('addrStatus', { token: session.token, status, note }); if (!r || !r.ok) return false; await fuLoad(); return true; } catch { return false; }
     };
     const fuTabV: 'need' | 'all' | 'cal' = fuTab;
-    const fuList = (fuTabV === 'all' ? kids : followKids).filter(k => aqm(k.name[lang], k.id) && (fuFam === 'all' || k.cls === fuFam));
+    const fuStageOf = (cid?: string | null) => { const c = (clsList as any[]).find(x => x.id === cid); return (c && c.stage) || ''; };
+    const fuBase = (fuTabV === 'all' ? kids : followKids);
+    const fuList = fuBase.filter(k => aqm(k.name[lang], k.id) && (fuFams.length === 0 || fuFams.includes(k.cls)) && (fuStages.length === 0 || fuStages.includes(fuStageOf(k.cls))));
     const fuLastDone = (kid: string) => fuRows.filter(r => r.kid === kid && r.status === 'done').sort((x, y) => (y.date + y.time).localeCompare(x.date + x.time))[0];
     const fuNextPlan = (kid: string) => fuRows.filter(r => r.kid === kid && r.status === 'planned' && r.date >= todayLocalIso()).sort((x, y) => x.date.localeCompare(y.date))[0];
     const followScreen = (() => { const ar = lang === 'ar'; const tdy = todayLocalIso(); const mStart = tdy.slice(0, 8) + '01';
@@ -4055,7 +4092,19 @@ export function App() {
         </div>}
         {fuTabV !== 'cal' && <>
         <div className="att-sub" style={{ margin: 0 }}>{fuTabV === 'need' ? (ar ? `الأطفال اللي غابوا ${num(alertThreshold, lang)} مرات ورا بعض أو أكتر. دوس اتصال أو زيارة وسجّل اللي حصل.` : `Kids who missed ${alertThreshold} or more in a row. Tap Call or Visit and record what happened.`) : (ar ? 'كل الأطفال. دوس اتصال أو زيارة لأي طفل.' : 'All kids. Tap Call or Visit for any kid.')}</div>
-        <FamChips lang={lang} value={fuFam} onChange={setFuFam} allLabel={ar ? 'كل الأسر' : 'All families'} opts={clsList.filter(c => (fuTabV === 'all' ? kids : followKids).some(k => k.cls === c.id)).map(c => ({ id: c.id, name: c.name[lang], color: c.color, count: (fuTabV === 'all' ? kids : followKids).filter(k => k.cls === c.id).length }))} />
+        <div className="att-card" data-testid="fu-filter" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ fontWeight: 800, fontSize: 13 }}>{ar ? 'المرحلة' : 'Stage'}</div>
+            <div className="att-chips">
+                <button type="button" className={'att-chip' + (fuStages.length === 0 ? ' on' : '')} data-testid="fu-stage-all" onClick={() => { setFuStages([]); setFuFams([]); }}>{ar ? 'كل المراحل' : 'All stages'}</button>
+                {Array.from(new Set((clsList as any[]).map(c => String(c.stage || '')).filter(Boolean))).map(st => <button key={st} type="button" className={'att-chip' + (fuStages.includes(st) ? ' on' : '')} data-testid={'fu-stage-' + st} onClick={() => setFuStages(v => v.includes(st) ? v.filter(x => x !== st) : [...v, st])}>{st}</button>)}
+            </div>
+            <div style={{ fontWeight: 800, fontSize: 13 }}>{ar ? `الأسرة${fuFams.length ? ' (' + num(fuFams.length, lang) + ')' : ''}` : `Family${fuFams.length ? ' (' + fuFams.length + ')' : ''}`}</div>
+            <div className="att-chips" style={{ maxHeight: 104, overflowY: 'auto' }}>
+                <button type="button" className={'att-chip' + (fuFams.length === 0 ? ' on' : '')} data-testid="fu-fam-all" onClick={() => setFuFams([])}>{ar ? 'كل الأسر' : 'All families'}</button>
+                {(clsList as any[]).filter(c => (fuStages.length === 0 || fuStages.includes(String(c.stage || ''))) && fuBase.some(k => k.cls === c.id)).slice().sort((a: any, b: any) => (fuFams.includes(b.id) ? 1 : 0) - (fuFams.includes(a.id) ? 1 : 0)).map((c: any) => <button key={c.id} type="button" className={'att-chip' + (fuFams.includes(c.id) ? ' on' : '')} data-testid={'fu-fam-' + c.id} onClick={() => setFuFams(v => v.includes(c.id) ? v.filter(x => x !== c.id) : [...v, c.id])}><span className="att-dot" style={{ background: c.color }} />{c.name[lang]}<span style={{ color: 'var(--muted)', fontWeight: 700, marginInlineStart: 4 }}>{num(fuBase.filter(k => k.cls === c.id).length, lang)}</span></button>)}
+            </div>
+            <div className="att-sub" style={{ margin: 0 }} data-testid="fu-count">{ar ? `${num(fuList.length, lang)} من ${num(fuBase.length, lang)}` : `${fuList.length} of ${fuBase.length}`}</div>
+        </div>
         {aqBox}
         {fuList.length === 0 && <div className="att-sub">{fuTabV === 'need' ? (ar ? 'مفيش أطفال محتاجين افتقاد دلوقتي 👍' : 'No kids need a follow-up right now') : t('noAlerts', lang)}</div>}
         {(() => { const ar = lang === 'ar'; const vis = fuList.filter(k => aqm(k.name[lang], k.id)).map(k => k.id);
@@ -4103,34 +4152,89 @@ export function App() {
 
     const bdaysScreen = (() => {
         const ar = lang === 'ar';
-        const withB = kids.filter(k => k.bdayIso && /^\d{4}-\d{2}-\d{2}$/.test(k.bdayIso));
-        const mmdd = (k: Kid) => k.bdayIso!.slice(5);
-        const inRange: { k: Kid; iso: string }[] = [];
-        if (bdFrom && bdTo && bdFrom <= bdTo) for (let y = +bdFrom.slice(0, 4); y <= +bdTo.slice(0, 4); y++) withB.forEach(k => { const iso = y + '-' + mmdd(k); if (iso >= bdFrom && iso <= bdTo && aqm(k.name[lang], k.id)) inRange.push({ k, iso }); });
-        inRange.sort((a, b) => a.iso.localeCompare(b.iso) || a.k.name.ar.localeCompare(b.k.name.ar));
-        const monthMarks: Record<string, number> = {}; withB.forEach(k => { if (mmdd(k).slice(0, 2) === bdYm.slice(5)) { const iso = bdYm + '-' + mmdd(k).slice(3); monthMarks[iso] = (monthMarks[iso] || 0) + 1; } });
-        const dayKids = bdDay ? withB.filter(k => mmdd(k) === bdDay.slice(5)) : [];
+        type BPerson = { id: string; name: string; kind: string; dob: string; cls?: string | null; stage?: string; sub: string };
+        const clsAny = clsList as any[];
+        const stageOfC = (cid?: string | null) => { const c = clsAny.find(x => x.id === cid); return (c && c.stage) || ''; };
+        const nameOfC = (cid?: string | null) => { const c = clsAny.find(x => x.id === cid); return c ? c.name[lang] : ''; };
+        const colOf = (cid?: string | null) => { const c = clsAny.find(x => x.id === cid); return c ? c.color : '#F28C28'; };
+        const people: BPerson[] = [];
+        kids.forEach(k => { if (k.bdayIso && /^\d{4}-\d{2}-\d{2}$/.test(k.bdayIso)) people.push({ id: k.id, name: k.name[lang], kind: 'kid', dob: k.bdayIso, cls: k.cls, stage: stageOfC(k.cls), sub: nameOfC(k.cls) || (ar ? 'طفل' : 'Kid') }); });
+        (users as SrvUser[]).forEach(u => {
+            const dob = String(u.dob || '');
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return;
+            const kind = u.role === 'parent' ? 'parent' : (u.role === 'admin' ? 'admin' : (u.leader ? 'leader' : 'teacher'));
+            people.push({ id: u.id, name: u.name[lang], kind, dob, cls: u.cls, stage: u.leader ? (u.leaderStage || '') : stageOfC(u.cls), sub: kind === 'parent' ? (ar ? 'ولي أمر' : 'Parent') : kind === 'admin' ? (ar ? 'مسؤول' : 'Admin') : kind === 'leader' ? (ar ? 'أمين خدمة' : 'Family leader') : (ar ? 'أستاذ' : 'Teacher') });
+        });
+        const TYPES: { k: string; ar: string; en: string }[] = [
+            { k: 'kid', ar: 'الأطفال', en: 'Kids' }, { k: 'admin', ar: 'المسؤولين', en: 'Admins' },
+            { k: 'leader', ar: 'أمناء الخدمة', en: 'Leaders' }, { k: 'teacher', ar: 'الأساتذة', en: 'Teachers' },
+            { k: 'parent', ar: 'أولياء الأمور', en: 'Parents' },
+        ];
+        const stageList: string[] = Array.from(new Set(clsAny.map(c => String(c.stage || '')).filter(Boolean)));
+        const famOpts = clsAny.filter(c => bdStages.length === 0 || bdStages.includes(String(c.stage || '')));
+        const typeOk = (p: BPerson) => bdTypes.length === 0 || bdTypes.includes(p.kind);
+        const stageOk = (p: BPerson) => bdStages.length === 0 || (!!p.stage && bdStages.includes(p.stage));
+        const famOk = (p: BPerson) => bdFams.length === 0 || (!!p.cls && bdFams.includes(p.cls));
+        const shown = people.filter(p => typeOk(p) && stageOk(p) && famOk(p));
+        const inRange: { p: BPerson; iso: string }[] = [];
+        if (bdFrom && bdTo && bdFrom <= bdTo) for (let y = +bdFrom.slice(0, 4); y <= +bdTo.slice(0, 4); y++) shown.forEach(p => { const iso = y + '-' + p.dob.slice(5); if (iso >= bdFrom && iso <= bdTo && aqm(p.name, p.sub)) inRange.push({ p, iso }); });
+        inRange.sort((a, b) => a.iso.localeCompare(b.iso) || a.p.name.localeCompare(b.p.name));
+        const days: { iso: string; rows: BPerson[] }[] = [];
+        inRange.forEach(x => { const last = days[days.length - 1]; if (last && last.iso === x.iso) last.rows.push(x.p); else days.push({ iso: x.iso, rows: [x.p] }); });
+        const me = (users as SrvUser[]).find(u => !!session && u.id === session.username);
+        const meDob = me && /^\d{4}-\d{2}-\d{2}$/.test(String(me.dob || '')) ? String(me.dob) : '';
+        const nextOcc = (dob: string) => { const td = cairoTodayIso(); let iso = td.slice(0, 4) + '-' + dob.slice(5); if (iso < td) iso = (+td.slice(0, 4) + 1) + '-' + dob.slice(5); return iso; };
+        const dayLbl = (iso: string) => { const dt = new Date(iso + 'T00:00:00'); const nm = ar ? ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'][dt.getDay()] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getDay()]; return nm + ' ' + num(fmtDmy(iso), lang); };
+        const chip = (on: boolean) => 'att-chip' + (on ? ' on' : '');
+        const tgl = (arr: string[], set: (v: string[]) => void, v: string) => () => set(arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v]);
         return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileBdays">
-            <div className="att-sub">{ar ? 'التطبيق يفكرك قبل عيد ميلاد كل طفل بـ ٧ أيام (في الجرس)' : 'The app reminds you 7 days before each birthday (in the bell)'}</div>
-            <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="att-sub">{ar ? 'أعياد ميلاد الأطفال والأساتذة والمسؤولين وأولياء الأمور، مجمّعة باليوم.' : 'Birthdays of kids, teachers, admins and parents, grouped by day.'}</div>
+            {meDob && (() => { const nx = nextOcc(meDob); const dl = Math.round((new Date(nx + 'T00:00:00').getTime() - new Date(cairoTodayIso() + 'T00:00:00').getTime()) / 86400000); return <div className="att-card" data-testid="bday-me" style={{ border: '2px solid var(--orange)', display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div className="att-avatar" style={{ background: '#F28C28', color: '#1b1204' }}>{me!.name[lang][0]}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 800, fontSize: 14 }}>{ar ? 'عيد ميلادي' : 'My birthday'}</div>
+                    <div className="att-sub" style={{ margin: 0 }}>{num(fmtDmy(meDob), lang)} · {ar ? 'هيكمل ' : 'turns '}{num(ageOn(meDob, nx) ?? '', lang)}</div>
+                </div>
+                <span className="att-perm full" style={{ background: 'var(--orange)', color: '#1b1204', fontWeight: 900 }}>{dl === 0 ? (ar ? 'النهارده' : 'Today') : `${t('daysLeft', lang)} ${num(dl, lang)}`}</span>
+            </div>; })()}
+            <div className="att-card" data-testid="bd-filter" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div className="att-section-t">{ar ? 'من / إلى' : 'From / to'}</div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <div style={{ flex: '1 1 140px', minWidth: 0 }}><DateInput value={bdFrom} max={bdTo} onChange={e => setBdFrom(e.target.value)} /></div>
-                    <div style={{ flex: '1 1 140px', minWidth: 0 }}><DateInput value={bdTo} min={bdFrom} onChange={e => setBdTo(e.target.value)} /></div>
+                    <div style={{ flex: '1 1 140px', minWidth: 0 }}><div className="att-sub" style={{ margin: '0 0 2px' }}>{ar ? 'من' : 'From'}</div><DateInput value={bdFrom} max={bdTo} onChange={e => setBdFrom(e.target.value)} /></div>
+                    <div style={{ flex: '1 1 140px', minWidth: 0 }}><div className="att-sub" style={{ margin: '0 0 2px' }}>{ar ? 'إلى' : 'To'}</div><DateInput value={bdTo} min={bdFrom} onChange={e => setBdTo(e.target.value)} /></div>
                 </div>
                 <button type="button" className="att-mini att-mini-ghost" onClick={() => { setBdFrom(isoAdd(cairoTodayIso(), -7)); setBdTo(isoAdd(cairoTodayIso(), 7)); }}>{ar ? 'أسبوع قبل وأسبوع بعد النهارده' : 'A week before and after today'}</button>
+                <div style={{ fontWeight: 800, fontSize: 13 }}>{ar ? 'النوع' : 'Type'}</div>
+                <div className="att-chips">
+                    <button type="button" className={chip(bdTypes.length === 0)} data-testid="bd-type-all" onClick={() => setBdTypes([])}>{ar ? 'الكل' : 'All'}</button>
+                    {TYPES.map(x => <button key={x.k} type="button" className={chip(bdTypes.includes(x.k))} data-testid={'bd-type-' + x.k} onClick={tgl(bdTypes, setBdTypes, x.k)}>{ar ? x.ar : x.en}</button>)}
+                </div>
+                <div style={{ fontWeight: 800, fontSize: 13 }}>{ar ? 'المرحلة' : 'Stage'}</div>
+                <div className="att-chips">
+                    <button type="button" className={chip(bdStages.length === 0)} data-testid="bd-stage-all" onClick={() => { setBdStages([]); setBdFams([]); }}>{ar ? 'كل المراحل' : 'All stages'}</button>
+                    {stageList.map(s => <button key={s} type="button" className={chip(bdStages.includes(s))} data-testid={'bd-stage-' + s} onClick={tgl(bdStages, setBdStages, s)}>{s}</button>)}
+                </div>
+                <div style={{ fontWeight: 800, fontSize: 13 }}>{ar ? `الأسرة${bdFams.length ? ' (' + num(bdFams.length, lang) + ')' : ''}` : `Family${bdFams.length ? ' (' + bdFams.length + ')' : ''}`}</div>
+                <div className="att-chips" style={{ maxHeight: 104, overflowY: 'auto' }}>
+                    <button type="button" className={chip(bdFams.length === 0)} data-testid="bd-fam-all" onClick={() => setBdFams([])}>{ar ? 'كل الأسر' : 'All families'}</button>
+                    {famOpts.slice().sort((a: any, b: any) => (bdFams.includes(b.id) ? 1 : 0) - (bdFams.includes(a.id) ? 1 : 0)).map((c: any) => <button key={c.id} type="button" className={chip(bdFams.includes(c.id))} data-testid={'bd-fam-' + c.id} onClick={tgl(bdFams, setBdFams, c.id)}><span className="att-dot" style={{ background: c.color }} />{c.name[lang]}</button>)}
+                </div>
+                <div className="att-sub" style={{ margin: 0 }} data-testid="bd-count">{ar ? `${num(inRange.length, lang)} عيد ميلاد · ${num(days.length, lang)} يوم` : `${inRange.length} birthdays · ${days.length} days`}</div>
             </div>
             {aqBox}
             {inRange.length === 0 && <div className="att-card att-sub" data-testid="bday-empty" style={{ textAlign: 'center' }}>{ar ? 'مفيش أعياد ميلاد في الفترة دي' : 'No birthdays in this period'}</div>}
-            {(() => { const td = cairoTodayIso(); const n = inRange.filter(x => x.iso === td).length; return n > 0 ? <div data-testid="bday-today-banner" style={{ background: 'linear-gradient(135deg,#F28C28,#f5a553)', color: '#1b1204', borderRadius: 16, padding: '12px 14px', fontWeight: 900, fontSize: 14 }}>{ar ? `النهارده عيد ميلاد ${num(n, lang)} ${n === 1 ? 'طفل' : 'أطفال'}، افتكر تهنّيهم` : `${n} birthday${n === 1 ? '' : 's'} today, remember to greet ${n === 1 ? 'him/her' : 'them'}`}</div> : null; })()}
-            {inRange.map(({ k, iso }) => { const td = cairoTodayIso(); const isToday = iso === td; const diff = Math.round((new Date(iso + 'T00:00:00').getTime() - new Date(td + 'T00:00:00').getTime()) / 86400000); const past = diff < 0; return <div className="att-kid" key={k.id + iso} data-testid={isToday ? 'bday-today' : 'bday-row'} style={{ flexWrap: 'wrap', ...(isToday ? { border: '2px solid var(--orange)', background: 'rgba(242,140,40,.16)' } : past ? { opacity: 0.6 } : {}) }}>
-                <div className="att-avatar" style={{ background: clsOf(k.cls).color }}>{k.name[lang][0]}</div>
-                <div className="att-kidname" style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: 14, overflowWrap: 'anywhere' }}>{k.name[lang]}</div>
-                    <div className="att-kidclass">{num(fmtDmy(iso), lang)} · {ar ? (past ? 'كمّل ' : isToday ? 'كمّل ' : 'هيكمل ') : (past || isToday ? 'turned ' : 'turns ')}{num(ageOn(k.bdayIso, iso) ?? '', lang)}</div>
-                </div>
-                <span className={isToday ? 'att-perm full' : 'att-perm'} style={isToday ? { background: 'var(--orange)', color: '#1b1204', fontWeight: 900 } : undefined}>{isToday ? (ar ? 'النهارده · هنّيه' : 'Today · greet him') : past ? (ar ? `فات من ${num(-diff, lang)} ${diff === -1 ? 'يوم' : 'أيام'}` : `${-diff} day${diff === -1 ? '' : 's'} ago`) : `${t('daysLeft', lang)} ${num(diff, lang)} ${t('daysUnit', lang)}`}</span>
-            </div>; })}
+            {(() => { const td = cairoTodayIso(); const n = inRange.filter(x => x.iso === td).length; return n > 0 ? <div data-testid="bday-today-banner" style={{ background: 'linear-gradient(135deg,#F28C28,#f5a553)', color: '#1b1204', borderRadius: 16, padding: '12px 14px', fontWeight: 900, fontSize: 14 }}>{ar ? `النهارده عيد ميلاد ${num(n, lang)}، افتكر تهنّيهم` : `${n} birthday${n === 1 ? '' : 's'} today, remember to greet them`}</div> : null; })()}
+            {days.map(d => <div key={d.iso} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div className="att-section-t" data-testid="bday-day" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span>{dayLbl(d.iso)}</span><span style={{ fontWeight: 700, color: 'var(--muted)', fontSize: 12 }}>{ar ? `${num(d.rows.length, lang)} ${d.rows.length === 1 ? 'شخص' : 'أشخاص'}` : `${d.rows.length}`}</span></div>
+                {d.rows.map(p => { const td = cairoTodayIso(); const isToday = d.iso === td; const diff = Math.round((new Date(d.iso + 'T00:00:00').getTime() - new Date(td + 'T00:00:00').getTime()) / 86400000); const past = diff < 0; return <div className="att-kid" key={p.id + d.iso} data-testid={isToday ? 'bday-today' : 'bday-row'} style={{ flexWrap: 'wrap', ...(isToday ? { border: '2px solid var(--orange)', background: 'rgba(242,140,40,.16)' } : past ? { opacity: 0.6 } : {}) }}>
+                    <div className="att-avatar" style={{ background: colOf(p.cls) }}>{p.name[0]}</div>
+                    <div className="att-kidname" style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, fontSize: 14, overflowWrap: 'anywhere' }}>{p.name}</div>
+                        <div className="att-kidclass"><span className="att-dot" style={{ background: colOf(p.cls), width: 7, height: 7 }} />{p.sub}{p.stage ? ' · ' + p.stage : ''} · {ar ? (past || isToday ? 'كمّل ' : 'هيكمل ') : (past || isToday ? 'turned ' : 'turns ')}{num(ageOn(p.dob, d.iso) ?? '', lang)}</div>
+                    </div>
+                    <span className={isToday ? 'att-perm full' : 'att-perm'} style={isToday ? { background: 'var(--orange)', color: '#1b1204', fontWeight: 900 } : undefined}>{isToday ? (ar ? 'النهارده · هنّيه' : 'Today · greet') : past ? (ar ? `فات من ${num(-diff, lang)} ${-diff === 1 ? 'يوم' : 'أيام'}` : `${-diff}d ago`) : `${t('daysLeft', lang)} ${num(diff, lang)}`}</span>
+                </div>; })}
+            </div>)}
         </AdminScreen>;
     })();
 
