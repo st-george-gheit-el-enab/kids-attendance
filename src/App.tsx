@@ -1189,6 +1189,7 @@ const T = {
     kidSaved: { ar: 'اتحفظ', en: 'Saved' },
     hymnDone: { ar: 'اتسمّع', en: 'Done' },
     tileFamilies: { ar: 'الأسر', en: 'Families' },
+    tileKidsFams: { ar: 'الأطفال والأسر', en: 'Children & families' },
     famSub: { ar: 'إضافة وتعديل وحذف الأسر', en: 'Add, edit and delete families' },
     famSubNur: { ar: 'إضافة أسر في الحضانة', en: 'Add nursery families' },
     addFam: { ar: 'إضافة أسرة', en: 'Add family' },
@@ -1339,6 +1340,7 @@ const TI: Record<string, React.ReactNode> = {
     users: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="3.2" /><circle cx="17" cy="9" r="2.4" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><path d="M16 14.2c2.8.2 5 2.4 5 5.3" /></svg>,
     kids: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M8.5 14.2s1.2 1.8 3.5 1.8 3.5-1.8 3.5-1.8" /><path d="M9 9.6h.01" /><path d="M15 9.6h.01" /></svg>,
     families: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /></svg>,
+    kidsFams: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10.5l9-6.5 9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /><circle cx="9.2" cy="12.4" r="1.6" /><circle cx="14.8" cy="12.4" r="1.6" /><path d="M6.8 18.8c0-1.3 1.1-2.4 2.4-2.4s2.4 1.1 2.4 2.4" /><path d="M12.4 18.8c0-1.3 1.1-2.4 2.4-2.4s2.4 1.1 2.4 2.4" /></svg>,
     assign: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.3 2.9-6 6.5-6" /><path d="M18 8v6" /><path d="M15 11h6" /></svg>,
     bdays: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12v9H4v-9" /><path d="M2 7h20v5H2z" /><path d="M12 21V7" /><path d="M12 7H8a2.5 2.5 0 1 1 0-5c2.5 0 4 5 4 5z" /><path d="M12 7h4a2.5 2.5 0 1 0 0-5c-2.5 0-4 5-4 5z" /></svg>,
     svcs: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18" /><path d="M8 3v4" /><path d="M16 3v4" /></svg>,
@@ -3622,8 +3624,7 @@ export function App() {
 
     const adminTiles: { id: typeof adminView; key: keyof typeof T; icon: React.ReactNode; bg: string }[] = [
         { id: 'users', key: 'tileUsers', icon: TI.users, bg: '#F6EBDD' },
-        { id: 'kids', key: 'tileKids', icon: TI.kids, bg: '#FFF3E2' },
-        { id: 'families', key: 'tileFamilies', icon: TI.families, bg: '#F6EBDD' },
+        { id: 'kids', key: 'tileKidsFams', icon: TI.kidsFams, bg: '#FFF3E2' },
         { id: 'assign', key: 'tileAssign', icon: TI.assign, bg: '#F1ECFA' },
         { id: 'compaccess', key: 'tileCompAccess', icon: TI.compaccess, bg: '#FFF3E2' },
         { id: 'svcs', key: 'tileSvcTypes', icon: TI.svcs, bg: '#E8F5EE' },
@@ -5204,7 +5205,13 @@ export function App() {
         flashMsg(lang === 'ar' ? `اتحذف ${num(done, lang)} طفل` : `${done} kids deleted`);
     };
     const bulkScopeName = kidsFilter === 'all' ? (lang === 'ar' ? 'كل الأطفال' : 'All kids') : kidsFilter === 'none' ? UNASSIGNED.name[lang] : ((clsList.find(c => c.id === kidsFilter) || { name: { ar: '', en: '' } }).name[lang]);
-    const adminKidsScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileKids" subKey="kidsSub">
+    // Children and families live in one place, with a switch between the two.
+    const kfSwitch = (active: 'kids' | 'families') => <div data-testid="kf-switch" style={{ display: 'flex', gap: 6, background: 'var(--chip)', border: '1px solid var(--line)', borderRadius: 14, padding: 4 }}>
+        {([['kids', lang === 'ar' ? 'الأطفال' : 'Children'], ['families', lang === 'ar' ? 'الأسر' : 'Families']] as const).map(([k, l]) =>
+            <button key={k} type="button" onClick={() => setAdminView(k as any)} style={{ flex: 1, padding: '9px 10px', borderRadius: 11, border: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 800, background: active === k ? 'var(--card)' : 'transparent', color: active === k ? 'var(--title)' : 'var(--sub)', boxShadow: active === k ? '0 1px 4px rgba(0,0,0,.22)' : 'none' }}>{l}</button>)}
+    </div>;
+    const adminKidsScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileKidsFams" subKey="kidsSub">
+        {kfSwitch('kids')}
         {session && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <button type="button" className="att-btn att-btn-orange" style={{ padding: '10px 14px', fontSize: 14 }} onClick={() => setKidAddOpen(o => !o)}>{I.plus}{t('addKidTitle', lang)}<span style={{ marginInlineStart: 8 }}>{kidAddOpen ? '▲' : '▼'}</span></button>
             {kidAddOpen && <>
@@ -5572,7 +5579,8 @@ export function App() {
         setFamForm({ name: '', color: '' });
     };
     const nurseryOnly = !!session && role !== 'admin';
-    const familiesScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileFamilies" subKey={nurseryOnly ? 'famSubNur' : 'famSub'}>
+    const familiesScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileKidsFams" subKey={nurseryOnly ? 'famSubNur' : 'famSub'}>
+        {kfSwitch('families')}
         {famErr && <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{famErr}</div></div>}
         {session && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <button type="button" className="att-btn att-btn-orange" style={{ padding: '10px 14px', fontSize: 14 }} onClick={() => { if (nurseryOnly) setFamForm((f: any) => ({ ...f, stage: 'حضانة', year: 1 })); setFamAddOpen(o => !o); }}>{I.plus}{t('addFam', lang)}<span style={{ marginInlineStart: 8 }}>{famAddOpen ? '▲' : '▼'}</span></button>
