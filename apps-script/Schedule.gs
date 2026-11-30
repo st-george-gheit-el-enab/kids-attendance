@@ -49,9 +49,10 @@ function schedCheckItems_(list) {
 function schedHandle(b) {
   const a = b && b.action;
   { const fr = (typeof filesHandle === 'function') ? filesHandle(b) : null; if (fr) return fr; }
-  if (['schedGet', 'schedSet', 'excAdd', 'excDel', 'cleanGet', 'cleanSet'].indexOf(String(a)) === -1) return null;
+  if (['schedGet', 'schedSet', 'excAdd', 'excDel', 'cleanGet', 'cleanSet', 'evGet', 'evSave', 'evCancel', 'evRemove', 'evPay', 'evMine'].indexOf(String(a)) === -1) return null;
   const sess = auth(b);
   if (!sess) return { ok: false, error: 'not_logged_in' };
+  if (a === 'evMine') return evMine_(sess);
   if (sess.role === 'parent') return { ok: false, error: 'no_permission' };
   if (a === 'cleanGet' || a === 'cleanSet') {
     if (sess.role !== 'admin') return { ok: false, error: 'no_permission' };
@@ -66,7 +67,7 @@ function schedHandle(b) {
   const mine = schedMine_(sess);
   const today = cairoNow('yyyy-MM-dd');
   if (a === 'schedGet') {
-    return { ok: true, fam: schedLoad_(), exc: excLoad_(), mine: mine, today: today, now: cairoNow('HH:mm'), dow: Number(cairoNow('u')) % 7 };
+    return { ok: true, fam: schedLoad_(), exc: excLoad_().concat(evExc_()), mine: mine, today: today, now: cairoNow('HH:mm'), dow: Number(cairoNow('u')) % 7 };
   }
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -84,6 +85,7 @@ function schedHandle(b) {
       try { auditLog(sess.username, 'مواعيد الأسرة', cls + ': ' + items.length); } catch (e) {}
       return { ok: true, fam: all };
     }
+    if (String(a).indexOf('ev') === 0) return evHandle_(a, b, sess, mine, today);
     if (a === 'excAdd') {
       const date = String(b.date || '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) return { ok: false, error: 'bad_date' };
@@ -134,7 +136,8 @@ function reminderTick() {
   const date = cairoNow('yyyy-MM-dd');
   const nowMin = hm_(cairoNow('HH:mm'));
   const dow = Number(cairoNow('u')) % 7;
-  const fam = schedLoad_(); const exc = excLoad_();
+  try { evRemind_(date, nowMin); } catch (x) {}
+  const fam = schedLoad_(); const exc = excLoad_().concat(evExc_());
   const ids = Object.keys(fam);
   if (!ids.length) return;
   const clsName = {}; classesList().forEach(c => { clsName[c.id] = c.name; });
@@ -209,5 +212,188 @@ function excNotify_(x) {
   Object.keys(leaderFams).forEach(u => {
     const l = leaderFams[u];
     notify([u], 'cancel', l.length > 1 ? 'اتلغت خدمة ' + l.length + ' أسر' : 'اتلغت خدمة أسرة', sn + ' ' + dtxt + ': ' + l.join('، ') + (x.reason ? '. السبب: ' + x.reason : '') + '. اتلغت بواسطة: ' + (x.byName || x.by || '') + '.', 'xl:' + x.id + ':' + u);
+  });
+}
+
+// ===== Events: trips, contests, holidays. Families, times, price and payments. Data in settings key svcEvents. =====
+const EV_KEY = 'svcEvents';
+function evLoad_() { try { const o = JSON.parse(settingGetLive(EV_KEY, '[]')); return Array.isArray(o) ? o : []; } catch (e) { return []; } }
+function evDow_(iso) { return Number(Utilities.formatDate(new Date(iso + 'T12:00:00+02:00'), 'Africa/Cairo', 'u')) % 7; }
+// An event that overlaps a family's regular service counts as a cancelled service for that family that day.
+function evExc_() {
+  const out = [];
+  try {
+    const fam = schedLoad_();
+    evLoad_().forEach(e => {
+      if (e.cancelled) return;
+      const dow = evDow_(e.date);
+      (e.cls || []).forEach(c => {
+        const t = (e.times && e.times[c]) || { from: e.from, to: e.to };
+        (fam[c] || []).forEach(it => { if (it.day === dow && hm_(t.from) < hm_(it.to) && hm_(it.from) < hm_(t.to)) out.push({ id: 'ev:' + e.id + ':' + c + ':' + it.svc, date: e.date, svc: it.svc, all: false, cls: [c], reason: e.name, by: 'event', byName: 'فعالية' }); });
+      });
+    });
+  } catch (x) {}
+  return out;
+}
+function evConflicts_(c) {
+  const fam = schedLoad_(); const dow = evDow_(c.date); const out = [];
+  c.cls.forEach(cid => { const t = (c.times && c.times[cid]) || { from: c.from, to: c.to }; (fam[cid] || []).forEach(it => { if (it.day === dow && hm_(t.from) < hm_(it.to) && hm_(it.from) < hm_(t.to)) out.push(cid + ':' + it.svc); }); });
+  return out;
+}
+// Parents see only their own child's trip info: when, going or not, paid amount.
+function evMine_(sess) {
+  if (sess.role !== 'parent') return { ok: false, error: 'no_permission' };
+  const kid = String(sess.kid || ''); let kc = '';
+  table(TAB.kids).data.forEach(r => { if (String(r[0]) === kid) kc = clsIdFromName(r[2]) || String(r[2]); });
+  if (!kc) return { ok: true, events: [] };
+  const cut = Utilities.formatDate(new Date(Date.now() - 14 * 86400000), 'Africa/Cairo', 'yyyy-MM-dd');
+  const out = evLoad_().filter(e => e.date >= cut && (e.cls || []).indexOf(kc) !== -1).map(e => { const t = (e.times && e.times[kc]) || { from: e.from, to: e.to }; return { id: e.id, name: e.name, desc: e.desc || '', type: e.type, date: e.date, from: t.from, to: t.to, price: e.price || 0, going: !(e.off && e.off[kid]), paid: (e.pay && e.pay[kid]) || 0, cancelled: !!e.cancelled, reason: e.reason || '' }; });
+  return { ok: true, events: out };
+}
+function evClean_(raw, allIds) {
+  const e = raw || {};
+  const name = String(e.name || '').trim().slice(0, 60);
+  if (!name) return 'bad_name';
+  const type = ['trip', 'contest', 'holiday', 'other'].indexOf(e.type) !== -1 ? e.type : 'other';
+  const date = String(e.date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'bad_date';
+  const f = hm_(e.from), t = hm_(e.to);
+  if (f < 0 || t < 0 || t <= f) return 'bad_time';
+  const cls = (Array.isArray(e.cls) ? e.cls.map(String) : []).filter((c, i, a) => a.indexOf(c) === i && allIds.indexOf(c) !== -1).slice(0, 80);
+  if (!cls.length) return 'no_families';
+  const times = {};
+  cls.forEach(c => { const x = e.times && e.times[c]; if (x && hm_(x.from) >= 0 && hm_(x.to) > hm_(x.from)) times[c] = { from: String(x.from), to: String(x.to) }; });
+  const price = Math.max(0, Math.min(100000, Math.round(Number(e.price) || 0)));
+  return { name: name, desc: String(e.desc || '').trim().slice(0, 120), type: type, date: date, from: String(e.from), to: String(e.to), stages: (Array.isArray(e.stages) ? e.stages.map(x => String(x).slice(0, 20)) : []).slice(0, 8), cls: cls, times: times, price: price };
+}
+function evFmtT_(hm) { const n = hm_(hm); if (n < 0) return hm; const h = Math.floor(n / 60), m = n % 60; const h12 = h % 12 === 0 ? 12 : h % 12; return h12 + ':' + ('0' + m).slice(-2) + (h >= 12 ? ' م' : ' ص'); }
+function evDateTxt_(iso) {
+  const dn = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][evDow_(iso)];
+  const mn = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const p = iso.split('-'); return dn + ' ' + Number(p[2]) + ' ' + mn[Number(p[1]) - 1];
+}
+// kind: create | change | cancel | removed. Name-free: family names only, never a child.
+function evNotify_(e, kind, ids, reason, by) {
+  if (!ids || !ids.length) return;
+  const clsName = {}; classesList().forEach(c => { clsName[c.id] = c.name; });
+  const kidsByCls = {};
+  table(TAB.kids).data.forEach(r => { if (r[0]) { const c = clsIdFromName(r[2]) || String(r[2]); (kidsByCls[c] = kidsByCls[c] || []).push(String(r[0])); } });
+  const stamp = Date.now();
+  const what = e.name + ' ' + evDateTxt_(e.date);
+  const leaderFams = {};
+  ids.forEach(cid => {
+    const nm = clsName[cid] || '';
+    const t = (e.times && e.times[cid]) || { from: e.from, to: e.to };
+    const when = evDateTxt_(e.date) + ' من ' + evFmtT_(t.from) + ' إلى ' + evFmtT_(t.to);
+    const price = e.price ? ' السعر ' + e.price + ' جنيه للفرد.' : '';
+    let pT, pB, tT, tB;
+    if (kind === 'create') { pT = 'فعالية جديدة: ' + e.name; pB = e.name + (e.desc ? ' (' + e.desc + ')' : '') + ': ' + when + ' لأسرة ' + nm + '.' + price; tT = 'فعالية لأسرتك'; tB = pB; }
+    else if (kind === 'change') { pT = 'اتغيرت فعالية ' + e.name; pB = 'فعالية ' + e.name + ' لأسرة ' + nm + ' بقت: ' + when + '.' + price; tT = 'اتغيرت فعالية لأسرتك'; tB = pB; }
+    else if (kind === 'cancel') { pT = 'اتلغت فعالية ' + e.name; pB = 'اتلغت فعالية ' + what + ' لأسرة ' + nm + (reason ? ' بسبب: ' + reason : '') + '.'; tT = 'اتلغت فعالية لأسرتك'; tB = pB; }
+    else { pT = 'تعديل في فعالية ' + e.name; pB = 'أسرة ' + nm + ' مبقتش ضمن فعالية ' + what + '.'; tT = pT; tB = pB; }
+    const par = []; (kidsByCls[cid] || []).forEach(code => parentsOfKid(code).forEach(u => par.push(u)));
+    const ref = 'ev' + kind + ':' + e.id + ':' + stamp + ':' + cid;
+    notify(par, 'event', pT, pB, ref + 'p');
+    notify(remTeachers_(cid), 'event', tT, tB, ref + 't');
+    remLeaders_(cid).forEach(u => { (leaderFams[u] = leaderFams[u] || []).push(nm); });
+  });
+  Object.keys(leaderFams).forEach(u => {
+    const l = leaderFams[u];
+    const head = kind === 'create' ? 'فعالية جديدة: ' : kind === 'change' ? 'اتغيرت فعالية: ' : kind === 'cancel' ? 'اتلغت فعالية: ' : 'تعديل في فعالية: ';
+    notify([u], 'event', head + e.name, what + ' (' + evFmtT_(e.from) + ' - ' + evFmtT_(e.to) + '): ' + l.join('، ') + (reason ? '. السبب: ' + reason : '') + (by ? '. بواسطة: ' + by : '') + '.', 'evl' + kind + ':' + e.id + ':' + stamp + ':' + u);
+  });
+}
+function evHandle_(a, b, sess, mine, today) {
+  const allIds = classesList().map(c => c.id);
+  const isAdmin = sess.role === 'admin';
+  const list = evLoad_();
+  const kidCls = {};
+  table(TAB.kids).data.forEach(r => { if (r[0]) kidCls[String(r[0])] = clsIdFromName(r[2]) || String(r[2]); });
+  const inMine = c => mine.indexOf(c) !== -1;
+  if (a === 'evGet') {
+    const out = list.filter(e => isAdmin || (e.cls || []).some(inMine)).map(e => {
+      if (isAdmin) return e;
+      const copy = JSON.parse(JSON.stringify(e)); const pay = {}, off = {};
+      Object.keys(e.pay || {}).forEach(k => { if (inMine(kidCls[k])) pay[k] = e.pay[k]; });
+      Object.keys(e.off || {}).forEach(k => { if (inMine(kidCls[k])) off[k] = 1; });
+      copy.pay = pay; copy.off = off; return copy;
+    });
+    return { ok: true, events: out, mine: mine };
+  }
+  if (a === 'evSave') {
+    const c = evClean_(b.ev, allIds);
+    if (typeof c === 'string') return { ok: false, error: c };
+    if (!isAdmin && c.cls.some(x => !inMine(x))) return { ok: false, error: 'no_permission' };
+    if (evConflicts_(c).length) return { ok: false, error: 'conflict' };
+    const id = String((b.ev && b.ev.id) || '');
+    const old = id ? list.filter(e => e.id === id)[0] : null;
+    if (id && !old) return { ok: false, error: 'not_found' };
+    if (old && !isAdmin && (old.cls || []).some(x => !inMine(x))) return { ok: false, error: 'no_permission' };
+    if (old && old.cancelled) return { ok: false, error: 'cancelled' };
+    let ev, kind = 'create', removed = [];
+    if (old) {
+      ev = Object.assign({}, old, c);
+      const same = old.name === c.name && old.date === c.date && old.from === c.from && old.to === c.to && old.price === c.price && JSON.stringify(old.cls) === JSON.stringify(c.cls) && JSON.stringify(old.times || {}) === JSON.stringify(c.times);
+      kind = same ? '' : 'change';
+      removed = (old.cls || []).filter(x => c.cls.indexOf(x) === -1);
+      const next = list.map(e => e.id === id ? ev : e);
+      settingSet(EV_KEY, JSON.stringify(next));
+    } else {
+      ev = Object.assign({ id: Utilities.getUuid().slice(0, 8), pay: {}, off: {}, by: sess.username, byName: sess.name }, c);
+      list.push(ev);
+      settingSet(EV_KEY, JSON.stringify(list.slice(-300)));
+    }
+    try { auditLog(sess.username, old ? 'تعديل فعالية' : 'فعالية جديدة', ev.name + ' ' + ev.date); } catch (x) {}
+    try { if (kind) evNotify_(ev, kind, ev.cls, '', sess.name); if (removed.length) evNotify_(ev, 'removed', removed, '', sess.name); } catch (x) {}
+    return { ok: true, id: ev.id };
+  }
+  const id = String(b.id || '');
+  const e = list.filter(x => x.id === id)[0];
+  if (!e) return { ok: false, error: 'not_found' };
+  if (a === 'evCancel') {
+    if (!isAdmin && (e.cls || []).some(x => !inMine(x))) return { ok: false, error: 'no_permission' };
+    if (e.cancelled) return { ok: true };
+    e.cancelled = true; e.reason = String(b.reason || '').trim().slice(0, 80);
+    settingSet(EV_KEY, JSON.stringify(list));
+    try { auditLog(sess.username, 'إلغاء فعالية', e.name + ' ' + e.date); } catch (x) {}
+    try { evNotify_(e, 'cancel', e.cls, e.reason, sess.name); } catch (x) {}
+    return { ok: true };
+  }
+  if (a === 'evRemove') {
+    if (!isAdmin) return { ok: false, error: 'no_permission' };
+    settingSet(EV_KEY, JSON.stringify(list.filter(x => x.id !== id)));
+    try { auditLog(sess.username, 'حذف فعالية', e.name + ' ' + e.date); } catch (x) {}
+    return { ok: true };
+  }
+  if (a === 'evPay') {
+    const kid = String(b.kid || ''); const kc = kidCls[kid];
+    if (!kc || (e.cls || []).indexOf(kc) === -1 || (!isAdmin && !inMine(kc))) return { ok: false, error: 'no_permission' };
+    e.pay = e.pay || {}; e.off = e.off || {};
+    if (b.paid !== undefined && b.paid !== null) { const v = Math.max(0, Math.min(100000, Math.round(Number(b.paid) || 0))); if (v) e.pay[kid] = v; else delete e.pay[kid]; }
+    if (b.going !== undefined && b.going !== null) { if (b.going) delete e.off[kid]; else e.off[kid] = 1; }
+    settingSet(EV_KEY, JSON.stringify(list));
+    try { auditLog(sess.username, 'دفعة فعالية', e.name + ' ' + kid); } catch (x) {}
+    return { ok: true, pay: e.pay[kid] || 0, going: !e.off[kid] };
+  }
+  return { ok: false, error: 'bad_action' };
+}
+
+// Trip payment reminder to parents: 3 days and 1 day before, about 10:00 Cairo, only if the child is going and has not paid in full.
+function evRemind_(date, nowMin) {
+  if (!(nowMin >= 600 && nowMin < 614)) return;
+  const evs = evLoad_().filter(e => !e.cancelled && e.type === 'trip' && e.price > 0);
+  if (!evs.length) return;
+  const kidCls = {};
+  table(TAB.kids).data.forEach(r => { if (r[0]) kidCls[String(r[0])] = clsIdFromName(r[2]) || String(r[2]); });
+  evs.forEach(e => {
+    const left = Math.round((Date.parse(e.date + 'T12:00:00Z') - Date.parse(date + 'T12:00:00Z')) / 86400000);
+    if (left !== 3 && left !== 1) return;
+    Object.keys(kidCls).forEach(k => {
+      if ((e.cls || []).indexOf(kidCls[k]) === -1 || (e.off && e.off[k])) return;
+      const paid = Number((e.pay && e.pay[k]) || 0);
+      if (paid >= e.price) return;
+      const rest = e.price - paid;
+      notify(parentsOfKid(k), 'event', 'تذكير دفع رحلة ' + e.name, 'باقي ' + rest + ' جنيه على ' + e.name + ' (' + evDateTxt_(e.date) + ').' + (paid ? ' اتدفع ' + paid + ' من ' + e.price + '.' : '') + ' من فضلكم تسليمها للأستاذ.', 'evrem:' + e.id + ':' + left + ':' + k);
+    });
   });
 }

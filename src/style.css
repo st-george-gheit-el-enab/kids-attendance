@@ -667,3 +667,4 @@ body{margin:0;background:#FFF8EC;}
 .att-fu-btns .att-btn{min-height:42px !important;height:auto !important;padding:8px 10px !important;font-size:13.5px !important;border-radius:13px !important}
 .att-fu-btns{flex-wrap:nowrap !important}.att-fu-btns .att-btn{flex:1 1 0 !important;min-width:0;padding:8px 6px !important}.att-fu-btns .att-btn-ghost{flex:1.35 1 0 !important}
 .att-fu-btns .att-btn{line-height:1.25 !important;font-size:13px !important}
+.sch-in{min-width:0 !important;max-width:100% !important;width:100% !important;box-sizing:border-box !important;-webkit-appearance:none;appearance:none}

@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useLocalState } from './localState';
 import { FollowUpSection, DataCheckPanel } from './Insights';
+import { EventsPage, ParentEvents } from './Events';
 import { saveVerifier, checkVerifier, touchVerifier, QUEUEABLE, enqueue, removeOps, readQueue, addConflict, readConflicts, writeConflicts, newOpId } from './offline';
 import { fmtDmy, dobToIso, ageOn, ageLabel, cairoTodayIso, assignProblem, famComplete, genderKey , nameProblem, cleanName, validArName, validEnName } from './people';
 
@@ -5355,6 +5356,7 @@ export function App() {
             <div className="att-sub">{t('parentOnly', lang)}</div>
         </div>
         {session && role === 'parent' && <FilesParent lang={lang} call={filesCall} kidName={pv.name} />}
+        {session && role === 'parent' && <ParentEvents lang={lang} call={(a2, p2) => apiCall(a2, { token: session.token, ...(p2 || {}) })} />}
         <div className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div className="att-avatar" style={{ width: 54, height: 54, fontSize: 20, background: pv.cls ? clsOf(pv.cls).color : 'var(--navy)' }}>{String(pv.name || ' ')[0]}</div>
             <div style={{ flex: 1 }}>
@@ -5613,7 +5615,8 @@ export function App() {
             onOpenKids={() => setAdminView('kids')} onOpenDay={(d: string) => { setAttKind('school'); setViewDate(d); setAdminView('home'); navigate('/'); }} part="checks" />
     </AdminScreen>;
     const eventsScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileEvents" subKey="eventsSub">
-        <DataCheckPanel kids={kids} attRows={attRows as any} lang={lang} clsInfo={(id: string) => ({ name: clsOf(id).name, color: clsOf(id).color })} num={(n: number | string) => num(n, lang)} who={session ? (session.name || session.username || '') : ''} onOpenKids={() => setAdminView('kids')} onOpenDay={() => {}} part="events" renderDate={(v: string, on: (x: string) => void) => <DateInput value={v} onChange={e => on(e.target.value)} />} />
+        {session && schedD ? <EventsPage lang={lang} call={(a2, p2) => apiCall(a2, { token: session.token, ...(p2 || {}) })} role={role || ''} mine={schedD.mine} classes={clsList as any} kids={kids as any} fam={schedD.fam} svcTypes={svcTypes} stages={STAGE_NAMES as any} today={schedD.today} renderDate={(v: string, on: (x: string) => void) => <DateInput value={v} onChange={e => on(e.target.value)} />} />
+            : <div className="att-sub" style={{ textAlign: 'center', padding: 14 }}>...</div>}
     </AdminScreen>;
     const adminHome = <div className="att-shell">
         <div>
@@ -5621,7 +5624,7 @@ export function App() {
             <div className="att-sub">{t('adminSub', lang)}</div>
         </div>
         {(() => {
-            const shown = adminTiles.filter(tile => role === 'admin' || ((tile.id === 'users' || tile.id === 'assign' || tile.id === 'compaccess') && (!!session?.leader || !!session?.perms?.['users'] || !session)) || (tile.id === 'families' && !!session?.perms?.['nurseryFam']));
+            const shown = adminTiles.filter(tile => role === 'admin' || ((tile.id === 'users' || tile.id === 'assign' || tile.id === 'compaccess') && (!!session?.leader || !!session?.perms?.['users'] || !session)) || (tile.id === 'families' && !!session?.perms?.['nurseryFam']) || (tile.id === 'events' && !!session?.leader));
             const groups: { k: string; ar: string; en: string; ids: string[] }[] = [
                 { k: 'p', ar: 'الأطفال والأسر', en: 'Kids and families', ids: ['kids', 'families', 'assign', 'bdays'] },
                 { k: 's', ar: 'الخدمة', en: 'Service', ids: ['svcs', 'follow', 'dcheck', 'events', 'srvatt', 'points'] },
