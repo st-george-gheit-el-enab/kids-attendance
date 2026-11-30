@@ -59,7 +59,7 @@ export const FilesStaff: React.FC<{ lang: Lang; call: Call; date: string; kids: 
     const [kind, setKind] = useState<'kid' | 'family'>('kid'); const [ref, setRef] = useState(''); const [vis, setVis] = useState(false);
     const [files, setFiles] = useState<File[]>([]); const [busy, setBusy] = useState(''); const [msg, setMsg] = useState('');
     const inp = useRef<HTMLInputElement>(null);
-    const load = () => { call('fileList', { date }).then(r => { if (r && r.ok) { setRows(r.files); setMine(r.mine || []); } else setRows([]); }).catch(() => setRows([])); call('fileDays', {}).then(r => { if (r && r.ok) setDays(r.days || {}); }).catch(() => {}); };
+    const load = () => { call('fileList', { date }).then(r => { if (r && r.ok) { setRows(Array.isArray(r.files) ? r.files : []); setMine(Array.isArray(r.mine) ? r.mine : []); } else setRows([]); }).catch(() => setRows([])); call('fileDays', {}).then(r => { if (r && r.ok) setDays(r.days || {}); }).catch(() => {}); };
     useEffect(() => { setRows(null); load(); }, [date]);
     const myClasses = classes.filter(c => admin || mine.indexOf(c.id) !== -1);
     const myKids = kids.filter(k => admin || mine.indexOf(k.cls) !== -1);
@@ -86,7 +86,7 @@ export const FilesStaff: React.FC<{ lang: Lang; call: Call; date: string; kids: 
         <div className="att-title" style={{ fontSize: 16 }}>{L(lang, 'اللي اتحفظ اليوم ده (ملفات)', 'Saved today (files)')}</div>
         <div style={{ borderTop: '1px solid var(--line, #E3E8F0)', paddingTop: 10 }}>
             
-            {rows === null ? <div style={sub}>…</div> : rows.length === 0 ? <div style={sub}>{L(lang, 'مفيش ملفات في اليوم ده', 'No files on this day')}</div> : rows.map(x => <div key={x.id} style={{ padding: '10px 0', borderTop: '1px solid var(--line, #E3E8F0)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {rows == null ? <div style={sub}>…</div> : rows.length === 0 ? <div style={sub}>{L(lang, 'مفيش ملفات في اليوم ده', 'No files on this day')}</div> : rows.map(x => <div key={x.id} style={{ padding: '10px 0', borderTop: '1px solid var(--line, #E3E8F0)', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <Ico m={x.mime} />
                     <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 13.5, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', unicodeBidi: 'plaintext' }}>{x.name}</div><div style={sub}>{nameOf(x)} · {sizeTxt(x.size, lang)} · {x.by}</div></div>
@@ -207,7 +207,7 @@ export const DayCompose: React.FC<{
 const seenKey = 'kids-files-seen';
 export const FilesParent: React.FC<{ lang: Lang; call: Call; kidName: string }> = ({ lang, call, kidName }) => {
     const [rows, setRows] = useState<FRow[] | null>(null); const [busy, setBusy] = useState(''); const [seen, setSeen] = useState(() => { try { return localStorage.getItem(seenKey) || ''; } catch { return ''; } });
-    useEffect(() => { call('fileList', {}).then(r => setRows(r && r.ok ? r.files : [])).catch(() => setRows([])); }, []);
+    useEffect(() => { call('fileList', {}).then(r => setRows(r && r.ok && Array.isArray(r.files) ? r.files : [])).catch(() => setRows([])); }, []);
     const list = useMemo(() => (rows || []).slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : a.at < b.at ? 1 : -1)), [rows]);
     if (!rows || !rows.length) return null;
     const fresh = list.filter(x => x.at > seen);
