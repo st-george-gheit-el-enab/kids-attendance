@@ -4659,7 +4659,24 @@ export function App() {
             <button type="button" data-testid="alertdetail-close" aria-label={AL('إغلاق', 'Close')} onClick={closeAlertDetail} style={{ flex: '0 0 auto', width: 44, height: 44, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 24, lineHeight: 1, fontFamily: 'inherit' }}>×</button>
         </div>
         <div className="att-banner" style={{ marginBottom: 10 }}>{I.warn}<div style={{ flex: 1, fontSize: 12.5, lineHeight: 1.7 }}>{openAlert.why}</div></div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
+        {openAlert.recs.length === 1 && (() => { const r = openAlert.recs[0]; const rest = r.rows.filter(([, v2]) => v2 !== r.name && v2 !== r.code);
+            return <div className="att-card al-rec al-one" data-testid="alert-single" style={{ padding: 12, borderColor: r.dup ? 'var(--orange)' : undefined }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingBottom: 10, marginBottom: 10, borderBottom: '1px solid var(--line)' }}>
+                    <div className="att-avatar" style={{ width: 42, height: 42, fontSize: 18, background: r.color, flex: '0 0 auto' }}>{r.name ? r.name.slice(0, 1) : '?'}</div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontWeight: 800, fontSize: 16, lineHeight: 1.4 }}>{r.name}</div>
+                        {r.code && <span className="al-code" style={{ display: 'inline-block', marginTop: 2, fontSize: 12, fontWeight: 700, padding: '2px 9px', borderRadius: 999, border: '1px solid var(--line)' }}>{r.code}</span>}
+                    </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px 12px' }}>
+                    {rest.map(([k2, v2]) => <div key={k2} className="al-cell" style={{ padding: '8px 10px', borderRadius: 12 }}>
+                        <div className="att-sub" style={{ fontSize: 11 }}>{k2}</div>
+                        <div style={{ fontWeight: 700, fontSize: 14, lineHeight: 1.5 }}>{v2}</div>
+                    </div>)}
+                </div>
+                {openAlert.canRemove && openAlert.kind === 'kid' && r.code && <button type="button" data-testid={'alert-remove-' + r.code} className="att-mini att-mini-red" style={{ marginTop: 10, width: '100%', padding: '10px', fontSize: 13 }} disabled={!!alertBusy} onClick={() => decideAlert(openAlert, 'remove', r.code)}>{AL('احذف ده', 'Delete this')}</button>}
+            </div>; })()}
+        {openAlert.recs.length !== 1 && <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
             {openAlert.recs.map(r => <div key={r.code} className="att-card al-rec" style={{ flex: 1, padding: 10, borderColor: r.dup ? 'var(--orange)' : undefined }}>
                 <div className="att-avatar" style={{ width: 30, height: 30, fontSize: 13, background: r.color, marginBottom: 6 }}>{r.name ? r.name.slice(0, 1) : '?'}</div>
                 {r.rows.map(([k2, v2]) => <div key={k2}>
@@ -4668,7 +4685,7 @@ export function App() {
                 </div>)}
                 {openAlert.canRemove && openAlert.kind === 'kid' && r.code && <button type="button" data-testid={'alert-remove-' + r.code} className="att-mini att-mini-red" style={{ marginTop: 8, width: '100%', padding: '9px 10px', fontSize: 12.5 }} disabled={!!alertBusy} onClick={() => decideAlert(openAlert, 'remove', r.code)}>{AL('احذف ده', 'Delete this')}</button>}
             </div>)}
-        </div>
+        </div>}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 12 }}>
             <button type="button" className="att-btn att-btn-ghost" data-testid="alert-keep" disabled={!!alertBusy} onClick={() => decideAlert(openAlert, 'keep')}>{AL('سيبه زي ما هو', 'Keep as is')}</button>
             <button type="button" className="att-btn att-btn-ghost" data-testid="alert-report" disabled={!!alertBusy} onClick={() => decideAlert(openAlert, 'report')}>{AL('بلّغ المسؤول', 'Report to admin')}</button>

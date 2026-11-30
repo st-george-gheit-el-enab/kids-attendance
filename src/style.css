@@ -702,3 +702,10 @@ body{margin:0;background:#FFF8EC;}
 .att-dark .att-sheet{background:#141b26; color:#eef3f8;}
 .att-dark .att-sheet .att-banner{background:rgba(242,140,40,.13); border:1px solid rgba(242,140,40,.45); color:#eef3f8;}
 .att-dark .att-sheet .att-btn-ghost{background:#22304a; color:#eef3f8; border:1px solid #2a3748;}
+
+.al-cell{background:var(--bg,#faf6ef);border:1px solid var(--line);}
+.att-dark .al-cell{background:#1f2b3b;border:1px solid #2a3748;}
+.att-dark .al-one .al-code{background:#22304a;color:#93a3b8;border-color:#2a3748 !important;}
+.att-dark .al-one{border-color:#2a3748;}
+.al-one .al-code{background:rgba(0,0,0,.04);}
+@media (min-width:700px){.al-one{padding:16px !important;}}
