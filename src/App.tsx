@@ -5078,7 +5078,7 @@ export function App() {
         </div>;
     })() : null;
 
-    const compScreen = <Contests2 lang={lang} session={session ? { token: session.token, role: session.role } : null} canManage={role === 'admin'} kids={kids.map(k => ({ id: k.id, cls: k.cls, name: k.name }))} classes={clsList.map(c => ({ id: c.id, name: c.name, color: c.color }))} api={apiCall} num={num} ask={(fn, msg) => askConfirm('save', fn, msg)} askDel={(fn, msg) => askConfirm('del', fn, msg)} icons={{ trophy: I.trophy, warn: I.warn, trash: I.trash, pencil: I.pencil }} questions={questions as any} qcats={qcats} setQuestions={setQuestions as any} setQcats={setQcats} />;
+    const compScreen = <Contests2 lang={lang} session={session ? { token: session.token, role: session.role } : null} canManage={role === 'admin'} kids={kids.map(k => ({ id: k.id, cls: k.cls, name: k.name, sex: (k as any).sex }))} classes={clsList.map(c => ({ id: c.id, name: c.name, color: c.color, stage: (c as any).stage, sex: (c as any).sex }))} api={apiCall} num={num} ask={(fn, msg) => askConfirm('save', fn, msg)} askDel={(fn, msg) => askConfirm('del', fn, msg)} icons={{ trophy: I.trophy, warn: I.warn, trash: I.trash, pencil: I.pencil }} questions={questions as any} qcats={qcats} setQuestions={setQuestions as any} setQcats={setQcats} />;
 
     // ---- Hymns tracking ----
     const hymnsKids = (role === 'admin' ? kids.filter(k => hymnCls === 'all' || k.cls === hymnCls) : kids.filter(k => k.cls === servantCls))

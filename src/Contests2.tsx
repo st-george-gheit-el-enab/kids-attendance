@@ -19,8 +19,8 @@ interface CatInfo { cat: string; tot: number[]; left: number[] }
 interface Q { id: string; cat: string; level: number; pts: number; q: string; choices: string[]; correct: number }
 export interface Ct2Props {
     lang: Lang; session: { token: string; role: string } | null; canManage: boolean;
-    kids: { id: string; cls: string; name: { ar: string; en: string } }[];
-    classes: { id: string; name: { ar: string; en: string }; color: string }[];
+    kids: { id: string; cls: string; name: { ar: string; en: string }; sex?: string }[];
+    classes: { id: string; name: { ar: string; en: string }; color: string; stage?: string; sex?: string }[];
     api: (action: string, payload?: Record<string, unknown>) => Promise<any>;
     num: (n: number | string, lang: Lang) => string;
     ask: (fn: () => unknown, msg: string) => void;
@@ -415,13 +415,22 @@ function Editor(p: Ct2Props & { edit: { id: string; name: string; mode: 'individ
     const [mode, setMode] = useState<'individual' | 'family'>(p.edit.mode);
     const [sel, setSel] = useState<string[]>(p.edit.refs);
     const [qs, setQs] = useState('');
-    const [fc, setFc] = useState('all');
+    const [fcs, setFcs] = useState<string[]>([]);
+    const [stages, setStages] = useState<string[]>([]);
+    const [gnd, setGnd] = useState<'all' | 'boys' | 'girls'>('all');
     const [err, setErr] = useState('');
     const [busy, setBusy] = useState(false);
     const norm = (s: string) => s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').trim();
-    const shownKids = useMemo(() => kids.filter(k => (fc === 'all' || k.cls === fc) && (!qs.trim() || norm(k.name.ar + ' ' + k.name.en).includes(norm(qs)))), [kids, fc, qs]);
+    const clsAll = (id: string) => p.classes.find(c => c.id === id);
+    const kidSex = (k: any) => { const sx = String(k.sex || ''); if (sx === 'ولد') return 'boys'; if (sx === 'بنت') return 'girls'; const c = clsAll(k.cls); return c && c.sex === 'ولاد' ? 'boys' : c && c.sex === 'بنات' ? 'girls' : ''; };
+    const stageOk = (c: any) => stages.length === 0 || (!!c && stages.includes(c.stage));
+    const gndOkCls = (c: any) => gnd === 'all' || (!!c && ((gnd === 'boys' && c.sex === 'ولاد') || (gnd === 'girls' && c.sex === 'بنات')));
+    const stageList = useMemo(() => Array.from(new Set(p.classes.map(c => c.stage).filter(Boolean))) as string[], [p.classes]);
+    const shownClasses = useMemo(() => classes.filter(c => { const full = clsAll(c.id) || c; return stageOk(full) && gndOkCls(full) && (!qs.trim() || norm(c.name.ar + ' ' + c.name.en).includes(norm(qs))); }), [classes, stages, gnd, qs]);
+    const shownKids = useMemo(() => kids.filter(k => { const c = clsAll(k.cls); return stageOk(c) && (gnd === 'all' || kidSex(k) === gnd) && (fcs.length === 0 || fcs.includes(k.cls)) && (!qs.trim() || norm(k.name.ar + ' ' + k.name.en).includes(norm(qs))); }), [kids, stages, gnd, fcs, qs]);
+    const famName = (id: string) => { const c = p.classes.find(x => x.id === id); return c ? c.name[lang] : ''; };
     const toggle = (r: string) => setSel(s => s.includes(r) ? s.filter(x => x !== r) : [...s, r]);
-    const items = mode === 'family' ? classes.map(c => ({ ref: c.id, name: c.name[lang] })) : shownKids.map(k => ({ ref: k.id, name: k.name[lang] }));
+    const items = mode === 'family' ? shownClasses.map(c => ({ ref: c.id, name: c.name[lang], cls: c.id })) : shownKids.map(k => ({ ref: k.id, name: k.name[lang], cls: k.cls }));
     const allOn = items.length > 0 && items.every(i => sel.includes(i.ref));
     const save = async () => {
         setBusy(true);
@@ -441,14 +450,35 @@ function Editor(p: Ct2Props & { edit: { id: string; name: string; mode: 'individ
             <div className="att-sub" style={{ fontSize: 12, marginTop: 4 }}>{mode === 'family' ? T(lang, 'كل أطفال الأسر المختارة بيتحسبوا تلقائي.', 'All kids of the chosen families count automatically.') : T(lang, 'اللاعبين ممكن يكونوا من نفس الأسرة أو من أسر مختلفة.', 'Players can be from the same family or different families.')}</div>
         </div>
         <div className="att-mini">{mode === 'family' ? T(lang, 'اختار الأسر المشتركة', 'Pick the families') : T(lang, 'اختار اللاعبين', 'Pick the players')} ({num(sel.length, lang)})</div>
-        {mode === 'individual' && <>
-            <input className="att-field" value={qs} placeholder={T(lang, 'دوّر بالاسم', 'Search by name')} onChange={e => setQs(e.target.value)} />
-            <div className="att-chips" style={{ flexWrap: 'wrap' }}><button type="button" className={fc === 'all' ? 'att-chip on' : 'att-chip'} onClick={() => setFc('all')}>{T(lang, 'كل الأسر', 'All families')}</button>
-                {classes.map(c => <button key={c.id} type="button" className={fc === c.id ? 'att-chip on' : 'att-chip'} onClick={() => setFc(c.id)}><span className="att-dot" style={{ background: c.color }} />{c.name[lang]}</button>)}</div></>}
-        <button type="button" className="att-mini att-mini-ghost" onClick={() => setSel(s => allOn ? s.filter(x => !items.some(i => i.ref === x)) : Array.from(new Set([...s, ...items.map(i => i.ref)])))}>{allOn ? T(lang, 'إلغاء تحديد الكل', 'Clear all') : T(lang, 'تحديد الكل', 'Select all')}</button>
+        <div className="att-card" data-testid="ct2-filter" style={{ display: 'flex', flexDirection: 'column', gap: 9, padding: 10 }}>
+            {stageList.length > 0 && <div>
+                <div className="att-mini" style={{ marginBottom: 4 }}>{T(lang, 'المرحلة', 'Stage')}</div>
+                <div className="att-chips" style={{ flexWrap: 'wrap' }}>
+                    <button type="button" data-testid="ct2-stage-all" className={stages.length === 0 ? 'att-chip on' : 'att-chip'} onClick={() => setStages([])}>{T(lang, 'كل المراحل', 'All stages')}</button>
+                    {stageList.map(st => <button key={st} type="button" data-testid={'ct2-stage-' + st} className={stages.includes(st) ? 'att-chip on' : 'att-chip'} onClick={() => setStages(v => v.includes(st) ? v.filter(x => x !== st) : [...v, st])}>{st}</button>)}
+                </div>
+            </div>}
+            <div>
+                <div className="att-mini" style={{ marginBottom: 4 }}>{T(lang, 'النوع', 'Gender')}</div>
+                <div className="att-chips">
+                    <button type="button" data-testid="ct2-gnd-all" className={gnd === 'all' ? 'att-chip on' : 'att-chip'} onClick={() => setGnd('all')}>{T(lang, 'الكل', 'All')}</button>
+                    <button type="button" data-testid="ct2-gnd-boys" className={gnd === 'boys' ? 'att-chip on' : 'att-chip'} onClick={() => setGnd('boys')}>{T(lang, 'ولاد', 'Boys')}</button>
+                    <button type="button" data-testid="ct2-gnd-girls" className={gnd === 'girls' ? 'att-chip on' : 'att-chip'} onClick={() => setGnd('girls')}>{T(lang, 'بنات', 'Girls')}</button>
+                </div>
+            </div>
+            {mode === 'individual' && <div>
+                <div className="att-mini" style={{ marginBottom: 4 }}>{T(lang, 'الأسرة', 'Family')}{fcs.length ? ' (' + num(fcs.length, lang) + ')' : ''}</div>
+                <div className="att-chips" data-testid="ct2-famwrap" style={{ flexWrap: 'wrap', maxHeight: 104, overflowY: 'auto' }}>
+                    <button type="button" data-testid="ct2-fam-all" className={fcs.length === 0 ? 'att-chip on' : 'att-chip'} onClick={() => setFcs([])}>{T(lang, 'كل الأسر', 'All families')}</button>
+                    {[...classes].sort((a, b) => (fcs.includes(b.id) ? 1 : 0) - (fcs.includes(a.id) ? 1 : 0)).map(c => <button key={c.id} type="button" data-testid={'ct2-fam-' + c.id} className={fcs.includes(c.id) ? 'att-chip on' : 'att-chip'} onClick={() => setFcs(f => f.includes(c.id) ? f.filter(x => x !== c.id) : [...f, c.id])}><span className="att-dot" style={{ background: c.color }} />{c.name[lang]}</button>)}
+                </div>
+            </div>}
+        </div>
+        <button type="button" data-testid="ct2-selectall" className="att-mini att-mini-ghost" onClick={() => setSel(s => allOn ? s.filter(x => !items.some(i => i.ref === x)) : Array.from(new Set([...s, ...items.map(i => i.ref)])))}>{allOn ? T(lang, 'إلغاء تحديد الكل', 'Clear all') : T(lang, 'تحديد الكل', 'Select all')}</button>
+        <input className="att-field" data-testid="ct2-search" value={qs} placeholder={mode === 'family' ? T(lang, 'دوّر باسم الأسرة', 'Search by family name') : T(lang, 'دوّر بالاسم', 'Search by name')} onChange={e => setQs(e.target.value)} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {items.map(i => <button key={i.ref} type="button" data-testid="ct2-pick" className={sel.includes(i.ref) ? 'c2-pick on' : 'c2-pick'} onClick={() => toggle(i.ref)}>
-                <span className="c2-av" style={{ background: sel.includes(i.ref) ? undefined : avCol(i.name || '?'), ['--c' as any]: avCol(i.name || '?') }}>{(i.name || '?').trim().charAt(0)}</span><div style={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 14 }}>{i.name}</div>
+                <span className="c2-av" style={{ background: sel.includes(i.ref) ? undefined : avCol(i.name || '?'), ['--c' as any]: avCol(i.name || '?') }}>{(i.name || '?').trim().charAt(0)}</span><div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 800, fontSize: 14 }}>{i.name}</div>{mode === 'individual' && <div className="att-sub" style={{ fontSize: 11 }}>{famName((i as any).cls)}</div>}</div>
                 <span style={{ width: 22, height: 22, borderRadius: 6, border: '2px solid ' + (sel.includes(i.ref) ? 'var(--orange)' : 'var(--line)'), background: sel.includes(i.ref) ? 'var(--orange)' : 'transparent', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>{sel.includes(i.ref) ? '✓' : ''}</span></button>)}
             {items.length === 0 && <div className="att-sub">{T(lang, 'مفيش نتايج.', 'No results.')}</div>}
         </div>
