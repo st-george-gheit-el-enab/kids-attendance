@@ -727,15 +727,7 @@ const T = {
     passWeak: { ar: 'كلمة السر لازم ٦ حروف على الأقل', en: 'Password needs at least 6 characters' },
     forgotLink: { ar: 'نسيت كلمة السر؟', en: 'Forgot your password?' },
     forgotTitle: { ar: 'استرجاع كلمة السر', en: 'Reset password' },
-        forgotSub: { ar: 'اكتب إيميل حسابك.', en: 'Enter your account email.' },
-    fgEmailLbl: { ar: 'الإيميل', en: 'Email' },
-        fgSentTo: { ar: 'لو الإيميل ده ينفع يتسترجع، بعتنا كود من ٦ أرقام. اكتبه أو الصقه هنا.', en: 'If this email can be reset, we sent a 6-digit code. Type or paste it here.' },
-    fgContinue: { ar: 'متابعة', en: 'Continue' },
-    fgResendIn: { ar: 'إعادة الإرسال بعد', en: 'Resend code in' },
-    fgResend: { ar: 'ابعت الكود تاني', en: 'Resend code' },
-    fgResent: { ar: 'اتبعت كود جديد (لو الإيميل صح).', en: 'A new code was sent (if the email is right).' },
-    fgChangeEmail: { ar: 'تغيير الإيميل', en: 'Change email' },
-    fgNewPassSub: { ar: 'اختار كلمة سر جديدة.', en: 'Choose a new password.' },
+    forgotHelp: { ar: 'لو نسيت كلمة السر، كلّم الأدمن، وهو هيبعتلك إيميل وباسورد مؤقت. وأول ما تدخل، غيّر كلمة السر، ومحدش هيعرفها غيرك.', en: "If you've forgotten your password, talk to the admin. He'll send you an email with a temporary password. As soon as you sign in, change the password, and no one but you will know it." },
     chgEmailBtn: { ar: 'تغيير إيميل الدخول', en: 'Change login email' },
     chgEmailLbl: { ar: 'الإيميل الجديد', en: 'New email' },
     chgEmailSave: { ar: 'حفظ وتسجيل خروج المستخدم', en: 'Save and sign the user out' },
@@ -744,16 +736,9 @@ const T = {
     chgEmailSame: { ar: 'ده نفس الإيميل الحالي', en: 'That is already the current email' },
     chgEmailOk: { ar: 'اتغير الإيميل وتم تسجيل خروج المستخدم', en: 'Email changed and the user was signed out' },
     chgEmailOnly: { ar: 'تغيير الإيميل للمالك فقط', en: 'Only the owner can change this' },
-    sendCode: { ar: 'ابعت الكود', en: 'Send code' },
-        forgotAnswer: { ar: 'لو الإيميل ده مسجل لحساب ينفع يتسترجع، هيوصله كود لإعادة تعيين كلمة السر. غير كده تواصل مع المسؤول.', en: 'If this email belongs to an account that can be reset here, a reset code has been sent to it. Otherwise please contact the admin.' },
-    codeLbl: { ar: 'الكود (٦ أرقام)', en: 'Code (6 digits)' },
-    resetBtn: { ar: 'غيّر كلمة السر', en: 'Change password' },
     backLogin: { ar: 'رجوع لتسجيل الدخول', en: 'Back to sign in' },
     resetDone: { ar: 'تم تغيير كلمة السر. سجّل دخولك بالكلمة الجديدة.', en: 'Password changed. Sign in with the new one.' },
     errEmailShape: { ar: 'اكتب الإيميل بشكل صحيح، مثال: name@gmail.com', en: 'Enter a valid email, for example name@gmail.com' },
-    errCode6: { ar: 'الكود ٦ أرقام', en: 'The code is 6 digits' },
-    errCodeBad: { ar: 'الكود غلط أو انتهت صلاحيته', en: 'The code is wrong or has expired' },
-    errCodeLocked: { ar: 'محاولات كتير غلط. استنى ١٥ دقيقة وجرب تاني', en: 'Too many wrong tries. Wait 15 minutes and try again' },
     errPassBlank: { ar: 'كلمة السر مينفعش تبقى فاضية أو مسافات', en: 'The password cannot be empty or spaces' },
     errPassLong: { ar: 'كلمة السر أطول من ٦٤ حرف', en: 'The password is longer than 64 characters' },
     errPassDefault: { ar: 'مينفعش تستخدم كلمة السر المؤقتة 123456', en: 'You cannot use the temporary password 123456' },
@@ -1461,88 +1446,12 @@ function pwProblem(p1: string, p2: string | null, lang: Lang, minLen: number, ol
     return null;
 }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const AR_DIG = '٠١٢٣٤٥٦٧٨٩';
 function ForgotPassword({ lang, onBack }: { lang: Lang; onBack: (done: boolean) => void }) {
-    const [step, setStep] = useState<1 | 2 | 3>(1);
-    const [email, setEmail] = useState('');
-    const [digits, setDigits] = useState<string[]>(['', '', '', '', '', '']);
-    const [p1, setP1] = useState('');
-    const [p2, setP2] = useState('');
-    const [err, setErr] = useState<string | null>(null);
-    const [note, setNote] = useState<string | null>(null);
-    const [busy, setBusy] = useState(false);
-    const [left, setLeft] = useState(0);
-    const refs = React.useRef<(HTMLInputElement | null)[]>([]);
-    const em = email.trim().toLowerCase();
-    const code = digits.join('');
-    useEffect(() => { if (left <= 0) return; const id = setTimeout(() => setLeft(l => l - 1), 1000); return () => clearTimeout(id); }, [left]);
-    const mm = (n: number) => Math.floor(n / 60) + ':' + ('0' + (n % 60)).slice(-2);
-    const norm = (v: string) => v.replace(/[٠-٩]/g, d => String(AR_DIG.indexOf(d))).replace(/\D/g, '');
-    const fill = (from: number, raw: string) => {
-        const v = norm(raw); if (!v) return;
-        const nd = digits.slice();
-        for (let k = 0; k < v.length && from + k < 6; k++) nd[from + k] = v[k];
-        setDigits(nd); setErr(null);
-        const nx = Math.min(5, from + v.length); const el = refs.current[nx]; if (el) el.focus();
-    };
-    const request = async (resend: boolean) => {
-        if (busy) return;
-        if (!em || em.length > 120 || !EMAIL_RE.test(em)) { setErr(t('errEmailShape', lang)); return; }
-        setErr(null); setNote(null); setBusy(true);
-        try { const r = await apiCall('ownerForgot', { email: em }); if (r && r.error === 'bad_email') { setErr(t('errEmailShape', lang)); setBusy(false); return; } } catch { setErr(t('connErr', lang)); setBusy(false); return; }
-        setBusy(false); setLeft((window as any).__fgLeft || 120); setDigits(['', '', '', '', '', '']);
-        if (resend) setNote(t('fgResent', lang)); else setStep(2);
-    };
-    const toPass = () => { if (!/^\d{6}$/.test(code)) { setErr(t('errCode6', lang)); return; } setErr(null); setNote(null); setStep(3); };
-    const reset = async () => {
-        if (busy) return;
-        if (!/^\d{6}$/.test(code)) { setErr(t('errCode6', lang)); setStep(2); return; }
-        const pe = pwProblem(p1, p2, lang, 8); if (pe) { setErr(pe); return; }
-        setErr(null); setBusy(true);
-        try {
-            const r = await apiCall('ownerReset', { email: em, code, newPassword: p1 });
-            if (r && r.ok) { setBusy(false); onBack(true); return; }
-            const e = r && r.error;
-            if (e === 'bad_code' || e === 'code_locked' || e === 'bad_code_format') { setErr(e === 'code_locked' ? t('errCodeLocked', lang) : e === 'bad_code_format' ? t('errCode6', lang) : t('errCodeBad', lang)); setDigits(['', '', '', '', '', '']); setStep(2); setBusy(false); return; }
-            setErr(e === 'weak_password' ? t('passWeak8', lang) : e === 'default_password' ? t('errPassDefault', lang) : e === 'same_password' ? t('errPassSame', lang) : e === 'password_too_long' ? t('errPassLong', lang) : e === 'bad_email' ? t('errEmailShape', lang) : t('errCodeBad', lang));
-        } catch { setErr(t('connErr', lang)); }
-        setBusy(false);
-    };
-    const sub = step === 1 ? t('forgotSub', lang) : step === 2 ? t('fgSentTo', lang) : t('fgNewPassSub', lang);
     return <div className="att-shell" style={{ justifyContent: 'center', minHeight: 520 }}>
-        <div style={{ textAlign: 'center' }}><div className="att-title" style={{ fontSize: 22 }}>{t('forgotTitle', lang)}</div><div className="att-sub">{sub}</div>
-            <div data-testid="fg-dots" style={{ display: 'flex', gap: 6, justifyContent: 'center', marginTop: 10 }}>{[1, 2, 3].map(n => <span key={n} style={{ width: n === step ? 22 : 8, height: 8, borderRadius: 8, background: n <= step ? '#F28C28' : 'var(--line)', transition: 'width .2s' }} />)}</div></div>
+        <div style={{ textAlign: 'center' }}><div className="att-title" style={{ fontSize: 22 }}>{t('forgotTitle', lang)}</div></div>
         <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {step === 1 && <>
-                <div className="att-field"><label>{t('fgEmailLbl', lang)}</label><input data-testid="fg-email" dir="ltr" style={{ textAlign: 'left' }} type="email" inputMode="email" maxLength={120} value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" onKeyDown={e => { if (e.key === 'Enter') request(false); }} /></div>
-                <div data-testid="fg-answer" style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--title)', background: 'var(--chip)', border: '1px solid var(--line)', borderRadius: 12, padding: '10px 12px' }}>{t('forgotAnswer', lang)}</div>
-            </>}
-            {step === 2 && <>
-                <div data-testid="fg-answer" style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--title)', background: 'var(--chip)', border: '1px solid var(--line)', borderRadius: 12, padding: '10px 12px' }}>{t('forgotAnswer', lang)}</div>
-                <div dir="ltr" data-testid="fg-boxes" style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
-                    {digits.map((d, n) => <input key={n} ref={el => { refs.current[n] = el; }} data-testid={'fg-d' + n} dir="ltr" inputMode="numeric" autoComplete={n === 0 ? 'one-time-code' : 'off'} maxLength={6} value={d}
-                        aria-label={t('codeLbl', lang) + ' ' + (n + 1)}
-                        style={{ width: 44, height: 56, textAlign: 'center', fontSize: 26, fontWeight: 800, borderRadius: 12, border: d ? '2px solid #F28C28' : '2px solid var(--line)', background: 'var(--chip)', color: 'var(--title)', padding: 0, outline: 'none' }}
-                        onFocus={e => e.target.select()}
-                        onPaste={e => { e.preventDefault(); fill(n === 0 || norm(e.clipboardData.getData('text')).length >= 6 ? 0 : n, e.clipboardData.getData('text')); }}
-                        onChange={e => { const v = norm(e.target.value); if (!v) { const nd = digits.slice(); nd[n] = ''; setDigits(nd); return; } fill(n, v); }}
-                        onKeyDown={e => { if (e.key === 'Backspace' && !digits[n] && n > 0) { const el = refs.current[n - 1]; if (el) el.focus(); } if (e.key === 'Enter') toPass(); }} />)}
-                </div>
-                <div data-testid="fg-timer" style={{ textAlign: 'center', fontSize: 13, color: 'var(--sub)', fontWeight: 700 }}>
-                    {left > 0 ? <span>{t('fgResendIn', lang)} <b dir="ltr" style={{ color: '#F28C28' }}>{mm(left)}</b></span> : <button type="button" data-testid="fg-resend" disabled={busy} onClick={() => request(true)} style={{ background: 'none', border: 0, color: '#F28C28', fontWeight: 800, fontSize: 14, cursor: 'pointer', textDecoration: 'underline' }}>{t('fgResend', lang)}</button>}
-                </div>
-            </>}
-            {step === 3 && <>
-                <div className="att-field"><label>{t('newPass', lang)}</label><input data-testid="fg-p1" dir="ltr" style={{ textAlign: 'left' }} type="password" maxLength={80} value={p1} onChange={e => setP1(e.target.value)} autoComplete="new-password" /></div>
-                <div className="att-field"><label>{t('newPass2', lang)}</label><input data-testid="fg-p2" dir="ltr" style={{ textAlign: 'left' }} type="password" maxLength={80} value={p2} onChange={e => setP2(e.target.value)} autoComplete="new-password" onKeyDown={e => { if (e.key === 'Enter') reset(); }} /></div>
-            </>}
-            {note && <div data-testid="fg-note" style={{ color: 'var(--title)', fontSize: 13, fontWeight: 700, textAlign: 'center' }}>{note}</div>}
-            {err && <div data-testid="fg-err" style={{ color: 'var(--red)', fontSize: 13, fontWeight: 700, textAlign: 'center' }}>{err}</div>}
-            {step === 1 && <button type="button" data-testid="fg-send" className="att-btn att-btn-orange" disabled={busy} onClick={() => request(false)}>{busy ? t('loading', lang) : t('sendCode', lang)}</button>}
-            {step === 2 && <button type="button" data-testid="fg-next" className="att-btn att-btn-orange" onClick={toPass}>{t('fgContinue', lang)}</button>}
-            {step === 3 && <button type="button" data-testid="fg-reset" className="att-btn att-btn-orange" disabled={busy} onClick={reset}>{busy ? t('loading', lang) : t('resetBtn', lang)}</button>}
-            {step === 2 && <button type="button" className="att-btn att-btn-ghost" data-testid="fg-change" onClick={() => { setStep(1); setErr(null); setNote(null); }}>{t('fgChangeEmail', lang)}</button>}
-            <button type="button" className="att-btn att-btn-ghost" onClick={() => onBack(false)}>{t('backLogin', lang)}</button>
+            <div data-testid="fg-help" style={{ fontSize: 14, lineHeight: 1.9, color: 'var(--title)', background: 'var(--chip)', border: '1px solid var(--line)', borderRadius: 12, padding: '12px 14px', textAlign: 'center' }}>{t('forgotHelp', lang)}</div>
+            <button type="button" className="att-btn att-btn-ghost" data-testid="fg-back" onClick={() => onBack(false)}>{t('backLogin', lang)}</button>
         </div>
     </div>;
 }
