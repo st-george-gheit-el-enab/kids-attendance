@@ -141,11 +141,41 @@ async function apiCall(action: string, payload: Record<string, unknown> = {}): P
     return pr;
 }
 function UpdateBanner({ lang }: { lang: Lang }) {
+    // A new version took over. Wait until nothing is being saved and nobody is typing in a field,
+    // then cover the app with the update screen, count down and reload by itself.
     const [ready, setReady] = React.useState(false);
-    const [n, setN] = React.useState(netPending);
-    React.useEffect(() => { const f = () => setReady(true); const g = (n: number) => setN(n); window.addEventListener('att-sw-update', f); netSubs.add(g); return () => { window.removeEventListener('att-sw-update', f); netSubs.delete(g); }; }, []);
-    if (!ready) return null;
-    return <div className="att-banner" style={{ color: 'var(--title)' }}><div style={{ flex: 1 }}>{lang === 'ar' ? 'فيه نسخة جديدة من التطبيق. اتأكد إنك حفظت شغلك وبعدين دوس تحديث.' : 'A new version is available. Save your work first, then tap Update.'}</div><button type="button" className="att-mini att-mini-ghost" disabled={n > 0} onClick={() => location.reload()}>{n > 0 ? <span className="att-spinner" /> : null}{lang === 'ar' ? 'تحديث' : 'Update'}</button></div>;
+    const [go, setGo] = React.useState(false);
+    const [el, setEl] = React.useState(0);
+    React.useEffect(() => { const f = () => setReady(true); window.addEventListener('att-sw-update', f); return () => window.removeEventListener('att-sw-update', f); }, []);
+    React.useEffect(() => {
+        if (!ready || go) return;
+        const t = setInterval(() => {
+            const a: any = document.activeElement;
+            const typing = !!a && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|file)$/.test(a.type || 'text')));
+            if (netPending <= 0 && !typing) setGo(true);
+        }, 400);
+        return () => clearInterval(t);
+    }, [ready, go]);
+    React.useEffect(() => {
+        if (!go) return;
+        const st = Date.now();
+        const t = setInterval(() => { const e = Date.now() - st; setEl(e); if (e >= 3300) { clearInterval(t); try { location.reload(); } catch { /* ignore */ } } }, 100);
+        return () => clearInterval(t);
+    }, [go]);
+    if (!go) return null;
+    const ar = lang === 'ar';
+    const left = Math.max(1, 3 - Math.floor(el / 1000));
+    const digit = (n: number) => ar ? String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]) : String(n);
+    const phase = el < 1000 ? 1 : el < 2200 ? 2 : 3;
+    const steps = ar ? ['تحميل النسخة الجديدة', 'تجهيز التطبيق', 'فتح تاني لوحده'] : ['Downloading the new version', 'Getting the app ready', 'Reopening by itself'];
+    return <div className={'upd-screen' + (el >= 2900 ? ' out' : '')} role="alert" aria-busy="true" dir={ar ? 'rtl' : 'ltr'}>
+        <div className="upd-head"><img src={CHURCH_IMG} alt="" className="upd-logo" /><div className="upd-name">{ar ? 'مارجرجس غيط العنب' : 'St George Gheit El Enab'}</div></div>
+        <div className="upd-card">
+            <div className="upd-row"><div className="upd-title">{ar ? 'تحديث جديد' : 'New update'}</div><div className="upd-count" key={left}>{digit(left)}</div></div>
+            {steps.map((t, i) => { const done = phase > i + 1 - 0 && i + 1 < phase; const on = i + 1 === phase; return <div key={i} className={'upd-step' + (done ? ' done' : on ? ' on' : '')}><span className="upd-dot">{done ? '✓' : on ? '●' : ''}</span><span>{t}</span></div>; })}
+            <div className="upd-bar"><i /></div>
+        </div>
+    </div>;
 }
 // Full-screen blocking overlay: covers the whole app (and any open sheet) and
 // swallows all taps until every in-flight operation finishes. Writes get the
@@ -5615,7 +5645,7 @@ export function App() {
             onOpenKids={() => setAdminView('kids')} onOpenDay={(d: string) => { setAttKind('school'); setViewDate(d); setAdminView('home'); navigate('/'); }} part="checks" />
     </AdminScreen>;
     const eventsScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileEvents" subKey="eventsSub">
-        {session && schedD ? <EventsPage lang={lang} call={(a2, p2) => apiCall(a2, { token: session.token, ...(p2 || {}) })} role={role || ''} mine={schedD.mine} classes={clsList as any} kids={kids as any} fam={schedD.fam} svcTypes={svcTypes} stages={STAGE_NAMES as any} today={schedD.today} renderDate={(v: string, on: (x: string) => void) => <DateInput value={v} onChange={e => on(e.target.value)} />} />
+        {session && schedD ? <EventsPage lang={lang} call={(a2, p2) => apiCall(a2, { token: session.token, ...(p2 || {}) })} role={role || ''} mine={schedD.mine} classes={clsList as any} kids={kids as any} fam={schedD.fam} svcTypes={svcTypes} stages={STAGE_NAMES as any} today={schedD.today} exc={schedD.exc as any} renderDate={(v: string, on: (x: string) => void) => <DateInput value={v} onChange={e => on(e.target.value)} />} />
             : <div className="att-sub" style={{ textAlign: 'center', padding: 14 }}>...</div>}
     </AdminScreen>;
     const adminHome = <div className="att-shell">

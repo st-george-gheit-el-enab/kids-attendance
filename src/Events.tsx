@@ -19,7 +19,8 @@ const errTxt = (e: string, lang: Lang) => e === 'conflict' ? L(lang, 'الفعا
 
 const emptyForm = (today: string): Ev => ({ id: '', name: '', desc: '', type: 'trip', date: today, from: '08:00', to: '17:00', stages: [], cls: [], times: {}, price: 0, pay: {}, off: {}, });
 
-export const EventsPage: React.FC<{ lang: Lang; call: Call; role: string; mine: string[]; classes: Cls[]; kids: any[]; fam: Record<string, SItem[]>; svcTypes: { id: string; name: string }[]; stages: { ar: string; en: string }[]; today: string; renderDate: (v: string, on: (x: string) => void) => React.ReactNode }> = ({ lang, call, role, mine, classes, kids, fam, svcTypes, stages, today, renderDate }) => {
+export const EventsPage: React.FC<{ lang: Lang; call: Call; role: string; mine: string[]; classes: Cls[]; kids: any[]; fam: Record<string, SItem[]>; svcTypes: { id: string; name: string }[]; stages: { ar: string; en: string }[]; today: string; renderDate: (v: string, on: (x: string) => void) => React.ReactNode; exc?: { id: string; date: string; svc: string; all: boolean; cls: string[] }[] }> = ({ lang, call, role, mine, classes, kids, fam, svcTypes, stages, today, renderDate, exc }) => {
+    const [cxl, setCxl] = useState<string[]>([]);
     const [evs, setEvs] = useState<Ev[] | null>(null);
     const [form, setForm] = useState<Ev | null>(null);
     const [open, setOpen] = useState<string | null>(null);
@@ -31,10 +32,15 @@ export const EventsPage: React.FC<{ lang: Lang; call: Call; role: string; mine: 
     useEffect(() => { load(); }, []);
     const svcN = (id: string) => (svcTypes.find(s => s.id === id) || { name: id }).name;
     const effT = (e: Ev, c: string) => e.times[c] || { from: e.from, to: e.to };
+    const realExc = (exc || []).filter(x => String(x.id).indexOf('ev:') !== 0);
+    const dayCnt = (d: string) => { const p = d.split('-'); const mn = lang === 'ar' ? ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'] : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return (lang === 'ar' ? String(Number(p[2])).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]) : String(Number(p[2]))) + ' ' + mn[Number(p[1]) - 1]; };
     const conflicts = (e: Ev) => {
-        const out: string[] = []; const dw = dowOf(e.date);
-        e.cls.forEach(c => { const t = effT(e, c); (fam[c] || []).forEach(it => { if (it.day === dw && hmN(t.from) < hmN(it.to) && hmN(it.from) < hmN(t.to)) out.push(clsName(c) + ': ' + svcN(it.svc) + ' ' + fmtT(it.from, lang) + ' - ' + fmtT(it.to, lang)); }); });
-        return out;
+        const out: { key: string; text: string }[] = []; const done: string[] = []; const dw = dowOf(e.date);
+        e.cls.forEach(c => { const t = effT(e, c); (fam[c] || []).forEach(it => { if (it.day === dw && hmN(t.from) < hmN(it.to) && hmN(it.from) < hmN(t.to)) {
+            const txt = clsName(c) + ': ' + svcN(it.svc);
+            if (realExc.some(x => x.date === e.date && x.svc === it.svc && (x.all || x.cls.indexOf(c) !== -1))) done.push(txt); else out.push({ key: c + ':' + it.svc, text: txt + ' ' + fmtT(it.from, lang) + ' - ' + fmtT(it.to, lang) });
+        } }); });
+        return { out, done };
     };
     const setF = (p: Partial<Ev>) => setForm(f => (f ? { ...f, ...p } : f));
     const stageOf = (c: Cls) => c.stage || '';
@@ -48,10 +54,14 @@ export const EventsPage: React.FC<{ lang: Lang; call: Call; role: string; mine: 
     const setCT = (id: string, p: Partial<{ from: string; to: string }>) => setForm(f => f ? { ...f, times: { ...f.times, [id]: { from: (f.times[id] || { from: f.from }).from, to: (f.times[id] || { to: f.to }).to, ...p } } } : f);
     const clearCT = (id: string) => setForm(f => { if (!f) return f; const t = { ...f.times }; delete t[id]; return { ...f, times: t }; });
     const bad = form ? (!form.name.trim() ? L(lang, 'اكتب اسم الفعالية', 'Enter the event name') : !form.cls.length ? L(lang, 'اختار أسرة واحدة على الأقل', 'Choose at least one family') : hmN(form.to) <= hmN(form.from) || form.cls.some(c => form.times[c] && hmN(form.times[c].to) <= hmN(form.times[c].from)) ? L(lang, 'وقت النهاية لازم يكون بعد البداية', 'End time must be after start time') : '') : '';
-    const conf = form ? conflicts(form) : [];
+    const cf = form ? conflicts(form) : { out: [] as { key: string; text: string }[], done: [] as string[] };
+    const confAll = cf.out; const conf = cf.out.filter(x => cxl.indexOf(x.key) === -1);
+    const fkey = form ? form.date + '|' + form.from + '|' + form.to + '|' + JSON.stringify(form.times) + '|' + form.cls.join(',') : '';
+    useEffect(() => { setCxl([]); }, [fkey]);
+    const tgl = (k: string) => setCxl(l => l.indexOf(k) === -1 ? [...l, k] : l.filter(x => x !== k));
     const save = async () => {
         if (!form || bad || conf.length || busy) return; setBusy(true); setMsg('');
-        try { const r = await call('evSave', { ev: { id: form.id, name: form.name, desc: form.desc, type: form.type, date: form.date, from: form.from, to: form.to, stages: form.stages, cls: form.cls, times: form.times, price: form.type === 'trip' ? form.price : 0 } }); if (r && r.ok) { setForm(null); await load(); } else setMsg(errTxt(r && r.error, lang)); } catch { setMsg(L(lang, 'مفيش اتصال', 'No connection')); }
+        try { const r = await call('evSave', { ev: { id: form.id, name: form.name, desc: form.desc, type: form.type, date: form.date, from: form.from, to: form.to, stages: form.stages, cls: form.cls, times: form.times, price: form.type === 'trip' ? form.price : 0 }, cancelSvc: confAll.filter(x => cxl.indexOf(x.key) !== -1).map(x => x.key) }); if (r && r.ok) { setForm(null); await load(); } else setMsg(errTxt(r && r.error, lang)); } catch { setMsg(L(lang, 'مفيش اتصال', 'No connection')); }
         setBusy(false);
     };
     const doCancel = async () => { if (!cancelId || busy) return; setBusy(true); try { const r = await call('evCancel', { id: cancelId, reason: why.trim().slice(0, 80) }); if (r && r.ok) { setCancelId(null); setWhy(''); await load(); } else setMsg(errTxt(r && r.error, lang)); } catch { setMsg(L(lang, 'مفيش اتصال', 'No connection')); } setBusy(false); };
@@ -80,7 +90,13 @@ export const EventsPage: React.FC<{ lang: Lang; call: Call; role: string; mine: 
             {form.times[c] ? <>{timeRow(form.times[c].from, form.times[c].to, v => setCT(c, { from: v }), v => setCT(c, { to: v }))}<button type="button" className="att-mini" style={{ alignSelf: 'flex-start' }} onClick={() => clearCT(c)}>{L(lang, 'ارجع لوقت الفعالية', 'Use the event time')}</button></>
                 : <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><span className="k-sub" style={{ margin: 0 }}>{L(lang, 'نفس وقت الفعالية', 'Same as the event time')}</span><button type="button" className="att-mini" onClick={() => setCT(c, {})}>{L(lang, 'وقت مختلف', 'Different time')}</button></div>}
         </div>)}
-        {conf.length > 0 && <div style={{ background: 'rgba(242,140,40,.16)', border: '1.5px solid rgba(242,140,40,.6)', borderRadius: 14, padding: '10px 12px', fontSize: 12.5, lineHeight: 1.7, fontWeight: 700, color: 'var(--title)' }} data-testid="ev-conflict">{L(lang, 'تعارض مع الخدمة العادية. مينفعش تحفظ لحد ما تغيّر الوقت أو تشيل الأسرة دي:', 'Overlaps a regular service. You cannot save until you change the time or remove that family:')}{conf.map((x, i) => <div key={i}>• {x}</div>)}</div>}
+        {confAll.length > 0 && <div style={{ background: conf.length ? 'var(--cf-bg, rgba(192,57,43,.12))' : 'rgba(46,158,107,.14)', border: '1.5px solid ' + (conf.length ? 'rgba(192,57,43,.5)' : 'rgba(46,158,107,.55)'), borderRadius: 14, padding: '10px 12px', fontSize: 12.5, lineHeight: 1.7, fontWeight: 700, color: 'var(--title)', display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="ev-conflict">
+            <div>{conf.length ? L(lang, 'فيه خدمة عادية في نفس الوقت. غيّر الوقت، أو شيل الأسرة، أو الغي الخدمة دي لليوم ده:', 'A regular service is at the same time. Change the time, remove the family, or cancel that service for this day:') : L(lang, 'تمام. الخدمات دي هتتلغي في اليوم ده لما تحفظ:', 'OK. These services will be cancelled for this day when you save:')}</div>
+            {confAll.map(x => { const on = cxl.indexOf(x.key) !== -1; return <div key={x.key} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div style={{ fontWeight: 800 }}>{on ? '✓ ' : '• '}{x.text}</div>
+                <button type="button" className="k-b" style={{ justifyContent: 'center', padding: 9, fontSize: 13, background: 'transparent', border: '1.5px solid currentColor', color: 'var(--title)', fontWeight: 800 }} onClick={() => tgl(x.key)}>{on ? L(lang, 'رجّع الخدمة دي', 'Keep this service') : L(lang, 'الغي الخدمة دي ليوم ', 'Cancel this service for ') + dayCnt(form.date) + L(lang, ' وكمّل', ' and continue')}</button></div>; })}
+            <div className="k-sub" style={{ margin: 0 }}>{L(lang, 'هيتبعت إشعار إلغاء لأولياء الأمور والأساتذة وأمناء الخدمة، وسببه اسم الفعالية.', 'A cancel notice goes to parents, teachers and service leaders, with the event name as the reason.')}</div></div>}
+        {cf.done.length > 0 && <div style={{ background: 'rgba(46,158,107,.14)', border: '1.5px solid rgba(46,158,107,.55)', borderRadius: 14, padding: '10px 12px', fontSize: 12.5, lineHeight: 1.7, fontWeight: 700, color: 'var(--title)' }}>{cf.done.map((x, i) => <div key={i}>✓ {x}{L(lang, ' ملغية اليوم ده من قبل، فمفيش تعارض والفعالية مكانها.', ' is already cancelled this day, so no conflict and the event takes its place.')}</div>)}</div>}
         {form.type === 'trip' && field(L(lang, 'السعر للفرد (جنيه)', 'Price per person (EGP)'), <input className="k-in" inputMode="numeric" style={{ width: '100%', boxSizing: 'border-box' }} value={form.price ? String(form.price) : ''} placeholder="0" onChange={e => setF({ price: Math.min(100000, Number(e.target.value.replace(/\D/g, '')) || 0) })} />)}
         <div className="k-sub">{L(lang, 'هيتبعت إشعار لأولياء الأمور والأساتذة وأمناء الخدمة للأسر المشاركة. من غير أسماء أطفال.', 'A notice goes to the parents, teachers and service leaders of the families taking part. No child names.')}</div>
         {(bad || msg) && <div className="nsv" style={{ color: '#C0392B', fontWeight: 700, fontSize: 12.5 }}>{bad || msg}</div>}

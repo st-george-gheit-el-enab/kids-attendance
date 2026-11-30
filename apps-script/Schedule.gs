@@ -217,6 +217,8 @@ function excNotify_(x) {
 
 // ===== Events: trips, contests, holidays. Families, times, price and payments. Data in settings key svcEvents. =====
 const EV_KEY = 'svcEvents';
+// When an event is cancelled or deleted, give back the services it cancelled. Set to false to keep them cancelled.
+const EV_RESTORE = true;
 function evLoad_() { try { const o = JSON.parse(settingGetLive(EV_KEY, '[]')); return Array.isArray(o) ? o : []; } catch (e) { return []; } }
 function evDow_(iso) { return Number(Utilities.formatDate(new Date(iso + 'T12:00:00+02:00'), 'Africa/Cairo', 'u')) % 7; }
 // An event that overlaps a family's regular service counts as a cancelled service for that family that day.
@@ -236,9 +238,24 @@ function evExc_() {
   return out;
 }
 function evConflicts_(c) {
-  const fam = schedLoad_(); const dow = evDow_(c.date); const out = [];
-  c.cls.forEach(cid => { const t = (c.times && c.times[cid]) || { from: c.from, to: c.to }; (fam[cid] || []).forEach(it => { if (it.day === dow && hm_(t.from) < hm_(it.to) && hm_(it.from) < hm_(t.to)) out.push(cid + ':' + it.svc); }); });
+  const fam = schedLoad_(); const dow = evDow_(c.date); const out = []; const exc = excLoad_();
+  c.cls.forEach(cid => { const t = (c.times && c.times[cid]) || { from: c.from, to: c.to }; (fam[cid] || []).forEach(it => { if (it.day === dow && hm_(t.from) < hm_(it.to) && hm_(it.from) < hm_(t.to) && !excHas_(exc, c.date, it.svc, cid)) out.push(cid + ':' + it.svc); }); });
   return out;
+}
+// Cancel the chosen conflicting services for the event day (same record and notice as the cancel-day feature).
+function evCancelSvcs_(ev, keys, sess) {
+  const bySvc = {};
+  keys.forEach(k => { const p = String(k).split(':'); if (p.length === 2) (bySvc[p[1]] = bySvc[p[1]] || []).push(p[0]); });
+  const list = excLoad_(); const added = [];
+  Object.keys(bySvc).forEach(svc => { const x = { id: Utilities.getUuid().slice(0, 8), date: ev.date, svc: svc, all: false, cls: bySvc[svc], reason: ev.name, by: sess.username, byName: sess.name, evId: ev.id }; list.push(x); added.push(x); });
+  if (!added.length) return;
+  settingSet(EXC_KEY, JSON.stringify(list));
+  added.forEach(x => { try { auditLog(sess.username, 'إلغاء خدمة', x.date + ' ' + x.svc + ' (' + x.reason + ')'); } catch (e) {} try { excNotify_(x); } catch (e) {} });
+}
+function evRestoreSvcs_(evId) {
+  if (!EV_RESTORE) return;
+  const list = excLoad_(); const rest = list.filter(x => x.evId !== evId);
+  if (rest.length !== list.length) settingSet(EXC_KEY, JSON.stringify(rest));
 }
 // Parents see only their own child's trip info: when, going or not, paid amount.
 function evMine_(sess) {
@@ -324,7 +341,10 @@ function evHandle_(a, b, sess, mine, today) {
     const c = evClean_(b.ev, allIds);
     if (typeof c === 'string') return { ok: false, error: c };
     if (!isAdmin && c.cls.some(x => !inMine(x))) return { ok: false, error: 'no_permission' };
-    if (evConflicts_(c).length) return { ok: false, error: 'conflict' };
+    const conf = evConflicts_(c);
+    const want = Array.isArray(b.cancelSvc) ? b.cancelSvc.map(String) : [];
+    if (conf.some(k => want.indexOf(k) === -1)) return { ok: false, error: 'conflict' };
+    if (conf.some(k => !isAdmin && !inMine(k.split(':')[0]))) return { ok: false, error: 'no_permission' };
     const id = String((b.ev && b.ev.id) || '');
     const old = id ? list.filter(e => e.id === id)[0] : null;
     if (id && !old) return { ok: false, error: 'not_found' };
@@ -343,6 +363,7 @@ function evHandle_(a, b, sess, mine, today) {
       list.push(ev);
       settingSet(EV_KEY, JSON.stringify(list.slice(-300)));
     }
+    if (conf.length) { try { evCancelSvcs_(ev, conf, sess); } catch (x) {} }
     try { auditLog(sess.username, old ? 'تعديل فعالية' : 'فعالية جديدة', ev.name + ' ' + ev.date); } catch (x) {}
     try { if (kind) evNotify_(ev, kind, ev.cls, '', sess.name); if (removed.length) evNotify_(ev, 'removed', removed, '', sess.name); } catch (x) {}
     return { ok: true, id: ev.id };
@@ -355,6 +376,7 @@ function evHandle_(a, b, sess, mine, today) {
     if (e.cancelled) return { ok: true };
     e.cancelled = true; e.reason = String(b.reason || '').trim().slice(0, 80);
     settingSet(EV_KEY, JSON.stringify(list));
+    try { evRestoreSvcs_(e.id); } catch (x) {}
     try { auditLog(sess.username, 'إلغاء فعالية', e.name + ' ' + e.date); } catch (x) {}
     try { evNotify_(e, 'cancel', e.cls, e.reason, sess.name); } catch (x) {}
     return { ok: true };
@@ -362,6 +384,7 @@ function evHandle_(a, b, sess, mine, today) {
   if (a === 'evRemove') {
     if (!isAdmin) return { ok: false, error: 'no_permission' };
     settingSet(EV_KEY, JSON.stringify(list.filter(x => x.id !== id)));
+    try { evRestoreSvcs_(e.id); } catch (x) {}
     try { auditLog(sess.username, 'حذف فعالية', e.name + ' ' + e.date); } catch (x) {}
     return { ok: true };
   }
