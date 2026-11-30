@@ -185,15 +185,29 @@ export function notRecorded(d: SD, kids: { id: string; cls: string }[], attRows:
     });
     return out.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
 }
-const ReportTab: React.FC<{ lang: Lang; d: SD; classes: Cls[]; kids: any[]; attRows: any[]; scope: string[] | null }> = ({ lang, d, classes, kids, attRows, scope }) => {
+const monthsAgo = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - n); return d.toISOString().slice(0, 10); };
+const fmtD = (iso: string, lang: Lang) => nd(iso.slice(8), lang) + '/' + nd(iso.slice(5, 7), lang) + '/' + nd(iso.slice(0, 4), lang);
+const ReportTab: React.FC<{ lang: Lang; d: SD; classes: Cls[]; kids: any[]; attRows: any[]; scope: string[] | null; renderDate?: (v: string, on: (x: string) => void, min?: string) => React.ReactNode }> = ({ lang, d, classes, kids, attRows, scope, renderDate }) => {
     const nowMin = hmN(d.now);
-    const list = useMemo(() => notRecorded(d, kids, attRows, addDays(d.today, -90), nowMin, scope || undefined), [d, kids, attRows]);
+    const def = monthsAgo(d.today, 3);
+    const [from, setFrom] = useState(def); const [to, setTo] = useState(d.today);
+    const okR = /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && from <= to;
+    const isDef = from === def && to === d.today;
+    const list = useMemo(() => okR ? notRecorded(d, kids, attRows, from, nowMin, scope || undefined).filter(x => x.date <= to) : [], [d, kids, attRows, from, to]);
     const dates = Array.from(new Set(list.map(x => x.date)));
     const [sel, setSel] = useState('');
     const cur = dates.indexOf(sel) !== -1 ? sel : dates[0] || '';
+    const dIn = (v: string, on: (x: string) => void) => renderDate ? renderDate(v, on) : <input type="date" className="sch-in" value={v} onChange={e => on(e.target.value)} />;
+    const label = isDef ? L(lang, 'أسر ماتسجلتش (آخر ٣ شهور)', 'Families not recorded (last 3 months)') : okR ? L(lang, `أسر ماتسجلتش (من ${fmtD(from, lang)} إلى ${fmtD(to, lang)})`, `Families not recorded (${fmtD(from, lang)} to ${fmtD(to, lang)})`) : L(lang, 'أسر ماتسجلتش', 'Families not recorded');
     return <div className="att-card" style={card}>
-        <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}>{L(lang, 'أسر ماتسجلتش (آخر ٣ شهور)', 'Families not recorded (last 3 months)')}</div>
-        {!dates.length && <div style={{ fontSize: 13, color: 'var(--muted)' }}>{L(lang, 'مفيش أيام فيها أسرة ماتسجلتش.', 'No day with a family not recorded.')}</div>}
+        <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }} data-testid="nr-label">{label}</div>
+        <div data-testid="nr-range" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11.5, color: 'var(--muted)', fontWeight: 700, minWidth: 0 }}>{L(lang, 'من', 'From')}{dIn(from, setFrom)}</label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11.5, color: 'var(--muted)', fontWeight: 700, minWidth: 0 }}>{L(lang, 'إلى', 'To')}{dIn(to, setTo)}</label>
+        </div>
+        {!isDef && <button type="button" className="att-chip" style={{ alignSelf: 'flex-start', fontSize: 12 }} onClick={() => { setFrom(def); setTo(d.today); }}>{L(lang, 'رجّع آخر ٣ شهور', 'Back to last 3 months')}</button>}
+        {!okR && <div style={{ fontSize: 12.5, color: '#dc2626', fontWeight: 700 }}>{L(lang, 'اختار تاريخ "من" قبل تاريخ "إلى"', 'Pick a "From" date before the "To" date')}</div>}
+        {okR && !dates.length && <div style={{ fontSize: 13, color: 'var(--muted)' }}>{L(lang, 'مفيش أيام فيها أسرة ماتسجلتش.', 'No day with a family not recorded.')}</div>}
         {dates.length > 0 && <>
             <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>{L(lang, 'الأيام اللي فيها أسر ماتسجلتش بس:', 'Only days with families not recorded:')}</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{dates.slice(0, 24).map(x => <button key={x} type="button" className={cur === x ? 'att-chip on' : 'att-chip'} style={{ fontSize: 12 }} onClick={() => setSel(x)}>{dayN(dowOf(x), lang)} {nd(x.slice(8), lang)}/{nd(x.slice(5, 7), lang)}</button>)}</div>
@@ -202,17 +216,40 @@ const ReportTab: React.FC<{ lang: Lang; d: SD; classes: Cls[]; kids: any[]; attR
     </div>;
 };
 
+
+const TeacherEvents: React.FC<{ lang: Lang; call: Call; classes: Cls[] }> = ({ lang, call, classes }) => {
+    const [evs, setEvs] = useState<any[] | null>(null);
+    useEffect(() => { call('evGet', {}).then((r: any) => setEvs(r && r.ok ? r.events : [])).catch(() => setEvs([])); }, []);
+    const cn = (id: string) => { const c = classes.find(k => k.id === id); return c ? c.name[lang] : id; };
+    const list = (evs || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+    return <div className="att-card" style={card} data-testid="teacher-events">
+        <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}>{L(lang, 'فعاليات أسرتك (للقراءة بس)', 'Your families\' events (read only)')}</div>
+        {evs === null && <div style={{ fontSize: 13, color: 'var(--muted)' }}>{L(lang, 'بنحمّل...', 'Loading...')}</div>}
+        {evs !== null && !list.length && <div style={{ fontSize: 13, color: 'var(--muted)' }}>{L(lang, 'مفيش فعاليات لأسرتك.', 'No events for your families.')}</div>}
+        {list.map(e => <div key={e.id} style={{ border: '1px solid var(--line)', borderRadius: 14, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 4, opacity: e.cancelled ? 0.6 : 1 }}>
+            <div style={{ fontWeight: 800, fontSize: 14 }}>{e.name}{e.cancelled ? L(lang, ' (ملغية)', ' (cancelled)') : ''}</div>
+            <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{fmtD(e.date, lang)} · {fmtT(e.from, lang)} - {fmtT(e.to, lang)}</div>
+            <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{(e.cls || []).map(cn).join('، ')}</div>
+            {e.desc ? <div style={{ fontSize: 12.5 }}>{e.desc}</div> : null}
+        </div>)}
+    </div>;
+};
+
 // ---------- Panel ----------
 export const SchedPanel: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; classes: Cls[]; svcTypes: SvcT[]; call: Call; role: string; leader: boolean; kids: any[]; attRows: any[]; initTab?: number; renderDate?: (v: string, on: (x: string) => void, min?: string) => React.ReactNode }> = ({ lang, d, setD, classes, svcTypes, call, role, leader, kids, attRows, initTab, renderDate }) => {
     const [tab, setTab] = useState(initTab || 0);
     const scope = role === 'admin' ? null : d.mine;
-    const tabs = [L(lang, 'النهاردة', 'Today'), L(lang, 'مواعيد الأسر', 'Family times'), L(lang, 'إلغاء خدمة', 'Cancel'), L(lang, 'ماتسجلتش', 'Not recorded')];
+    const isT = role !== 'admin' && !leader; // an ostaz: read-only on times, cancelling and events (his 2026-11-30 answer)
+    const noFam = role !== 'admin' && (!d.mine.length || isT);
+    const tabs = [L(lang, 'النهاردة', 'Today'), L(lang, 'مواعيد الأسر', 'Family times'), L(lang, 'إلغاء خدمة', 'Cancel'), L(lang, 'ماتسجلتش', 'Not recorded'), L(lang, 'الفعاليات', 'Events')];
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{tabs.map((x, i) => <button key={i} type="button" className={tab === i ? 'att-chip on' : 'att-chip'} onClick={() => setTab(i)}>{x}</button>)}</div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{tabs.map((x, i) => ((noFam && (i === 1 || i === 2)) || (i === 4 && !isT)) ? null : <button key={i} type="button" className={tab === i ? 'att-chip on' : 'att-chip'} onClick={() => setTab(i)}>{x}</button>)}</div>
+        {noFam && !isT && <div style={{ fontSize: 12, color: 'var(--muted)' }}>{L(lang, 'مفيش أسر ليك، فمواعيد الأسر وإلغاء الخدمة مش ظاهرين.', 'You have no families, so family times and cancelling are hidden.')}</div>}
         {tab === 0 && <TodayTab lang={lang} d={d} classes={classes} svcTypes={svcTypes} scope={scope} />}
-        {tab === 1 && <TimesTab lang={lang} d={d} setD={setD} classes={classes} svcTypes={svcTypes} call={call} role={role} />}
-        {tab === 2 && <CancelTab lang={lang} d={d} setD={setD} classes={classes} svcTypes={svcTypes} call={call} role={role} renderDate={renderDate} />}
-        {tab === 3 && <ReportTab lang={lang} d={d} classes={classes} kids={kids} attRows={attRows} scope={scope} />}
+        {tab === 1 && !noFam && <TimesTab lang={lang} d={d} setD={setD} classes={classes} svcTypes={svcTypes} call={call} role={role} />}
+        {tab === 2 && !noFam && <CancelTab lang={lang} d={d} setD={setD} classes={classes} svcTypes={svcTypes} call={call} role={role} renderDate={renderDate} />}
+        {tab === 3 && <ReportTab lang={lang} d={d} classes={classes} kids={kids} attRows={attRows} scope={scope} renderDate={renderDate} />}
+        {tab === 4 && isT && <TeacherEvents lang={lang} call={call} classes={classes} />}
     </div>;
 };
 

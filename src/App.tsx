@@ -1,3 +1,4 @@
+import { PermView } from './PermView';
 import { Contests2 } from './Contests2';
 import { useSched, FamTimes, validateItems, SchedPanel, TodayBanner, NotRecStats } from './Schedule';
 import { FilesStaff, FilesParent, FilesAdmin, DayCompose, DayFilter } from './Files';
@@ -707,6 +708,10 @@ const T = {
     errNameEnLang: { ar: 'خانة الاسم الإنجليزي تقبل حروف إنجليزية بس', en: 'The English name field accepts English letters only' },
     motherDobLbl: { ar: 'تاريخ ميلاد الأم (اختياري)', en: 'Mother date of birth (optional)' },
     errKidSexReq: { ar: 'لازم تحدد الطفل ولد ولا بنت الأول', en: 'Set the kid as boy or girl first' },
+    errFamReq: { ar: 'لازم تختار أسرة للأستاذ الأول', en: 'Choose a family for the teacher first' },
+    delFamTeachers: { ar: 'الأساتذة دول مالهمش أسرة تانية', en: 'These teachers have no other family' },
+    delFamMoveTo: { ar: 'اختار أسرة ينتقلوا لها قبل الحذف', en: 'Pick a family to move them to before deleting' },
+    delFamPick: { ar: '— اختار أسرة —', en: '— Pick a family —' },
     errStaffSexReq: { ar: 'لازم تحدد النوع (ذكر/أنثى) الأول', en: 'Set gender (male/female) first' },
     errMismatch: { ar: 'النوع مش مطابق لنوع الأسرة (ولاد/بنات)', en: 'Gender does not match the family (boys/girls)' },
     errClassIncomplete: { ar: 'الأسرة دي ناقص تصنيفها (مرحلة وسنة وولاد/بنات). كمّلها الأول من الأسر', en: 'This family is incomplete (stage, year, boys/girls). Complete it under Families first' },
@@ -832,8 +837,10 @@ const T = {
     tilePoints: { ar: 'النقط والجوائز', en: 'Points & rewards' },
     tileSettings: { ar: 'الإعدادات والنسخ', en: 'Settings & backup' },
     tileReports: { ar: 'التقارير', en: 'Reports' },
-    tileFiles: { ar: 'مدة حفظ ملفات الأهل', en: 'Parents\' files: how long to keep' },
-    filesSub: { ar: 'حدد المدة اللي الملفات المرفوعة بتفضل فيها قبل ما تتمسح', en: 'Choose how long uploaded files stay before they are deleted' },
+    tilePerms: { ar: 'الصلاحيات', en: 'Permissions' },
+    permsSub: { ar: 'مين يقدر يعمل إيه (للاطلاع فقط)', en: 'Who can do what (view only)' },
+    tileFiles: { ar: 'مدة حفظ الملفات', en: 'How long files are kept' },
+    filesSub: { ar: 'حدد المدة اللي كل ملفات التطبيق بتفضل فيها قبل ما تتمسح', en: 'Choose how long all files in the app stay before they are deleted' },
     tileSched: { ar: 'خدمة النهاردة ومواعيد الأسر', en: "Today's service & family times" },
     schedSub: { ar: 'شوف خدمة النهاردة، حدد مواعيد كل أسرة، وألغي خدمة', en: 'See today\'s service, set each family\'s times, cancel a service' },
     perm_viewAtt: { ar: 'مشاهدة الحضور', en: 'View attendance' },
@@ -2262,8 +2269,8 @@ export function App() {
     const [fuYm, setFuYm] = useState(cairoTodayIso().slice(0, 7));
     const [fuDay, setFuDay] = useState('');
     const [lread, setLread] = useLocalState<string[]>('att.lread.v1', []);
-    const [bdFrom, setBdFrom] = useState(cairoTodayIso());
-    const [bdTo, setBdTo] = useState(isoAdd(cairoTodayIso(), 30));
+    const [bdFrom, setBdFrom] = useState(isoAdd(cairoTodayIso(), -7));
+    const [bdTo, setBdTo] = useState(isoAdd(cairoTodayIso(), 7));
     const [bdYm, setBdYm] = useState(cairoTodayIso().slice(0, 7));
     const [bdDay, setBdDay] = useState('');
     const fuLoad = async () => {
@@ -2284,7 +2291,7 @@ export function App() {
     const [audit, setAudit] = useState(INIT_AUDIT);
     const [, setNamesV] = useState(0);
     const [hymnLessons, setHymnLessons] = useState<string[]>([]);
-    const [adminView, setAdminView] = useState<'home' | 'names' | 'users' | 'kids' | 'families' | 'assign' | 'compaccess' | 'svcs' | 'srvatt' | 'lessons' | 'follow' | 'dcheck' | 'events' | 'bdays' | 'broadcast' | 'points' | 'settings' | 'reports' | 'sched' | 'files'>('home');
+    const [adminView, setAdminView] = useState<'home' | 'names' | 'users' | 'kids' | 'families' | 'assign' | 'compaccess' | 'svcs' | 'srvatt' | 'lessons' | 'follow' | 'dcheck' | 'events' | 'bdays' | 'broadcast' | 'points' | 'settings' | 'reports' | 'sched' | 'files' | 'perms'>('home');
     const [expandedUser, setExpandedUser] = useState<string | null>(null);
     const [nuName, setNuName] = useState('');
     const [nuNameEn, setNuNameEn] = useState('');
@@ -2486,7 +2493,7 @@ export function App() {
     const [ptsBusy, setPtsBusy] = useState<string | null>(null);
     const [bcBusy, setBcBusy] = useState(false);
     const parDayReq = React.useRef(0);
-    const srvErrKey = (r: any): string => { const e = r && typeof r.error === 'string' ? r.error.replace(/^mother_/, '') : r && r.error; if (r && r.error === 'mother_email_missing') return 'errMotherEmail'; if (r && r.error === 'mother_phone_missing') return 'errMotherPhone'; return e === 'owner_protected' ? 'ownerProt' : e === 'no_permission' ? 'noPermGen' : e === 'kid_sex_required' ? 'errKidSexReq' : e === 'staff_sex_required' ? 'errStaffSexReq' : e === 'gender_mismatch' ? 'errMismatch' : e === 'class_incomplete' ? 'errClassIncomplete' : e === 'bad_email' ? 'errBadEmail' : e === 'email_taken' ? 'errEmailTaken' : e === 'bad_dob' || e === 'bad_mother_dob' ? 'errBadDob' : e === 'name_ar_missing' ? 'errNameArMissing' : e === 'name_ar_not_arabic' ? 'errNameArLang' : e === 'name_en_missing' ? 'errNameEnMissing' : e === 'name_en_not_english' ? 'errNameEnLang' : e === 'name_taken' ? 'errNameTaken' : 'connErr'; };
+    const srvErrKey = (r: any): string => { const e = r && typeof r.error === 'string' ? r.error.replace(/^mother_/, '') : r && r.error; if (r && r.error === 'mother_email_missing') return 'errMotherEmail'; if (r && r.error === 'mother_phone_missing') return 'errMotherPhone'; return e === 'owner_protected' ? 'ownerProt' : e === 'no_permission' ? 'noPermGen' : e === 'kid_sex_required' ? 'errKidSexReq' : e === 'staff_sex_required' ? 'errStaffSexReq' : e === 'family_required' ? 'errFamReq' : e === 'last_family' ? 'errFamReq' : e === 'gender_mismatch' ? 'errMismatch' : e === 'class_incomplete' ? 'errClassIncomplete' : e === 'bad_email' ? 'errBadEmail' : e === 'email_taken' ? 'errEmailTaken' : e === 'bad_dob' || e === 'bad_mother_dob' ? 'errBadDob' : e === 'name_ar_missing' ? 'errNameArMissing' : e === 'name_ar_not_arabic' ? 'errNameArLang' : e === 'name_en_missing' ? 'errNameEnMissing' : e === 'name_en_not_english' ? 'errNameEnLang' : e === 'name_taken' ? 'errNameTaken' : 'connErr'; };
     const nameKey = (ar: string, en: string): string | null => { const p = nameProblem(ar, en); return p === 'ar_missing' ? 'errNameArMissing' : p === 'ar_not_arabic' ? 'errNameArLang' : p === 'en_missing' ? 'errNameEnMissing' : p === 'en_not_english' ? 'errNameEnLang' : null; };
     const probKey = (pr: string) => pr === 'class_incomplete' ? 'errClassIncomplete' : pr === 'gender_mismatch' ? 'errMismatch' : '';
     const famOf = (id: string | null | undefined) => clsList.find((c: any) => c.id === id) as any;
@@ -2581,7 +2588,7 @@ export function App() {
     const [compEdit, setCompEdit] = useState(false);
     const [compDraft, setCompDraft] = useState('');
     const [parentKid, setParentKid] = useState<any | null>(null);
-    const [confirmDel, setConfirmDel] = useState<{ kind: 'kid' | 'user' | 'hymn' | 'cls' | 'comp' | 'question' | 'svc' | 'qcat'; id: string; name: string; count?: number; withKids?: boolean; typed?: string; mode?: string; moveTo?: string } | null>(null);
+    const [confirmDel, setConfirmDel] = useState<{ kind: 'kid' | 'user' | 'hymn' | 'cls' | 'comp' | 'question' | 'svc' | 'qcat'; id: string; name: string; count?: number; withKids?: boolean; typed?: string; mode?: string; moveTo?: string; tTeachers?: { username: string; name: string }[]; tMove?: string } | null>(null);
     const [kidForm, setKidForm] = useState({ sex: '', name: '', nameEn: '', cls: 'sky', birthday: '', guardianName: '', guardianPhone: '', motherName: '', motherNameEn: '', motherDob: '', motherPhone: '', kidPhone: '' });
     const [kidsFilter, setKidsFilter] = useState('all');
     const [kidsSort, setKidsSort] = useState<'name' | 'age' | 'cls'>('name');
@@ -3627,6 +3634,7 @@ export function App() {
         { id: 'broadcast', key: 'tileBroadcast', icon: TI.broadcast, bg: '#F6EBDD' },
         { id: 'points', key: 'tilePoints', icon: TI.points, bg: '#FFF3E2' },
         { id: 'reports', key: 'tileReports', icon: TI.reports, bg: '#E7F3EC' },
+        { id: 'perms' as typeof adminView, key: 'tilePerms' as keyof typeof T, icon: TI.users, bg: '#F1ECFA' },
         { id: 'files' as typeof adminView, key: 'tileFiles' as keyof typeof T, icon: TI.sched, bg: '#E7F3EC' },
         ...(schedD ? [{ id: 'sched' as typeof adminView, key: 'tileSched' as keyof typeof T, icon: TI.sched, bg: '#FFF3E2' }] : []),
         { id: 'settings', key: 'tileSettings', icon: TI.settings, bg: '#F6EBDD' },
@@ -3797,11 +3805,12 @@ export function App() {
                 if (!(nuRole === 'parent' || parentOnlyCreator) && !genderKey(nuSex)) { flashErr('errStaffSexReq'); return; }
                 const nuDobIso = nuDob || ''; if (!(nuRole === 'parent' || parentOnlyCreator)) { const nk = nameKey(nuName, nuNameEn); if (nk) { flashErr(nk); return; } }
                 if (nuRole === 'servant' && nuLead && (!nuLStage)) { flashErr('errStaffSexReq'); return; }
+                if (nuRole === 'servant' && !nuLead && !nuCls) { flashErr('errFamReq'); return; }
                 if (nuCls && nuRole === 'servant') { const pr = assignProblem(nuSex, famOf(nuCls)); if (pr) { flashErr(probKey(pr) || 'errStaffSexReq'); return; } }
                 setNuBusy(true);
                 try {
                     const effNuRole = parentOnlyCreator ? 'parent' : nuRole;
-                    const r = await apiCall('addUser', { token: session.token, name: cleanName(nuName), ...(effNuRole !== 'parent' ? { nameEn: cleanName(nuNameEn) } : {}), cls: effNuRole === 'servant' ? nuCls : null, role: effNuRole, sex: effNuRole === 'parent' ? '' : nuSex, dob: nuDobIso, kid: effNuRole === 'parent' ? nuKid : null, perms: Object.keys(nuPerms).filter(k => nuPerms[k]) });
+                    const r = await apiCall('addUser', { token: session.token, name: cleanName(nuName), ...(effNuRole !== 'parent' ? { nameEn: cleanName(nuNameEn) } : {}), cls: effNuRole === 'servant' ? nuCls : null, leader: effNuRole === 'servant' && !!nuLead, role: effNuRole, sex: effNuRole === 'parent' ? '' : nuSex, dob: nuDobIso, kid: effNuRole === 'parent' ? nuKid : null, perms: Object.keys(nuPerms).filter(k => nuPerms[k]) });
                     if (r && r.ok && effNuRole === 'servant' && nuLead) { const lr = await apiCall('setLeader', { token: session.token, target: r.username, on: true, stage: nuLStage, sex: genderKey(nuSex) === genderKey('ذكر') ? 'ولاد' : 'بنات' }); if (!(lr && lr.ok)) flashErr(srvErrKey(lr)); }
                     if (r && r.ok) { setNuLead(false); setNuLStage(''); setNuLSex(''); setNuPicked(false); setNuDone({ username: r.username, password: r.password || '123456' }); setNuName(''); setNuNameEn('');  setNuSex(''); setNuDob(''); setNuCls(null); setNuKid(null); setNuRole('servant'); setNuPerms({ viewAtt: true, recAtt: true }); refresh(true); }
                     else flashErr(srvErrKey(r));
@@ -4101,33 +4110,24 @@ export function App() {
         return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileBdays">
             <div className="att-sub">{ar ? 'التطبيق يفكرك قبل عيد ميلاد كل طفل بـ ٧ أيام (في الجرس)' : 'The app reminds you 7 days before each birthday (in the bell)'}</div>
             <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div className="att-section-t">{ar ? 'التقويم' : 'Calendar'}</div>
-                <MonthCal ym={bdYm} lang={lang} sel={bdDay} marks={monthMarks}
-                    onNav={d => { const [y, mo] = bdYm.split('-').map(Number); const dt = new Date(y, mo - 1 + d, 1); setBdYm(dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0')); setBdDay(''); }}
-                    onPick={iso => setBdDay(bdDay === iso ? '' : iso)} />
-                {bdDay && <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }} data-testid="bday-day">
-                    {dayKids.length === 0 && <div className="att-sub">{ar ? 'مفيش أعياد ميلاد في اليوم ده' : 'No birthdays on this day'}</div>}
-                    {dayKids.map(k => <div key={k.id} className="att-rowline" style={{ gap: 8 }}><span className="att-dot" style={{ background: clsOf(k.cls).color }} /><b style={{ fontSize: 13, overflowWrap: 'anywhere' }}>{k.name[lang]}</b><span className="att-sub">{ar ? 'هيكمل ' : 'turns '}{num(ageOn(k.bdayIso, bdDay) ?? '', lang)}</span></div>)}
-                </div>}
-            </div>
-            <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div className="att-section-t">{ar ? 'من / إلى' : 'From / to'}</div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <div style={{ flex: '1 1 140px', minWidth: 0 }}><DateInput value={bdFrom} max={bdTo} onChange={e => setBdFrom(e.target.value)} /></div>
                     <div style={{ flex: '1 1 140px', minWidth: 0 }}><DateInput value={bdTo} min={bdFrom} onChange={e => setBdTo(e.target.value)} /></div>
                 </div>
-                <button type="button" className="att-mini att-mini-ghost" onClick={() => { setBdFrom(cairoTodayIso()); setBdTo(isoAdd(cairoTodayIso(), 30)); }}>{ar ? 'من النهارده لشهر قدام' : 'Today to one month ahead'}</button>
+                <button type="button" className="att-mini att-mini-ghost" onClick={() => { setBdFrom(isoAdd(cairoTodayIso(), -7)); setBdTo(isoAdd(cairoTodayIso(), 7)); }}>{ar ? 'أسبوع قبل وأسبوع بعد النهارده' : 'A week before and after today'}</button>
             </div>
             {aqBox}
             {inRange.length === 0 && <div className="att-card att-sub" data-testid="bday-empty" style={{ textAlign: 'center' }}>{ar ? 'مفيش أعياد ميلاد في الفترة دي' : 'No birthdays in this period'}</div>}
-            {inRange.map(({ k, iso }) => <div className="att-kid" key={k.id + iso} style={{ flexWrap: 'wrap' }}>
+            {(() => { const td = cairoTodayIso(); const n = inRange.filter(x => x.iso === td).length; return n > 0 ? <div data-testid="bday-today-banner" style={{ background: 'linear-gradient(135deg,#F28C28,#f5a553)', color: '#1b1204', borderRadius: 16, padding: '12px 14px', fontWeight: 900, fontSize: 14 }}>{ar ? `النهارده عيد ميلاد ${num(n, lang)} ${n === 1 ? 'طفل' : 'أطفال'}، افتكر تهنّيهم` : `${n} birthday${n === 1 ? '' : 's'} today, remember to greet ${n === 1 ? 'him/her' : 'them'}`}</div> : null; })()}
+            {inRange.map(({ k, iso }) => { const td = cairoTodayIso(); const isToday = iso === td; const diff = Math.round((new Date(iso + 'T00:00:00').getTime() - new Date(td + 'T00:00:00').getTime()) / 86400000); const past = diff < 0; return <div className="att-kid" key={k.id + iso} data-testid={isToday ? 'bday-today' : 'bday-row'} style={{ flexWrap: 'wrap', ...(isToday ? { border: '2px solid var(--orange)', background: 'rgba(242,140,40,.16)' } : past ? { opacity: 0.6 } : {}) }}>
                 <div className="att-avatar" style={{ background: clsOf(k.cls).color }}>{k.name[lang][0]}</div>
                 <div className="att-kidname" style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 700, fontSize: 14, overflowWrap: 'anywhere' }}>{k.name[lang]}</div>
-                    <div className="att-kidclass">{num(fmtDmy(iso), lang)} · {ar ? 'هيكمل ' : 'turns '}{num(ageOn(k.bdayIso, iso) ?? '', lang)}</div>
+                    <div className="att-kidclass">{num(fmtDmy(iso), lang)} · {ar ? (past ? 'كمّل ' : isToday ? 'كمّل ' : 'هيكمل ') : (past || isToday ? 'turned ' : 'turns ')}{num(ageOn(k.bdayIso, iso) ?? '', lang)}</div>
                 </div>
-                <span className="att-perm full">{iso === cairoTodayIso() ? (ar ? 'النهارده' : 'Today') : `${t('daysLeft', lang)} ${num(Math.max(0, Math.round((new Date(iso + 'T00:00:00').getTime() - new Date(cairoTodayIso() + 'T00:00:00').getTime()) / 86400000)), lang)} ${t('daysUnit', lang)}`}</span>
-            </div>)}
+                <span className={isToday ? 'att-perm full' : 'att-perm'} style={isToday ? { background: 'var(--orange)', color: '#1b1204', fontWeight: 900 } : undefined}>{isToday ? (ar ? 'النهارده · هنّيه' : 'Today · greet him') : past ? (ar ? `فات من ${num(-diff, lang)} ${diff === -1 ? 'يوم' : 'أيام'}` : `${-diff} day${diff === -1 ? '' : 's'} ago`) : `${t('daysLeft', lang)} ${num(diff, lang)} ${t('daysUnit', lang)}`}</span>
+            </div>; })}
         </AdminScreen>;
     })();
 
@@ -4249,6 +4249,7 @@ export function App() {
         </div>}
     </div>;
     const filesCall = (a: string, p?: Record<string, unknown>) => apiCall(a, { token: session ? session.token : '', ...((a === 'fileList' || a === 'fileDays') ? { _bg: true } : {}), ...(p || {}) });
+    const permsScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tilePerms" subKey="permsSub"><PermView lang={lang} /></AdminScreen>;
     const filesScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileFiles" subKey="filesSub">
         <FilesAdmin lang={lang} call={filesCall} />
     </AdminScreen>;
@@ -4372,6 +4373,7 @@ export function App() {
     const doDelete = async () => {
         if (!confirmDel || delBusy) return;
         const d = confirmDel;
+        if (d.kind === 'cls' && d.tTeachers && d.tTeachers.length && !d.tMove) return;
         if (d.kind === 'user' && session && d.id === session.username) { setConfirmDel(null); flashErr('noPermGen'); return; }
         setDelBusy(true);
         // Server-confirmed deletes only: a rejected or failed call keeps the
@@ -4415,7 +4417,8 @@ export function App() {
             else setSvcTypes(ts2 => ts2.filter(x => x.id !== d.id));
         } else {
             if (session) {
-                const r = await apiCall('deleteClass', { token: session.token, id: d.id, withKids: true }).catch(() => null);
+                const r = await apiCall('deleteClass', { token: session.token, id: d.id, withKids: true, ...(d.tMove ? { moveTo: d.tMove } : {}) }).catch(() => null);
+                if (r && r.error === 'move_teachers_required') { setConfirmDel({ ...d, tTeachers: r.teachers || [], tMove: d.tMove || '' }); setDelBusy(false); return; }
                 if (!r || !r.ok) { setFamErr(t('delErr', lang) + (lang === 'ar' ? ' — ممكن يكون جزء من الأطفال اتحذف، بحدّث القايمة.' : ' - some kids may already be deleted, refreshing the list.')); setConfirmDel(null); setDelBusy(false); bootstrap(session, true); return; }
             }
             setKids(ks => ks.filter(x => x.cls !== d.id));
@@ -5610,6 +5613,10 @@ export function App() {
                 {!nurseryOnly && selKind !== 'cls' && <span className="att-mini att-mini-ghost">{I.pencil}</span>}
             </button>
             {famEdit === c.id && famDraft && <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 10, borderTop: '1px solid var(--line)' }}>
+                {(() => { const fk = kids.filter(k => k.cls === c.id).slice().sort((x, y) => x.name[lang].localeCompare(y.name[lang], lang)); return <div data-testid="fam-kids" style={{ paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--muted)' }}>{lang === 'ar' ? 'أطفال الأسرة' : 'Kids in this family'} ({num(fk.length, lang)})</div>
+                    {fk.length === 0 ? <div className="att-sub">{lang === 'ar' ? 'مفيش أطفال في الأسرة دي' : 'No kids in this family'}</div> : <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{fk.map(k => <span key={k.id} style={{ border: '1px solid var(--line)', background: 'var(--bg)', borderRadius: 999, padding: '6px 12px', fontSize: 12.5, fontWeight: 700, overflowWrap: 'anywhere' }}>{k.name[lang]}</span>)}</div>}
+                </div>; })()}
                 <div {...rbF('fe.name')} style={{ paddingTop: 10 }}><label>{t('famNamePh', lang)}{REQ}</label><input value={famDraft.name} onChange={e => setFamDraft({ ...famDraft, name: e.target.value })} /></div>
                 <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
                     {PALETTE.map(col => <button key={col} type="button" onClick={() => setFamDraft({ ...famDraft, color: col })}
@@ -5658,7 +5665,7 @@ export function App() {
             const groups: { k: string; ar: string; en: string; ids: string[] }[] = [
                 { k: 'p', ar: 'الأطفال والأسر', en: 'Kids and families', ids: ['kids', 'families', 'assign', 'bdays'] },
                 { k: 's', ar: 'الخدمة', en: 'Service', ids: ['svcs', 'follow', 'dcheck', 'events', 'srvatt', 'points'] },
-                { k: 'a', ar: 'الحسابات', en: 'Accounts', ids: ['users', 'compaccess'] },
+                { k: 'a', ar: 'الحسابات', en: 'Accounts', ids: ['users', 'compaccess', 'perms'] },
                 { k: 'y', ar: 'النظام', en: 'System', ids: ['reports', 'broadcast', 'names', 'settings'] },
             ];
             const rest = shown.filter(x => !groups.some(g => g.ids.includes(x.id as string)));
@@ -5973,6 +5980,7 @@ export function App() {
         : adminView === 'settings' ? settingsScreen
         : adminView === 'sched' ? schedScreen
         : adminView === 'files' ? filesScreen
+        : adminView === 'perms' ? (role === 'admin' ? permsScreen : reportsScreen)
         : reportsScreen;
 
     const topbar = <div className="att-topbar">
@@ -6196,6 +6204,14 @@ export function App() {
                 {confirmDel.kind === 'cls' && (confirmDel.count || 0) > 0 && <div className="att-field" style={{ margin: 0 }}>
                     <label>{t('delFamTypeN', lang)} ({num(confirmDel.count || 0, lang)})</label>
                     <input inputMode="numeric" value={confirmDel.typed || ''} onChange={e => setConfirmDel({ ...confirmDel, typed: e.target.value })} />
+                </div>}
+                {confirmDel.kind === 'cls' && !!(confirmDel.tTeachers && confirmDel.tTeachers.length) && <div className="att-field" style={{ margin: 0 }} data-testid="del-move-teachers">
+                    <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{t('delFamTeachers', lang)}: <b>{confirmDel.tTeachers.map(x => x.name).join('، ')}</b></div></div>
+                    <label>{t('delFamMoveTo', lang)}</label>
+                    <select value={confirmDel.tMove || ''} onChange={e => setConfirmDel({ ...confirmDel, tMove: e.target.value })}>
+                        <option value="">{t('delFamPick', lang)}</option>
+                        {clsList.filter(x => x.id !== confirmDel.id).map(x => <option key={x.id} value={x.id}>{x.name[lang]}</option>)}
+                    </select>
                 </div>}
                 <div style={{ display: 'flex', gap: 8 }}>
                     <button type="button" className="att-btn" style={{ background: 'var(--red)', color: '#fff', opacity: ((confirmDel.kind === 'cls' && (confirmDel.count || 0) > 0 && String(confirmDel.count) !== String(confirmDel.typed || '').replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))) || (confirmDel.kind === 'qcat' && (confirmDel.count || 0) > 0 && confirmDel.mode !== 'with' && !confirmDel.moveTo)) ? 0.45 : 1 }} disabled={!!((confirmDel.kind === 'cls' && (confirmDel.count || 0) > 0 && String(confirmDel.count) !== String(confirmDel.typed || '').replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))) || (confirmDel.kind === 'qcat' && (confirmDel.count || 0) > 0 && confirmDel.mode !== 'with' && !confirmDel.moveTo))} onClick={doDelete}>{t('yesDel', lang)}</button>

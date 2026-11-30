@@ -237,26 +237,26 @@ export const FilesParent: React.FC<{ lang: Lang; call: Call; kidName: string }> 
 
 // ---------------- Admin: how long files are kept ----------------
 export const FilesAdmin: React.FC<{ lang: Lang; call: Call }> = ({ lang, call }) => {
-    const [cur, setCur] = useState(6); const [num, setNum] = useState('6'); const [unit, setUnit] = useState<'m' | 'y'>('m');
+    const [cur, setCur] = useState(3); const [num, setNum] = useState('3'); const [unit, setUnit] = useState<'m' | 'y'>('m');
     const [info, setInfo] = useState<{ total: number; old: number; oldBytes: number; bytes: number } | null>(null); const [ask, setAsk] = useState(false); const [msg, setMsg] = useState('');
     const months = Math.max(0, Math.round(Number(num) * (unit === 'y' ? 12 : 1)) || 0);
     const valid = months >= 1 && months <= 120;
     useEffect(() => { call('fileRetGet', {}).then(r => { if (r && r.ok) { setCur(r.months); if (r.months % 12 === 0) { setUnit('y'); setNum(String(r.months / 12)); } else setNum(String(r.months)); setInfo(r); } }).catch(() => {}); }, []);
     useEffect(() => { if (!valid) return; const t = setTimeout(() => call('fileRetGet', { preview: months }).then(r => { if (r && r.ok) setInfo(r); }).catch(() => {}), 300); return () => clearTimeout(t); }, [months]);
-    const quick = (m: number) => { if (m % 12 === 0) { setUnit('y'); setNum(String(m / 12)); } else { setUnit('m'); setNum(String(m)); } setAsk(false); };
     const mTxt = (m: number) => m % 12 === 0 ? L(lang, `${nd(m / 12, lang)} ${m / 12 === 1 ? 'سنة' : m / 12 === 2 ? 'سنتين' : 'سنين'}`, `${m / 12} year${m === 12 ? '' : 's'}`) : L(lang, `${nd(m, lang)} ${m === 1 ? 'شهر' : m === 2 ? 'شهرين' : m <= 10 ? 'شهور' : 'شهر'}`, `${m} month${m === 1 ? '' : 's'}`);
     const save = async () => { const r = await call('fileRetSet', { months }); if (r && r.ok) { setCur(r.months); setAsk(false); setMsg(L(lang, 'اتحفظ. التنضيف الجاي الساعة ٣ الفجر.', 'Saved. Next cleanup is at 3 AM.')); } else setMsg(L(lang, 'حصلت مشكلة، جرب تاني', 'Something went wrong, try again')); };
     const shorter = valid && months < cur;
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }} data-testid="files-admin">
         <div className="att-card" style={card}>
-            <div className="att-title" style={{ fontSize: 16 }}>{L(lang, 'مدة حفظ الملفات المرفوعة', 'How long uploaded files are kept')}</div>
+            <div className="att-title" style={{ fontSize: 16 }}>{L(lang, 'مدة حفظ الملفات', 'How long files are kept')}</div>
             <div style={sub}>{L(lang, 'دلوقتي بنحتفظ بالملفات: ', 'Right now files are kept for: ')}<b>{mTxt(cur)}</b></div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <input className="sch-in" type="number" inputMode="numeric" min={1} max={unit === 'y' ? 10 : 120} value={num} onChange={e => { setNum(e.target.value); setAsk(false); }} style={{ width: 90, textAlign: 'center' }} aria-label={L(lang, 'المدة', 'Length')} />
-                <button type="button" style={btn(unit === 'm')} onClick={() => { setUnit('m'); setAsk(false); }}>{L(lang, 'شهور', 'Months')}</button>
-                <button type="button" style={btn(unit === 'y')} onClick={() => { setUnit('y'); setAsk(false); }}>{L(lang, 'سنين', 'Years')}</button>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'nowrap' }}>
+                <div style={{ flex: '0 0 84px', width: 84 }}><input className="sch-in" data-testid="ret-num" type="text" inputMode="numeric" pattern="[0-9]*" value={num} onChange={e => { setNum(e.target.value.replace(/[^0-9]/g, '').slice(0, 3)); setAsk(false); }} style={{ width: '100%', minWidth: 0, textAlign: 'center' }} aria-label={L(lang, 'المدة', 'Length')} /></div>
+                <div role="group" data-testid="ret-unit" style={{ display: 'flex', gap: 8, flex: '0 0 auto' }}>
+                    <button type="button" aria-pressed={unit === 'm'} style={{ ...btn(unit === 'm'), whiteSpace: 'nowrap', minWidth: 76 }} onClick={() => { setUnit('m'); setAsk(false); }}>{L(lang, 'شهور', 'Months')}</button>
+                    <button type="button" aria-pressed={unit === 'y'} style={{ ...btn(unit === 'y'), whiteSpace: 'nowrap', minWidth: 76 }} onClick={() => { setUnit('y'); setAsk(false); }}>{L(lang, 'سنين', 'Years')}</button>
+                </div>
             </div>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{[3, 6, 12, 24].map(m => <button key={m} type="button" style={btn(months === m)} onClick={() => quick(m)}>{mTxt(m)}</button>)}</div>
             {!valid && <div style={{ fontSize: 12.5, color: '#dc2626', fontWeight: 700 }}>{L(lang, 'من شهر لحد ١٠ سنين', 'From 1 month up to 10 years')}</div>}
             {valid && info && <div style={{ fontSize: 13, fontWeight: 700, background: 'rgba(242,140,40,.10)', borderRadius: 12, padding: '10px 12px' }}>{info.old ? L(lang, `هيتمسح ${nd(info.old, lang)} ملف (${sizeTxt(info.oldBytes, lang)}) من اللي اترفع قبل ${mTxt(months)}. التنضيف كل يوم ٣ الفجر.`, `${info.old} file(s) (${sizeTxt(info.oldBytes, lang)}) uploaded more than ${mTxt(months)} ago will be deleted. Cleanup runs every day at 3 AM.`) : L(lang, 'مفيش ملفات هتتمسح بالمدة دي. التنضيف كل يوم ٣ الفجر.', 'No files would be deleted with this length. Cleanup runs every day at 3 AM.')}</div>}
             {shorter && ask && <div style={{ border: '1px solid #dc2626', borderRadius: 12, padding: 12, fontSize: 13, fontWeight: 700 }}>{L(lang, 'قصّرت المدة: الملفات الأقدم هتتمسح في التنضيف الجاي ومفيش استرجاع. متأكد؟', 'You are shortening the period: older files are deleted at the next cleanup and cannot be restored. Sure?')}</div>}
@@ -268,7 +268,7 @@ export const FilesAdmin: React.FC<{ lang: Lang; call: Call }> = ({ lang, call })
         </div>
         <div className="att-card" style={card}>
             <div style={{ fontSize: 13.5, fontWeight: 800 }}>{L(lang, 'إيه اللي بيتمسح', 'What gets deleted')}</div>
-            <div style={sub}>{L(lang, 'بس ملفات الأهل اللي اترفعت من التطبيق ومر عليها أكتر من المدة. مفيش استرجاع.', 'Only parent files uploaded from the app that are older than the period. No restore.')}</div>
+            <div style={sub}>{L(lang, 'أي ملف متخزن في التطبيق (أي نوع) ومر عليه أكتر من المدة. مفيش استرجاع.', 'Any file stored in the app (every type) that is older than the period. No restore.')}</div>
             <div style={{ fontSize: 13.5, fontWeight: 800 }}>{L(lang, 'إيه اللي مبيتلمسش أبدًا', 'What is never touched')}</div>
             <div style={sub}>{L(lang, 'الأطفال، الحضور، المستخدمين، أي ملف تاني في درايفك، والنسخ الاحتياطية.', 'Children, attendance, users, any other file in your Drive, and the backups.')}</div>
             {info && <div style={sub}>{L(lang, `محفوظ دلوقتي: ${nd(info.total, lang)} ملف (${sizeTxt(info.bytes, lang)})`, `Stored now: ${info.total} file(s) (${sizeTxt(info.bytes, lang)})`)}</div>}
