@@ -779,6 +779,8 @@ const T = {
     tileFollow: { ar: 'الافتقاد', en: 'Follow-up' },
     tileDcheck: { ar: 'مراجعة البيانات', en: 'Data check' },
     dcheckSub: { ar: 'تسجيلات غريبة بتحتاج مراجعة', en: 'Odd records to review' },
+    alertsTitle: { ar: 'تنبيهات البيانات', en: 'Data alerts' },
+    alertsSub: { ar: 'كل تنبيه بيقول السبب — راجعه وقرر', en: 'Each alert shows the reason — review and decide' },
     tileEvents: { ar: 'الفعاليات', en: 'Events' },
     eventsSub: { ar: 'رحلة أو مسابقة أو إجازة وتأثيرها على الحضور', en: 'Trips, contests, holidays and how they change attendance' },
     notifTitle: { ar: 'الإشعارات', en: 'Notifications' },
@@ -2603,6 +2605,10 @@ export function App() {
     const [hymnSessDate, setHymnSessDate] = useState(todayLocalIso());
     const [dayLogDate, setDayLogDate] = useState(todayLocalIso());
     const [alertThreshold, setAlertThreshold] = useState(4);
+    const [alertDec, setAlertDec] = useState<Record<string, string>>({});
+    const [alertOpenKey, setAlertOpenKey] = useState<string>('');
+    const [alertBusy, setAlertBusy] = useState<string>('');
+    const [alertSheet, setAlertSheet] = useState(false);
     const [absenceAcks, setAbsenceAcks] = useState<Record<string, { runStart: string; by: string; at: string }>>({});
     const [ackConfirmId, setAckConfirmId] = useState<string | null>(null);
     const [waDraft, setWaDraft] = useState<{ phone: string; who: string; text: string } | null>(null);
@@ -2974,6 +2980,7 @@ export function App() {
         if (r.notifs) { setNotifs({ ...r.notifs, items: sortNotes(r.notifs.items || []) }); setNotifLoaded(true); }
         if (r.hymns) setHymns(r.hymns.map((h: any) => ({ id: h.id, name: h.name })));
         if (r.alertThreshold) { setAlertThreshold(r.alertThreshold); if (!alertDirtyRef.current) setAlertDraft(r.alertThreshold); }
+        if (r.alertDecisions) { const m: Record<string, string> = {}; (r.alertDecisions as any[]).forEach((d: any) => { if (d && d.key) m[String(d.key)] = String(d.decision || ''); }); setAlertDec(m); }
         if (r.absenceAcks) setAbsenceAcks(r.absenceAcks);
         if (r.hymnProg) setHymnProg(r.hymnProg);
         if (r.hymnAtt) setHymnAtt(() => { const m: Record<string, { d: string; lesson: string; status: string; g?: string }[]> = {}; Object.keys(r.hymnAtt).forEach(code => { m[code] = (r.hymnAtt[code] as any[]).map(x => ({ d: String(x.d), lesson: String(x.lesson || ''), status: String(x.status || 'حاضر'), g: x.group ? String(x.group) : undefined })); }); return m; });
@@ -4484,12 +4491,201 @@ export function App() {
         }
     };
     const retNames: Record<string, string> = lang === 'ar' ? { att: 'حضور مدارس الأحد', hymnAtt: 'حضور الألحان', notes: 'ملاحظات اليوم', comments: 'تعليقات الأطفال' } : { att: 'Sunday school attendance', hymnAtt: 'Hymns attendance', notes: 'Day notes', comments: 'Kid comments' };
+    // Dates arrive from the sheet in several shapes (ISO, ISO+time, dd/mm/yyyy,
+    // Arabic digits). ageFrom/dobToIso only accept a bare ISO date, so a real
+    // birthday stored as ISO+time used to look "missing" — this checks the shape
+    // itself instead of the age.
+    const dobOk = (v: unknown): boolean => {
+        const t = String(v == null ? '' : v).trim().replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+        const cut = /^\d{4}-\d{2}-\d{2}T/.test(t) ? t.slice(0, 10) : t;
+        let y = 0, mo = 0, d = 0;
+        const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(cut);
+        if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+        else { const m2 = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(cut); if (!m2) return false; d = +m2[1]; mo = +m2[2]; y = +m2[3]; }
+        const chk = new Date(Date.UTC(y, mo - 1, d));
+        return chk.getUTCFullYear() === y && chk.getUTCMonth() === mo - 1 && chk.getUTCDate() === d;
+    };
     const gapFams = (clsList as any[]).filter(c => !famComplete(c));
     const gapKids = kids.filter(k => !genderKey(k.sex));
     const gapStaff = (users as SrvUser[]).filter(u => u.role !== 'parent' && !genderKey(u.sex));
     const gapMixed = (clsList as any[]).filter(c => genderKey(c.sex) && kids.some(k => k.cls === c.id && genderKey(k.sex) && genderKey(k.sex) !== genderKey(c.sex)));
-    const gapDob = (users as SrvUser[]).filter(u => !ageOn(u.dob, '9999-12-31')).length + kids.filter(k => ageFrom(k.bdayIso) === null).length;
+    const gapDob = (users as SrvUser[]).filter(u => !dobOk(u.dob)).length + kids.filter(k => !dobOk(k.bdayIso)).length;
     const gapNameEn = [...kids.filter(k => k.nameEnMissing), ...(users as SrvUser[]).filter(u => u.nameEnMissing)];
+    // r94 — data alerts with saved decisions. The look follows his approved
+    // mock (2026-11-30): a bell card per oddity with its reason chips, and a
+    // tap-through record sheet that puts the two records side by side with
+    // keep / report / delete. A decision is stored on the server so the same
+    // case is never shown again.
+    type DRec = { code: string; name: string; color: string; rows: [string, string][]; dup?: boolean };
+    type DAlert = { key: string; kind: string; code: string; title: string; why: string; who: string; cls: string | null; canRemove: boolean; tone: 'dup' | 'miss' | 'fam' | 'usr'; tags: string[]; recs: DRec[] };
+    // Dates arrive from the sheet in several shapes (ISO, ISO+time, dd/mm/yyyy,
+    // Arabic digits). ageFrom/dobToIso only accept a bare ISO date, so a real
+    // birthday stored as ISO+time used to look "missing" — this checks the shape
+    // itself instead of the age.
+    const inAlertScope = (cls: string | null) => {
+        if (myScope.isAdmin) return true;
+        if (!cls) return false;
+        if (myScope.isTeacher) return myScope.myFams.includes(cls);
+        return !!myScope.myStage && String(((clsList as any[]).find((c: any) => c.id === cls) || {}).stage || '') === myScope.myStage;
+    };
+    const canRemoveRec = !!session && (session.role === 'admin' || !!session.perms.users);
+    const AL = (a: string, b: string) => (lang === 'ar' ? a : b);
+    const famNameOf = (id: string | null) => (id ? String(((clsOf(id) as any).name || {})[lang] || '') : '');
+    const dobTxt = (v: unknown) => { const t = String(v == null ? '' : v).trim(); return t ? (/^\d{4}-\d{2}-\d{2}/.test(t) ? t.slice(0, 10) : t) : AL('مش متسجل', 'not set'); };
+    const kidRec = (k: Kid, dup?: boolean): DRec => ({
+        code: k.id, name: k.name[lang], dup, color: String((clsOf(k.cls) as any).color || '#F28C28'),
+        rows: [[AL('الكود', 'Code'), k.id], [AL('الاسم', 'Name'), k.name[lang]], [AL('الأسرة', 'Family'), famNameOf(k.cls) || '—'], [AL('الميلاد', 'Born'), dobTxt(k.bdayIso)], [AL('النوع', 'Sex'), k.sex || AL('مش متسجل', 'not set')]],
+    });
+    const dataAlerts: DAlert[] = (() => {
+        if (!session || session.role === 'parent') return [];
+        const out: DAlert[] = [];
+        const push = (a: DAlert) => { if (!alertDec[a.key]) out.push(a); };
+        const byName: Record<string, Kid[]> = {};
+        kids.forEach(k => { const n = String(k.name.ar || '').trim(); if (!n) return; (byName[n] = byName[n] || []).push(k); });
+        Object.keys(byName).forEach(n => {
+            const g = byName[n];
+            if (g.length < 2) return;
+            const ids = g.map(x => x.id).join(AL('، ', ', '));
+            push({
+                key: 'dup:' + g.map(x => x.id).sort().join('+'), kind: 'kid', code: '', cls: g[0].cls, who: n, tone: 'dup',
+                canRemove: canRemoveRec && g.every(x => inAlertScope(x.cls)),
+                title: AL('بيانات محتاجة مراجعة', 'Record needs review'),
+                why: AL(`«${n}» مسجل ${num(g.length, lang)} مرات في نفس الأسرة (${famNameOf(g[0].cls)}) وبنفس تاريخ الميلاد. الكودين: ${ids}. راجعهم وقرر.`, `"${n}" is registered ${g.length} times in the same family (${famNameOf(g[0].cls)}) with the same date of birth. Codes: ${ids}. Compare them and decide.`),
+                tags: [AL('اسم مكرر', 'Duplicate name'), AL('الأطفال · ', 'Kids · ') + famNameOf(g[0].cls)],
+                recs: g.map(x => kidRec(x)),
+            });
+        });
+        kids.forEach(k => { if (!genderKey(k.sex)) push({ key: 'kidnogender:' + k.id, kind: 'kid', code: k.id, cls: k.cls, who: k.name[lang], canRemove: false, tone: 'miss',
+            title: AL('نوع الطفل مش متسجل', 'Kid gender missing'),
+            why: AL('من غير ولد/بنت، فمش بيظهر في فلتر النوع ولا في حساب أولاد/بنات الأسرة.', 'No boy/girl value, so the kid is missing from the gender filter and the family boys/girls split.'),
+            tags: [AL('بيانات ناقصة', 'Missing data'), AL('الأطفال · ', 'Kids · ') + famNameOf(k.cls)], recs: [kidRec(k)] }); });
+        kids.forEach(k => { if (!dobOk(k.bdayIso)) push({ key: 'kidnobday:' + k.id, kind: 'kid', code: k.id, cls: k.cls, who: k.name[lang], canRemove: false, tone: 'miss',
+            title: AL('تاريخ الميلاد مش متسجل', 'Date of birth missing'),
+            why: AL('من غير تاريخ ميلاد، فالعمر وتنبيهات أعياد الميلاد مش هيظهروا.', 'Without a date of birth the age and the birthday alerts cannot show.'),
+            tags: [AL('بيانات ناقصة', 'Missing data'), AL('الأطفال · ', 'Kids · ') + famNameOf(k.cls)], recs: [kidRec(k)] }); });
+        kids.forEach(k => { if (!k.motherPhone && !k.phone) push({ key: 'kidnophone:' + k.id, kind: 'kid', code: k.id, cls: k.cls, who: k.name[lang], canRemove: false, tone: 'miss',
+            title: AL('رقم ولي الأمر مش متسجل', 'Guardian phone missing'),
+            why: AL('من غير رقم، فالافتقاد والرسائل مش هيوصلوا لولي الأمر.', 'Without a phone the follow-up and the messages cannot reach the guardian.'),
+            tags: [AL('بيانات ناقصة', 'Missing data'), AL('الأطفال · ', 'Kids · ') + famNameOf(k.cls)], recs: [kidRec(k)] }); });
+        (clsList as any[]).forEach(c => {
+            const famRec = (dup?: boolean): DRec => ({
+                code: String(c.id), name: String((c.name || {})[lang] || ''), dup, color: String(c.color || '#3DBE8B'),
+                rows: [[AL('الكود', 'Code'), String(c.id)], [AL('الاسم', 'Name'), String((c.name || {})[lang] || '')], [AL('المرحلة', 'Stage'), String(c.stage || '—')], [AL('السنة', 'Year'), String(c.year || '—')],
+                    [AL('النوع', 'Sex'), String(c.sex || AL('مش متسجل', 'not set'))],
+                    [AL('أطفال', 'Kids'), String(kids.filter(k => k.cls === c.id).length)]],
+            });
+            const hasT = famTeachers.some(x => x.cls === c.id);
+            if (!hasT) push({ key: 'famnoteacher:' + c.id, kind: 'fam', code: String(c.id), cls: String(c.id), who: String((c.name || {})[lang] || ''), canRemove: false, tone: 'fam',
+                title: AL('أسرة من غير أستاذ', 'Family without a teacher'),
+                why: AL('مفيش أستاذ متكلف على الأسرة، فمحدش مسؤول عن متابعتها.', 'No teacher is assigned to this family, so nobody owns its follow-up.'),
+                tags: [AL('بيانات ناقصة', 'Missing data'), AL('الأسر', 'Families')], recs: [famRec()] });
+            const bad = kids.filter(k => k.cls === c.id && genderKey(k.sex) && genderKey(c.sex) && genderKey(k.sex) !== genderKey(c.sex));
+            if (bad.length) push({ key: 'fammixed:' + c.id, kind: 'fam', code: String(c.id), cls: String(c.id), who: String((c.name || {})[lang] || ''), canRemove: false, tone: 'dup',
+                title: AL('طفل نوعه مخالف للأسرة', 'Kid gender does not match the family'),
+                why: AL(`${bad.map(k => k.name[lang]).join('، ')} نوعه مخالف لنوع الأسرة.`, `${bad.map(k => k.name[lang]).join(', ')} does not match the family boys/girls setting.`),
+                tags: [AL('محتاج مراجعة', 'Needs review'), AL('الأسر', 'Families')], recs: [famRec(), ...bad.map(k => kidRec(k, true))] });
+        });
+        const tCount: Record<string, string[]> = {};
+        famTeachers.forEach(x => { (tCount[x.teacher] = tCount[x.teacher] || []).push(x.cls); });
+        (users as SrvUser[]).forEach(u => {
+            const uRec = (): DRec => ({ code: String(u.id), name: u.name[lang], color: '#7E6BC9',
+                rows: [[AL('الكود', 'Code'), String(u.id)], [AL('الاسم', 'Name'), u.name[lang]], [AL('الدور', 'Role'), String(u.role || '—')], [AL('الميلاد', 'Born'), dobTxt(u.dob)], [AL('الأسرة', 'Family'), famNameOf(u.cls) || '—']] });
+            if (u.role !== 'parent' && !genderKey(u.sex)) push({ key: 'staffnogender:' + u.id, kind: 'user', code: u.id, cls: null, who: u.name[lang], canRemove: false, tone: 'usr',
+                title: AL('نوع الحساب مش متسجل', 'Staff gender missing'),
+                why: AL('حساب من غير ولد/بنت، فمش هيظهر في فلتر النوع.', 'Account has no boy/girl value, so it is missing from the gender filter.'),
+                tags: [AL('بيانات ناقصة', 'Missing data'), AL('الأساتذة', 'Staff')], recs: [uRec()] });
+            const fams = tCount[u.id] || [];
+            if (fams.length > 1) push({ key: 'teachermulti:' + u.id, kind: 'user', code: u.id, cls: null, who: u.name[lang], canRemove: false, tone: 'usr',
+                title: AL('أستاذ على أكتر من أسرة', 'Teacher on more than one family'),
+                why: AL(`متكلف على ${num(fams.length, lang)} أسر. راجع التكليف لو المفروض أسرة واحدة.`, `Assigned to ${fams.length} families. Check the assignment if it should be one.`),
+                tags: [AL('محتاج مراجعة', 'Needs review'), AL('الأساتذة', 'Staff')], recs: [uRec()] });
+        });
+        return out.filter(a => a.kind === 'user' ? myScope.isAdmin : inAlertScope(a.cls));
+    })();
+    const decideAlert = async (a: DAlert, dec: 'keep' | 'remove' | 'report', delCode?: string) => {
+        if (!session || alertBusy) return;
+        const tag = a.key + ':' + dec + ':' + (delCode || '');
+        setAlertBusy(tag);
+        try {
+            const del = dec === 'remove' ? (delCode || a.code) : '';
+            if (del) {
+                const d = await apiCall('deleteKid', { token: session.token, code: del }).catch(() => null);
+                if (!d || !d.ok) { flashErr(t('noPerms', lang)); return; }
+            }
+            const r = await apiCall('alertDecide', { token: session.token, key: a.key, kind: a.kind, decision: dec, code: del || a.code || '', note: a.title }).catch(() => null);
+            if (!r || !r.ok) { flashErr(t('connErr', lang)); return; }
+            setAlertDec(m => ({ ...m, [a.key]: dec }));
+            setAlertOpenKey('');
+            if (dec === 'remove') refresh(true);
+        } finally { setAlertBusy(''); }
+    };
+    const alertTone: Record<string, { ico: string; color: string }> = { dup: { ico: '!', color: 'var(--orange)' }, miss: { ico: '؟', color: '#7E6BC9' }, fam: { ico: '؟', color: '#3DBE8B' }, usr: { ico: '؟', color: '#7E6BC9' } };
+    const chipStyle = (warn?: boolean): React.CSSProperties => ({ fontSize: 11, padding: '3px 9px', borderRadius: 999, whiteSpace: 'nowrap', background: warn ? 'rgba(224,90,90,.12)' : 'var(--surface)', border: '1px solid ' + (warn ? 'rgba(224,90,90,.4)' : 'var(--line)'), color: warn ? 'var(--red)' : 'var(--muted)' });
+    const alertCard = (a: DAlert) => {
+        const tn = alertTone[a.tone] || alertTone.miss;
+        return <div key={a.key} data-testid={'alertcard-' + a.key} role="button" tabIndex={0} className="att-card"
+            onClick={() => { setAlertOpenKey(a.key); }}
+            onKeyDown={e => { if (e.key === 'Enter') setAlertOpenKey(a.key); }}
+            style={{ display: 'flex', gap: 10, alignItems: 'flex-start', borderInlineStart: '3px solid ' + tn.color, cursor: 'pointer', marginBottom: 8 }}>
+            <div style={{ width: 38, height: 38, borderRadius: 12, background: tn.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19, fontWeight: 800, flex: '0 0 auto' }}>{tn.ico}</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 800, fontSize: 14 }}>{a.title}</div>
+                <div className="att-sub" style={{ fontSize: 12.5, lineHeight: 1.65, marginTop: 3 }}>{a.why}</div>
+                <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+                    <span style={chipStyle(true)}>{a.tags[0]}</span>
+                    {a.tags.slice(1).map(tg => <span key={tg} style={chipStyle()}>{tg}</span>)}
+                    <span style={chipStyle()}>{AL('دوسة تفتح السجل', 'Tap to open the record')}</span>
+                </div>
+            </div>
+            <span className="att-sub" style={{ alignSelf: 'center' }}>{I.back}</span>
+        </div>;
+    };
+    const alertsSheet = <Sheet onClose={() => setAlertSheet(false)}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+            <div className="att-title" style={{ fontSize: 18, flex: 1 }}>{t('alertsTitle', lang)}</div>
+            <button type="button" data-testid="alerts-close" aria-label={AL('إغلاق', 'Close')} onClick={() => setAlertSheet(false)} style={{ flex: '0 0 auto', width: 44, height: 44, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 24, lineHeight: 1, fontFamily: 'inherit' }}>×</button>
+        </div>
+        <div className="att-sub" style={{ fontSize: 12, marginBottom: 10, lineHeight: 1.7 }}>{AL('تنبيهات بتتولد لوحدها من البيانات — مفيش حاجة بتتعدل من غير قرارك.', 'Alerts come from the data itself — nothing changes without your decision.')}</div>
+        {dataAlerts.length === 0 && <div className="att-sub" data-testid="alerts-empty">{AL('مفيش تنبيهات مفتوحة.', 'No open alerts.')}</div>}
+        {dataAlerts.map(a => alertCard(a))}
+    </Sheet>;
+    const openAlert = dataAlerts.find(a => a.key === alertOpenKey) || null;
+    const alertDetail = openAlert ? <Sheet onClose={() => setAlertOpenKey('')}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+            <div className="att-title" style={{ fontSize: 17, flex: 1 }}>{openAlert.title}</div>
+            <button type="button" data-testid="alertdetail-close" aria-label={AL('إغلاق', 'Close')} onClick={() => setAlertOpenKey('')} style={{ flex: '0 0 auto', width: 44, height: 44, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 24, lineHeight: 1, fontFamily: 'inherit' }}>×</button>
+        </div>
+        <div className="att-banner" style={{ marginBottom: 10 }}>{I.warn}<div style={{ flex: 1, fontSize: 12.5, lineHeight: 1.7 }}>{openAlert.why}</div></div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
+            {openAlert.recs.map(r => <div key={r.code} className="att-card" style={{ flex: 1, padding: 10, borderColor: r.dup ? 'var(--orange)' : undefined }}>
+                <div className="att-avatar" style={{ width: 30, height: 30, fontSize: 13, background: r.color, marginBottom: 6 }}>{r.name ? r.name.slice(0, 1) : '?'}</div>
+                {r.rows.map(([k2, v2]) => <div key={k2}>
+                    <div className="att-sub" style={{ fontSize: 10.5, marginTop: 5 }}>{k2}</div>
+                    <div style={{ fontWeight: 700, fontSize: 12.5, lineHeight: 1.5 }}>{v2}</div>
+                </div>)}
+                {openAlert.canRemove && openAlert.kind === 'kid' && r.code && <button type="button" data-testid={'alert-remove-' + r.code} className="att-mini" style={{ marginTop: 8, width: '100%', color: 'var(--red)', borderColor: 'var(--red)' }} disabled={!!alertBusy} onClick={() => decideAlert(openAlert, 'remove', r.code)}>{AL('احذف ده', 'Delete this')}</button>}
+            </div>)}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 12 }}>
+            <button type="button" className="att-btn att-btn-ghost" data-testid="alert-keep" disabled={!!alertBusy} onClick={() => decideAlert(openAlert, 'keep')}>{AL('سيبه زي ما هو', 'Keep as is')}</button>
+            <button type="button" className="att-btn att-btn-ghost" data-testid="alert-report" disabled={!!alertBusy} onClick={() => decideAlert(openAlert, 'report')}>{AL('بلّغ المسؤول', 'Report to admin')}</button>
+            {!openAlert.canRemove && <div data-testid="alert-locked" className="att-sub" style={{ textAlign: 'center', fontSize: 12, padding: 10, border: '1px dashed var(--line)', borderRadius: 14 }}>{AL('الحذف للمسؤول فقط', 'Delete is admin only')}</div>}
+        </div>
+        <div className="att-sub" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 1.6 }}>{AL('القرار بيتحفظ ومش هيتعرض التنبيه تاني.', 'The decision is saved and this alert will not show again.')}</div>
+    </Sheet> : null;
+    const alertsCard = <div className="att-card" data-testid="data-alerts" style={{ display: 'flex', flexDirection: 'column', gap: 8, borderColor: 'var(--orange)' }}>
+        <div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{I.warn}{lang === 'ar' ? `تنبيهات البيانات (${num(dataAlerts.length, lang)})` : `Data alerts (${dataAlerts.length})`}</div>
+        <div className="att-sub" style={{ fontSize: 12 }}>{AL('كل تنبيه بيقول سببه. دوس عليه تشوف السجل وتقرر مرة واحدة: سيبه، أو بلّغ المسؤول، أو امسحه (لو عندك صلاحية).', 'Each alert says why. Tap it to see the record and decide once: keep it, report it, or delete it (if you have the right).')}</div>
+        {dataAlerts.length === 0 && <div className="att-sub" data-testid="alerts-empty">{AL('مفيش تنبيهات مفتوحة.', 'No open alerts.')}</div>}
+        {dataAlerts.map(a => <button key={a.key} type="button" data-testid={'alert-' + a.key} onClick={() => setAlertOpenKey(a.key)}
+            style={{ width: '100%', background: 'none', border: 'none', borderTop: '1px solid var(--line)', padding: '8px 0 0', textAlign: 'start', cursor: 'pointer', fontFamily: 'inherit', color: 'inherit', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 700, fontSize: 14 }}>{a.title}</div>
+                <div className="att-sub">{a.who}{a.code ? ' · ' + a.code : ''}</div>
+            </div>
+            <span className="att-sub">{I.back}</span>
+        </button>)}
+    </div>;
     const gapsCard = <div className="att-card" data-testid="gaps-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div className="att-section-t">{t('gapsTitle', lang)}</div>
         <div className="att-sub">{lang === 'ar' ? 'مفيش حاجة بتتعدل أو تتخمن هنا. كمّل كل نقص يدويًا من شاشة الأسر أو الأطفال أو الحسابات.' : 'Nothing is changed or guessed here. Fill each gap by hand from Families, Kids or Accounts.'}</div>
@@ -4520,6 +4716,7 @@ export function App() {
         {schedD && <SchedPanel renderDate={(v: string, on: (x: string) => void, min?: string) => <DateInput value={v} min={min} onChange={e => on(e.target.value)} />} lang={lang} d={schedD} setD={setSchedD} classes={clsList as any} svcTypes={svcTypes} call={(a, p) => apiCall(a, { token: session ? session.token : '', ...(p || {}) })} role={role || ''} leader={!!(session && session.leader)} kids={kids as any} attRows={attRows as any} />}
     </AdminScreen>;
     const settingsScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileSettings">
+        {session && session.role !== 'parent' && alertsCard}
         {session && session.role === 'admin' && gapsCard}
         {retentionCard}
         <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -6266,6 +6463,8 @@ export function App() {
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>
                 {(shownUnread + (updNote ? 1 : 0)) > 0 && <span data-testid="bell-badge" style={{ position: 'absolute', top: -5, insetInlineEnd: -5, minWidth: 18, height: 18, borderRadius: 9, background: 'var(--red)', color: '#fff', fontSize: 11, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px' }}>{(shownUnread + (updNote ? 1 : 0)) > 9 ? '9+' : num(shownUnread + (updNote ? 1 : 0), lang)}</span>}
             </button>}
+            {session && alertSheet && alertsSheet}
+            {session && alertDetail}
             {session && notifOpen && <Sheet onClose={() => setNotifOpen(false)}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'sticky', top: -18, zIndex: 3, background: 'var(--bg)', padding: '14px 0 8px', margin: '-14px 0 -8px' }}>
                     <button type="button" data-testid="notif-close" aria-label={lang === 'ar' ? 'إغلاق' : 'Close'} onClick={() => setNotifOpen(false)} style={{ flex: '0 0 auto', width: 44, height: 44, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 24, lineHeight: 1, fontFamily: 'inherit' }}>×</button>
@@ -6288,6 +6487,12 @@ export function App() {
                 </div>}
                 <div style={{ marginTop: 8 }}>
                     {!notifLoaded && notifs.items.length === 0 && <NoteSkel n={3} />}
+                    {session && session.role !== 'parent' && dataAlerts.length > 0 && <>
+                        <div className="att-sub" style={{ marginTop: 8, marginBottom: 6, fontWeight: 700 }} data-testid="notif-alerts-head">{AL('بيانات محتاجة مراجعة', 'Records to review')} ({num(dataAlerts.length, lang)})</div>
+                        {dataAlerts.slice(0, 5).map(a => alertCard(a))}
+                        {dataAlerts.length > 5 && <button type="button" data-testid="notif-alerts-more" className="att-btn att-btn-ghost" style={{ width: '100%', marginBottom: 8 }} onClick={() => setAlertSheet(true)}>{AL(`شوف كل التنبيهات (${num(dataAlerts.length, lang)})`, `See all alerts (${dataAlerts.length})`)}</button>}
+                        <div style={{ height: 1, background: 'var(--line)', margin: '10px 0' }} />
+                    </>}
                     {updNote && <NoteRow testid="upd-note" kind="update" title={t('updTitle', lang)} body={t('updBody', lang)} at="" unread lang={lang} onClick={() => { if (Date.now() - notifOpenedAt.current < 600) return; readUpd(); }} />}
                     {localNotes.map(n => <NoteRow key={n.id} testid="notif-local" kind={n.type} title={n.title} body={n.body} at="" unread={lread.indexOf(n.id) === -1} lang={lang} onClick={() => { if (Date.now() - notifOpenedAt.current < 600) return; setLread(lread.indexOf(n.id) === -1 ? [...lread, n.id] : lread); }} />)}
                     {notifs.items.filter(n => String(n.title || '').trim() || String(n.body || '').trim()).map(n => <NoteRow key={n.id} testid="notif-item" kind={n.type} title={lang === 'en' ? (TITLE_EN[n.title] || n.title) : n.title} body={lang === 'en' ? noteEn(n.body, kids, users, CLASSES_LIVE) : n.body} at={n.at} unread={!n.read || notifFresh.indexOf(n.id) !== -1} go={!!noteTarget(n.type)} lang={lang} onClick={() => { if (Date.now() - notifOpenedAt.current < 600) return; if (!n.read) markNotifs([n.id]); const g = noteTarget(n.type); if (g) g(); }} />)}
