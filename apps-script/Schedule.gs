@@ -69,6 +69,9 @@ function schedHandle(b) {
   if (a === 'schedGet') {
     return { ok: true, fam: schedLoad_(), exc: excLoad_().concat(evExc_()), mine: mine, today: today, now: cairoNow('HH:mm'), dow: Number(cairoNow('u')) % 7 };
   }
+  // His 2026-11-30 answer: an ostaz (not admin, not amin khidma) cannot change family times, cancel services or edit events. Reading stays open.
+  const canManage = sess.role === 'admin' || !!sess.leader;
+  if (!canManage && a !== 'evGet' && (a === 'schedSet' || a === 'excAdd' || a === 'excDel' || String(a).indexOf('ev') === 0)) return { ok: false, error: 'no_permission' };
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {

@@ -6,7 +6,7 @@
  * with login + per-user permissions + audit logging.
  */
 
-const SPREADSHEET_ID = 'PUT_YOUR_SHEET_ID_HERE';
+const SPREADSHEET_ID = 'YOUR_SPREADSHEET_ID';
 const TAB = { kids: 'الأطفال', classes: 'الفصول', att: 'الحضور', users: 'المستخدمين', audit: 'سجل العمليات' };
 const CLASS_IDS = { 'السماويين': 'sky', 'الملايكة': 'mint', 'الملائكة': 'mint', 'النجوم': 'yellow', 'الفرسان': 'purple' };
 const CLASS_NAMES = { sky: 'السماويين', mint: 'الملائكة', yellow: 'النجوم', purple: 'الفرسان' };
@@ -14,6 +14,7 @@ const PERM_AR = {
   viewAtt: 'مشاهدة الحضور', recAtt: 'تسجيل الحضور', guardian: 'بيانات الأهالي',
   notes: 'الملاحظات الخاصة', export: 'تصدير التقارير', users: 'إدارة المستخدمين', msgs: 'إرسال رسائل',
   coins: 'إضافة الكوينز', comp: 'إدارة المسابقات',
+  nurseryFam: 'إضافة أسر في الحضانة',
 };
 const ALL_PERMS = Object.keys(PERM_AR);
 // Permissions an أمين/أمينة may grant at creation: his own effective
@@ -32,13 +33,16 @@ function ss() { if (!_ssCache) _ssCache = SpreadsheetApp.openById(SPREADSHEET_ID
 // for READ actions only, so a write action always works on live sheets and a
 // read-then-write inside one request can never serve a stale snapshot.
 let _memoOn = false;
+let _bulkLock47 = false;
 const _memo = {};
 function memoized(key, fn) {
   if (!_memoOn) return fn();
   if (!(key in _memo)) _memo[key] = fn();
   return _memo[key];
 }
-function sheet(name) { return ss().getSheetByName(name); }
+// Sheets touched by a write action are marked dirty; handle() flushes the marks into per-tab cache versions.
+const _dirty = {};
+function sheet(name) { if (!_memoOn) _dirty[name] = 1; return ss().getSheetByName(name); }
 function isoDate(v) {
   if (v instanceof Date) return Utilities.formatDate(v, 'Africa/Cairo', 'yyyy-MM-dd');
   return String(v);
@@ -49,10 +53,101 @@ function table(name) {
   // read actions never write, so the snapshot cannot go stale. ensureStaffIds
   // is the one exception and drops its tab below after writing.
   if (_memoOn && (name in _tabMemo)) return _tabMemo[name];
-  const v = sheet(name).getDataRange().getValues();
-  const t = { head: v[0], data: v.slice(1) };
+  let t = null;
+  if (_memoOn) t = tbCacheGet_(name);
+  if (!t) {
+    const ver0 = _memoOn ? tbVer_(name) : null;
+    const v = ss().getSheetByName(name).getDataRange().getValues();
+    t = { head: v[0], data: v.slice(1) };
+    if (_memoOn) tbCachePut_(name, ver0, v);
+  }
   if (_memoOn) _tabMemo[name] = t;
   return t;
+}
+// Cross-request tab cache (reads only). A write action bumps the version of every tab it touched, so the next read
+// is live; manual edits made directly in the spreadsheet show up after at most TB_TTL seconds.
+const TB_TTL = 300;
+const _tbPend = {};
+let _tbNew = [];
+function tbVer_(name) { try { return CacheService.getScriptCache().get('tbv:' + name) || '0'; } catch (e) { return '0'; } }
+let _tbPre = null;
+const _tbRev = (k, x) => (x && typeof x === 'object' && x.__d !== undefined) ? new Date(x.__d) : x;
+// One batched pass over every tab seen before: 4 cache calls instead of 3 per tab.
+function tbPrime_() {
+  _tbPre = {};
+  try {
+    const c = CacheService.getScriptCache();
+    const names = JSON.parse(c.get('tbnames') || '[]');
+    if (!names.length) return;
+    const vers = c.getAll(names.map(n => 'tbv:' + n));
+    const base = {};
+    names.forEach(n => { base[n] = 'tb:' + (vers['tbv:' + n] || '0') + ':' + n; });
+    const cnts = c.getAll(names.map(n => base[n] + ':n'));
+    const want = [];
+    names.forEach(n => { const cnt = cnts[base[n] + ':n']; if (cnt !== null && cnt !== undefined) for (let i = 0; i < Number(cnt); i++) want.push(base[n] + ':' + i); });
+    const parts = c.getAll(want);
+    names.forEach(n => {
+      const cnt = cnts[base[n] + ':n'];
+      if (cnt === null || cnt === undefined) return;
+      let s = '';
+      for (let i = 0; i < Number(cnt); i++) { const p = parts[base[n] + ':' + i]; if (p === null || p === undefined) { s = null; break; } s += p; }
+      if (s === null) return;
+      try { const v = JSON.parse(s, _tbRev); _tbPre[n] = { head: v[0], data: v.slice(1) }; } catch (e) { /* skip */ }
+    });
+  } catch (e) { /* best effort */ }
+}
+function tbCacheGet_(name) {
+  if (_tbPre === null) tbPrime_();
+  if (_tbPre[name]) return _tbPre[name];
+  try {
+    const c = CacheService.getScriptCache();
+    const ver = tbVer_(name);
+    const k = 'tb:' + ver + ':' + name;
+    const n = c.get(k + ':n');
+    if (n === null) return null;
+    const keys = [];
+    for (let i = 0; i < Number(n); i++) keys.push(k + ':' + i);
+    const parts = c.getAll(keys);
+    let s = '';
+    for (let i = 0; i < keys.length; i++) { const p = parts[keys[i]]; if (p === null || p === undefined) return null; s += p; }
+    const v = JSON.parse(s, (kk, x) => (x && typeof x === 'object' && x.__d !== undefined) ? new Date(x.__d) : x);
+    return { head: v[0], data: v.slice(1) };
+  } catch (e) { return null; }
+}
+function tbCachePut_(name, ver, v) {
+  try {
+    const c = CacheService.getScriptCache();
+    const s = JSON.stringify(v.map(r => r.map(x => (x instanceof Date) ? { __d: x.getTime() } : x)));
+    const k = 'tb:' + ver + ':' + name;
+    const o = {};
+    let n = 0;
+    for (let i = 0; i < s.length; i += 30000) { o[k + ':' + n] = s.slice(i, i + 30000); n++; }
+    o[k + ':n'] = String(n);
+    Object.keys(o).forEach(kk => { _tbPend[kk] = o[kk]; });
+    _tbNew.push(name);
+  } catch (e) { /* cache is best effort */ }
+}
+function tbFlush_() {
+  const ks = Object.keys(_dirty);
+  // Cache entries gathered by this request's reads go out in a few batched calls, after the data is already in hand.
+  const pk = Object.keys(_tbPend);
+  if (pk.length) {
+    try {
+      const c = CacheService.getScriptCache();
+      for (let i = 0; i < pk.length; i += 20) { const part = {}; pk.slice(i, i + 20).forEach(kk => { part[kk] = _tbPend[kk]; }); c.putAll(part, TB_TTL); }
+      const nm = JSON.parse(c.get('tbnames') || '[]');
+      let ch = false;
+      _tbNew.forEach(n => { if (nm.indexOf(n) === -1) { nm.push(n); ch = true; } });
+      if (ch) c.put('tbnames', JSON.stringify(nm), 21600);
+    } catch (e) { /* best effort */ }
+    pk.forEach(kk => { delete _tbPend[kk]; });
+    _tbNew = [];
+  }
+  if (!ks.length) return;
+  const o = {};
+  const stamp = String(Date.now()) + Math.random().toString(36).slice(2, 6);
+  ks.forEach(k => { o['tbv:' + k] = stamp; delete _dirty[k]; });
+  try { CacheService.getScriptCache().putAll(o, 21600); } catch (e) { /* best effort */ }
 }
 // Fast single-column read for ledger checks: only the needed column (rows 2..last)
 // instead of the whole tab. Used by the contest hot path (claim / answer).
@@ -159,6 +254,7 @@ function ensureStaffIds() {
     let seq = Math.max(mx, Number(props.getProperty('staffSeq') || 0));
     empties.forEach(r => { seq++; sh.getRange(r, 15).setValue('S' + ('00' + seq).slice(-3)); });
     props.setProperty('staffSeq', String(seq));
+    _dirty[TAB.users] = 1; tbFlush_();
     delete _tabMemo[TAB.users]; // just-written staffIds must reach this request's user list
   } catch (err) { /* retried on the next admin load */ } finally { try { if (lock) lock.releaseLock(); } catch (e2) { /* not held */ } }
 }
@@ -331,6 +427,7 @@ function loginFromEn(nameEn) {
   }
   return '';
 }
+function nz47(x) { return String(x).trim().toLowerCase().replace(/\s+/g, ' '); }
 function findUserRow(username) {
   const t = table(TAB.users);
   for (let i = 0; i < t.data.length; i++) {
@@ -366,6 +463,7 @@ function sessOf(row) {
 
 // v12 tabs, created lazily on first use so no manual setup is needed.
 function ensureTab(name, headers) {
+  if (!_memoOn) _dirty[name] = 1;
   let sh = ss().getSheetByName(name);
   if (!sh) {
     sh = ss().insertSheet(name);
@@ -649,6 +747,22 @@ function compAccessListLive() {
   const t = table(ensureTab('صلاحيات المسابقة', ['الاستاذ', 'الأسرة']).getName());
   return t.data.filter(r => r[0] && r[1]).map(r => ({ teacher: String(r[0]), cls: String(r[1]) }));
 }
+// Teacher rule (his 2026-11-30 answer): an ostaz who is not an amin khidma must always hold a family.
+function teacherFamSet_(u) {
+  const set = {};
+  if (u.cls) set[u.cls] = true;
+  famTeachersList().forEach(x => { if (x.teacher === u.username) set[x.cls] = true; });
+  return set;
+}
+function orphanTeachersFor_(clsId) {
+  const out = [];
+  usersActive().forEach(u => {
+    if (u.role !== 'servant' || u.leader) return;
+    const set = teacherFamSet_(u);
+    if (set[clsId] && Object.keys(set).every(k => k === clsId)) out.push(u);
+  });
+  return out;
+}
 function famAssignHas(sess) {
   // True when the ostaz holds ANY family assignment (cheap gate widener).
   if (!sess || sess.role !== 'servant') return false;
@@ -722,11 +836,16 @@ function repairAssignments_(dry, only) {
 function repairAssignmentsDry() { return repairAssignments_(true); }
 function repairAssignmentsRun() { return repairAssignments_(false); }
 // 2026-11-26 targeted repair: the two real servants with a family binding and no row.
-function repairAssignmentsTargeted() { return repairAssignments_(false, ['Kamal', 'ereny@gmail.com']); }
+function repairAssignmentsTargeted() { return repairAssignments_(false, ['Kamal', 'user@example.com']); }
 function leaderCovers(sess, cls) {
   return !!(sess && sess.leader && sess.leaderStage && cls && clsStage(cls) === sess.leaderStage &&
     (sess.leaderStage === 'شباب' || (!!sess.leaderSex && clsSex(cls) === sess.leaderSex)));
 }
+function alertDecisionsList() {
+  const t = table(ensureTab('قرارات التنبيهات', ['المفتاح', 'النوع', 'القرار', 'الملاحظة', 'المستخدم', 'التاريخ']).getName());
+  return t.data.filter(r => r[0]).map(r => ({ key: String(r[0]), kind: String(r[1] || ''), decision: String(r[2] || ''), note: String(r[3] || ''), by: String(r[4] || ''), at: String(r[5] || '') }));
+}
+
 function famAllows(sess, cls, kind, perm) {
   if (!sess || sess.role !== 'servant') return null;
   // STRICT LEADER SCOPE (his «لا مينفعش» 2026-11-24): an أمين/أمينة with an
@@ -983,15 +1102,39 @@ function notify(users, type, title, body, ref) {
   if (!fresh.length) return 0;
   const now = cairoNow();
   const rows = fresh.map(u => [Utilities.getUuid().slice(0, 8), u, type, title, body, ref || '', now, '']);
-  sh.getRange(sh.getLastRow() + 1, 1, rows.length, NOTIF_HEAD.length).setValues(rows);
+  const rg = sh.getRange(sh.getLastRow() + 1, 1, rows.length, NOTIF_HEAD.length); rg.setNumberFormat('@'); rg.setValues(rows);
   sendPush(fresh, title, body);
   return fresh.length;
 }
-function notifList(username) {
+function notifTs(v) { return v instanceof Date ? Utilities.formatDate(v, 'Africa/Cairo', 'yyyy-MM-dd HH:mm') : String(v); }
+function notifKey(v) { try { if (v instanceof Date) return v.getTime(); const s = String(v); if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(s)) return Utilities.parseDate(s.slice(0, 16), 'Africa/Cairo', 'yyyy-MM-dd HH:mm').getTime(); const d = new Date(s); return isNaN(d.getTime()) ? 0 : d.getTime(); } catch (e) { return 0; } }
+function notifList(username, offset, limit) {
   const sh = ensureTab(TAB_NOTIF, NOTIF_HEAD);
   const mine = sh.getDataRange().getValues().slice(1).filter(r => String(r[1]) === username);
-  const items = mine.slice(-60).reverse().map(r => ({ id: String(r[0]), type: String(r[2]), title: String(r[3]), body: String(r[4]), at: String(r[6]), read: String(r[7]) === 'نعم' }));
-  return { items: items, unread: mine.filter(r => String(r[7]) !== 'نعم').length };
+  const off = Math.max(0, Number(offset) || 0);
+  const lim = Math.min(50, Math.max(1, Number(limit) || 10));
+  const newest = mine.map((r, i) => ({ r: r, i: i, k: notifKey(r[6]) })).sort((x, y) => (y.k - x.k) || (y.i - x.i)).map(o => o.r);
+  const items = newest.slice(off, off + lim).map(r => ({ id: String(r[0]), type: String(r[2]), title: String(r[3]), body: String(r[4]), at: notifTs(r[6]), read: String(r[7]) === 'نعم' }));
+  return { items: items, unread: mine.filter(r => String(r[7]) !== 'نعم').length, total: mine.length, more: off + lim < mine.length };
+}
+// Once a day: delete notification rows older than 30 days (الإشعارات tab only, nothing else).
+function purgeOldNotifs() {
+  const props = PropertiesService.getScriptProperties();
+  const today = cairoNow('yyyy-MM-dd');
+  if (props.getProperty('notifPurge') === today) return 0;
+  props.setProperty('notifPurge', today);
+  const sh = ensureTab(TAB_NOTIF, NOTIF_HEAD);
+  const cutoff = Utilities.formatDate(new Date(Date.now() - 30 * 86400000), 'Africa/Cairo', 'yyyy-MM-dd HH:mm');
+  const data = sh.getDataRange().getValues();
+  let removed = 0;
+  let end = -1;
+  for (let i = data.length - 1; i >= 1; i--) {
+    const t = notifTs(data[i][6]);
+    const old = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(t) && t < cutoff;
+    if (old) { if (end < 0) end = i; }
+    if ((!old || i === 1) && end >= 0) { const start = old ? i : i + 1; sh.deleteRows(start + 1, end - start + 1); removed += end - start + 1; end = -1; }
+  }
+  return removed;
 }
 function notifMarkRead(username, ids, all) {
   const sh = ensureTab(TAB_NOTIF, NOTIF_HEAD);
@@ -1014,6 +1157,7 @@ function kidRunInfo(code) {
 }
 function kidRow(code) { return table(TAB.kids).data.find(r => String(r[0]) === String(code)); }
 function dailyNotifs() {
+  try { purgeOldNotifs(); } catch (e) {}
   const props = PropertiesService.getScriptProperties();
   const today = cairoNow('yyyy-MM-dd');
   if (props.getProperty('notifDaily') !== today) {
@@ -1074,12 +1218,16 @@ function notifyAfter(b, res, sess) {
   }
 }
 function handle(b) {
+  try { return handleInner_(b); } finally { tbFlush_(); }
+}
+function handleInner_(b) {
   const a = b && b.action;
+  { const r = (typeof schedHandle === 'function') ? schedHandle(b) : null; if (r) return r; }
   if (a === 'notifList') {
     const s0 = auth(b);
     if (!s0) return { ok: false, error: 'not_logged_in' };
-    dailyNotifs();
-    return Object.assign({ ok: true }, notifList(s0.username));
+    // dailyNotifs (and the 30-day purge) run on bootstrap only: this call is polled every 2 minutes and paged, so it just reads.
+    return Object.assign({ ok: true }, notifList(s0.username, b.offset, b.limit));
   }
   if (a === 'notifRead') {
     const s = auth(b);
@@ -1094,6 +1242,22 @@ function handle(b) {
     try { if (CacheService.getScriptCache().get(opKey)) return { ok: true, dup: true }; } catch (e) {}
   }
   const res = handleCore(b);
+  // Role, permission, class or leader change: the affected user is signed out everywhere and signs in again.
+  // (An admin changing their own account keeps their own session.)
+  if (res && res.ok && ['setPerms', 'setRole', 'setClass', 'setLeader'].indexOf(String(a)) !== -1) {
+    try {
+      const tgt = findUserRow(b.target || b.username);
+      if (tgt) {
+        const me0 = auth(b);
+        const mine = me0 && String(me0.username).trim().toLowerCase() === String(tgt.v[0]).trim().toLowerCase();
+        if (!mine) { revokeUserSessions(String(tgt.v[0]), ''); try { auditLog(me0 ? me0.username : '', 'تسجيل خروج إجباري', String(tgt.v[1]) + ' بعد ' + a); } catch (e) {} }
+      }
+    } catch (e) {}
+  }
+  // One round trip at sign-in: the client asks (withBoot) for the first data load together with the login.
+  if (a === 'login' && res && res.ok && b.withBoot && !res.mustChange && res.token) {
+    try { const bb = handle({ action: 'bootstrap', token: res.token }); if (bb && bb.ok) res.boot = bb; } catch (e) {}
+  }
   if (opKey && res && res.ok) { try { CacheService.getScriptCache().put(opKey, '1', 21600); } catch (e) {} }
   try {
     if (res && res.ok && a !== 'login' && a !== 'ping' && a !== 'logout' && b.token) {
@@ -1105,13 +1269,171 @@ function handle(b) {
   return res;
 }
 
+// ===== Owner protection (v55): nobody except the owner may change the owner's account =====
+const OWNER_USERNAME = 'owner@example.com';
+const OWNER_PROTECTED_ACTIONS = ['setPerms', 'setRole', 'setBlocked', 'setClass', 'setLeader', 'resetPassword', 'deleteUser', 'editUser',
+  'famTeacherSet', 'famTeacherMove', 'compAccessSet', 'compAccessBulk', 'bulkDelete'];
+function ownerGuard(a, b, sess) {
+  try {
+    if (OWNER_PROTECTED_ACTIONS.indexOf(a) === -1) return null;
+    const owner = String(OWNER_USERNAME).trim().toLowerCase();
+    if (String(sess && sess.username || '').trim().toLowerCase() === owner) return null;
+    if (a === 'bulkDelete' && String(b.kind || '') !== 'user') return null;
+    // Any value anywhere in the request (target, teacher, ids, lists, nested) that equals the owner's username, in any letter case, counts as touching the owner.
+    const hit = v => { if (typeof v === 'string') return v.trim().toLowerCase() === owner; if (Array.isArray(v)) return v.some(hit); if (v && typeof v === 'object') return Object.keys(v).some(k => k !== 'token' && hit(v[k])); return false; };
+    if (!hit(b)) return null;
+    try { auditLog(sess.username, 'محاولة على حساب المالك', 'تم منع ' + a); } catch (e) {}
+    return { ok: false, error: 'owner_protected' };
+  } catch (e) { return null; }
+}
+
+// ===== Owner-only forgot password by email (v56 design) =====
+// Only the owner account (OWNER_USERNAME, which is his email) can be reset here. Every email gets the same answer.
+const OWNER_CODE_TTL_MS = 15 * 60 * 1000;
+function normEmail(x) { return String(x || '').trim().toLowerCase(); }
+function validEmailShape(x) { return x.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x); }
+function normCode(x) { return String(x || '').replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\s+/g, ''); }
+// New-password rules shared by the owner reset and the ordinary change. Returns an error code or ''.
+function passwordProblem(np, minLen, oldHash) {
+  if (np.length > 64) return 'password_too_long';
+  if (!np.trim()) return 'weak_password';
+  if (np.length < minLen) return 'weak_password';
+  if (np === DEFAULT_PASS) return 'default_password';
+  if (oldHash && sha256(np) === String(oldHash).trim()) return 'same_password';
+  return '';
+}
+function ownerResetEmailHtml(code) {
+  const digitsUnused = String(code).split('').map(d => '<td style="width:44px;height:56px;background:#ffffff;border:2px solid #1e3a5f;border-radius:10px;text-align:center;font:700 30px/56px Arial,Helvetica,sans-serif;color:#0b1a3a;">' + d + '</td><td style="width:6px"></td>').join('');
+  return '<div dir="rtl" style="background:#eef2f8;padding:24px 12px;font-family:Tahoma,Arial,sans-serif;">'
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #d9e1ee;">'
+    + '<tr><td style="background:#0b1a3a;padding:22px 20px;text-align:center;"><div style="color:#ffffff;font-size:20px;font-weight:700;">حضور خدمة الأطفال</div><div style="color:#F28C28;font-size:13px;margin-top:4px;">مارجرجس غيط العنب</div></td></tr>'
+    + '<tr><td style="padding:26px 22px 8px;text-align:center;"><div style="color:#0b1a3a;font-size:18px;font-weight:700;">كود إعادة تعيين كلمة السر</div>'
+    + '<div style="color:#46566f;font-size:14px;line-height:1.8;margin-top:8px;">اكتب الكود ده في التطبيق عشان تغيّر كلمة السر.</div></td></tr>'
+    + '<tr><td align="center" style="padding:14px 10px;"><div dir="ltr" style="display:inline-block;background:#f4f7fc;border:2px solid #1e3a5f;border-radius:14px;padding:12px 22px;font:700 38px/1.2 Consolas,Menlo,Arial,monospace;letter-spacing:10px;color:#0b1a3a;-webkit-user-select:all;user-select:all;">' + code + '</div><div style="color:#7a8799;font-size:12px;margin-top:6px;">اضغط مطولاً على الكود لنسخه · Press and hold the code to copy</div></td></tr>'
+    + '<tr><td style="padding:6px 22px 4px;text-align:center;"><span style="display:inline-block;background:#fff3e3;color:#a85a00;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;">صالح ١٥ دقيقة ويُستخدم مرة واحدة</span></td></tr>'
+    + '<tr><td style="padding:18px 22px 6px;text-align:center;color:#46566f;font-size:13px;line-height:1.8;">لو مش إنت اللي طلبت الكود، تجاهل الرسالة دي. كلمة السر مش هتتغير، ومتشاركش الكود مع حد.</td></tr>'
+    + '<tr><td dir="ltr" style="padding:14px 22px 22px;text-align:center;color:#7a8799;font-size:12px;line-height:1.7;border-top:1px solid #eef2f8;">Password reset code. Valid for 15 minutes, one use.<br>If you did not ask for it, ignore this email and do not share the code.</td></tr>'
+    + '</table></div>';
+}
+// Reset-by-email: the owner, plus any NON-admin active account whose username is an email. Same answer for every address.
+function fgIsOwner(email) { return email === String(OWNER_USERNAME).toLowerCase(); }
+function fgKeys(email) { if (fgIsOwner(email)) return { code: 'ownerFgCode', rate: 'ownerFgRate' }; const h = sha256('fg:' + email).slice(0, 24); return { code: 'fgc_' + h, rate: 'fgr_' + h }; }
+function fgEligibleRow(email) {
+  const row = findUserRow(email);
+  if (!row) return null;
+  if (String(row.v[0]).trim().toLowerCase() !== email) return null;
+  if (fgIsOwner(email)) return row;
+  if (String(row.v[5]).trim() !== 'نشط') return null;
+  if (String(row.v[2]).trim() === 'مسؤول') return null;
+  return row;
+}
+const FG_DAILY_CAP = 40;
+function ownerForgotAction(b) {
+  const email = normEmail(b.email);
+  if (!validEmailShape(email)) return { ok: false, error: 'bad_email' };
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const row = fgEligibleRow(email);
+    if (row) {
+      const k = fgKeys(email);
+      let rl = null; try { rl = JSON.parse(props.getProperty(k.rate) || 'null'); } catch (e) {}
+      if (!rl || Date.now() - rl.first >= 3600000) rl = { count: 0, first: Date.now() };
+      rl.count++;
+      props.setProperty(k.rate, JSON.stringify(rl));
+      let allow = rl.count <= 3;
+      if (allow && !fgIsOwner(email)) {
+        const day = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd');
+        let dc = null; try { dc = JSON.parse(props.getProperty('fgDaily') || 'null'); } catch (e) {}
+        if (!dc || dc.day !== day) dc = { day: day, n: 0 };
+        if (dc.n >= FG_DAILY_CAP) allow = false; else { dc.n++; props.setProperty('fgDaily', JSON.stringify(dc)); }
+      }
+      if (allow) {
+        const code = ('000000' + (parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 8), 16) % 1000000)).slice(-6);
+        props.setProperty(k.code, JSON.stringify({ h: sha256(code + ':' + email), exp: Date.now() + OWNER_CODE_TTL_MS, tries: 0, lock: 0 }));
+        MailApp.sendEmail({ to: email, name: 'حضور خدمة الأطفال', subject: 'كود إعادة تعيين كلمة السر: ' + code,
+          body: 'كود إعادة تعيين كلمة السر: ' + code + '\nصالح ١٥ دقيقة ويُستخدم مرة واحدة. لو مش إنت اللي طلبته تجاهل الرسالة.\n\nPassword reset code: ' + code + '\nValid for 15 minutes, one use. If you did not ask for it, ignore this email.',
+          htmlBody: ownerResetEmailHtml(code) });
+        try { auditLog('system', 'كود إعادة تعيين كلمة سر', 'تم إرسال كود إلى ' + (fgIsOwner(email) ? 'إيميل المالك' : String(row.v[1]))); } catch (e) {}
+      }
+    }
+  } catch (e) { try { auditLog('system', 'فشل إرسال كود إعادة التعيين', String(e).slice(0, 120)); } catch (e2) {} }
+  return { ok: true };
+}
+function ownerResetAction(b) {
+  const email = normEmail(b.email);
+  if (!validEmailShape(email)) return { ok: false, error: 'bad_email' };
+  const code = normCode(b.code);
+  if (!/^\d{6}$/.test(code)) return { ok: false, error: 'bad_code_format' };
+  const np = String(b.newPassword || '');
+  const pe = passwordProblem(np, 8, '');
+  if (pe) return { ok: false, error: pe };
+  const props = PropertiesService.getScriptProperties();
+  const k = fgKeys(email);
+  let rec = null; try { rec = JSON.parse(props.getProperty(k.code) || 'null'); } catch (e) {}
+  const row = fgEligibleRow(email);
+  if (!row || !rec || Date.now() > rec.exp) return { ok: false, error: 'bad_code' };
+  if (rec.lock && Date.now() < rec.lock) return { ok: false, error: 'code_locked' };
+  if (sha256(code + ':' + email) !== rec.h) {
+    rec.tries = (rec.tries || 0) + 1;
+    if (rec.tries >= 5) { rec.lock = Date.now() + 15 * 60 * 1000; rec.tries = 0; }
+    props.setProperty(k.code, JSON.stringify(rec));
+    return { ok: false, error: rec.lock && Date.now() < rec.lock ? 'code_locked' : 'bad_code' };
+  }
+  const pe2 = passwordProblem(np, 8, row.v[7]);
+  if (pe2) return { ok: false, error: pe2 };
+  const sh = sheet(TAB.users);
+  sh.getRange(row.row, 8).setValue(sha256(np));
+  sh.getRange(row.row, 7).setValue('لا');
+  sh.getRange(row.row, 11).setValue('');
+  props.deleteProperty(k.code);
+  try { props.deleteProperty('loginfail_' + email); } catch (e) {}
+  try { props.getKeys().forEach(x => { if (x.indexOf('sess_') !== 0) return; try { const r = JSON.parse(props.getProperty(x) || ''); if (r && r.sess && String(r.sess.username).toLowerCase() === email) props.deleteProperty(x); } catch (e) {} }); } catch (e) {}
+  try { auditLog('system', 'إعادة تعيين كلمة سر بكود الإيميل', fgIsOwner(email) ? 'حساب المالك' : String(row.v[1]) + ' (' + email + ')'); } catch (e) {}
+  try { delete _memo['users']; } catch (e) {}
+  return { ok: true };
+}
+// Owner-only: change another account's login email (the username). Moves the references that use the username,
+// clears that account's sessions, writes an audit line. Password and role stay as they are.
+function changeLoginEmailAction(b, sess) {
+  const me = String(sess && sess.username || '').trim().toLowerCase();
+  if (me !== String(OWNER_USERNAME).toLowerCase()) {
+    try { auditLog(me, 'محاولة تغيير إيميل دخول', 'تم منعها: غير المالك'); } catch (e) {}
+    return { ok: false, error: 'owner_only' };
+  }
+  const oldU = normEmail(b.target), newU = normEmail(b.newEmail);
+  if (!validEmailShape(newU)) return { ok: false, error: 'bad_email' };
+  if (newU === String(OWNER_USERNAME).toLowerCase() || oldU === String(OWNER_USERNAME).toLowerCase()) return { ok: false, error: 'owner_protected' };
+  const row = findUserRow(oldU);
+  if (!row) return { ok: false, error: 'no_user' };
+  if (oldU === newU) return { ok: false, error: 'same_email' };
+  if (findUserRow(newU)) return { ok: false, error: 'email_taken' };
+  const oldStored = String(row.v[0]);
+  sheet(TAB.users).getRange(row.row, 1).setValue(newU);
+  let moved = 0;
+  const fix = (sh, col) => { const n = sh.getLastRow(); if (n < 2) return; const rg = sh.getRange(2, col, n - 1, 1); const v = rg.getValues(); let c = 0; v.forEach(x => { if (String(x[0]).trim().toLowerCase() === oldU) { x[0] = newU; c++; } }); if (c) { rg.setValues(v); moved += c; } };
+  try { fix(sheet(TAB.users), 10); } catch (e) {}
+  try { fix(ensureTab(TAB_NOTIF, NOTIF_HEAD), 2); } catch (e) {}
+  try { fix(ensureTab('تكليف الأسر', ['الأسرة', 'النوع', 'الاستاذ', 'الصلاحيات']), 3); } catch (e) {}
+  try {
+    const props = PropertiesService.getScriptProperties();
+    props.deleteProperty('loginfail_' + oldU);
+    props.getKeys().forEach(x => { if (x.indexOf('sess_') !== 0) return; try { const r = JSON.parse(props.getProperty(x) || ''); if (r && r.sess && String(r.sess.username).trim().toLowerCase() === oldU) props.deleteProperty(x); } catch (e) {} });
+  } catch (e) {}
+  try { auditLog(sess.username, 'تغيير إيميل دخول', String(row.v[1]) + ': ' + oldStored + ' -> ' + newU + ' (' + moved + ' مرجع)'); } catch (e) {}
+  try { delete _memo['users']; } catch (e) {}
+  return { ok: true, moved: moved };
+}
+
 function handleCore(b) {
   const a = b.action;
   // Reads get the per-invocation memo (bootstrap used to cost 1,200+ sheet
   // API calls; writes stay on live sheets so nothing inside them goes stale.
-  if (a === 'bootstrap' || a === 'dayLog' || a === 'kidDay' || a === 'exportReport' || a === 'retentionPreview') _memoOn = true;
+  if (a === 'bootstrap' || a === 'dayLog' || a === 'kidDay' || a === 'exportReport' || a === 'retentionPreview' || a === 'session') _memoOn = true;
 
   if (a === 'ping') return { ok: true, service: 'kids-attendance', time: new Date().toISOString() };
+
+  if (a === 'ownerForgot') return ownerForgotAction(b);
+  if (a === 'ownerReset') return ownerResetAction(b);
 
   if (a === 'login') {
     const uname = String(b.username || '').trim().toLowerCase();
@@ -1153,6 +1475,7 @@ function handleCore(b) {
   // A holder of a temporary password must replace it before anything else.
   if (sess.mustChange && a !== 'changePassword' && a !== 'logout') return { ok: false, error: 'must_change' };
 
+  { const og = ownerGuard(a, b, sess); if (og) return og; }
   if (a === 'session') return { ok: true };
 
   if (a === 'logout') {
@@ -1179,7 +1502,7 @@ function handleCore(b) {
     }
     if (cr) props0.deleteProperty(ck);
     const np = String(b.newPassword || '');
-    if (np.length < 6) return { ok: false, error: 'weak_password' };
+    { const pe = passwordProblem(np, 6, row.v[7]); if (pe) return { ok: false, error: pe }; }
     const sh = sheet(TAB.users);
     sh.getRange(row.row, 8).setValue(sha256(np));
     sh.getRange(row.row, 7).setValue('لا');
@@ -1291,6 +1614,9 @@ function handleCore(b) {
     resp.staffNamesEn = staffEnMap();
     if (sess.role === 'admin' || need(sess, 'users')) resp.hymnLessons = hymnLessonNames();
     resp.alertThreshold = parseInt(settingGet('alertThreshold', '4'), 10) || 4;
+    // Data-alert decisions («سيبه زي ما هو» / «احذف») — his voice 2026-11-30:
+    // once someone with the right power decides, the same alert never shows again.
+    if (sess.role !== 'parent') resp.alertDecisions = alertDecisionsList();
     { const am = absenceAcksMap(); const acks = {}; (resp.kids || []).forEach(k => { if (am[String(k.code)]) acks[String(k.code)] = am[String(k.code)]; });
       resp.absenceAcks = acks; }
     { const fm = followStatusMap(); const fs = {}; (resp.kids || []).forEach(k => { if (fm[String(k.code)]) fs[String(k.code)] = fm[String(k.code)]; });
@@ -1695,6 +2021,7 @@ function handleCore(b) {
       if (!genderKey(b.sex)) return { ok: false, error: 'staff_sex_required' };
       if (b.cls) { const ge = assignError(b.sex, b.cls); if (ge) return { ok: false, error: ge === 'person_sex_required' ? 'staff_sex_required' : ge }; }
     }
+    if (!DEMO_APPLYING && String(b.role) === 'servant' && !b.leader && !String(b.cls || '')) return { ok: false, error: 'family_required' };
     const sexCell = genderKey(b.sex) === 'm' ? 'ذكر' : genderKey(b.sex) === 'f' ? 'أنثى' : '';
     if (leaderScopedCreate) {
       if (String(b.role) === 'parent' || String(b.role) === 'admin') return { ok: false, error: 'no_permission' };
@@ -1745,6 +2072,38 @@ function handleCore(b) {
     ensureStaffIds();
     auditLog(sess.username, 'إضافة مستخدم', b.name + ' (' + uname + ')');
     return { ok: true, username: uname, password: DEFAULT_PASS };
+  }
+
+  // ---- تنبيهات البيانات: قرارات المراجعة ----
+  if (a === 'alertDecide') {
+    // Any staff member may review an alert inside his own scope. «سيبه زي ما هو»
+    // (keep) is open to him; «احذف السجل» needs the same power the delete itself
+    // needs (users permission, inside his scope) — he never gets more than that.
+    if (!sess || sess.role === 'parent') return { ok: false, error: 'no_permission' };
+    const key = String(b.key || '').trim();
+    const kind = String(b.kind || '').trim();
+    const dec = String(b.decision || '').trim();
+    if (!key || !kind || ['keep', 'remove', 'report'].indexOf(dec) === -1) return { ok: false, error: 'bad_request' };
+    if (dec === 'remove' && !need(sess, 'users')) return { ok: false, error: 'no_permission' };
+    if (dec === 'remove' && kind === 'kid') {
+      const code = String(b.code || '');
+      const kr = table(TAB.kids).data.filter(r => String(r[0]) === code)[0];
+      if (!kr) return { ok: false, error: 'no_kid' };
+      if (!kidScopeOk(sess, clsIdFromName(kr[2]) || String(kr[2]))) return { ok: false, error: 'no_permission' };
+    }
+    const sh = ensureTab('قرارات التنبيهات', ['المفتاح', 'النوع', 'القرار', 'الملاحظة', 'المستخدم', 'التاريخ']);
+    const t = table('قرارات التنبيهات');
+    const at = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd HH:mm');
+    for (let i = 0; i < t.data.length; i++) {
+      if (String(t.data[i][0]) === key) {
+        sh.getRange(i + 2, 3, 1, 4).setValues([[dec, String(b.note || ''), sess.username, at]]);
+        auditLog(sess.username, 'قرار تنبيه بيانات', key + ' → ' + dec);
+        return { ok: true };
+      }
+    }
+    sh.appendRow([key, kind, dec, String(b.note || ''), sess.username, at]);
+    auditLog(sess.username, 'قرار تنبيه بيانات', key + ' → ' + dec);
+    return { ok: true };
   }
 
   if (a === 'kidEvalSet') {
@@ -1864,6 +2223,7 @@ function handleCore(b) {
     return { ok: true };
   }
 
+  if (a === 'changeLoginEmail') return changeLoginEmailAction(b, sess);
   if (a === 'resetPassword') {
     // Forgotten password: an admin (or the account's creator, with the users
     // permission) resets to a fresh temporary password shown ONCE here. The
@@ -2187,6 +2547,159 @@ function handleCore(b) {
     return { ok: true };
   }
 
+  if (a === 'compAccessBulk') {
+    // v49: many grants/revokes in ONE call (one auth, one lock, one table read, one write, one audit line).
+    // Same rules as compAccessSet: admin any family; أمين خدمة only families inside his stage+branch; target must be an أستاذ.
+    const canAllB = sess.role === 'admin';
+    const canLeadB = sess.role === 'servant' && leaderScoped(sess);
+    if (!canAllB && !canLeadB) return { ok: false, error: 'no_permission' };
+    const itemsB = (Array.isArray(b.items) ? b.items : []).slice(0, 2000);
+    if (!itemsB.length) return { ok: false, error: 'no_ids' };
+    const lkB = LockService.getScriptLock();
+    if (!lkB.tryLock(25000)) return { ok: false, error: 'busy' };
+    try {
+      const teachersB = {};
+      table(TAB.users).data.forEach(r => { if (String(r[2]).trim() === 'خادم') teachersB[String(r[0])] = 1; });
+      const shB = ensureTab('صلاحيات المسابقة', ['الاستاذ', 'الأسرة']);
+      const cur = {};
+      const lrB = shB.getLastRow();
+      const dataB = lrB > 1 ? shB.getRange(2, 1, lrB - 1, 2).getValues() : [];
+      dataB.forEach(r => { cur[String(r[0]) + '\u0001' + String(r[1])] = 1; });
+      const want = {};
+      let bad = 0;
+      const clsOkB = {};
+      itemsB.forEach(p => {
+        const t = String(p && p.teacher || ''), c = String(p && p.cls || '');
+        if (!teachersB[t]) { bad++; return; }
+        if (!(c in clsOkB)) clsOkB[c] = !!clsNameFromId(c) && (canAllB || !!leaderCovers(sess, c));
+        if (!clsOkB[c]) { bad++; return; }
+        want[t + '\u0001' + c] = (p.grant !== false && !p.remove);
+      });
+      let added = 0, removed = 0;
+      const next = {};
+      Object.keys(cur).forEach(k => { next[k] = 1; });
+      Object.keys(want).forEach(k => { if (want[k]) { if (!next[k]) { next[k] = 1; added++; } } else if (next[k]) { delete next[k]; removed++; } });
+      if (added || removed) {
+        const rowsB = Object.keys(next).map(k => k.split('\u0001'));
+        shB.getRange(2, 1, Math.max(lrB - 1, rowsB.length, 1), 2).clearContent();
+        if (rowsB.length) shB.getRange(2, 1, rowsB.length, 2).setValues(rowsB);
+        auditLog(sess.username, 'صلاحيات مسابقة (جماعي)', 'إضافة ' + added + ' وإلغاء ' + removed);
+      }
+      try { delete _memo['compAccessList']; } catch (eM) {}
+      return { ok: true, added: added, removed: removed, skipped: bad };
+    } finally { try { lkB.releaseLock(); } catch (eL) {} }
+  }
+  if (a === 'followLoad' || a === 'followAdd' || a === 'followEdit' || a === 'followDel' || a === 'followSetting' || a === 'addrSet' || a === 'addrStatus') {
+    // v50: follow-up log (visits and calls, two parallel kinds) and kid address. Staff scope = kidScopeOk; a parent only ever touches his own child's address.
+    const FU_TAB = 'زيارات الافتقاد', FU_HEAD = ['id', 'الطفل', 'النوع', 'الحالة', 'التاريخ', 'الوقت', 'النتيجة', 'ملاحظة', 'المستخدم', 'الاسم', 'أُنشئ'];
+    const AD_TAB = 'عناوين الأطفال', AD_HEAD = ['الطفل', 'العنوان', 'خط العرض', 'خط الطول', 'الحالة', 'ملاحظة', 'المستخدم', 'الوقت'];
+    const put = (sh, row, col, vals) => { const rg = sh.getRange(row, col, 1, vals.length); rg.setNumberFormat('@'); rg.setValues([vals]); };
+    const app = (sh, vals) => put(sh, sh.getLastRow() + 1, 1, vals);
+    const mk = (name, head) => { const existed = !!ss().getSheetByName(name); const sh = ensureTab(name, head); return sh; };
+    const isStaff = sess.role === 'admin' || sess.role === 'servant';
+    const kidInfo = (code) => { const r = table(TAB.kids).data.find(x => String(x[0]) === String(code)); return r ? { code: String(r[0]), name: String(r[1]), cls: clsIdFromName(r[2]) || String(r[2]) } : null; };
+    const cl = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+    const dOk = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
+    const tOk = (v) => !v || /^\d{2}:\d{2}$/.test(String(v));
+    if (a === 'followSetting') {
+      if (sess.role !== 'admin') return { ok: false, error: 'no_permission' };
+      const d = Math.round(Number(b.days));
+      if (!(d >= 1 && d <= 365)) return { ok: false, error: 'bad_days' };
+      settingSet('followDays', d);
+      auditLog(sess.username, 'إعداد الافتقاد', 'حد الغياب للافتقاد: ' + d);
+      return { ok: true, days: d };
+    }
+    if (a === 'addrStatus') {
+      if (sess.role !== 'parent') return { ok: false, error: 'no_permission' };
+      const st = String(b.status || '');
+      if (['ok', 'wrong', 'hidden'].indexOf(st) === -1) return { ok: false, error: 'bad_status' };
+      const code = String(sess.kid);
+      const sh = mk(AD_TAB, AD_HEAD); const t = table(AD_TAB);
+      const note = st === 'wrong' ? cl(b.note, 300) : '';
+      let row = -1; for (let i = 0; i < t.data.length; i++) if (String(t.data[i][0]) === code) { row = i + 2; break; }
+      const now = cairoNow();
+      if (row < 0) app(sh, [code, '', '', '', st, note, sess.username, now]);
+      else { put(sh, row, 5, [st, note, sess.username, now]); }
+      const ki = kidInfo(code);
+      if (st === 'wrong' && ki) notify(familyRecipients(ki.cls, '').concat(adminNames('')), 'address', 'عنوان غلط', 'ولي أمر ' + ki.name + ' بلّغ إن العنوان غلط' + (note ? ': ' + note : ''), 'addr:' + code + ':' + now);
+      auditLog(sess.username, 'حالة العنوان', code + ': ' + st);
+      return { ok: true, status: st };
+    }
+    if (a === 'addrSet') {
+      if (!isStaff) return { ok: false, error: 'no_permission' };
+      const ki = kidInfo(b.kid); if (!ki) return { ok: false, error: 'no_kid' };
+      if (!kidScopeOk(sess, ki.cls)) return { ok: false, error: 'no_permission' };
+      const text = cl(b.text, 300);
+      let lat = '', lng = '';
+      if (String(b.lat || '') !== '' || String(b.lng || '') !== '') {
+        lat = Number(b.lat); lng = Number(b.lng);
+        if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return { ok: false, error: 'bad_point' };
+        lat = Math.round(lat * 1e6) / 1e6; lng = Math.round(lng * 1e6) / 1e6;
+      }
+      const sh = mk(AD_TAB, AD_HEAD); const t = table(AD_TAB);
+      let row = -1; for (let i = 0; i < t.data.length; i++) if (String(t.data[i][0]) === String(ki.code)) { row = i + 2; break; }
+      const now = cairoNow();
+      if (row < 0) app(sh, [ki.code, text, lat, lng, '', '', sess.username, now]);
+      else put(sh, row, 2, [text, lat, lng, '', '', sess.username, now]);
+      auditLog(sess.username, 'عنوان طفل', ki.code + (text || lat !== '' ? ' تحديث' : ' مسح'));
+      return { ok: true };
+    }
+    if (a === 'followLoad') {
+      const days = Number(settingGet('followDays', '21')) || 21;
+      const kt = table(TAB.kids);
+      const clsOfKid = {}; kt.data.forEach(r => { if (r[0]) clsOfKid[String(r[0])] = clsIdFromName(r[2]) || String(r[2]); });
+      const addrs = [];
+      const at = table(mk(AD_TAB, AD_HEAD).getName());
+      at.data.forEach(r => {
+        const code = String(r[0]); if (!code || !clsOfKid[code]) return;
+        if (sess.role === 'parent') { if (code !== String(sess.kid)) return; }
+        else if (!kidScopeOk(sess, clsOfKid[code])) return;
+        const hidden = String(r[4]) === 'hidden';
+        addrs.push({ kid: code, text: hidden && sess.role !== 'parent' ? '' : String(r[1] || ''), lat: hidden && sess.role !== 'parent' ? '' : (r[2] === '' ? '' : Number(r[2])), lng: hidden && sess.role !== 'parent' ? '' : (r[3] === '' ? '' : Number(r[3])), status: String(r[4] || ''), note: String(r[5] || ''), at: String(r[7] || '') });
+      });
+      const visits = [];
+      if (isStaff) {
+        const vt = table(mk(FU_TAB, FU_HEAD).getName());
+        vt.data.forEach(r => {
+          const code = String(r[1]); if (!r[0] || !clsOfKid[code]) return;
+          if (!kidScopeOk(sess, clsOfKid[code])) return;
+          visits.push({ id: String(r[0]), kid: code, kind: String(r[2]), status: String(r[3]), date: isoDate(r[4]), time: r[5] instanceof Date ? Utilities.formatDate(r[5], 'GMT', 'HH:mm') : String(r[5] || ''), result: String(r[6] || ''), note: String(r[7] || ''), by: String(r[8] || ''), byName: String(r[9] || '') });
+        });
+      }
+      return { ok: true, days: days, visits: visits, addrs: addrs };
+    }
+    // add / edit / delete a log row
+    if (!isStaff) return { ok: false, error: 'no_permission' };
+    const sh = mk(FU_TAB, FU_HEAD); const t = table(FU_TAB);
+    if (a === 'followAdd') {
+      const ki = kidInfo(b.kid); if (!ki) return { ok: false, error: 'no_kid' };
+      if (!kidScopeOk(sess, ki.cls)) return { ok: false, error: 'no_permission' };
+      const kind = String(b.kind) === 'call' ? 'call' : 'visit';
+      const status = String(b.status) === 'planned' ? 'planned' : 'done';
+      if (!dOk(b.date) || !tOk(b.time)) return { ok: false, error: 'bad_date' };
+      const result = kind === 'call' && status === 'done' ? (String(b.result) === 'noanswer' ? 'noanswer' : 'answered') : '';
+      const id = 'F' + Utilities.getUuid().slice(0, 8);
+      app(sh, [id, ki.code, kind, status, String(b.date), String(b.time || ''), result, cl(b.note, 500), sess.username, sess.name || sess.username, cairoNow()]);
+      auditLog(sess.username, 'افتقاد', ki.code + ' ' + kind + ' ' + status);
+      return { ok: true, id: id };
+    }
+    let row = -1; for (let i = 0; i < t.data.length; i++) if (String(t.data[i][0]) === String(b.id)) { row = i + 2; break; }
+    if (row < 0) return { ok: false, error: 'not_found' };
+    const cur = t.data[row - 2];
+    const clsK = (kidInfo(cur[1]) || {}).cls;
+    if (!clsK || !kidScopeOk(sess, clsK)) return { ok: false, error: 'no_permission' };
+    if (a === 'followDel') { sh.deleteRow(row); auditLog(sess.username, 'افتقاد', 'حذف ' + b.id); return { ok: true }; }
+    // followEdit: any of status/date/time/result/note
+    const st2 = b.status === undefined ? String(cur[3]) : (String(b.status) === 'planned' ? 'planned' : 'done');
+    const d2 = b.date === undefined ? isoDate(cur[4]) : String(b.date);
+    const tm2 = b.time === undefined ? String(cur[5] || '') : String(b.time);
+    if (!dOk(d2) || !tOk(tm2)) return { ok: false, error: 'bad_date' };
+    const res2 = String(cur[2]) === 'call' && st2 === 'done' ? (b.result === undefined ? (String(cur[6]) || 'answered') : (String(b.result) === 'noanswer' ? 'noanswer' : 'answered')) : '';
+    const nt2 = b.note === undefined ? String(cur[7] || '') : cl(b.note, 500);
+    put(sh, row, 4, [st2, d2, tm2, res2, nt2]);
+    auditLog(sess.username, 'افتقاد', 'تعديل ' + b.id);
+    return { ok: true };
+  }
   if (a === 'compSubscribe' || a === 'compUnsubscribe') {
     if (sess.role !== 'admin' && sess.role !== 'servant') return { ok: false, error: 'no_permission' };
     const t = table('المسابقات');
@@ -2282,6 +2795,7 @@ function handleCore(b) {
     const t = table('تكليف الأسر');
     const matchRow = (i) => String(t.data[i][0]) === cls && String(t.data[i][1] || 'school') === kind;
     if (teacher && b.remove === true) {
+      { const tu = findUserRow(teacher); if (tu) { const su = sessOf({ v: tu.v }); if (su.role === 'servant' && !su.leader) { const set = teacherFamSet_(su); delete set[cls]; const still = famTeachersList().some(x => x.teacher === teacher && x.cls !== cls) || (su.cls && su.cls !== cls); if (!still) return { ok: false, error: 'last_family' }; } } }
       for (let i = t.data.length - 1; i >= 0; i--) {
         if (matchRow(i) && String(t.data[i][2]) === teacher) { sh.deleteRow(i + 2); }
       }
@@ -2733,12 +3247,100 @@ function handleCore(b) {
     return { ok: false, error: 'no_kid' };
   }
 
+  if (a === 'bulkDelete') {
+    // One request for a whole selection (v48). One auth, one lock. Families and kids are removed in BATCHES: every
+    // kid-linked tab is read once per batch, all rows are archived to أرشيف الحذف in one write and removed in
+    // ranges (the per-kid path re-read about 15 tabs for every single kid). Same rules as the single actions:
+    // kids go first and the family row last, a shared guardian account keeps the siblings' codes, accounts bound
+    // only to the deleted kids are archived and deleted. Users go one by one through deleteUser, so the
+    // self-delete, last-admin and permission guards are the very same code. Stops at the first failure and
+    // returns what was done and what is left; it also stops after about 2.5 min so the app can continue.
+    const kind47 = String(b.kind || '');
+    if (kind47 !== 'cls' && kind47 !== 'user' && kind47 !== 'kid') return { ok: false, error: 'bad_kind' };
+    const ids47 = (Array.isArray(b.ids) ? b.ids : []).map(String).filter((x, i, arr) => x && arr.indexOf(x) === i);
+    if (!ids47.length) return { ok: false, error: 'no_ids' };
+    if (ids47.length > 300) return { ok: false, error: 'too_many' };
+    if (kind47 !== 'user' && !need(sess, 'users')) return { ok: false, error: 'no_permission' };
+    const lk47 = LockService.getScriptLock();
+    if (!lk47.tryLock(25000)) return { ok: false, error: 'busy' };
+    _bulkLock47 = true;
+    const t47 = Date.now();
+    const results47 = [];
+    let n47 = 0;
+    let parents47 = 0;
+    const failOut47 = (id, err) => { results47.push({ id: id, ok: false, error: err }); };
+    try {
+      if (kind47 === 'user') {
+        for (; n47 < ids47.length; n47++) {
+          if (Date.now() - t47 > 150000) break;
+          let r47;
+          try { r47 = handleCore({ token: b.token, action: 'deleteUser', target: ids47[n47] }); } catch (e47) { r47 = { ok: false, error: 'exception' }; }
+          results47.push({ id: ids47[n47], ok: !!(r47 && r47.ok), error: (r47 && !r47.ok) ? String(r47.error || 'failed') : '' });
+          if (!(r47 && r47.ok)) { n47++; break; }
+        }
+      } else {
+        const nameToId47 = {};
+        classesList().forEach(c => { nameToId47[String(c.name)] = String(c.id); });
+        const idOf47 = n => nameToId47[String(n)] || clsIdFromName(n) || String(n);
+        if (kind47 === 'cls') {
+          const have47 = {}; table(TAB.classes).data.forEach(r => { have47[String(r[0])] = r; });
+          const miss47 = ids47.filter(x => !have47[x])[0];
+          if (miss47) failOut47(miss47, 'no_class');
+          else {
+            for (let s0 = 0; s0 < ids47.length; s0 += 150) {
+              if (Date.now() - t47 > 150000) break;
+              const chunk47 = ids47.slice(s0, s0 + 150); const set47 = {}; chunk47.forEach(x => { set47[x] = 1; });
+              const kt47 = table(TAB.kids); const codes47 = []; const perFam47 = {};
+              kt47.data.forEach(r => { const f = idOf47(r[2]); if (set47[f]) { codes47.push(String(r[0])); perFam47[f] = (perFam47[f] || 0) + 1; } });
+              if (codes47.length) { const res47 = cascadeKidsBatch47(codes47, 'delete', 'حذف أسرة'); parents47 += res47.removedParents; }
+              const ct47 = table(TAB.classes); const crow47 = []; const carch47 = [];
+              ct47.data.forEach((r, i) => { if (set47[String(r[0])]) { crow47.push(i + 2); carch47.push([new Date().toISOString(), 'حذف أسرة', String(r[0]) + ' @ ' + TAB.classes, JSON.stringify(r.map(isoDate))]); } });
+              if (carch47.length) { const ar47 = ensureTab('أرشيف الحذف', ['وقت', 'مصدر', 'هدف', 'الصف']); ar47.getRange(ar47.getLastRow() + 1, 1, carch47.length, 4).setValues(carch47); }
+              removeRows47(sheet(TAB.classes), ct47.head ? [ct47.head].concat(ct47.data) : null, crow47);
+              auditLog(sess.username, 'حذف أسرة', 'حذف جماعي: ' + chunk47.length + ' أسرة، ' + codes47.length + ' طفل: ' + chunk47.map(x => String(have47[x][1])).join('، ').slice(0, 3000));
+              chunk47.forEach(x => { results47.push({ id: x, ok: true, error: '' }); });
+              n47 += chunk47.length;
+            }
+          }
+        } else {
+          const kt47 = table(TAB.kids); const byCode47 = {}; kt47.data.forEach(r => { byCode47[String(r[0])] = r; });
+          const missK47 = ids47.filter(x => !byCode47[x])[0];
+          const denyK47 = ids47.filter(x => byCode47[x] && !kidScopeOk(sess, idOf47(byCode47[x][2])))[0];
+          if (missK47) failOut47(missK47, 'no_kid');
+          else if (denyK47) failOut47(denyK47, 'no_permission');
+          else {
+            for (let s0 = 0; s0 < ids47.length; s0 += 300) {
+              if (Date.now() - t47 > 150000) break;
+              const chunkK47 = ids47.slice(s0, s0 + 300);
+              const resK47 = cascadeKidsBatch47(chunkK47, 'delete', 'حذف طفل');
+              parents47 += resK47.removedParents;
+              auditLog(sess.username, 'حذف طفل', 'حذف جماعي: ' + chunkK47.length + ' طفل: ' + chunkK47.map(x => String(byCode47[x][1]) + ' (' + x + ')').join('، ').slice(0, 3000));
+              chunkK47.forEach(x => { results47.push({ id: x, ok: true, error: '' }); });
+              n47 += chunkK47.length;
+            }
+          }
+        }
+      }
+    } catch (eB47) {
+      failOut47(ids47[Math.min(n47, ids47.length - 1)], 'exception');
+    } finally {
+      _bulkLock47 = false;
+      try { lk47.releaseLock(); } catch (eL47) {}
+    }
+    const done47 = results47.filter(x => x.ok).length;
+    auditLog(sess.username, 'حذف جماعي', kind47 + ': ' + done47 + ' من ' + ids47.length + (parents47 ? ' و ' + parents47 + ' حساب ولي أمر' : ''));
+    const failed47 = results47.filter(x => !x.ok)[0] || null;
+    return { ok: true, kind: kind47, done: done47, total: ids47.length, removedParents: parents47, results: results47, failed: failed47, remaining: failed47 ? [] : ids47.filter(x => !results47.some(r => r.id === x)), stoppedOnError: !!failed47 };
+  }
+
   if (a === 'deleteUser') {
     const row = findUserRow(b.target || b.username);
     if (!row) return { ok: false, error: 'no_user' };
     if (String(row.v[2]).trim() === 'مسؤول' && sess.role !== 'admin') return { ok: false, error: 'no_permission' };
-    if (String(row.v[0]) === sess.username) return { ok: false, error: 'cannot_delete_self' };
+    if (nz47(row.v[0]) === nz47(sess.username)) return { ok: false, error: 'cannot_delete_self' };
     if (!canManageUser(row)) return { ok: false, error: 'no_permission' };
+    if (String(row.v[2]).trim() === 'مسؤول') { const admins47 = table(TAB.users).data.filter(r => String(r[2]).trim() === 'مسؤول').length; if (admins47 <= 1) return { ok: false, error: 'last_admin' }; }
+    sheet('أرشيف الحذف').appendRow([new Date().toISOString(), 'حذف مستخدم', String(row.v[0]) + ' @ ' + TAB.users, JSON.stringify(row.v.map(isoDate))]);
     auditLog(sess.username, 'حذف مستخدم', String(row.v[1]) + ' (' + String(row.v[0]) + ')');
     sheet(TAB.users).deleteRow(row.row);
     // Drop the deleted account's family assignments too, so no orphan rows stay in تكليف الأسر.
@@ -2994,7 +3596,8 @@ function handleCore(b) {
   }
 
   if (a === 'addClass') {
-    if (!need(sess, 'users')) return { ok: false, error: 'no_permission' };
+    // nurseryFam (2026-11-28): may add NURSERY families only; every other stage still needs 'users'.
+    if (!need(sess, 'users') && !(need(sess, 'nurseryFam') && String(b.stage || '').trim() === 'حضانة')) return { ok: false, error: 'no_permission' };
     const nm = String(b.name || '').trim();
     if (!nm) return { ok: false, error: 'no_name' };
     // His no-duplicate-names rule (2026-11-26): a family name is unique across
@@ -3073,10 +3676,41 @@ function handleCore(b) {
     const t = table(TAB.classes);
     if (!b.withKids) return { ok: false, error: 'kids_required' }; // a kid may never be left without a family
     const dcLock = LockService.getScriptLock();
-    if (!dcLock.tryLock(20000)) return { ok: false, error: 'busy' }; // auto-released at the end of the execution on any failure
+    if (!_bulkLock47 && !dcLock.tryLock(20000)) return { ok: false, error: 'busy' }; // auto-released at the end of the execution on any failure
     const row = t.data.filter(r => String(r[0]) === String(b.id))[0];
     if (!row) return { ok: false, error: 'no_class' };
     const id = String(row[0]);
+    // A teacher may never be left without a family: whoever deletes a family picks another one for them.
+    const orph = orphanTeachersFor_(id);
+    if (orph.length) {
+      const mv = String(b.moveTo || '');
+      if (!mv || mv === id || !clsNameFromId(mv) || !table(TAB.classes).data.some(r => String(r[0]) === mv)) return { ok: false, error: 'move_teachers_required', teachers: orph.map(u => ({ username: u.username, name: u.name })) };
+      for (let i = 0; i < orph.length; i++) {
+        const ur = findUserRow(orph[i].username);
+        const ge = ur ? assignError(String(ur.v[15] || ''), mv) : null;
+        if (ge) return { ok: false, error: ge === 'person_sex_required' ? 'staff_sex_required' : ge };
+      }
+    }
+    if (orph.length) {
+      const mv2 = String(b.moveTo);
+      const shT = ensureTab('تكليف الأسر', ['الأسرة', 'النوع', 'الاستاذ', 'الصلاحيات']);
+      const vT = shT.getDataRange().getValues();
+      const have = {};
+      vT.forEach((r, i) => { if (i > 0 && String(r[0]) === mv2) have[String(r[1] || 'school') + '|' + String(r[2])] = true; });
+      const names = {}; orph.forEach(u => { names[u.username] = true; });
+      for (let i = vT.length - 1; i >= 1; i--) {
+        if (String(vT[i][0]) !== id) continue;
+        const key = String(vT[i][1] || 'school') + '|' + String(vT[i][2]);
+        if (names[String(vT[i][2])] && !have[key]) { shT.getRange(i + 1, 1).setValue(mv2); have[key] = true; } else shT.deleteRow(i + 1);
+      }
+      orph.forEach(u => {
+        const ur = findUserRow(u.username);
+        if (ur && u.cls === id) sheet(TAB.users).getRange(ur.row, 4).setValue(clsNameFromId(mv2));
+        if (ur && !Object.keys(have).some(k => k.split('|')[1] === u.username)) shT.appendRow([mv2, 'school', u.username, 'all']);
+      });
+      try { delete _memo['famTeachersList']; } catch (eM) {}
+      try { auditLog(sess.username, 'نقل أساتذة قبل حذف أسرة', orph.map(u => u.username).join(',') + ' → ' + mv2); } catch (eA) {}
+    }
     // Only mode: family + all its kids (no child may exist without a family). Each kid is
     // cascaded exactly like deleteKid (all linked rows archived then removed, coins
     // included, guardian logins deleted unless shared with siblings). ORDER IS THE
@@ -3194,5 +3828,80 @@ function handleCore(b) {
     return { ok: false, error: 'no_type' };
   }
 
+  { const c2 = ct2Handle_(b, a); if (c2) return c2; }
   return { ok: false, error: 'unknown action' };
+}
+
+// v48 bulk helpers. Removes every row linked to the given kid codes with one read per tab and ranged deletes,
+// archives everything to أرشيف الحذف in one write, then removes the kid rows themselves (families go after this).
+function deleteRowsDesc47(sh, rows) {
+  let i = rows.length - 1;
+  while (i >= 0) {
+    const end = rows[i]; let start = end;
+    while (i > 0 && rows[i - 1] === start - 1) { i--; start = rows[i]; }
+    sh.deleteRows(start, end - start + 1);
+    i--;
+  }
+}
+// Removes the given 1-based sheet rows (ascending). Few rows: ranged deletes. Many rows: rebuild the tab with ONE write
+// (one clear + one setValues), only when every kept cell survives a round trip unchanged (no text that Sheets would re-parse
+// as a number, date or formula); otherwise exact ranged deletes.
+function removeRows47(sh, v, rows) {
+  if (!rows.length) return;
+  if (!v || rows.length <= 3) { deleteRowsDesc47(sh, rows); return; }
+  const drop = {}; rows.forEach(r => { drop[r] = 1; });
+  const kept = []; let risky = false;
+  for (let i = 0; i < v.length && !risky; i++) {
+    if (drop[i + 1]) continue;
+    const row = v[i];
+    for (let c = 0; c < row.length; c++) { const x = row[c]; if (typeof x === 'string' && x !== '' && (/^[=+\-@']/.test(x) || /^\s*[\d][\d\s\-\/.:,]*$/.test(x) || /^(true|false)$/i.test(x) || /^\s|\s$/.test(x))) { risky = true; break; } }
+  }
+  if (risky) { deleteRowsDesc47(sh, rows); return; }
+  for (let i = 0; i < v.length; i++) if (!drop[i + 1]) kept.push(v[i]);
+  const w = v[0].length;
+  sh.getRange(1, 1, v.length, w).clearContent();
+  sh.getRange(1, 1, kept.length, w).setValues(kept);
+}
+function cascadeKidsBatch47(codes, parentMode, kidSrc) {
+  const codeSet = {}; codes.forEach(c => { codeSet[String(c)] = 1; });
+  const arch = ensureTab('أرشيف الحذف', ['وقت', 'مصدر', 'هدف', 'الصف']);
+  const stamp = new Date().toISOString();
+  const archRows = [];
+  const KIDTABS = [['الحضور', 1], ['متابعة الألحان', 0], ['نقاط المسابقات', 1], ['حضور الألحان', 0], ['تقييم الأطفال', 1], ['تعليقات الأطفال', 1], ['متابعة الغياب', 0], ['الكوينز', 2], ['إجابات المسابقات', 4]];
+  let removed = 0;
+  KIDTABS.forEach(kt2 => {
+    const sh = sheet(kt2[0]); if (!sh || sh.getLastRow() <= 1) return;
+    const v = sh.getDataRange().getValues();
+    const rows = [];
+    for (let i = 1; i < v.length; i++) { const c = String(v[i][kt2[1]] || '').trim(); if (codeSet[c]) { rows.push(i + 1); archRows.push([stamp, kidSrc, c + ' @ ' + kt2[0], JSON.stringify(v[i].map(isoDate))]); } }
+    if (rows.length) { removeRows47(sh, v, rows); removed += rows.length; }
+  });
+  const cs = sheet('المسابقات');
+  if (cs) {
+    const sv = cs.getDataRange().getValues();
+    if (sv.length > 1) {
+      const col = []; let ch = false;
+      for (let j = 1; j < sv.length; j++) { const old = String(sv[j][3] || ''); const nv = old.split(',').map(x => x.trim()).filter(x => x && !codeSet[x]).join(', '); if (nv !== old) ch = true; col.push([nv]); }
+      if (ch) cs.getRange(2, 4, col.length, 1).setValues(col);
+    }
+  }
+  const ush = sheet(TAB.users);
+  const uv = ush.getDataRange().getValues();
+  let removedParents = 0; const delRows = [];
+  for (let j = 1; j < uv.length; j++) {
+    if (String(uv[j][2] || '').trim() !== 'ولي أمر') continue;
+    const cl = String(uv[j][3] || '').split(',').map(x => x.trim()).filter(Boolean);
+    if (!cl.some(c => codeSet[c])) continue;
+    const left = cl.filter(c => !codeSet[c]);
+    if (left.length) { ush.getRange(j + 1, 4).setValue(left.join(', ')); continue; }
+    if (parentMode === 'block') { ush.getRange(j + 1, 6).setValue('موقوف'); continue; }
+    archRows.push([stamp, kidSrc, 'حساب ولي أمر ' + String(uv[j][0]), JSON.stringify(uv[j].map(isoDate))]);
+    delRows.push(j + 1); removedParents++;
+  }
+  if (delRows.length) removeRows47(ush, uv, delRows);
+  const ksh = sheet(TAB.kids); const kv = ksh.getDataRange().getValues(); const krows = [];
+  for (let i = 1; i < kv.length; i++) { const c = String(kv[i][0]); if (codeSet[c]) { krows.push(i + 1); archRows.push([stamp, kidSrc, c + ' @ ' + TAB.kids, JSON.stringify(kv[i].map(isoDate))]); } }
+  if (archRows.length) arch.getRange(arch.getLastRow() + 1, 1, archRows.length, 4).setValues(archRows);
+  if (krows.length) removeRows47(ksh, kv, krows);
+  return { removed: removed, removedParents: removedParents, removedKids: krows.length };
 }

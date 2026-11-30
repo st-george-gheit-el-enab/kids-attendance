@@ -4,7 +4,7 @@
  * the script owner (never shared by link). Every read goes through this script,
  * which checks the role first. Index tab 'ملفات الأهل'. A daily job deletes
  * only files from this folder (and their index rows) older than the retention
- * setting (default 6 months). Never touches kids, users, attendance or backups.
+ * setting (default 3 months). The sweep covers EVERY file in the app's file folder, indexed or not. Never touches kids, users, attendance or backups.
  */
 const FILES_TAB = 'ملفات الأهل';
 const FILES_HEAD = ['معرف الملف', 'التاريخ', 'النطاق', 'المرجع', 'الاسم', 'النوع', 'الحجم', 'بواسطة', 'الوقت', 'للأهل'];
@@ -46,8 +46,18 @@ function filesParentRows_(sess) {
   const cls = filesKidCls_(kid);
   return filesRows_().filter(x => x.vis && ((x.kind === 'kid' && x.ref === kid) || (x.kind === 'family' && x.ref === cls)));
 }
+function filesStray_(cutIso, indexed) {
+  // Files sitting in the app's folder that the index does not know: same retention applies, whatever their type.
+  const out = []; const it = filesFolder_().getFiles();
+  while (it.hasNext()) {
+    const f = it.next(); const id = f.getId();
+    if (indexed[id]) continue;
+    if (Utilities.formatDate(f.getDateCreated(), 'Africa/Cairo', 'yyyy-MM-dd') < cutIso) out.push({ f: f, size: f.getSize() });
+  }
+  return out;
+}
 function filesPurge_() {
-  const months = Math.max(1, Math.min(120, Math.floor(Number(settingGetLive('files_ret_months', '6'))) || 6));
+  const months = Math.max(1, Math.min(120, Math.floor(Number(settingGetLive('files_ret_months', '3'))) || 3));
   const d = new Date(); d.setMonth(d.getMonth() - months);
   const cut = Utilities.formatDate(d, 'Africa/Cairo', 'yyyy-MM-dd');
   const sh = ensureTab(FILES_TAB, FILES_HEAD);
@@ -57,6 +67,7 @@ function filesPurge_() {
     try { const f = DriveApp.getFileById(x.id); let inside = false; const ps = f.getParents(); while (ps.hasNext()) { if (ps.next().getId() === folder.getId()) inside = true; } if (inside) f.setTrashed(true); } catch (e) {}
     sh.deleteRow(x.row); n++;
   });
+  try { const idx = {}; filesRows_().forEach(x => { idx[x.id] = true; }); filesStray_(cut, idx).forEach(x => { try { x.f.setTrashed(true); n++; } catch (e) {} }); } catch (eS) {}
   return n;
 }
 function filesPurgeTick() { try { filesPurge_(); } catch (e) {} }
@@ -75,12 +86,14 @@ function filesHandle(b) {
       settingSet('files_ret_months', String(m));
       try { auditLog(sess.username, 'مدة حفظ الملفات', String(m) + ' شهر'); } catch (e) {}
     }
-    const months = Math.max(1, Math.min(120, Math.floor(Number(settingGetLive('files_ret_months', '6'))) || 6));
+    const months = Math.max(1, Math.min(120, Math.floor(Number(settingGetLive('files_ret_months', '3'))) || 3));
     const test = Math.max(1, Math.min(120, Math.floor(Number(b.preview)) || months));
     const d = new Date(); d.setMonth(d.getMonth() - test);
     const cut = Utilities.formatDate(d, 'Africa/Cairo', 'yyyy-MM-dd');
     const all = filesRows_(); const old = all.filter(x => x.d && x.d < cut);
-    return { ok: true, months: months, total: all.length, old: old.length, oldBytes: old.reduce((s, x) => s + x.size, 0), bytes: all.reduce((s, x) => s + x.size, 0) };
+    let sOld = [], sAll = [];
+    try { const idx = {}; all.forEach(x => { idx[x.id] = true; }); sOld = filesStray_(cut, idx); sAll = filesStray_('9999-12-31', idx); } catch (eS) {}
+    return { ok: true, months: months, total: all.length + sAll.length, old: old.length + sOld.length, oldBytes: old.reduce((s, x) => s + x.size, 0) + sOld.reduce((s, x) => s + x.size, 0), bytes: all.reduce((s, x) => s + x.size, 0) + sAll.reduce((s, x) => s + x.size, 0) };
   }
   if (isParent) {
     if (a === 'fileList') return { ok: true, files: filesParentRows_(sess).map(filesPub_) };
@@ -149,4 +162,11 @@ function filesHandle(b) {
     }
   } finally { try { lock.releaseLock(); } catch (e) {} }
   return { ok: false, error: 'unknown' };
+}
+
+// Run once from the editor to approve Drive and trigger access for this script.
+function authorizeAll() {
+  DriveApp.getRootFolder();
+  ScriptApp.getProjectTriggers();
+  return 'ok';
 }
