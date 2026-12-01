@@ -1,0 +1,30 @@
+{
+  "name": "مارجرجس غيط العنب",
+  "short_name": "مارجرجس",
+  "description": "تسجيل حضور أطفال خدمة مارجرجس غيط العنب",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/kids-attendance/",
+  "scope": "/kids-attendance/",
+  "display": "standalone",
+  "background_color": "#FFF8EC",
+  "theme_color": "#0b1a3a",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
