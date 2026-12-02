@@ -2,7 +2,7 @@
 // Shell files are cached so the app opens offline; everything is network-first
 // when online so updates arrive without a version dance. Cross-origin calls
 // (the Apps Script API) are never intercepted; the app itself queues offline.
-const CACHE = 'att-shell-v59';
+const CACHE = 'att-shell-v60';
 const ASSETS = [
   './',
   'index.html',
@@ -18,7 +18,8 @@ self.addEventListener('install', (e) => {
   // so the very first install already opens offline (no second visit needed).
   e.waitUntil(
     caches.open(CACHE).then(async (c) => {
-      await c.addAll(ASSETS);
+      // Cache each asset on its own so one failed icon/manifest doesn't kill the offline install.
+      await Promise.allSettled(ASSETS.map((u) => c.add(u)));
       try {
         const html = await (await fetch('index.html', { cache: 'no-store' })).text();
         const found = html.match(/bundle\.(?:js|css)\?v=[A-Za-z0-9._-]+/g) || [];
@@ -29,11 +30,23 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    // Drop stale versioned bundles left in the current cache so old ?v= files don't pile up.
+    try {
+      const html = await (await fetch('index.html', { cache: 'no-store' })).text();
+      const keep = new Set(html.match(/bundle\.(?:js|css)\?v=[A-Za-z0-9._-]+/g) || []);
+      const c = await caches.open(CACHE);
+      const reqs = await c.keys();
+      await Promise.all(reqs.filter((r) => {
+        const u = new URL(r.url);
+        return /^\?v=/.test(u.search) && /\.(js|css)$/.test(u.pathname)
+          && !keep.has(u.pathname.split('/').pop() + u.search);
+      }).map((r) => c.delete(r)));
+    } catch (err) { /* offline at activate: the next update cleans up instead */ }
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (e) => {
