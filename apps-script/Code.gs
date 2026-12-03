@@ -164,6 +164,31 @@ function sha256(s) {
   const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8);
   return b.map(x => ('0' + (x & 255).toString(16)).slice(-2)).join('');
 }
+// Password storage v2 (2026-12-02): salted, 1000x iterated HMAC-SHA256.
+// Stored as v2$<iter>$<saltHex>$<hashB64>; legacy bare-sha256 rows verify once
+// and upgrade in place on the next successful login.
+const PW_ITER = 1000;
+function pwV2_(pw, saltHex, iter) {
+  const key = Utilities.newBlob(String(pw)).getBytes();
+  let h = Utilities.computeHmacSha256Signature(Utilities.newBlob(saltHex).getBytes(), key);
+  for (let i = 1; i < iter; i++) h = Utilities.computeHmacSha256Signature(h, key);
+  return Utilities.base64Encode(h);
+}
+function pwHash_(pw) {
+  const salt = Utilities.getUuid().replace(/-/g, '');
+  return 'v2$' + PW_ITER + '$' + salt + '$' + pwV2_(pw, salt, PW_ITER);
+}
+function pwVerify_(pw, stored) {
+  const s = String(stored || '').trim();
+  if (s.indexOf('v2$') === 0) {
+    const p = s.split('$');
+    if (p.length !== 4) return false;
+    const iter = Math.max(1, Math.min(100000, parseInt(p[1], 10) || 0));
+    return pwV2_(pw, p[2], iter) === p[3];
+  }
+  return sha256(String(pw)) === s;
+}
+function pwIsLegacy_(stored) { return String(stored || '').trim().indexOf('v2$') !== 0; }
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function fail(msg) { return out({ ok: false, error: msg }); }
 // ---- Record retention (attendance records and their comments/notes ONLY) ----
@@ -202,12 +227,13 @@ function retentionOldRows(values, dateCol, cutoffIso, toIso) {
   }
   return out;
 }
-function retentionPlan() {
+function retentionPlan(useCache) {
   const today = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd');
   const cutoff = retentionCutoffIso(today, 1);
   const tabs = RETENTION_TABS.map(t => {
-    const sh = sheet(t.tab);
-    const vals = sh ? sh.getDataRange().getValues() : [];
+    let vals = [];
+    if (useCache) { try { const tt = table(t.tab); vals = [tt.head].concat(tt.data); } catch (e) { vals = []; } }
+    else { const sh = sheet(t.tab); vals = sh ? sh.getDataRange().getValues() : []; }
     const rows = retentionOldRows(vals, t.dateCol, cutoff, isoDate);
     return { key: t.key, tab: t.tab, total: Math.max(0, vals.length - 1), old: rows.length };
   });
@@ -352,8 +378,11 @@ function nameErr(ar, en) {
   return null;
 }
 function auditLog(user, action, details) {
-  sheet(TAB.audit).appendRow([Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd HH:mm'), user, action, details || '']);
+  sheet(TAB.audit).appendRow([Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd HH:mm'), user, action, (/^[=+\-@]/.test(String(details || '')) ? '\u200f' : '') + (details || '')]);
 }
+// Free text written into a cell must never become a formula when the sheet is
+// opened (=, +, -, @ prefixes) — same guard auditLog uses.
+function cellTxt_(s) { s = String(s == null ? '' : s); return (/^[=+\-@]/.test(s) ? '\u200f' : '') + s; }
 // Sessions live in ScriptProperties: CacheService caps at 6 hours, which is
 // what forced re-login every few hours. Properties have no TTL, so expiry is
 // enforced here (30 days) and logout deletes the token (server-side revoke).
@@ -397,6 +426,7 @@ function auth(b) {
       const fresh = sessOf({ v: r });
       rec.sess.role = fresh.role; rec.sess.cls = fresh.cls;
       rec.sess.perms = fresh.perms; rec.sess.name = fresh.name; rec.sess.nameEn = fresh.nameEn;
+      rec.sess.leader = fresh.leader; rec.sess.leaderStage = fresh.leaderStage; rec.sess.leaderSex = fresh.leaderSex;
       // Refresh the child list too: link/unlink sibling edits the users row
       // (col 4), and a parent session must see the change on its next call
       // without a fresh login (found 2026-12-01 review).
@@ -597,8 +627,8 @@ const CLASS_COLORS = ['#7FB3E0', '#7FC8A9', '#F5D76E', '#C39BD3', '#F0A35E', '#8
 function classesList() { return memoized('classesList', classesListLive); }
 function classesListLive() {
   const sh = ensureTab(TAB.classes, ['id', 'الاسم', 'اللون', 'الخدام', 'المرحلة', 'السنة', 'ولاد/بنات']);
-  if (!String((sh.getRange(1, 5, 1, 1).getValues()[0] || [])[0] || '')) sh.getRange(1, 5, 1, 3).setValues([['المرحلة', 'السنة', 'ولاد/بنات']]);
   const t = table(TAB.classes);
+  if (!String((t.head || [])[4] || '')) sh.getRange(1, 5, 1, 3).setValues([['المرحلة', 'السنة', 'ولاد/بنات']]);
   if (!t.data.length) {
     const seed = [['sky', 'السماويين', '#5BA8E8', ''], ['mint', 'الملائكة', '#4FBF9A', ''], ['yellow', 'النجوم', '#F2C84B', ''], ['purple', 'الفرسان', '#9B7EDE', '']];
     sh.getRange(2, 1, seed.length, 4).setValues(seed);
@@ -1071,30 +1101,17 @@ function kidsForLive(sess) {
   });
 }
 
-// JSONP-capable GET: needed because iPhone Safari/Chrome (WebKit) blocks the
-// cross-origin redirect that /exec performs, so the app falls back to a
-// <script> tag call: ?action=X&payload={...}&callback=fn
+// v80: GET answers the app's tiny connectivity ping ONLY. The old JSONP data
+// endpoint (arbitrary actions through ?payload= with a callback wrapper) is gone:
+// every data call has been plain POST since r116, and no other GET is served.
 function doGet(e) {
-  const p = (e && e.parameter) || {};
-  const a = p.action || 'ping';
-  const cb = /^[A-Za-z_$][A-Za-z0-9_$]{0,60}$/.test(p.callback || '') ? p.callback : null;
-  if (a === 'ping') return respond({ ok: true, service: 'kids-attendance', time: new Date().toISOString() }, cb);
-  let b = {};
-  try { b = p.payload ? JSON.parse(p.payload) : {}; } catch (err) { return respond({ ok: false, error: 'bad json' }, cb); }
-  b.action = a;
-  return respond(handle(b), cb);
+  return out({ ok: true, service: 'kids-attendance', time: new Date().toISOString() });
 }
 
 function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (err) { return fail('bad json'); }
   return out(handle(b));
-}
-
-function respond(obj, callback) {
-  const json = JSON.stringify(obj);
-  if (callback) return ContentService.createTextOutput(callback + '(' + json + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
-  return out(obj);
 }
 
 function applyCompPoints(cid, code, delta) {
@@ -1302,23 +1319,31 @@ function handleInner_(b) {
   const a = b && b.action;
   { const r = (typeof schedHandle === 'function') ? schedHandle(b) : null; if (r) return r; }
   { const r = (typeof guardReqHandle === 'function') ? guardReqHandle(b) : null; if (r) return r; }
+  { const r = (typeof archHandle === 'function') ? archHandle(b) : null; if (r) return r; }
+  { const r = (typeof pageHandle === 'function') ? pageHandle(b) : null; if (r) return r; }
+    { const r = (typeof srvAttHandle === 'function') ? srvAttHandle(b) : null; if (r) return r; }
   if (a === 'notifList') {
     const s0 = auth(b);
     if (!s0) return { ok: false, error: 'not_logged_in' };
+    if (s0.mustChange) return { ok: false, error: 'must_change' };
     // dailyNotifs (and the 30-day purge) run on bootstrap only: this call is polled every 2 minutes and paged, so it just reads.
     return Object.assign({ ok: true }, notifList(s0.username, b.offset, b.limit));
   }
   if (a === 'notifRead') {
     const s = auth(b);
     if (!s) return { ok: false, error: 'not_logged_in' };
+    if (s.mustChange) return { ok: false, error: 'must_change' };
     return { ok: true, n: notifMarkRead(s.username, Array.isArray(b.ids) ? b.ids.map(String) : [], !!b.all) };
   }
   // Offline replay dedupe: a queued write carries a client-made opId. If the first
   // try landed but its reply was lost, the retry gets the same answer and writes nothing twice.
   let opKey = '';
   if (b && b.opId && b.token) {
-    opKey = 'op_' + String(b.opId).slice(0, 60);
-    try { if (CacheService.getScriptCache().get(opKey)) return { ok: true, dup: true }; } catch (e) {}
+    const sOp = auth(b);
+    if (sOp) {
+      opKey = 'op_' + String(sOp.username).slice(0, 40) + '_' + String(b.opId).slice(0, 48);
+      try { if (CacheService.getScriptCache().get(opKey)) return { ok: true, dup: true }; } catch (e) {}
+    }
   }
   const res = handleCore(b);
   // Role, permission, class or leader change: the affected user is signed out everywhere and signs in again.
@@ -1378,7 +1403,7 @@ function passwordProblem(np, minLen, oldHash) {
   if (!np.trim()) return 'weak_password';
   if (np.length < minLen) return 'weak_password';
   if (np === DEFAULT_PASS) return 'default_password';
-  if (oldHash && sha256(np) === String(oldHash).trim()) return 'same_password';
+  if (oldHash && pwVerify_(np, oldHash)) return 'same_password';
   return '';
 }
 function ownerResetEmailHtml(code) {
@@ -1403,7 +1428,6 @@ function fgEligibleRow(email) {
   if (String(row.v[0]).trim().toLowerCase() !== email) return null;
   if (fgIsOwner(email)) return row;
   if (String(row.v[5]).trim() !== 'نشط') return null;
-  if (String(row.v[2]).trim() === 'مسؤول') return null;
   return row;
 }
 const FG_DAILY_CAP = 40;
@@ -1461,7 +1485,7 @@ function ownerResetAction(b) {
   const pe2 = passwordProblem(np, 8, row.v[7]);
   if (pe2) return { ok: false, error: pe2 };
   const sh = sheet(TAB.users);
-  sh.getRange(row.row, 8).setValue(sha256(np));
+  sh.getRange(row.row, 8).setValue(pwHash_(np));
   sh.getRange(row.row, 7).setValue('لا');
   sh.getRange(row.row, 11).setValue('');
   props.deleteProperty(k.code);
@@ -1523,9 +1547,16 @@ function handleCore(b) {
     if (rec0 && rec0.count >= 5 && Date.now() - rec0.first < 600000) return { ok: false, error: 'too_many_attempts' };
     if (rec0 && Date.now() - rec0.first >= 600000) { rec0 = null; props.deleteProperty(lk); }
     const row = findUserRow(b.username);
-    if (!row) return { ok: false, error: 'wrong_credentials' };
+    if (!row) {
+      // Count misses on unknown usernames too: after the same 5 tries they lock
+      // like a real one, so the lockout message can't reveal which usernames exist (2026-12-02 review).
+      const nr0 = rec0 || { count: 0, first: Date.now() };
+      nr0.count++;
+      props.setProperty(lk, JSON.stringify(nr0));
+      return { ok: false, error: 'wrong_credentials' };
+    }
     if (String(row.v[5]) !== 'نشط') return { ok: false, error: 'blocked' };
-    if (sha256(String(b.password || '')) !== String(row.v[7]).trim()) {
+    if (!pwVerify_(String(b.password || ''), row.v[7])) {
       const nr = rec0 || { count: 0, first: Date.now() };
       nr.count++;
       props.setProperty(lk, JSON.stringify(nr));
@@ -1536,6 +1567,7 @@ function handleCore(b) {
     const tempExp = String(row.v[10] || '').trim();
     if (String(row.v[6]) === 'نعم' && tempExp && Date.now() > new Date(tempExp).getTime()) return { ok: false, error: 'temp_expired' };
     if (rec0) props.deleteProperty(lk);
+    if (pwIsLegacy_(row.v[7])) { try { sheet(TAB.users).getRange(row.row, 8).setValue(pwHash_(String(b.password || ''))); } catch (err) {} }
     const sess = sessOf(row);
     const mustChange = String(row.v[6]) === 'نعم';
     auditLog(sess.username, 'تسجيل دخول', 'دخول ناجح للتطبيق');
@@ -1573,7 +1605,7 @@ function handleCore(b) {
     try { cr = JSON.parse(props0.getProperty(ck) || 'null'); } catch (e) {}
     if (cr && cr.count >= 5 && Date.now() - cr.first < 600000) return { ok: false, error: 'too_many_attempts' };
     if (cr && Date.now() - cr.first >= 600000) { cr = null; props0.deleteProperty(ck); }
-    if (sha256(String(b.oldPassword || '')) !== String(row.v[7]).trim()) {
+    if (!pwVerify_(String(b.oldPassword || ''), row.v[7])) {
       const nr = cr || { count: 0, first: Date.now() };
       nr.count++;
       props0.setProperty(ck, JSON.stringify(nr));
@@ -1583,7 +1615,7 @@ function handleCore(b) {
     const np = String(b.newPassword || '');
     { const pe = passwordProblem(np, 6, row.v[7]); if (pe) return { ok: false, error: pe }; }
     const sh = sheet(TAB.users);
-    sh.getRange(row.row, 8).setValue(sha256(np));
+    sh.getRange(row.row, 8).setValue(pwHash_(np));
     sh.getRange(row.row, 7).setValue('لا');
     sh.getRange(row.row, 11).setValue('');
     revokeUserSessions(sess.username, b.token);
@@ -1708,7 +1740,8 @@ function handleCore(b) {
       resp.hymnAtt = vis; }
     if (sess.role !== 'parent') { resp.famTeachers = famTeachersList(); resp.compAccess = compAccessList(); }
     if (sess.role !== 'parent') { const visE = {}; kidsFor(sess).forEach(k => { visE[k.code] = true; }); const todayE = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd'); const te = {}; kidEvalsList().forEach(x => { if (x.d === todayE && visE[x.code]) { (te[x.code] = te[x.code] || {})[x.kind] = x.level; } }); resp.todayEvals = te; }
-    resp.questions = questionsList();
+    // Question bank carries the answers: staff only, never parents (2026-12-02 review).
+    if (sess.role !== 'parent') resp.questions = questionsList();
     resp.qcats = qCatsList();
     { const qa = {}; table(ensureTab('إجابات المسابقات', ['المفتاح', 'المسابقة', 'الجولة', 'السؤال', 'الطفل', 'بواسطة', 'الوقت', 'النقاط']).getName()).data.forEach(r => { if (r[0]) qa[String(r[0])] = '1'; });
       resp.quizAnswers = qa; }
@@ -1733,42 +1766,7 @@ function handleCore(b) {
     resp.serviceTypes = serviceTypesList();
     if (need(sess, 'users') || (sess.role === 'servant' && sess.leader)) {
       if (sess.role === 'admin') ensureStaffIds();
-      const ut = table(TAB.users);
-      // Admin sees every account. Others: creator scope, plus for أمين/أمينة
-      // the ordinary servants assigned to or bound on families inside his
-      // stage+branch, so he can manage them.
-      const scopeCls = {};
-      if (sess.leader && sess.leaderStage) classesList().forEach(c => { if (leaderCovers(sess, c.id)) scopeCls[c.id] = true; });
-      const scopeTeachers = {};
-      famTeachersList().forEach(x => { if (scopeCls[x.cls]) scopeTeachers[x.teacher] = true; });
-      const attT2 = table(TAB.att);
-      const actBy = {};
-      attT2.data.forEach(r => { if (!r[0]) return; const nm = String(r[5] || '').split(' · ')[0]; if (!nm) return; const a2 = actBy[nm] = actBy[nm] || { marks: 0, last: '' }; a2.marks++; const d2 = isoDate(r[0]); if (d2 > a2.last) a2.last = d2; });
-      resp.users = ut.data.filter(r => {
-        if (!r[0]) return false;
-        if (sess.role === 'admin') return true;
-        if (String(r[0]) === sess.username) return true;
-        if (sess.role === 'servant' && leaderScoped(sess)) {
-          // Strict scope list: ordinary servants of his stage+branch only —
-          // never other leaders (stale in-scope bindings of an out-of-scope
-          // leader are ignored), never his out-of-scope creations.
-          if (String(r[2]).trim() !== 'خادم' || String(r[11] || '') === 'نعم') return false;
-          const bc = clsIdFromName(r[3]);
-          return (bc && scopeCls[bc]) || !!scopeTeachers[String(r[0])];
-        }
-        return String(r[9] || '') === sess.username || !!scopeTeachers[String(r[0])];
-      }).map(r => ({
-        act: actBy[String(r[1])] || { marks: 0, last: '' },
-        username: String(r[0]), name: String(r[1]), nameEn: String(r[18] || ''), staffId: String(r[14] || ''), sex: String(r[15] || ''), dob: String(r[16] instanceof Date ? Utilities.formatDate(r[16], 'Africa/Cairo', 'yyyy-MM-dd') : (r[16] || '')),
-        role: String(r[2]).trim() === 'مسؤول' ? 'admin' : (String(r[2]).trim() === 'ولي أمر' ? 'parent' : 'servant'),
-        cls: String(r[2]).trim() === 'ولي أمر' ? null : clsIdFromName(r[3]),
-        kid: String(r[2]).trim() === 'ولي أمر' ? String(r[3]).trim() : undefined,
-        blocked: String(r[5]) !== 'نشط',
-        perms: String(r[8] || '').split(',').map(s => s.trim()).filter(Boolean),
-        leader: String(r[11] || '') === 'نعم',
-        leaderStage: String(r[12] || ''),
-        leaderSex: String(r[13] || ''),
-      }));
+      resp.users = usersListFor_(sess);
       const at = table(TAB.audit);
       resp.audit = at.data.filter(r => r[0]).slice(-80).reverse().map(r => [String(r[0]), String(r[1]), String(r[2]), String(r[3])]);
     }
@@ -1859,7 +1857,14 @@ function handleCore(b) {
     if (sess.role !== 'admin' && !sess.leader && !famAssignHas(sess)) return { ok: false, error: 'no_permission' };
     const date = String(b.date || '');
     const marks = b.marks || {};
-    if (!date) return { ok: false, error: 'no_date' };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, error: 'bad_date' };
+    const markCodes = Object.keys(marks);
+    for (let mi = 0; mi < markCodes.length; mi++) { const mv = marks[markCodes[mi]]; if (mv !== 'p' && mv !== 'a' && mv !== null) return { ok: false, error: 'bad_mark' }; }
+    // Serialized: two servants saving the same day must not interleave the
+    // clear-and-rewrite below (2026-12-02 review).
+    const attLock = LockService.getScriptLock();
+    if (!attLock.tryLock(25000)) return { ok: false, error: 'busy' };
+    try {
     const kind0 = String(b.kind || 'school');
     const kt = table(TAB.kids);
     const kidByCode = {};
@@ -1894,16 +1899,22 @@ function handleCore(b) {
     if (keep[0].length < 7) keep[0] = keep[0].concat(['النوع']);
     for (let i = 1; i < keep.length; i++) { while (keep[i].length < 7) keep[i].push(''); }
     const now = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd HH:mm');
-    Object.keys(marks).forEach(code => {
+    markCodes.forEach(code => {
       const k = kidByCode[code];
       if (!k) return;
+      // null = the servant cleared this kid's mark: the old row was filtered
+      // out above and nothing is appended (2026-12-02: un-mark was silently lost).
+      if (marks[code] === null) return;
       keep.push([date, code, k.name, k.cls, marks[code] === 'a' ? 'غائب' : 'حاضر', sess.name + ' · ' + now, kind === 'school' ? '' : kind]);
     });
     sh.clearContents();
     sh.getRange(1, 1, keep.length, keep[0].length).setValues(keep);
-    const present = Object.keys(marks).filter(c => marks[c] !== 'a').length;
-    auditLog(sess.username, 'تحضير حضور', kindName + ' ' + date + ': ' + present + ' حاضر / ' + (Object.keys(marks).length - present) + ' غائب');
+    const present = markCodes.filter(c => marks[c] === 'p').length;
+    auditLog(sess.username, 'تحضير حضور', kindName + ' ' + date + ': ' + present + ' حاضر / ' + markCodes.filter(c => marks[c] === 'a').length + ' غائب');
+    try { attLock.releaseLock(); } catch (eL) {}
+    try { if (typeof srvAttAutoPresent_ === 'function' && present + markCodes.filter(c => marks[c] === 'a').length > 0) srvAttAutoPresent_(sess, date); } catch (eA) {}
     return { ok: true };
+    } finally { try { attLock.releaseLock(); } catch (eL) {} }
   }
 
   // Account management scope (his rules, 2026-11-24): the admin manages
@@ -1958,7 +1969,7 @@ function handleCore(b) {
     const row = findUserRow(b.target || b.username);
     if (!row) return { ok: false, error: 'no_user' };
     // No self-service: you can never edit your own permissions.
-    if (String(row.v[0]) === sess.username) return { ok: false, error: 'cannot_edit_self' };
+    if (String(row.v[0]) === sess.username && sess.username !== OWNER_USERNAME) return { ok: false, error: 'cannot_edit_self' };
     if (!canManageUser(row)) return { ok: false, error: 'no_permission' };
     const targetIsAdmin = String(row.v[2]).trim() === 'مسؤول';
     // Only an admin may touch another admin's permissions.
@@ -1980,6 +1991,7 @@ function handleCore(b) {
     const row = findUserRow(b.target || b.username);
     if (!row) return { ok: false, error: 'no_user' };
     if (!canManageUser(row)) return { ok: false, error: 'no_permission' };
+    if (String(row.v[2]).trim() === 'مسؤول' && String(b.role) !== 'admin') { const adminsSR = table(TAB.users).data.filter(r => String(r[2]).trim() === 'مسؤول' && String(r[5]).trim() === 'نشط').length; if (adminsSR <= 1) return { ok: false, error: 'last_admin' }; }
     const newRole = String(b.role) === 'admin' ? 'مسؤول' : 'خادم';
     sheet(TAB.users).getRange(row.row, 3).setValue(newRole);
     if (newRole === 'مسؤول') {
@@ -2044,7 +2056,7 @@ function handleCore(b) {
         moved = '+ ' + newCid;
       }
       try { delete _memo['famTeachersList']; } catch (eM) {}
-      if (moved) auditLog(sess.username, 'تكليف أسرة', moved + ' school − ' + uname + ' (من شاشة المستخدمين)');
+      if (moved) auditLog(sess.username, 'تكليف أسرة', String(moved).replace(/^\+ /, 'إضافة ') + ' school − ' + uname + ' (من شاشة المستخدمين)');
     }
     sheet(TAB.users).getRange(row.row, 4).setValue(name || 'كل الفصول');
     auditLog(sess.username, 'تعيين فصل', row.v[1] + ' → ' + (name || 'كل الفصول'));
@@ -2091,8 +2103,12 @@ function handleCore(b) {
     let uname = String(b.username || '').trim();
     if (!DEMO_APPLYING && String(b.role) !== 'parent') {
       const ne0 = nameErr(b.name, b.nameEn); if (ne0) return { ok: false, error: ne0 };
-      uname = loginFromEn(b.nameEn);
-      if (!uname) return { ok: false, error: 'name_en_missing' };
+    }
+    if (!DEMO_APPLYING) {
+      // 2026-12-01: the login is a required, unique @gmail.com address typed by the admin.
+      const em0 = normGuardianEmail(b.email);
+      if (!guardianEmailOk(em0)) return { ok: false, error: 'bad_email' };
+      uname = em0;
     }
     if (!uname) return { ok: false, error: 'bad_username' };
     if (findUserRow(uname)) return { ok: false, error: 'username_taken' };
@@ -2120,7 +2136,7 @@ function handleCore(b) {
       if (sess.role !== 'admin' && !kidInMyFamilies(kidCode)) return { ok: false, error: 'no_permission' };
       sheet(TAB.users).appendRow([
         uname, String(b.name), 'ولي أمر', kidCode,
-        'متابعة ابنه فقط', 'نشط', 'نعم', sha256(temp), '', sess.username,
+        'متابعة ابنه فقط', 'نشط', 'نعم', pwHash_(temp), '', sess.username,
         '', '', '', '', '', sexCell, newDob,
       ]);
       ensureStaffIds();
@@ -2138,7 +2154,7 @@ function handleCore(b) {
     const clsName = b.cls ? (clsNameFromId(b.cls) || 'كل الفصول') : 'كل الفصول';
     sheet(TAB.users).appendRow([
       uname, cleanNm(b.name), String(b.role) === 'admin' ? 'مسؤول' : 'خادم', clsName,
-      perms.map(p => PERM_AR[p]).join('، '), 'نشط', 'نعم', sha256(temp), perms.join(','), sess.username,
+      perms.map(p => PERM_AR[p]).join('، '), 'نشط', 'نعم', pwHash_(temp), perms.join(','), sess.username,
       '', '', '', '', '', sexCell, newDob,
     ].concat([DEMO_APPLYING && b.demoMark ? DEMO_MARK_VAL : '', cleanNm(b.nameEn)]));
     // A servant's visible family comes ONLY from an assignment row (تكليف الأسر).
@@ -2207,13 +2223,13 @@ function handleCore(b) {
     for (let i = 0; i < tE.data.length; i++) {
       if (isoDate(tE.data[i][0]) === dE && String(tE.data[i][1]) === String(b.code) && String(tE.data[i][2] || 'school') === kindE) {
         shE.getRange(i + 2, 4).setValue(lv);
-        shE.getRange(i + 2, 5).setValue(String(b.note || ''));
+        shE.getRange(i + 2, 5).setValue(cellTxt_(b.note));
         shE.getRange(i + 2, 6).setValue(sess.username);
         auditLog(sess.username, 'تقييم طفل', String(b.code) + ' ' + dE + ' ' + kindE + ' → ' + lv);
         return { ok: true };
       }
     }
-    shE.appendRow([dE, String(b.code), kindE, lv, String(b.note || ''), sess.username]);
+    shE.appendRow([dE, String(b.code), kindE, lv, cellTxt_(b.note), sess.username]);
     auditLog(sess.username, 'تقييم طفل', String(b.code) + ' ' + dE + ' ' + kindE + ' → ' + lv);
     return { ok: true };
   }
@@ -2318,7 +2334,7 @@ function handleCore(b) {
     if (String(row.v[2]).trim() === 'مسؤول' && sess.role !== 'admin') return { ok: false, error: 'no_permission' };
     if (!canManageUser(row)) return { ok: false, error: 'no_permission' };
     const temp = (Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '')).slice(0, 16);
-    sheet(TAB.users).getRange(row.row, 8).setValue(sha256(temp));
+    sheet(TAB.users).getRange(row.row, 8).setValue(pwHash_(temp));
     sheet(TAB.users).getRange(row.row, 7).setValue('نعم');
     sheet(TAB.users).getRange(row.row, 11).setValue(new Date(Date.now() + 7 * 86400000).toISOString());
     // Invalidate live sessions of that user so the old password's sessions die too.
@@ -2413,7 +2429,7 @@ function handleCore(b) {
       if (fa !== true) return { ok: false, error: 'no_perm' };
     }
     ensureTab('ملاحظات اليوم', ['التاريخ', 'الأسرة', 'النص', 'بواسطة', 'النوع', 'للأهل', 'الوقت'])
-      .appendRow([d, cls, txt, sess.name, kind, vis, Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd HH:mm')]);
+      .appendRow([d, cls, cellTxt_(txt), sess.name, kind, vis, Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd HH:mm')]);
     auditLog(sess.username, 'ملاحظة يوم', d + ' ' + cls + (kind ? ' ' + kind : '') + (vis ? ' (للأهل)' : ''));
     return { ok: true };
   }
@@ -2452,7 +2468,7 @@ function handleCore(b) {
       if (fa !== true) return { ok: false, error: 'no_perm' };
     }
     ensureTab('تعليقات الأطفال', ['التاريخ', 'الطفل', 'الاسم', 'الأسرة', 'النوع', 'التعليق', 'بواسطة', 'الوقت'])
-      .appendRow([d, code, String(kr[1]), kc, kind, txt, sess.name, Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd HH:mm')]);
+      .appendRow([d, code, String(kr[1]), kc, kind, cellTxt_(txt), sess.name, Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd HH:mm')]);
     auditLog(sess.username, 'تعليق على طفل', d + ' ' + kr[1]);
     return { ok: true };
   }
@@ -3168,6 +3184,8 @@ function handleCore(b) {
     if (!kidScopeOk(sess, b.cls)) return { ok: false, error: 'no_permission' };
     { const ge = assignError(b.sex, b.cls); if (ge) return { ok: false, error: ge === 'person_sex_required' ? 'kid_sex_required' : ge }; }
     { const ne = nameErr(b.name, b.nameEn); if (ne) return { ok: false, error: ne }; }
+    // 2026-12-02 (his rule): the child's birth date is required on add.
+    if (!(DEMO_APPLYING && b.demoMark) && !String(b.birthday || '').trim()) return { ok: false, error: 'birthday_required' };
     // 2026-11-30 batch: the old mother fields became the GUARDIAN's data
     // (his voice note). motherDob param now carries the guardian birth date.
     const mDob = validIsoDob(b.motherDob);
@@ -3222,7 +3240,11 @@ function handleCore(b) {
     // the users-perm caller: never logged, never stored (only its sha256),
     // never cached. The demo seed creates its own accounts, so it skips this.
     sheet(TAB.kids).appendRow([code, cleanNm(b.name), clsName, String(b.birthday || ''), gAr, gPhone, 0, '', gAr, gPhone, String(b.kidPhone || ''), 0, genderKey(b.sex) === 'm' ? 'ولد' : 'بنت'].concat([DEMO_APPLYING && b.demoMark ? DEMO_MARK_VAL : '', cleanNm(b.nameEn), mDob, email, mEn]));
+    // 2026-12-01: kid row + guardian link are ONE operation. If the link step throws or
+    // does not verify, the kid row just written is removed and the caller gets link_failed.
+    const kidRowNo = sheet(TAB.kids).getLastRow();
     let parentAccount = null;
+    try {
     if (linkAcc) {
       // Same guardian confirmed: the child joins the existing account, no new login.
       const cur = String(linkAcc.v[3]).split(',').map(x => x.trim()).filter(Boolean);
@@ -3232,11 +3254,19 @@ function handleCore(b) {
       const gName = gAr || ('ولي أمر ' + cleanNm(b.name));
       sheet(TAB.users).appendRow([
         email, gName, 'ولي أمر', code,
-        'متابعة ابنه فقط', 'نشط', 'نعم', sha256(DEFAULT_PASS), '', sess.username,
+        'متابعة ابنه فقط', 'نشط', 'نعم', pwHash_(DEFAULT_PASS), '', sess.username,
         '', '', '', '', '', '', '', '', mEn,
       ]);
       ensureStaffIds();
       parentAccount = { username: email, password: DEFAULT_PASS, generated: !normGuardianEmail(b.guardianEmail) };
+    }
+    if (!(DEMO_APPLYING && b.demoMark)) {
+      const chkRow = findUserRow(email);
+      if (!chkRow || String(chkRow.v[3]).split(',').map(x => x.trim()).indexOf(code) === -1) throw new Error('link_not_saved');
+    }
+    } catch (linkErr) {
+      try { const ks = sheet(TAB.kids); if (ks.getLastRow() === kidRowNo && String(ks.getRange(kidRowNo, 1).getValue()) === code) ks.deleteRow(kidRowNo); } catch (e2) {}
+      return { ok: false, error: 'link_failed' };
     }
     auditLog(sess.username, 'إضافة طفل', String(b.name || '') + ' (' + code + ')' + (parentAccount ? ' + حساب ولي أمر ' + parentAccount.username : ''));
     return { ok: true, code: code, parentAccount: parentAccount };
@@ -3258,6 +3288,9 @@ function handleCore(b) {
           if (newClsId) { const ge = assignError(newSex, newClsId); if (ge) return { ok: false, error: ge === 'person_sex_required' ? 'kid_sex_required' : ge }; }
         }
         if (b.sex !== undefined && b.sex !== '' && !genderKey(b.sex)) return { ok: false, error: 'bad_sex' };
+        const curBday = kt.data[i][3] instanceof Date ? Utilities.formatDate(kt.data[i][3], 'Africa/Cairo', 'yyyy-MM-dd') : String(kt.data[i][3] || '');
+        const effBday = b.birthday !== undefined ? String(b.birthday || '') : curBday;
+        if (!effBday.trim()) return { ok: false, error: 'birthday_required' };
         if (b.birthday !== undefined && b.birthday !== '' && validIsoDob(b.birthday) === null && /^\d{4}-/.test(String(b.birthday))) return { ok: false, error: 'bad_dob' };
         if (b.name !== undefined || b.nameEn !== undefined) {
           const ne = nameErr(b.name !== undefined ? b.name : kt.data[i][1], b.nameEn !== undefined ? b.nameEn : kt.data[i][14]);
@@ -3312,7 +3345,7 @@ function handleCore(b) {
           const codeE = String(kt.data[i][0]);
           moveKidToAccount(codeE, emailChange);
           if (!guardianAccountOfEmail(emailChange)) {
-            sheet(TAB.users).appendRow([emailChange, guardianArNew || ('ولي أمر ' + codeE), 'ولي أمر', codeE, 'متابعة ابنه فقط', 'نشط', 'نعم', sha256(DEFAULT_PASS), '', sess.username, '', '', '', '', '', '', '', '', guardianEnNew]);
+            sheet(TAB.users).appendRow([emailChange, guardianArNew || ('ولي أمر ' + codeE), 'ولي أمر', codeE, 'متابعة ابنه فقط', 'نشط', 'نعم', pwHash_(DEFAULT_PASS), '', sess.username, '', '', '', '', '', '', '', '', guardianEnNew]);
             ensureStaffIds();
           }
           sh.getRange(i + 2, 17).setValue(emailChange);
@@ -3361,7 +3394,7 @@ function handleCore(b) {
       if (codes.indexOf(code) === -1) continue;
       if (codes.length > 1) { ush.getRange(j + 1, 4).setValue(codes.filter(x => x !== code).join(', ')); continue; }
       if (parentMode === 'block') { ush.getRange(j + 1, 6).setValue('موقوف'); continue; }
-      arch.appendRow([stamp, 'حذف طفل', 'حساب ولي أمر ' + String(uv[j][0]), JSON.stringify(uv[j].map(isoDate))]);
+      arch.appendRow([stamp, 'حذف طفل', String(uv[j][0]) + ' @ ' + TAB.users, JSON.stringify(uv[j].map(isoDate))]);
       ush.deleteRow(j + 1); removedParents++;
     }
     return { removed: removed, removedParents: removedParents };
@@ -3513,6 +3546,21 @@ function handleCore(b) {
     ksh.getRange(tgt.i + 2, 16).setValue(String(src.r[15] || ''));
     ksh.getRange(tgt.i + 2, 17).setValue(accEmail);
     ksh.getRange(tgt.i + 2, 18).setValue(String(src.r[17] || ''));
+    // Duplicate guardian columns follow the account too (his voice 2026-12-01).
+    ksh.getRange(tgt.i + 2, 9).setValue(String(src.r[8] || ''));
+    ksh.getRange(tgt.i + 2, 10).setValue(String(src.r[9] || ''));
+    // Address is shared at link: the moved kid takes the surviving account's
+    // address. Only the address tab row changes; the kid's own data stays his.
+    { const ADN = '\u0639\u0646\u0627\u0648\u064a\u0646 \u0627\u0644\u0623\u0637\u0641\u0627\u0644';
+      const ash = ensureTab(ADN, ['\u0627\u0644\u0637\u0641\u0644', '\u0627\u0644\u0639\u0646\u0648\u0627\u0646', '\u062e\u0637 \u0627\u0644\u0639\u0631\u0636', '\u062e\u0637 \u0627\u0644\u0637\u0648\u0644', '\u0627\u0644\u062d\u0627\u0644\u0629', '\u0645\u0644\u0627\u062d\u0638\u0629', '\u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645', '\u0627\u0644\u0648\u0642\u062a']);
+      const at = table(ADN);
+      let sA = null, tRow = -1;
+      for (let i = 0; i < at.data.length; i++) { if (String(at.data[i][0]) === code) sA = at.data[i]; if (String(at.data[i][0]) === target) tRow = i + 2; }
+      if (sA && (String(sA[1] || '') || String(sA[2] || '') || String(sA[3] || ''))) {
+        if (tRow > 0) { ash.getRange(tRow, 2).setValue(String(sA[1] || '')); ash.getRange(tRow, 3).setValue(String(sA[2] || '')); ash.getRange(tRow, 4).setValue(String(sA[3] || '')); }
+        else ash.appendRow([target, String(sA[1] || ''), String(sA[2] || ''), String(sA[3] || ''), String(sA[4] || ''), '', sess.username, cairoNow()]);
+      }
+    }
     auditLog(sess.username, 'ربط أخوات', target + ' على حساب ' + accEmail + ' مع ' + code + (sameGuardian ? '' : ' (ولي أمر مختلف، بتأكيد صريح)'));
     return { ok: true };
   }
@@ -3536,7 +3584,7 @@ function handleCore(b) {
       const email = genGuardianEmail(gEn);
       if (!email) return { ok: false, error: 'mother_name_en_missing' };
       ush.getRange(j + 1, 4).setValue(codes.filter(x => x !== code).join(', '));
-      sheet(TAB.users).appendRow([email, gName || ('ولي أمر ' + code), 'ولي أمر', code, 'متابعة ابنه فقط', 'نشط', 'نعم', sha256(DEFAULT_PASS), '', sess.username, '', '', '', '', '', '', '', '', gEn]);
+      sheet(TAB.users).appendRow([email, gName || ('ولي أمر ' + code), 'ولي أمر', code, 'متابعة ابنه فقط', 'نشط', 'نعم', pwHash_(DEFAULT_PASS), '', sess.username, '', '', '', '', '', '', '', '', gEn]);
       ensureStaffIds();
       if (kidRow > 0) sheet(TAB.kids).getRange(kidRow, 17).setValue(email);
       auditLog(sess.username, 'فصل أخ من الحساب', code + ' ← حساب جديد ' + email);
@@ -3551,7 +3599,7 @@ function handleCore(b) {
     if (String(row.v[2]).trim() === 'مسؤول' && sess.role !== 'admin') return { ok: false, error: 'no_permission' };
     if (nz47(row.v[0]) === nz47(sess.username)) return { ok: false, error: 'cannot_delete_self' };
     if (!canManageUser(row)) return { ok: false, error: 'no_permission' };
-    if (String(row.v[2]).trim() === 'مسؤول') { const admins47 = table(TAB.users).data.filter(r => String(r[2]).trim() === 'مسؤول').length; if (admins47 <= 1) return { ok: false, error: 'last_admin' }; }
+    if (String(row.v[2]).trim() === 'مسؤول') { const admins47 = table(TAB.users).data.filter(r => String(r[2]).trim() === 'مسؤول' && String(r[5]).trim() === 'نشط').length; if (admins47 <= 1) return { ok: false, error: 'last_admin' }; }
     sheet('أرشيف الحذف').appendRow([new Date().toISOString(), 'حذف مستخدم', String(row.v[0]) + ' @ ' + TAB.users, JSON.stringify(row.v.map(isoDate))]);
     auditLog(sess.username, 'حذف مستخدم', String(row.v[1]) + ' (' + String(row.v[0]) + ')');
     sheet(TAB.users).deleteRow(row.row);
@@ -3563,6 +3611,66 @@ function handleCore(b) {
       try { delete _memo['famTeachersList']; } catch (eM) {}
     } catch (eFT) {}
     return { ok: true };
+  }
+
+  if (a === 'selfDelete') {
+    // Guardian with NO linked kids closes his own account: password-typed confirm,
+    // same throttle budget as changePassword. Guardians with kids use delreq instead.
+    if (sess.role !== 'parent') return { ok: false, error: 'no_permission' };
+    const rowSD = findUserRow(sess.username);
+    if (!rowSD) return { ok: false, error: 'no_user' };
+    // Full linkage check at delete time (server-side, Muse review point 3):
+    // account kid list + guardian emails + guardian phone + siblings sharing
+    // a family. Any hit auto-converts to an admin-reviewed delreq instead of
+    // refusing, so a parent linked by phone only is never told "no kids".
+    const meSD = String(sess.username).trim().toLowerCase();
+    const accSD = guardianAccountOfEmail(sess.username);
+    const codesSD = accSD ? String(accSD.v[3] || '').split(',').map(s => s.trim()).filter(Boolean) : [];
+    const ktSD = table(TAB.kids).data;
+    const linkedSD = ktSD.filter(r =>
+      codesSD.indexOf(String(r[0])) >= 0 ||
+      normGuardianEmail(r[16]) === meSD || normGuardianEmail(r[17]) === meSD);
+    const myPhonesSD = {}, myFamsSD = {};
+    linkedSD.forEach(r => {
+      const p = (typeof greqPhoneNat_ === 'function') ? greqPhoneNat_(r[5]) : String(r[5] || '').trim();
+      if (p) myPhonesSD[p] = 1;
+      const f = String(r[2] || '').trim();
+      if (f) myFamsSD[f] = 1;
+    });
+    const hasKidsSD = linkedSD.length > 0 || ktSD.some(r => {
+      const p = (typeof greqPhoneNat_ === 'function') ? greqPhoneNat_(r[5]) : String(r[5] || '').trim();
+      if (p && myPhonesSD[p]) return true;
+      const f = String(r[2] || '').trim();
+      if (f && myFamsSD[f]) return true;
+      return false;
+    });
+    if (hasKidsSD) {
+      // Auto-convert to a delreq (open-deduped), same shape as greqCreate's.
+      const gRSD = greqRead_();
+      const dupSD = gRSD.rows.filter(x => x.parent === meSD && x.kind === 'delreq' && x.status === 'open')[0];
+      if (!dupSD) {
+        const idSD = 'G' + Date.now().toString(36) + String(Math.floor(Math.random() * 900) + 100);
+        const nowSD = greqNow_();
+        const rgSD = gRSD.sh.getRange(gRSD.sh.getLastRow() + 1, 1, 1, 10); rgSD.setNumberFormat('@'); rgSD.setValues([[idSD, 'delreq', meSD, '', '', 'open', '', nowSD, nowSD, '']]);
+        auditLog(meSD, 'طلب حذف حساب', idSD + ' (تحويل تلقائي: فيه أطفال مرتبطين)');
+        notify(adminNames(''), 'delreq', 'طلب حذف حساب', String(rowSD.v[1] || meSD) + ' طلب حذف حسابه', 'delreq:' + idSD);
+      }
+      return { ok: true, converted: 'delreq' };
+    }
+    const propsSD = PropertiesService.getScriptProperties();
+    const ckSD = 'selfdel_' + sess.username;
+    let crSD = null;
+    try { crSD = JSON.parse(propsSD.getProperty(ckSD) || 'null'); } catch (eSD1) {}
+    if (crSD && crSD.count >= 5 && Date.now() - crSD.first < 600000) return { ok: false, error: 'too_many_attempts' };
+    if (crSD && Date.now() - crSD.first >= 600000) { crSD = null; propsSD.deleteProperty(ckSD); }
+    if (!pwVerify_(String(b.password || ''), rowSD.v[7])) {
+      const nrSD = crSD || { count: 0, first: Date.now() };
+      nrSD.count++;
+      propsSD.setProperty(ckSD, JSON.stringify(nrSD));
+      return { ok: false, error: 'wrong_credentials' };
+    }
+    if (crSD) propsSD.deleteProperty(ckSD);
+    return closeAccount_(sess.username, sess.username);
   }
 
   if (a === 'editUser') {
@@ -3870,7 +3978,7 @@ function handleCore(b) {
 
   if (a === 'retentionPreview') {
     if (sess.role !== 'admin') return { ok: false, error: 'no_permission' };
-    const plan = retentionPlan(); // read-only: counts only, nothing is deleted
+    const plan = retentionPlan(true); // read-only: counts only, nothing is deleted
     return { ok: true, cutoff: plan.cutoff, enabled: plan.enabled, tabs: plan.tabs.map(t => ({ key: t.key, total: t.total, old: t.old })) };
   }
   if (a === 'retentionRun') {
@@ -4107,7 +4215,7 @@ function cascadeKidsBatch47(codes, parentMode, kidSrc) {
     const left = cl.filter(c => !codeSet[c]);
     if (left.length) { ush.getRange(j + 1, 4).setValue(left.join(', ')); continue; }
     if (parentMode === 'block') { ush.getRange(j + 1, 6).setValue('موقوف'); continue; }
-    archRows.push([stamp, kidSrc, 'حساب ولي أمر ' + String(uv[j][0]), JSON.stringify(uv[j].map(isoDate))]);
+    archRows.push([stamp, kidSrc, String(uv[j][0]) + ' @ ' + TAB.users, JSON.stringify(uv[j].map(isoDate))]);
     delRows.push(j + 1); removedParents++;
   }
   if (delRows.length) removeRows47(ush, uv, delRows);

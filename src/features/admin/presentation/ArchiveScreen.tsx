@@ -1,0 +1,70 @@
+import { adminData } from '../data/adminData';
+import React from 'react';
+import { PAGE_SIZE, PageBar, num } from '../../../core/ui/pager';
+import { I, TI } from '../../../core/i18n/icons';
+import { fmtFull } from '../../../core/format/dates';
+import { apiCall } from '../../../core/api/client';
+import { t } from '../../../core/i18n/strings';
+import { AdminScreen } from '../../../core/ui/AdminScreen';
+import { Empty } from '../../../core/ui/Empty';
+import type { Session } from '../../auth/domain/session';
+
+/** Screen markup for "archiveScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
+export interface ArchiveScreenProps {
+    arch: { items: { group: string; time: string; type: string; count: number; name: string; detail: string; }[]; counts: Record<string, number>; };
+    archBusy: boolean;
+    archLoad: (tp: string) => Promise<void>;
+    archPages: number;
+    archPgC: number;
+    archPurgeId: string | null;
+    archType: "all" | "user" | "kid" | "family";
+    flashMsg: (m: string) => void;
+    lang: "ar" | "en";
+    refresh: (bg?: boolean) => void;
+    session: Session | null;
+    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "assign" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+    setArchBusy: (value: React.SetStateAction<boolean>) => void;
+    setArchPg: (value: React.SetStateAction<number>) => void;
+    setArchPurgeId: (value: React.SetStateAction<string | null>) => void;
+    setArchType: (value: React.SetStateAction<"all" | "user" | "kid" | "family">) => void;
+}
+
+export function ArchiveScreen(s: ArchiveScreenProps) {
+    const { arch, archBusy, archLoad, archPages, archPgC, archPurgeId, archType, flashMsg, lang, refresh, session, setAdminView, setArchBusy, setArchPg, setArchPurgeId, setArchType } = s;
+    return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileArchive" subKey="archiveSub">
+        <div className="att-chips" data-testid="arch-filter" style={{ marginBottom: 4 }}>{([['all', lang === 'ar' ? 'الكل' : 'All'], ['family', lang === 'ar' ? 'أسر' : 'Families'], ['user', lang === 'ar' ? 'مستخدمين' : 'Users'], ['kid', lang === 'ar' ? 'أطفال' : 'Kids']] as const).map(([v, l]) => <button key={v} type="button" data-testid={'arch-chip-' + v} className={archType === v ? 'att-chip on' : 'att-chip'} onClick={() => setArchType(v)}>{l}{v !== 'all' && arch.counts[v] ? ` (${num(arch.counts[v], lang)})` : ''}</button>)}</div>
+        {archBusy && arch.items.length === 0 && <div className="att-sub" style={{ textAlign: 'center', padding: 14 }}>{lang === 'ar' ? 'بتحمّل…' : 'Loading…'}</div>}
+        {!archBusy && arch.items.length === 0 && <Empty ic={I.trash} text={lang === 'ar' ? 'الأرشيف فاضي' : 'Archive is empty'} />}
+        {arch.items.slice((archPgC - 1) * PAGE_SIZE, archPgC * PAGE_SIZE).map(g => {
+            const ic = g.type === 'family' ? TI.families : g.type === 'user' ? TI.users : TI.kids;
+            const bg = g.type === 'family' ? 'var(--navy)' : g.type === 'user' ? 'var(--orange)' : '#7e6bc9';
+            const tp = g.type === 'family' ? (lang === 'ar' ? 'أسرة' : 'Family') : g.type === 'user' ? (lang === 'ar' ? 'مستخدم' : 'User') : g.type === 'kid' ? (lang === 'ar' ? 'طفل' : 'Kid') : (lang === 'ar' ? 'عنصر' : 'Item');
+            const when = g.time ? fmtFull(String(g.time).split(/[ T]/)[0], lang) : '';
+            return <div key={g.group} className="att-card" data-testid={'arch-row-' + g.group} style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 2, padding: 12 }}>
+                <div style={{ width: 38, height: 38, borderRadius: 12, background: bg, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{ic}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 800, fontSize: 13.5, overflowWrap: 'anywhere' }}>{g.name || g.detail || g.group}</div>
+                    <div className="att-sub" style={{ fontSize: 12, margin: '2px 0 0' }}>{tp}{when ? (lang === 'ar' ? ' · اتمسح ' : ' · deleted ') + when : ''}{g.count > 1 ? (lang === 'ar' ? ` · ${num(g.count, lang)} عناصر` : ` · ${g.count} items`) : ''}</div>
+                </div>
+                <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    <button type="button" data-testid={'arch-restore-' + g.group} className="att-btn att-btn-orange" style={{ padding: '7px 12px', fontSize: 12, width: 'auto' }} disabled={archBusy} onClick={async () => {
+                        setArchBusy(true);
+                        const r = await adminData.archRestore({ token: session!.token, group: g.group }).catch(() => null);
+                        if (r && r.ok) { flashMsg(lang === 'ar' ? `اترجع ${num(r.restored || 0, lang)} عنصر${r.skipped && r.skipped.length ? ` · اتخطّى ${num(r.skipped.length, lang)}` : ''}` : `Restored ${r.restored || 0}${r.skipped && r.skipped.length ? `, skipped ${r.skipped.length}` : ''}`); refresh(true); await archLoad(archType); }
+                        else flashMsg(t('connErr', lang));
+                        setArchBusy(false);
+                    }}>{lang === 'ar' ? 'استرجاع' : 'Restore'}</button>
+                    <button type="button" data-testid={'arch-purge-' + g.group} className="att-btn" style={{ padding: '7px 12px', fontSize: 12, width: 'auto', background: 'var(--red)', color: '#fff' }} disabled={archBusy} onClick={async () => {
+                        if (archPurgeId !== g.group) { setArchPurgeId(g.group); return; }
+                        setArchPurgeId(null); setArchBusy(true);
+                        const r = await adminData.archPurge({ token: session!.token, group: g.group, confirm: true }).catch(() => null);
+                        if (r && r.ok) { flashMsg(lang === 'ar' ? 'اتمسح نهائيًا' : 'Permanently deleted'); await archLoad(archType); }
+                        else flashMsg(t('connErr', lang));
+                        setArchBusy(false);
+                    }}>{archPurgeId === g.group ? (lang === 'ar' ? 'متأكد؟ حذف نهائي' : 'Sure? Delete forever') : (lang === 'ar' ? 'حذف نهائي' : 'Delete forever')}</button>
+                </div>
+            </div>;
+        })}
+        <PageBar lang={lang} testid="arch-pager" page={archPgC} pages={archPages} total={arch.items.length} onPage={setArchPg} />
+    </AdminScreen>;
+}

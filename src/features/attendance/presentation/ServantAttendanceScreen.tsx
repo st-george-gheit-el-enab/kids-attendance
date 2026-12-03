@@ -1,0 +1,92 @@
+import React from 'react';
+import { PAGE_SIZE, PageBar, num } from '../../../core/ui/pager';
+import { t } from '../../../core/i18n/strings';
+import { gndSec, yearOk, yearSec } from '../domain/attendance';
+import { clsOf } from '../../families/domain/families';
+import { I } from '../../../core/i18n/icons';
+import { askConfirm } from '../../../core/ui/ConfirmHost';
+import { cairoTodayIso } from '../../kids/domain/people';
+import { AdminScreen } from '../../../core/ui/AdminScreen';
+import { AttFilter } from './AttFilter';
+import type { FSec, Mark } from '../domain/attendance';
+import type { Session } from '../../auth/domain/session';
+import type { SrvUser } from '../../staff/domain/permissions';
+
+/** Screen markup for "srvAttScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
+export interface ServantAttendanceScreenProps {
+    aqBox: React.JSX.Element;
+    clsList: { id: string; color: string; name: { ar: string; en: string; }; stage: string; year: number; sex: string; }[];
+    lang: "ar" | "en";
+    runMut: (action: string, payload: Record<string, unknown>, resyncOnFail?: boolean) => Promise<any | null>;
+    scopeSecs: (secs: FSec[], keys: string[]) => FSec[];
+    session: Session | null;
+    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "assign" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+    setSelectedUser: (value: React.SetStateAction<SrvUser | null>) => void;
+    setSrvBusy: (value: React.SetStateAction<boolean>) => void;
+    setSrvInfo: (value: React.SetStateAction<{ by: string; at: string; } | null>) => void;
+    setSrvMarks: (value: React.SetStateAction<Record<string, Mark>>) => void;
+    setSrvPg: (value: React.SetStateAction<number>) => void;
+    setSrvSaved: (value: React.SetStateAction<boolean>) => void;
+    setSvFams: (value: React.SetStateAction<string[]>) => void;
+    setSvGnd: (value: React.SetStateAction<"all" | "m" | "f">) => void;
+    setSvRoles: (value: React.SetStateAction<string[]>) => void;
+    setSvStages: (value: React.SetStateAction<string[]>) => void;
+    setSvYears: (value: React.SetStateAction<string[]>) => void;
+    srvBusy: boolean;
+    srvInfo: { by: string; at: string; } | null;
+    srvLoaded: boolean;
+    srvMarks: { [x: string]: Mark; };
+    srvPages: number;
+    srvPgC: number;
+    srvSaved: boolean;
+    srvShown: SrvUser[];
+    svFams: string[];
+    svGnd: "all" | "m" | "f";
+    svRoles: string[];
+    svStages: string[];
+    svYears: string[];
+    users: SrvUser[];
+}
+
+export function ServantAttendanceScreen(s: ServantAttendanceScreenProps) {
+    const { aqBox, clsList, lang, runMut, scopeSecs, session, setAdminView, setSelectedUser, setSrvBusy, setSrvInfo, setSrvMarks, setSrvPg, setSrvSaved, setSvFams, setSvGnd, setSvRoles, setSvStages, setSvYears, srvBusy, srvInfo, srvLoaded, srvMarks, srvPages, srvPgC, srvSaved, srvShown, svFams, svGnd, svRoles, svStages, svYears, users } = s;
+    return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileSrvAtt" subKey="srvAttSub">
+        <div className="att-summary"><div style={{ fontWeight: 800, fontSize: 15 }}>{num(users.filter(u => srvMarks[u.id] === 'p').length, lang)} {t('presentOf', lang)} {num(users.length, lang)}</div></div>
+        <AttFilter lang={lang} testid="srv-filter" secs={scopeSecs([
+            { key: 'role', label: lang === 'ar' ? 'الدور' : 'Role', allLabel: lang === 'ar' ? 'الكل' : 'All', allOn: svRoles.length === 0, onAll: () => { setSvRoles([]); setSrvSaved(false); }, opts: [{ id: 'admin', label: lang === 'ar' ? 'مسؤول' : 'Admin' }, { id: 'leader', label: lang === 'ar' ? 'أمين خدمة' : 'Leader' }, { id: 'teacher', label: lang === 'ar' ? 'أستاذ' : 'Teacher' }], sel: svRoles, onToggle: id => { setSvRoles(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]); setSrvSaved(false); } },
+            gndSec(lang, svGnd, setSvGnd, lang === 'ar' ? 'ذكر' : 'Male', lang === 'ar' ? 'أنثى' : 'Female'),
+            { key: 'stage', label: lang === 'ar' ? 'المرحلة' : 'Stage', allLabel: lang === 'ar' ? 'كل المراحل' : 'All stages', allOn: svStages.length === 0, onAll: () => { setSvStages([]); setSvYears([]); setSvFams([]); setSrvSaved(false); }, opts: Array.from(new Set((clsList as any[]).map(c => String(c.stage || '')).filter(Boolean))).map(st => ({ id: st, label: st })), sel: svStages, onToggle: id => { setSvStages(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]); setSrvSaved(false); } },
+            yearSec(lang, clsList as any[], svStages, svYears, setSvYears, v => { setSvFams(v); setSrvSaved(false); }),
+            { key: 'fam', label: lang === 'ar' ? 'الأسرة' : 'Family', allLabel: lang === 'ar' ? 'كل الأسر' : 'All families', allOn: svFams.length === 0, onAll: () => { setSvFams([]); setSrvSaved(false); }, opts: (clsList as any[]).filter(c => yearOk(c, svStages, svYears)).map((c: any) => ({ id: c.id, label: c.name[lang], color: c.color, count: users.filter(u => u.cls === c.id).length })), sel: svFams, onToggle: id => { setSvFams(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]); setSrvSaved(false); } },
+        ], ['role','gnd','stage','year','fam'])} />
+        <div className="att-sub" style={{ margin: 0 }} data-testid="srv-count">{lang === 'ar' ? `${num(srvShown.length, lang)} من ${num(users.length, lang)}` : `${srvShown.length} of ${users.length}`}</div>
+        {aqBox}
+        {(() => { const vis = srvShown; const setAll = (v: 'p' | 'a' | null) => { setSrvMarks(m => { const n = { ...m }; vis.forEach(u => { n[u.id] = v; }); return n; }); setSrvSaved(false); }; return vis.length > 0 && <div className="att-chips" style={{ gap: 8 }}>
+            <button type="button" className="att-chip att-markall" onClick={() => setAll('p')}>{lang === 'ar' ? 'حضّر الكل' : 'All present'}</button>
+            <button type="button" className="att-chip" onClick={() => setAll('a')}>{lang === 'ar' ? 'غيّب الكل' : 'All absent'}</button>
+            <button type="button" className="att-chip" onClick={() => setAll(null)}>{lang === 'ar' ? 'مسح الكل' : 'Clear all'}</button>
+        </div>; })()}
+        {srvShown.slice((srvPgC - 1) * PAGE_SIZE, srvPgC * PAGE_SIZE).map(u => <div className="att-kid" key={u.id} style={session && u.id === session.username ? { border: '2px solid var(--orange)' } : undefined}>
+            <div className="att-avatar" onClick={() => setSelectedUser(u)} style={{ width: 40, height: 40, fontSize: 14, background: u.cls ? clsOf(u.cls).color : 'var(--navy)', cursor: 'pointer' }}>{u.name[lang][0]}</div>
+            <div className="att-kidname" onClick={() => setSelectedUser(u)} style={{ cursor: 'pointer' }}>
+                <div style={{ fontWeight: 700, fontSize: 14 }}>{u.name[lang]}{session && u.id === session.username ? <span data-testid="srv-me" className="att-perm" style={{ background: 'var(--orange)', color: '#1b1204', fontWeight: 900, marginInlineStart: 6 }}>{lang === 'ar' ? 'أنت' : 'You'}</span> : null}</div>
+                <div className="att-kidclass">{u.role === 'admin' ? (lang === 'ar' ? 'مسؤول' : 'Admin') : u.role === 'parent' ? (lang === 'ar' ? 'ولي أمر' : 'Parent') : u.leader ? (lang === 'ar' ? 'أمين خدمة' : 'Leader') : (lang === 'ar' ? 'أستاذ' : 'Teacher')}{u.cls ? ' · ' + clsOf(u.cls).name[lang] : ''}</div>
+            </div>
+            <button type="button" className={srvMarks[u.id] === 'p' ? 'att-mark att-p-on' : 'att-mark att-p-off'} onClick={() => { setSrvMarks(m => ({ ...m, [u.id]: m[u.id] === 'p' ? null : 'p' })); setSrvSaved(false); }}>{t('present', lang)}</button>
+            <button type="button" className={srvMarks[u.id] === 'a' ? 'att-mark att-a-on' : 'att-mark att-a-off'} onClick={() => { setSrvMarks(m => ({ ...m, [u.id]: m[u.id] === 'a' ? null : 'a' })); setSrvSaved(false); }}>{t('absent', lang)}</button>
+        </div>)}
+        <PageBar lang={lang} testid="srv-pager" page={srvPgC} pages={srvPages} total={srvShown.length} onPage={setSrvPg} />
+        {srvShown.length === 0 && <div className="att-card att-sub" style={{ textAlign: 'center' }}>{lang === 'ar' ? 'مفيش حد بالفلاتر دي' : 'Nobody matches these filters'}</div>}
+        {srvSaved && <div className="att-saved">{I.check}{t('savedOk', lang)}</div>}
+        {srvInfo && <div className="att-sub" data-testid="srv-saved-info" style={{ textAlign: 'center' }}>{lang === 'ar' ? `آخر حفظ: ${srvInfo.at}` : `Last saved: ${srvInfo.at}`}</div>}
+        <button type="button" data-testid="srv-save" className="att-btn att-btn-orange" disabled={srvBusy || !srvLoaded} style={srvBusy || !srvLoaded ? { opacity: 0.6 } : {}} onClick={() => askConfirm('save', async () => {
+            setSrvBusy(true);
+            try {
+                const marks: Record<string, string | null> = {};
+                Object.keys(srvMarks).forEach(k => { if (srvMarks[k] === 'p' || srvMarks[k] === 'a') marks[k] = srvMarks[k] as string; else if (srvMarks[k] === null) marks[k] = null; });
+                const r = await runMut('srvAttSave', { date: cairoTodayIso(), marks }, false);
+                if (r && r.ok) { setSrvSaved(true); setSrvInfo({ by: String(r.savedBy || ''), at: String(r.savedAt || '') }); }
+            } finally { setSrvBusy(false); }
+        }, lang === 'ar' ? `هتحفظ حضور الأساتذة النهارده (${num(users.filter(u => srvMarks[u.id] === 'p').length, lang)} حاضر، ${num(users.filter(u => srvMarks[u.id] === 'a').length, lang)} غايب). متأكد؟` : `Save today's teacher attendance (${users.filter(u => srvMarks[u.id] === 'p').length} present, ${users.filter(u => srvMarks[u.id] === 'a').length} absent)?`)}>{srvBusy ? <span className="att-spinner" /> : null}{t('saveSrv', lang)}</button>
+    </AdminScreen>;
+}

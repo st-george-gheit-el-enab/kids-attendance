@@ -1,0 +1,256 @@
+import { authData } from '../features/auth/data/authData';
+import type { DAlert } from '../features/followup/domain/followup';
+import React from 'react';
+import { CHURCH_IMG } from '../core/assets/churchImg';
+import { t } from '../core/i18n/strings';
+import { STAFF_EN } from '../core/i18n/names';
+import { num } from '../core/ui/pager';
+import { PUSH_APP_ID, pushUnlink } from '../core/push';
+import { TITLE_EN, noteEn } from '../features/notifications/domain/notes';
+import { CLASSES_LIVE } from '../features/families/domain/families';
+import { SrvUser } from '../features/staff/domain/permissions';
+import { cairoTodayIso, cleanName, fmtDmy } from '../features/kids/domain/people';
+import { apiCall } from '../core/api/client';
+import { Sheet } from '../core/ui/Sheet';
+import { InstallCard } from '../core/pwa/install';
+import { NoteRow, NoteSkel } from '../features/notifications/presentation/NoteRow';
+import { Empty } from '../core/ui/Empty';
+import { DateInput } from '../core/ui/DateInput';
+import { ModeButtons } from '../core/ui/ModeButtons';
+import type { T } from '../core/i18n/strings';
+import type { Kid } from '../features/kids/domain/kid';
+import type { Lang, Role, Session } from '../features/auth/domain/session';
+
+/** Screen markup for "topbar". All state and handlers come from the shell (app/App.tsx) through `s`. */
+export interface TopbarProps {
+    AL: (a: string, b: string) => string;
+    alertCard: (a: DAlert) => React.JSX.Element;
+    alertDetail: React.JSX.Element | null;
+    alertSheet: boolean;
+    alertsSheet: React.JSX.Element;
+    chainMut: <T>(fn: () => Promise<T>) => Promise<T>;
+    dark: boolean;
+    dataAlerts: DAlert[];
+    delReq: { busy: boolean; pw: string; msg: string; };
+    enablePush: () => void;
+    greqCall: (action: string, p: Record<string, unknown>) => Promise<any>;
+    greqSyncRef: React.RefObject<() => void>;
+    guardReqs: { id: string; kind: "notmine" | "missing" | "addoffer" | "claim" | "delreq"; parent: string; kidCode?: string; kidName: string; kidAge?: string; famName?: string; done: boolean; status?: "waiting" | "accepted" | "declined"; propKid?: string; prop?: any; parentName?: string; kidsCount?: number; created?: string; }[];
+    iosGuideN: number;
+    kids: Kid[];
+    lang: "ar" | "en";
+    loadMoreNotifs: () => Promise<void>;
+    localNotes: { id: string; type: string; title: string; body: string; }[];
+    logoutAsk: boolean;
+    lread: string[];
+    markNotifs: (ids: string[] | "all") => Promise<void>;
+    mustChange: boolean;
+    nameKey: (ar: string, en: string) => string | null;
+    noteTarget: (type: string) => (() => void) | null;
+    notifFresh: string[];
+    notifLoaded: boolean;
+    notifMoreBusy: boolean;
+    notifOpen: boolean;
+    notifOpenedAt: React.RefObject<number>;
+    notifs: { items: { id: string; type: string; title: string; body: string; at: string; read: boolean; }[]; unread: number; more?: boolean; };
+    parentMyKids: { code: string; name: string; }[];
+    profE: { k: string; v: string; busy: boolean; msg: string; };
+    profOpen: boolean;
+    profPw: { o: string; n: string; n2: string; busy: boolean; msg: string; ok: boolean; };
+    pushState: "blocked" | "off" | "on" | "na";
+    pv: any;
+    readUpd: () => void;
+    refresh: (bg?: boolean) => void;
+    role: Role | null;
+    runMut: (action: string, payload: Record<string, unknown>, resyncOnFail?: boolean) => Promise<any | null>;
+    session: Session | null;
+    setAlertSheet: (value: React.SetStateAction<boolean>) => void;
+    setDark: (v: boolean) => void;
+    setDelReq: (value: React.SetStateAction<{ busy: boolean; pw: string; msg: string; }>) => void;
+    setGuardReqs: (value: React.SetStateAction<{ id: string; kind: "notmine" | "missing" | "addoffer" | "claim" | "delreq"; parent: string; kidCode?: string; kidName: string; kidAge?: string; famName?: string; done: boolean; status?: "waiting" | "accepted" | "declined"; propKid?: string; prop?: any; parentName?: string; kidsCount?: number; created?: string; }[]>) => void;
+    setIosGuideN: (value: React.SetStateAction<number>) => void;
+    setLang: (v: Lang) => void;
+    setLogoutAsk: (value: React.SetStateAction<boolean>) => void;
+    setLread: (v: string[]) => void;
+    setLsSession: (v: Session | null) => void;
+    setNotifOpen: (value: React.SetStateAction<boolean>) => void;
+    setProfE: (value: React.SetStateAction<{ k: string; v: string; busy: boolean; msg: string; }>) => void;
+    setProfOpen: (value: React.SetStateAction<boolean>) => void;
+    setProfPw: (value: React.SetStateAction<{ o: string; n: string; n2: string; busy: boolean; msg: string; ok: boolean; }>) => void;
+    setUsers: (value: React.SetStateAction<SrvUser[]>) => void;
+    shownUnread: number;
+    updNote: boolean;
+    users: SrvUser[];
+}
+
+export function Topbar(s: TopbarProps) {
+    const { AL, alertCard, alertDetail, alertSheet, alertsSheet, chainMut, dark, dataAlerts, delReq, enablePush, greqCall, greqSyncRef, guardReqs, iosGuideN, kids, lang, loadMoreNotifs, localNotes, logoutAsk, lread, markNotifs, mustChange, nameKey, noteTarget, notifFresh, notifLoaded, notifMoreBusy, notifOpen, notifOpenedAt, notifs, parentMyKids, profE, profOpen, profPw, pushState, pv, readUpd, refresh, role, runMut, session, setAlertSheet, setDark, setDelReq, setGuardReqs, setIosGuideN, setLang, setLogoutAsk, setLread, setLsSession, setNotifOpen, setProfE, setProfOpen, setProfPw, setUsers, shownUnread, updNote, users } = s;
+    return <div className="att-topbar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+            <img src={CHURCH_IMG} alt="" style={{ width: 42, height: 42, borderRadius: 13, objectFit: 'cover', border: '2px solid var(--orange)', flexShrink: 0 }} />
+            <div style={{ minWidth: 0 }}>
+                <div className="att-title" style={{ fontSize: 15, lineHeight: 1.3 }}>{t('appTitle', lang)}</div>
+                <div className="att-sub" style={{ fontSize: 11 }}>{session ? (lang === 'en' ? (session.nameEn || STAFF_EN[session.name] || session.name) : session.name) : (role === 'admin' ? t('admin', lang) : role === 'parent' ? t('roleParent', lang) : t('servant', lang))} · {t(session ? 'live' : 'demo', lang)}</div>
+            </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {session && <button type="button" data-testid="bell" aria-label={t('notifTitle', lang)} onClick={() => { notifOpenedAt.current = Date.now(); setNotifOpen(true); }} style={{ position: 'relative', background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 12, width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--navy)' }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>
+                {(shownUnread + (updNote ? 1 : 0)) > 0 && <span data-testid="bell-badge" style={{ position: 'absolute', top: -5, insetInlineEnd: -5, minWidth: 18, height: 18, borderRadius: 9, background: 'var(--red)', color: '#fff', fontSize: 11, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px' }}>{(shownUnread + (updNote ? 1 : 0)) > 9 ? '9+' : num(shownUnread + (updNote ? 1 : 0), lang)}</span>}
+            </button>}
+            {session && alertSheet && alertsSheet}
+            {session && alertDetail}
+            {session && notifOpen && <Sheet onClose={() => setNotifOpen(false)}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'sticky', top: -18, zIndex: 3, background: 'var(--bg)', padding: '14px 0 8px', margin: '-14px 0 -8px' }}>
+                    <button type="button" data-testid="notif-close" aria-label={lang === 'ar' ? 'إغلاق' : 'Close'} onClick={() => setNotifOpen(false)} style={{ flex: '0 0 auto', width: 44, height: 44, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 24, lineHeight: 1, fontFamily: 'inherit' }}>×</button>
+                    <div className="att-title" style={{ fontSize: 18, flex: 1 }}>{t('notifTitle', lang)}</div>
+                    {(shownUnread > 0 || updNote) && <button type="button" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => { if (Date.now() - notifOpenedAt.current < 600) return; readUpd(); markNotifs('all'); }}>{t('notifMarkAll', lang)}</button>}
+                </div>
+                <InstallCard key={iosGuideN} lang={lang} panel />
+                {PUSH_APP_ID !== '' && pushState !== 'na' && <div className="att-card" data-testid="push-box" style={{ margin: '10px 0' }}>
+                    {pushState === 'on' ? <div className="att-sub">{t('pushOn', lang)}</div>
+                        : pushState === 'blocked' ? <div className="att-sub">{t('pushBlocked', lang)}</div>
+                        : <>
+                            <button type="button" className="att-btn att-btn-orange" onClick={() => {
+                                const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && (navigator as any).maxTouchPoints > 1);
+                                const sa = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || (navigator as any).standalone === true;
+                                if (isIos && !sa) { setIosGuideN(n => n + 1); return; }
+                                enablePush();
+                            }}>{t('pushEnable', lang)}</button>
+                            {iosGuideN > 0 && <div className="att-sub" data-testid="push-ios-hint" style={{ marginTop: 6, fontSize: 12 }}>{t('pushIos', lang)}</div>}
+                        </>}
+                </div>}
+                <div style={{ marginTop: 8 }}>
+                    {!notifLoaded && notifs.items.length === 0 && <NoteSkel n={3} />}
+                    {session && session.role !== 'parent' && dataAlerts.length > 0 && <>
+                        <div className="att-sub" style={{ marginTop: 8, marginBottom: 6, fontWeight: 700 }} data-testid="notif-alerts-head">{AL('بيانات محتاجة مراجعة', 'Records to review')} ({num(dataAlerts.length, lang)})</div>
+                        {dataAlerts.slice(0, 5).map(a => alertCard(a))}
+                        {dataAlerts.length > 5 && <button type="button" data-testid="notif-alerts-more" className="att-btn att-btn-ghost" style={{ width: '100%', marginBottom: 8 }} onClick={() => setAlertSheet(true)}>{AL(`شوف كل التنبيهات (${num(dataAlerts.length, lang)})`, `See all alerts (${dataAlerts.length})`)}</button>}
+                        <div style={{ height: 1, background: 'var(--line)', margin: '10px 0' }} />
+                    </>}
+                    {updNote && <NoteRow testid="upd-note" kind="update" title={t('updTitle', lang)} body={t('updBody', lang)} at="" unread lang={lang} onClick={() => { if (Date.now() - notifOpenedAt.current < 600) return; readUpd(); }} />}
+                    {localNotes.map(n => <NoteRow key={n.id} testid="notif-local" kind={n.type} title={n.title} body={n.body} at="" unread={lread.indexOf(n.id) === -1} lang={lang} onClick={() => { if (Date.now() - notifOpenedAt.current < 600) return; setLread(lread.indexOf(n.id) === -1 ? [...lread, n.id] : lread); }} />)}
+                    {notifs.items.filter(n => String(n.title || '').trim() || String(n.body || '').trim()).map(n => <NoteRow key={n.id} testid="notif-item" kind={n.type} title={lang === 'en' ? (TITLE_EN[n.title] || n.title) : n.title} body={lang === 'en' ? noteEn(n.body, kids, users, CLASSES_LIVE) : n.body} at={n.at} unread={!n.read || notifFresh.indexOf(n.id) !== -1} go={!!noteTarget(n.type)} lang={lang} onClick={() => { if (Date.now() - notifOpenedAt.current < 600) return; if (!n.read) markNotifs([n.id]); const g = noteTarget(n.type); if (g) g(); }} />)}
+                    {notifLoaded && !updNote && localNotes.length === 0 && dataAlerts.length === 0 && notifs.items.filter(n => String(n.title || '').trim() || String(n.body || '').trim()).length === 0 && <Empty ic={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>} text={t('notifEmpty', lang)} />}
+                    {notifMoreBusy && <NoteSkel n={2} />}
+                    {notifs.more && <button type="button" data-testid="notif-more" className="att-btn att-btn-ghost" style={{ width: '100%', marginTop: 8 }} disabled={notifMoreBusy} onClick={loadMoreNotifs}>{t('notifMore', lang)}</button>}
+                </div>
+                <button type="button" className="att-btn att-btn-ghost" onClick={() => setNotifOpen(false)}>{lang === 'ar' ? 'إغلاق' : 'Close'}</button>
+            </Sheet>}
+            {session && !mustChange && <button type="button" data-testid="profile-btn" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => { setProfPw({ o: '', n: '', n2: '', busy: false, msg: '', ok: false }); setProfOpen(true); }}>{lang === 'ar' ? 'حسابي' : 'My account'}</button>}
+            {session && profOpen && <Sheet onClose={() => setProfOpen(false)}>
+                <div data-testid="profile-sheet" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <div className="att-title" style={{ fontSize: 18, textAlign: 'center' }}>{lang === 'ar' ? 'حسابي' : 'My account'}</div>
+                    {(() => {
+                        const ar = lang === 'ar';
+                        const meU: any = (users as SrvUser[]).find(u => u.id === session.username);
+                        const canEd = session.role === 'admin';
+                        const nameAr = (meU && meU.name && meU.name.ar) || session.name || '';
+                        const nameEn = (meU && !meU.nameEnMissing && meU.name && meU.name.en) || session.nameEn || '';
+                        const dob = (meU && meU.dob) || '';
+                        const roleTxt = session.role === 'admin' ? (ar ? 'مسؤول' : 'Admin') : session.role === 'parent' ? (ar ? 'ولي أمر' : 'Guardian') : (ar ? 'خادم' : 'Servant');
+                        const save = async (k: string) => {
+                            if (profE.busy) return;
+                            const v = profE.v;
+                            let payload: Record<string, unknown> = { target: session.username };
+                            if (k === 'ar' || k === 'en') {
+                                const a = cleanName(k === 'ar' ? v : nameAr), b = cleanName(k === 'en' ? v : nameEn);
+                                const nk = session.role !== 'parent' ? nameKey(a, b) : (!a ? 'errNameArMissing' : null);
+                                if (nk) { setProfE({ ...profE, msg: t(nk as any, lang) }); return; }
+                                payload = { ...payload, name: a, ...(session.role !== 'parent' ? { nameEn: b } : {}) };
+                            } else payload = { ...payload, dob: v };
+                            setProfE({ k: '', v: '', busy: false, msg: '' });
+                            setUsers(us => us.map(x => x.id === session.username ? (k === 'dob' ? { ...x, dob: v } : { ...x, name: { ar: k === 'ar' ? cleanName(v) : x.name.ar, en: session.role !== 'parent' ? (k === 'en' ? cleanName(v) : x.name.en) : (k === 'ar' ? cleanName(v) : x.name.en) }, nameEnMissing: false }) : x));
+                            const r = await chainMut(() => runMut('editUser', payload, false));
+                            if (r) refresh(true); else { setProfE({ k: '', v: '', busy: false, msg: ar ? 'ما اتحفظش. جرّب تاني.' : 'Not saved. Try again.' }); refresh(true); }
+                        };
+                        const rows: [string, string, string, boolean][] = [['ar', ar ? 'الاسم بالعربي' : 'Name (Arabic)', nameAr, true], ['en', ar ? 'الاسم بالإنجليزي' : 'Name (English)', nameEn, true], ['email', ar ? 'الإيميل' : 'Email', session.username, false], ['dob', ar ? 'تاريخ الميلاد' : 'Date of birth', dob ? fmtDmy(dob) : '', true]];
+                        return <div className="att-card prof-card" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                            <div className="prof-hero"><div className="prof-av">{(nameAr || '؟').trim().charAt(0)}</div><div><div data-testid="profile-name" className="att-title" style={{ fontSize: 18 }}>{(lang === 'en' && nameEn) || nameAr}</div><div data-testid="profile-role" className="att-sub">{roleTxt}</div></div></div>
+                            {rows.map(([k, lb, val, ed]) => {
+                                const editing = profE.k === k;
+                                return <div key={k} className="prof-row">
+                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                        <div className="prof-k">{lb}</div>
+                                        {editing ? (k === 'dob' ? <DateInput value={profE.v} max={cairoTodayIso()} onChange={e => setProfE({ ...profE, v: e.target.value })} /> : <input className="prof-box" autoFocus value={profE.v} onChange={e => setProfE({ ...profE, v: e.target.value })} />)
+                                            : <div data-testid={k === 'email' ? 'profile-email' : undefined} dir={k === 'email' ? 'ltr' : undefined} className={'prof-box' + (val ? '' : ' empty')} style={k === 'email' ? { textAlign: ar ? 'right' : 'left' } : undefined}>{val || (canEd && ed ? (ar ? 'اضغط تعديل لإضافة القيمة' : 'Tap Edit to add a value') : (ar ? 'فاضي' : 'Empty'))}</div>}
+                                        {editing && profE.msg && <div style={{ fontSize: 12, fontWeight: 700, color: '#FF8A80', marginTop: 4 }}>{profE.msg}</div>}
+                                    </div>
+                                    {canEd && ed && (editing
+                                        ? <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><button type="button" className="prof-edit prof-save" disabled={profE.busy} onClick={() => void save(k)}>{profE.busy ? '…' : t('alertSave', lang)}</button><button type="button" className="prof-edit" onClick={() => setProfE({ k: '', v: '', busy: false, msg: '' })}>{t('cancel', lang)}</button></div>
+                                        : <button type="button" data-testid={'prof-edit-' + k} className="prof-edit" onClick={() => setProfE({ k, v: k === 'ar' ? nameAr : k === 'en' ? nameEn : dob, busy: false, msg: '' })}>{ar ? 'تعديل' : 'Edit'}</button>)}
+                                </div>;
+                            })}
+                            <div className="att-sub" style={{ margin: '4px 0 0', fontSize: 12 }}>{ar ? (canEd ? 'الإيميل هو اسم الدخول ومش بيتغيّر من هنا.' : 'الإيميل هو اسم الدخول. لتعديل أي بيانات كلّم أمين الخدمة.') : (canEd ? 'Your email is your login and cannot be changed here.' : 'Your email is your login. Ask a service leader to change your details.')}</div>
+                        </div>;
+                    })()}
+                    <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        <div style={{ fontWeight: 800, color: 'var(--title)' }}>{lang === 'ar' ? 'تغيير كلمة السر' : 'Change password'}</div>
+                        {([['o', lang === 'ar' ? 'كلمة السر الحالية' : 'Current password'], ['n', lang === 'ar' ? 'كلمة السر الجديدة' : 'New password'], ['n2', lang === 'ar' ? 'تأكيد كلمة السر الجديدة' : 'Confirm new password']] as [string, string][]).map(([k, lb]) => <div key={k} className="att-field"><label>{lb}</label><input type="password" dir="ltr" data-testid={'profile-pw-' + k} autoComplete={k === 'o' ? 'current-password' : 'new-password'} value={(profPw as any)[k]} onChange={e => setProfPw({ ...profPw, [k]: e.target.value, msg: '', ok: false })} /></div>)}
+                        {profPw.msg && <div data-testid="profile-pw-msg" style={{ fontSize: 13, fontWeight: 700, color: profPw.ok ? 'var(--green, #2e7d32)' : '#FF8A80' }}>{profPw.msg}</div>}
+                        <button type="button" data-testid="profile-pw-save" className="att-btn att-btn-orange" disabled={profPw.busy} onClick={async () => {
+                            const E2 = (m: string) => setProfPw({ ...profPw, busy: false, msg: m, ok: false });
+                            if (!profPw.o) { E2(lang === 'ar' ? 'اكتب كلمة السر الحالية' : 'Enter your current password'); return; }
+                            if (profPw.n.length < 6) { E2(t('passWeak', lang)); return; }
+                            if (profPw.n !== profPw.n2) { E2(lang === 'ar' ? 'كلمتين السر مش زي بعض' : 'The two passwords do not match'); return; }
+                            setProfPw({ ...profPw, busy: true, msg: '' });
+                            try {
+                                const r = await authData.changePassword({ token: session.token, oldPassword: profPw.o, newPassword: profPw.n });
+                                if (r && r.ok) { (window as any).__pw = profPw.n; setProfPw({ o: '', n: '', n2: '', busy: false, msg: lang === 'ar' ? 'تم تغيير كلمة السر' : 'Password changed', ok: true }); }
+                                else E2(r && r.error === 'wrong_credentials' ? (lang === 'ar' ? 'كلمة السر الحالية غلط' : 'Current password is wrong') : r && r.error === 'too_many_attempts' ? (lang === 'ar' ? 'محاولات كتير، استنى شوية' : 'Too many attempts, wait a bit') : r && r.error === 'default_password' ? t('errPassDefault', lang) : r && r.error === 'same_password' ? t('errPassSame', lang) : r && r.error === 'weak_password' ? t('passWeak', lang) : t('connErr', lang));
+                            } catch { E2(t('connErr', lang)); }
+                        }}>{profPw.busy ? (lang === 'ar' ? 'جاري الحفظ…' : 'Saving…') : (lang === 'ar' ? 'حفظ كلمة السر' : 'Save password')}</button>
+                    </div>
+                    {session.role === 'parent' && (() => {
+                        const ar = lang === 'ar';
+                        const myDel = guardReqs.find(r => r.kind === 'delreq' && !r.done);
+                        const hasKids = parentMyKids.length > 0 || !!pv;
+                        const sendDelReq = async () => {
+                            if (delReq.busy) return;
+                            setDelReq({ busy: true, pw: '', msg: '' });
+                            setGuardReqs(rs => [...rs, { id: 'r' + Date.now(), kind: 'delreq' as const, parent: session.username, kidName: '', done: false }]);
+                            const r = await greqCall('greqCreate', { kind: 'delreq' });
+                            if (!r || !r.ok) { setGuardReqs(rs => rs.filter(x => x.kind !== 'delreq')); setDelReq({ busy: false, pw: '', msg: ar ? 'ما اتبعتش. جرّب تاني.' : 'Not sent. Try again.' }); }
+                            else setDelReq({ busy: false, pw: '', msg: '' });
+                        };
+                        const doSelfDelete = async () => {
+                            if (delReq.busy) return;
+                            if (!delReq.pw) { setDelReq({ ...delReq, msg: ar ? 'اكتب كلمة السر للتأكيد' : 'Type your password to confirm' }); return; }
+                            setDelReq({ ...delReq, busy: true, msg: '' });
+                            try {
+                                const r = await authData.selfDelete({ token: session.token, password: delReq.pw });
+                                if (r && r.ok && r.converted === 'delreq') { setGuardReqs(rs => rs.some(x => x.kind === 'delreq' && !x.done) ? rs : [...rs, { id: 'r' + Date.now(), kind: 'delreq' as const, parent: session.username, kidName: '', done: false }]); setDelReq({ busy: false, pw: '', msg: '' }); greqSyncRef.current(); return; }
+                                if (r && r.ok) { window.alert(ar ? 'تم حذف حسابك' : 'Your account was deleted'); const tok = session.token; setLsSession(null); authData.logout({ token: tok }).catch(() => {}); try { ['att.cache.v1', 'att.offcred.v1', 'att.queue.v1', 'att.conflicts.v1'].forEach(k => localStorage.removeItem(k)); } catch {} window.location.reload(); return; }
+                                setDelReq({ busy: false, pw: '', msg: r && r.error === 'wrong_credentials' ? (ar ? 'كلمة السر غلط' : 'Wrong password') : r && r.error === 'too_many_attempts' ? (ar ? 'محاولات كتير، استنى شوية' : 'Too many attempts, wait a bit') : t('connErr', lang) });
+                            } catch { setDelReq({ busy: false, pw: '', msg: t('connErr', lang) }); }
+                        };
+                        return <div data-testid="danger-zone" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                            <div style={{ fontWeight: 800, color: 'var(--red)' }}>{ar ? 'حذف الحساب' : 'Delete account'}</div>
+                            {myDel ? <>
+                                <div className="att-sub" style={{ margin: 0, fontSize: 12 }}>{ar ? 'طلبك عند المسؤول دلوقتي وهيراجعه. لو عدت ٣٠ يوم من غير رد، حسابك هيتقفل تلقائيًا. أطفالك هيفضلوا موجودين في التطبيق عادي.' : 'Your request is with the admin now. If 30 days pass with no answer, your account closes automatically. Your children stay in the app as usual.'}</div>
+                                <button type="button" data-testid="delreq-pending" className="att-btn att-btn-orange" disabled style={{ opacity: .55 }}>{ar ? 'طلب حذف الحساب قيد المراجعة' : 'Deletion request under review'}</button>
+                            </> : hasKids ? <>
+                                <div className="att-sub" style={{ margin: 0, fontSize: 12 }}>{ar ? 'عندك أطفال مسجلين في التطبيق، فحذف حسابك بيتم بطلب للمسؤول وبيراجعه خلال ٣٠ يوم. أطفالك هيفضلوا موجودين في التطبيق عادي، وحسابك شغال لحد ما الطلب يتقبل.' : 'You have children registered in the app, so your account is deleted through a request the admin reviews within 30 days. Your children stay in the app as usual, and your account keeps working until the request is accepted.'}</div>
+                                {delReq.msg && <div data-testid="delreq-msg" style={{ fontSize: 12, fontWeight: 700, color: '#FF8A80' }}>{delReq.msg}</div>}
+                                <button type="button" data-testid="delreq-send" className="att-btn att-btn-orange" disabled={delReq.busy} onClick={() => void sendDelReq()}>{delReq.busy ? '…' : (ar ? 'طلب حذف الحساب' : 'Request account deletion')}</button>
+                            </> : <>
+                                <div className="att-sub" style={{ margin: 0, fontSize: 12 }}>{ar ? 'حذف حسابك نهائي ومش هينفع يرجع. اكتب كلمة السر للتأكيد.' : 'Deleting your account is permanent and cannot be undone. Type your password to confirm.'}</div>
+                                <input type="password" dir="ltr" data-testid="selfdel-pw" autoComplete="current-password" placeholder={ar ? 'كلمة السر' : 'Password'} value={delReq.pw} onChange={e => setDelReq({ ...delReq, pw: e.target.value, msg: '' })} style={{ background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: 12, padding: '11px 12px', fontSize: 14, color: 'var(--title)' }} />
+                                {delReq.msg && <div data-testid="selfdel-msg" style={{ fontSize: 12, fontWeight: 700, color: '#FF8A80' }}>{delReq.msg}</div>}
+                                <button type="button" data-testid="selfdel-send" className="att-btn" style={{ background: 'var(--red)', color: '#fff' }} disabled={delReq.busy} onClick={() => void doSelfDelete()}>{delReq.busy ? '…' : (ar ? 'حذف حسابي نهائيًا' : 'Delete my account permanently')}</button>
+                            </>}
+                        </div>;
+                    })()}
+                    <button type="button" className="att-btn att-btn-ghost" onClick={() => setProfOpen(false)}>{lang === 'ar' ? 'إغلاق' : 'Close'}</button>
+                </div>
+            </Sheet>}
+            {session && <button type="button" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => setLogoutAsk(true)}>{t('logout', lang)}</button>}
+            {session && logoutAsk && <Sheet onClose={() => setLogoutAsk(false)}>
+                <div className="att-title" style={{ fontSize: 18, textAlign: 'center' }}>{t('logoutAsk', lang)}</div>
+                <button type="button" className="att-btn att-btn-orange" onClick={async () => { const tok = session.token; setLsSession(null); authData.logout({ token: tok }).catch(() => {}); try { ['att.cache.v1', 'att.offcred.v1', 'att.queue.v1', 'att.conflicts.v1'].forEach(k => localStorage.removeItem(k)); } catch {} await pushUnlink(); window.location.reload(); }}>{t('logoutYes', lang)}</button>
+                <button type="button" className="att-btn att-btn-ghost" onClick={() => setLogoutAsk(false)}>{t('logoutNo', lang)}</button>
+            </Sheet>}
+            <ModeButtons dark={dark} setDark={setDark} lang={lang} setLang={setLang} />
+        </div>
+    </div>;
+}

@@ -1,0 +1,191 @@
+import { attendanceData } from '../data/attendanceData';
+import React from 'react';
+import { t } from '../../../core/i18n/strings';
+import { fmtFull } from '../../../core/format/dates';
+import { PICK_STAGES, YOUTH_MIXED, clsOf } from '../../families/domain/families';
+import { nm, trData } from '../../../core/i18n/names';
+import { num } from '../../../core/ui/pager';
+import { I } from '../../../core/i18n/icons';
+import { Mark } from '../domain/attendance';
+import { askConfirm } from '../../../core/ui/ConfirmHost';
+import { apiCall } from '../../../core/api/client';
+import { enqueue } from '../../../core/offline/offline';
+import { TodayBanner } from '../../schedule/presentation/Schedule';
+import { FamilyPicker, IdTag } from '../../families/presentation/FamilyPicker';
+import { DayCalendar } from './DayCalendar';
+import { Empty } from '../../../core/ui/Empty';
+import type { Kid } from '../../kids/domain/kid';
+import type { Perms } from '../../staff/domain/permissions';
+import type { Role, Session } from '../../auth/domain/session';
+import type { SD } from '../../schedule/presentation/Schedule';
+
+/** Screen markup for "attendanceFull". All state and handlers come from the shell (app/App.tsx) through `s`. */
+export interface AttendanceScreenProps {
+    activeCls: string;
+    alertThreshold: number;
+    allInClass: Kid[];
+    attClasses: { id: string; color: string; name: { ar: string; en: string; }; stage: string; year: number; sex: string; }[];
+    attKind: string;
+    attRows: [string, string, string, (string | undefined)?][];
+    calDates: string[];
+    calOpen: boolean;
+    canRecHere: boolean;
+    classKids: Kid[];
+    clsList: { id: string; color: string; name: { ar: string; en: string; }; stage: string; year: number; sex: string; }[];
+    currentCls: string;
+    effCan: (cls: string, kind: "school" | "hymn" | null, perm: keyof Perms) => boolean;
+    effKind: string;
+    flashErr: (key: string) => void;
+    histOf: (k: Kid) => Mark[];
+    hymnAtt: { [x: string]: { d: string; lesson: string; status: string; g?: string; }[]; };
+    isPast: boolean;
+    kids: Kid[];
+    kindOfRow: (r: [string, string, string, string?]) => string;
+    lang: "ar" | "en";
+    mark: (id: string, v: Mark) => void;
+    marks: { [x: string]: Mark; };
+    marksDirtyRef: React.RefObject<boolean>;
+    marksInitRef: React.RefObject<Record<string, Mark>>;
+    mixedActive: boolean;
+    pastDates: string[];
+    pickerShown: boolean;
+    presentCount: number;
+    query: string;
+    queued: boolean;
+    refresh: (bg?: boolean) => void;
+    role: Role | null;
+    saveBusy: boolean;
+    saved: boolean;
+    schedD: SD | null;
+    session: Session | null;
+    setActiveCls: (value: React.SetStateAction<string>) => void;
+    setAttKind: (value: React.SetStateAction<string>) => void;
+    setCalOpen: (value: React.SetStateAction<boolean>) => void;
+    setLsQueue: (value: React.SetStateAction<any[]>) => void;
+    setMarks: (value: React.SetStateAction<Record<string, Mark>>) => void;
+    setOffline: (value: React.SetStateAction<boolean>) => void;
+    setQrOpen: (value: React.SetStateAction<boolean>) => void;
+    setQuery: (value: React.SetStateAction<string>) => void;
+    setQueued: (value: React.SetStateAction<boolean>) => void;
+    setSaveBusy: (value: React.SetStateAction<boolean>) => void;
+    setSaved: (value: React.SetStateAction<boolean>) => void;
+    setSchedOpen: (value: React.SetStateAction<number | null>) => void;
+    setSelectedKid: (value: React.SetStateAction<Kid | null>) => void;
+    setViewDate: (value: React.SetStateAction<string>) => void;
+    stepDay: (dir: 1 | -1) => void;
+    svcTypes: { id: string; name: string; archived?: boolean; }[];
+    todayIso: string;
+    todayStr: string;
+    viewDate: string;
+    viewMarks: { [x: string]: Mark; };
+    visibleClasses: { id: string; color: string; name: { ar: string; en: string; }; stage: string; year: number; sex: string; }[];
+    youthMixedOk: boolean;
+    youthRecFams: { id: string; color: string; name: { ar: string; en: string; }; stage: string; year: number; sex: string; }[];
+}
+
+export function AttendanceScreen(s: AttendanceScreenProps) {
+    const { activeCls, alertThreshold, allInClass, attClasses, attKind, attRows, calDates, calOpen, canRecHere, classKids, clsList, currentCls, effCan, effKind, flashErr, histOf, hymnAtt, isPast, kids, kindOfRow, lang, mark, marks, marksDirtyRef, marksInitRef, mixedActive, pastDates, pickerShown, presentCount, query, queued, refresh, role, saveBusy, saved, schedD, session, setActiveCls, setAttKind, setCalOpen, setLsQueue, setMarks, setOffline, setQrOpen, setQuery, setQueued, setSaveBusy, setSaved, setSchedOpen, setSelectedKid, setViewDate, stepDay, svcTypes, todayIso, todayStr, viewDate, viewMarks, visibleClasses, youthMixedOk, youthRecFams } = s;
+    return <div className="att-shell">
+        <div className="att-topbar">
+            <div>
+                <div className="att-title" style={{ fontSize: 20 }}>{isPast ? t('pastTitle', lang) : t('today', lang)}</div>
+                <div className="att-sub">{fmtFull(isPast ? viewDate : todayStr, lang)}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'wrap', minWidth: 0 }}>
+                    <span style={{ fontWeight: 800, fontSize: 17, color: 'var(--title)', overflowWrap: 'break-word', minWidth: 0 }}>{currentCls === '' ? t('pickFamilyFirst', lang) : <><span className="att-dot" style={{ background: mixedActive ? 'var(--orange)' : clsOf(currentCls).color, width: 11, height: 11, display: 'inline-block', marginInlineEnd: 5 }} />{mixedActive ? t('allYouth', lang) : (lang === 'ar' ? `أسرة ${clsOf(currentCls).name[lang]}` : `${clsOf(currentCls).name[lang]} family`)}</>}</span>
+                    {!mixedActive && currentCls !== '' && <span className="att-sub" style={{ overflowWrap: 'break-word', minWidth: 0 }}>{[(((clsOf(currentCls) as any).stage || '') ? ((PICK_STAGES.find(x => x.ar === (clsOf(currentCls) as any).stage) as any)?.[lang] || (clsOf(currentCls) as any).stage) : ''), trData((clsOf(currentCls) as any).sex || '', lang), (((clsOf(currentCls) as any).stage === 'شباب' && Number((clsOf(currentCls) as any).year) > 0) ? (lang === 'ar' ? `دفعة ${num((clsOf(currentCls) as any).year, lang)}` : `Cohort ${(clsOf(currentCls) as any).year}`) : '')].filter(Boolean).join(' · ')}</span>}
+                </div>
+                {mixedActive && <div className="att-sub" style={{ marginTop: 2, overflowWrap: 'break-word', lineHeight: 1.6 }}>{youthRecFams.map((c: any) => c.name[lang] + (Number(c.year) > 0 ? (lang === 'ar' ? ` (دفعة ${num(c.year, lang)})` : ` (cohort ${c.year})`) : '')).join(' + ')}</div>}
+            </div>
+            <button type="button" className="att-iconbtn" onClick={() => setQrOpen(true)} aria-label="QR" style={{ color: 'var(--orange)', background: 'var(--surface)', border: '1.5px solid var(--line)' }}>{I.qr}</button>
+        </div>
+        {schedD && session && role !== 'parent' && <TodayBanner lang={lang} d={schedD} classes={clsList as any} role={role || ''} kind={effKind} kids={kids as any} attRows={attRows as any} onOpen={() => setSchedOpen(0)} />}
+        <div>
+            <div className="att-sub" style={{ fontWeight: 700, marginBottom: 2 }}>{t('pickKind', lang)}</div>
+            <div className="att-chips">
+            {svcTypes.filter(s2 => !s2.archived).map(s2 => <button key={s2.id} type="button" className={effKind === s2.id ? 'att-chip on' : 'att-chip'} onClick={() => { setAttKind(s2.id); setViewDate(''); if (s2.id !== 'school' && activeCls === YOUTH_MIXED && youthRecFams.length) setActiveCls(youthRecFams[0].id); { const tm: Record<string, Mark> = {}; kids.forEach(k => { tm[k.id] = null; }); if (s2.id === 'hymn') kids.forEach(k => { const hx = (hymnAtt[k.id] || []).find(x => x.d === todayStr); if (hx) tm[k.id] = hx.status === 'غائب' ? 'a' : 'p'; }); else attRows.forEach(rw => { if (rw[0] === todayStr && kindOfRow(rw) === s2.id) tm[rw[1]] = rw[2] as Mark; }); setMarks(tm); setSaved(false); setQueued(false); } }}>{nm('svc', s2.id, s2.name, lang)}</button>)}
+            </div>
+        </div>
+        {pickerShown && <FamilyPicker classes={attClasses} current={currentCls} onPick={setActiveCls} lang={lang} allStages={role === 'admin'} mixedOn={currentCls === YOUTH_MIXED} extraFor="شباب" extra={effKind === 'school' && youthMixedOk ? <button type="button" className={currentCls === YOUTH_MIXED ? 'att-chip on' : 'att-chip'} onClick={() => setActiveCls(currentCls === YOUTH_MIXED ? (youthRecFams[0]?.id || 'sky') : YOUTH_MIXED)}>{t('allYouth', lang)}</button> : null} />}
+        {visibleClasses.length > 0 && visibleClasses.some((c: any) => !c.stage) && (role === 'admin' || attClasses.length === 0) && <div className="att-banner" style={{ color: 'var(--title)' }}>{I.warn}<div style={{ flex: 1 }}>{role === 'admin' ? t('unclassHintAdmin', lang) : t('unclassHintUser', lang)}</div></div>}
+        {(pastDates.length > 0 || calDates.length > 0) && <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {attKind === 'school' && pastDates.length > 0 && <button type="button" className="att-iconbtn" onClick={() => stepDay(-1)} disabled={isPast && pastDates.indexOf(viewDate) === 0} style={lang === 'ar' ? {} : { transform: 'scaleX(-1)' }}>{I.back}</button>}
+            <div style={{ flex: 1, textAlign: 'center', fontSize: 13, fontWeight: 700, color: 'var(--title)' }}>{fmtFull(isPast ? viewDate : todayStr, lang)}</div>
+            {attKind === 'school' && pastDates.length > 0 && <button type="button" className="att-iconbtn" onClick={() => stepDay(1)} disabled={!isPast} style={lang === 'ar' ? { transform: 'scaleX(-1)' } : {}}>{I.back}</button>}
+            <button type="button" className={calOpen ? 'att-mini' : 'att-mini att-mini-ghost'} onClick={() => setCalOpen(o => !o)}>{t('calOpen', lang)}</button>
+        </div>}
+        {calOpen && <div className="att-card">{calDates.length ? <DayCalendar dates={calDates} selected={isPast ? viewDate : todayStr} lang={lang} onPick={d => { setViewDate(d === todayStr ? '' : d); setCalOpen(false); }} /> : <div className="att-sub">{t('calNoDays', lang)}</div>}</div>}
+        {isPast && <div className="att-banner" style={{ background: 'color-mix(in srgb, var(--orange) 16%, var(--bg))', color: 'var(--title)' }}>{I.warn}<div style={{ flex: 1 }}>{t('pastDay', lang)}</div><button type="button" className="att-mini att-mini-ghost" onClick={() => setViewDate('')}>{t('backToday', lang)}</button></div>}
+        {currentCls !== '' && <div className="att-summary">
+            <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 800, fontSize: 15, whiteSpace: 'nowrap' }}>{num(presentCount, lang)} {t('presentOf', lang)} {num(allInClass.length, lang)}</div>
+            <div style={{ fontSize: 12, opacity: .85 }}>{isPast ? fmtFull(viewDate, lang) : `${t('savingFor', lang)} ${fmtFull(todayStr, lang)}`}</div>
+            </div>
+        {!isPast && (currentCls === YOUTH_MIXED ? mixedActive : canRecHere) && allInClass.length > 0 && <div className="att-chips" style={{ gap: 8 }}>
+            <button type="button" className="att-chip att-markall" data-testid="mark-all" onClick={() => { marksDirtyRef.current = true; setMarks(m => { const n = { ...m }; classKids.forEach(k => { n[k.id] = 'p'; }); return n; }); setSaved(false); setQueued(false); }}>{lang === 'ar' ? 'حضّر الكل' : 'All present'}</button>
+            <button type="button" className="att-chip" data-testid="mark-all-absent" onClick={() => { marksDirtyRef.current = true; setMarks(m => { const n = { ...m }; classKids.forEach(k => { n[k.id] = 'a'; }); return n; }); setSaved(false); setQueued(false); }}>{lang === 'ar' ? 'غيّب الكل' : 'All absent'}</button>
+            <button type="button" className="att-chip" data-testid="mark-all-clear" onClick={() => { marksDirtyRef.current = true; setMarks(m => { const n = { ...m }; classKids.forEach(k => { n[k.id] = null; }); return n; }); setSaved(false); setQueued(false); }}>{lang === 'ar' ? 'مسح الكل' : 'Clear all'}</button>
+        </div>}
+        </div>}
+        {session && role !== 'admin' && visibleClasses.length === 0 && <div className="att-card" style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 13 }}>{t('noClassesForYou', lang)}</div>}
+        {<div className="att-search">{I.search}<input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('searchPh', lang)} /></div>}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--muted)', padding: '0 4px', flexWrap: 'wrap' }}>
+            <span style={{ fontWeight: 700 }}>{t('histLegend', lang)}:</span>
+            <span style={{ width: 16, height: 16, borderRadius: 5, background: 'var(--green)', display: 'inline-block' }} />
+            <span>{t('histP', lang)}</span>
+            <span style={{ width: 16, height: 16, borderRadius: 5, background: 'var(--red-bg)', border: '1px solid var(--red)', display: 'inline-block' }} />
+            <span>{t('histA', lang)}</span>
+            <span>({t('histDir', lang)})</span>
+        </div>
+        {classKids.map(k => {
+            const c = clsOf(k.cls);
+            const kidRec = currentCls === YOUTH_MIXED ? (mixedActive && effCan(k.cls, 'school', 'recAtt')) : canRecHere;
+            return <div className="att-kid" key={k.id}>
+                <button type="button" className="att-avatar" style={{ background: c.color }} onClick={() => setSelectedKid(k)}>{k.name[lang][0]}</button>
+                <div className="att-kidname">
+                    <button type="button" onClick={() => setSelectedKid(k)}>{k.name[lang]}</button><IdTag id={k.id} />
+                    <div className="att-kidclass"><span className="att-dot" style={{ background: c.color, width: 7, height: 7 }} />{c.name[lang]}{k.streak >= alertThreshold ? ` · ⚠ ${num(k.streak, lang)}` : ''}</div>
+                    <div style={{ display: 'flex', gap: 3, marginTop: 4 }}>{histOf(k).slice(-5).map((h, i) => <span key={i} style={{ width: 12, height: 12, borderRadius: 4, background: h === 'p' ? 'var(--green)' : h === 'a' ? 'var(--red-bg)' : 'var(--line)', border: h === 'a' ? '1px solid var(--red)' : 'none' }} />)}</div>
+                </div>
+                <button type="button" disabled={isPast || !kidRec} className={viewMarks[k.id] === 'p' ? 'att-mark att-p-on' : 'att-mark att-p-off'} onClick={() => mark(k.id, 'p')}>{t('present', lang)}{viewMarks[k.id] === 'p' ? ' ✓' : ''}</button>
+                <button type="button" disabled={isPast || !kidRec} className={viewMarks[k.id] === 'a' ? 'att-mark att-a-on' : 'att-mark att-a-off'} onClick={() => mark(k.id, 'a')}>{t('absent', lang)}{viewMarks[k.id] === 'a' ? ' ✕' : ''}</button>
+            </div>;
+        })}
+        {classKids.length === 0 && allInClass.length > 0 && <Empty ic={I.search || I.warn} text={t('noSearchResults', lang)} />}
+        {saved && currentCls !== '' && <div className="att-saved">{I.check}{t('savedOk', lang)} · {num(presentCount, lang)}/{num(allInClass.length, lang)}</div>}
+        {queued && currentCls !== '' && <div className="att-saved" style={{ background: 'var(--orange)' }}>{I.check}{t('queuedMsg', lang)}</div>}
+        {!isPast && currentCls !== '' && (currentCls === YOUTH_MIXED ? mixedActive : canRecHere) && <button type="button" className="att-btn att-btn-orange att-attsave" disabled={saveBusy} style={saveBusy ? { opacity: 0.6 } : {}} onClick={() => askConfirm('save', async () => {
+            if (session) {
+                if (saveBusy) return;
+                const m: Record<string, string | null> = {};
+                allInClass.forEach(k => { if (marks[k.id]) m[k.id] = marks[k.id]!; else if (marksInitRef.current[k.id]) m[k.id] = null; });
+                setSaveBusy(true);
+                try {
+                    let r: any;
+                    if (effKind === 'hymn') {
+                        // Hymns: one server write per kid (same store as before), all-or-report.
+                        r = { ok: true };
+                        for (const k of allInClass) {
+                            const cur = (hymnAtt[k.id] || []).find(x => x.d === todayIso);
+                            const was = cur ? (cur.status === 'غائب' ? 'a' : 'p') : null;
+                            const now2 = marks[k.id] || null;
+                            if (was === now2) continue;
+                            const rr = await attendanceData.setHymnAtt(now2 ? { token: session.token, code: k.id, date: todayIso, group: k.cls || currentCls, present: now2 === 'p', lesson: '' } : { token: session.token, code: k.id, date: todayIso, group: k.cls || currentCls, clear: true });
+                            if (!rr || !rr.ok) { r = rr || { ok: false }; break; }
+                        }
+                    } else r = await attendanceData.saveAttendance({ token: session.token, date: todayIso, marks: m, kind: currentCls === YOUTH_MIXED ? 'school' : effKind });
+                    if (r && r.ok) {
+                        setSaved(true); setQueued(false); setOffline(false);
+                        refresh(true);
+                    } else {
+                        flashErr(r && r.error === 'no_permission' ? 'noPermGen' : 'connErr');
+                    }
+                } catch {
+                    setLsQueue(enqueue({ type: 'saveAttendance', date: todayIso, marks: m, kind: currentCls === YOUTH_MIXED ? 'school' : effKind, user: session ? session.username : '' }));
+                    setQueued(true); setSaved(false); setOffline(true);
+                }
+                setSaveBusy(false);
+            } else setSaved(true);
+        }, lang === 'ar' ? `هتحفظ الحضور: ${num(allInClass.filter(k => marks[k.id] === 'p').length, lang)} حاضر، ${num(allInClass.filter(k => marks[k.id] === 'a').length, lang)} غايب، ${num(allInClass.filter(k => !marks[k.id]).length, lang)} من غير تسجيل. متأكد؟` : `Save attendance: ${allInClass.filter(k => marks[k.id] === 'p').length} present, ${allInClass.filter(k => marks[k.id] === 'a').length} absent, ${allInClass.filter(k => !marks[k.id]).length} not marked?`)}>{saveBusy ? t('saving', lang) : t('save', lang)}</button>}
+
+    </div>;
+}

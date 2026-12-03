@@ -1,0 +1,60 @@
+import React from 'react';
+import { T, t } from '../../../core/i18n/strings';
+import { I } from '../../../core/i18n/icons';
+import { num } from '../../../core/ui/pager';
+import type { Role, Session } from '../../auth/domain/session';
+
+/** Screen markup for "adminHome". All state and handlers come from the shell (app/App.tsx) through `s`. */
+export interface AdminHomeProps {
+    admChip: string;
+    admQ: string;
+    adminTiles: { id: "users" | "home" | "names" | "kids" | "families" | "assign" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive"; key: keyof typeof T; icon: React.ReactNode; bg: string; }[];
+    ar: boolean;
+    lang: "ar" | "en";
+    role: Role | null;
+    session: Session | null;
+    setAdmChip: (value: React.SetStateAction<string>) => void;
+    setAdmQ: (value: React.SetStateAction<string>) => void;
+    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "assign" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+}
+
+export function AdminHome(s: AdminHomeProps) {
+    const { admChip, admQ, adminTiles, ar, lang, role, session, setAdmChip, setAdmQ, setAdminView } = s;
+    return <div className="att-shell">
+        <div>
+            <div className="att-title" style={{ fontSize: 20 }}>{t('adminPanel', lang)}</div>
+            <div className="att-sub">{t('adminSub', lang)}</div>
+        </div>
+        {(() => {
+            const shown = adminTiles.filter(tile => role === 'admin' || ((tile.id === 'users' || tile.id === 'assign' || tile.id === 'compaccess') && (!!session?.leader || !!session?.perms?.['users'] || !session)) || (tile.id === 'families' && !!session?.perms?.['nurseryFam']) || (tile.id === 'events' && !!session?.leader));
+            const groups: { k: string; ar: string; en: string; ids: string[] }[] = [
+                { k: 'p', ar: 'الأطفال والأسر', en: 'Kids and families', ids: ['kids', 'families', 'assign', 'bdays'] },
+                { k: 's', ar: 'الخدمة', en: 'Service', ids: ['svcs', 'follow', 'dcheck', 'events', 'srvatt', 'points'] },
+                { k: 'a', ar: 'الحسابات', en: 'Accounts', ids: ['users', 'compaccess', 'perms'] },
+                { k: 'y', ar: 'النظام', en: 'System', ids: ['reports', 'broadcast', 'names', 'settings'] },
+            ];
+            const rest = shown.filter(x => !groups.some(g => g.ids.includes(x.id as string)));
+            const gs = (rest.length ? [...groups, { k: 'o', ar: 'أخرى', en: 'Other', ids: rest.map(x => x.id as string) }] : groups).filter(g => shown.some(x => g.ids.includes(x.id as string)));
+            const q = admQ.trim().toLowerCase();
+            const match = (x: typeof shown[number]) => !q || (T[x.key] as any).ar.toLowerCase().includes(q) || (T[x.key] as any).en.toLowerCase().includes(q);
+            const go = (id: any) => setAdminView(id);
+            const search = <div className="adm-search"><span className="adm-search-ic">{I.search}</span><input data-testid="adm-search" value={admQ} onChange={e => setAdmQ(e.target.value)} placeholder={lang === 'ar' ? 'دوّر في الإعدادات...' : 'Search...'} />{admQ && <button type="button" className="adm-search-x" onClick={() => setAdmQ('')}>×</button>}</div>;
+            const tileBtn = (tile: typeof shown[number], big?: boolean) => <button key={tile.id} type="button" className={big ? 'att-tile att-tile-btn adm-big' : 'att-tile att-tile-btn'} onClick={() => go(tile.id)}>
+                <div className="att-tile-ic" style={{ background: tile.bg }}>{tile.icon}</div>
+                <div className="att-tile-t">{t(tile.key, lang)}</div>
+            </button>;
+            const chips = [{ k: 'all', ar: 'الكل', en: 'All', n: shown.length }, ...gs.map(g => ({ k: g.k, ar: g.ar, en: g.en, n: shown.filter(x => g.ids.includes(x.id as string)).length }))];
+            const gi = (x: typeof shown[number]) => { const n = gs.findIndex(g => g.ids.includes(x.id as string)); return n < 0 ? 99 : n; };
+            const list = shown.filter(x => match(x) && (admChip === 'all' || (gs.find(g => g.k === admChip) || { ids: [] as string[] }).ids.includes(x.id as string))).sort((x, y) => gi(x) - gi(y));
+            return <>
+                {search}
+                <div className="att-chips adm-chips" data-testid="adm-chips">{chips.map(c => <button key={c.k} type="button" className={admChip === c.k ? 'att-chip on' : 'att-chip'} onClick={() => setAdmChip(c.k)}>{lang === 'ar' ? c.ar : c.en} ({num(c.n, lang)})</button>)}</div>
+                <div className="att-tiles att-tiles-9 adm-grid">{list.map(x => tileBtn(x, true))}</div>
+                {!list.length && <div className="att-sub" style={{ textAlign: 'center', padding: 14 }}>{t('noSearchResults', lang)}</div>}
+            </>;
+        })()}
+        {/* «شيل سجل عمليات عند ادمن ملهوش لازمه»: the operations log is no
+            longer shown in the admin UI. The backend auditLog writes stay
+            untouched in the sheet for review — display only was removed. */}
+    </div>;
+}
