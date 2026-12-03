@@ -1318,6 +1318,7 @@ function handle(b) {
 function handleInner_(b) {
   const a = b && b.action;
   { const r = (typeof schedHandle === 'function') ? schedHandle(b) : null; if (r) return r; }
+  { const r = (typeof contactHandle === 'function') ? contactHandle(b) : null; if (r) return r; }
   { const r = (typeof guardReqHandle === 'function') ? guardReqHandle(b) : null; if (r) return r; }
   { const r = (typeof archHandle === 'function') ? archHandle(b) : null; if (r) return r; }
   { const r = (typeof pageHandle === 'function') ? pageHandle(b) : null; if (r) return r; }
