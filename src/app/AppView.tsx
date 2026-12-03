@@ -298,8 +298,11 @@ export function AppView(s: AppViewProps) {
             {missingOpen && <Sheet onClose={() => setMissingOpen(false)}><div data-testid="missing-sheet" style={{ display: 'flex', flexDirection: 'column', gap: 10, color: 'var(--title)' }}>
                 <div style={{ fontWeight: 800, fontSize: 16 }}>{t('myKidMissing', lang)}</div>
                 <div className="att-sub" style={{ margin: 0 }}>{t('myKidMissingHint', lang)}</div>
-                <div className="att-sub" data-testid="missing-example" style={{ margin: 0, fontSize: 12.5, color: 'var(--muted)' }}>{t('missingExample', lang)}</div>
-                <div className="att-field" style={{ margin: 0 }}><textarea data-testid="missing-name" className="att-textarea" rows={4} maxLength={400} value={missingName} onChange={e => setMissingName(e.target.value)} placeholder={t('myKidMissingPh', lang)} /></div>
+                {/* one box: the example is pinned inside the frame and stays visible while typing */}
+                <div data-testid="missing-box" style={{ border: '1.5px solid var(--line)', borderRadius: 14, background: 'var(--bg)', display: 'flex', flexDirection: 'column', padding: '2px 2px 0' }}>
+                    <textarea data-testid="missing-name" rows={4} maxLength={400} value={missingName} onChange={e => setMissingName(e.target.value)} placeholder={t('myKidMissingPh', lang)} style={{ width: '100%', border: 'none', background: 'transparent', padding: '10px 12px 4px', fontFamily: 'inherit', fontSize: 14, color: 'var(--ink)', outline: 'none', resize: 'none', minHeight: 96 }} />
+                    <div data-testid="missing-example" style={{ fontSize: 12, color: 'var(--muted)', borderTop: '1px dashed var(--line)', margin: '0 10px', padding: '6px 2px 8px' }}>{t('missingExample', lang)}</div>
+                </div>
                 {missingSent ? <div className="att-sub" data-testid="missing-sent" style={{ margin: 0 }}>{t('missingSent', lang)}</div> : <button type="button" data-testid="missing-send" className="att-btn att-btn-orange" disabled={missingName.trim().length < 3} onClick={() => { setGuardReqs(rs => [...rs, { id: 'r' + Date.now(), kind: 'missing', parent: (session && ((session as any).guardianEmail || session.username)) || '', kidName: missingName.trim(), done: false }]); if (API_URL && session) greqCall('greqCreate', { kind: 'missing', text: missingName.trim() }); setMissingSent(true); flashMsg(t('myKidMissingDone', lang)); }}>{t('myKidMissingSend', lang)}</button>}
                 <button type="button" className="att-mini att-mini-ghost" onClick={() => setMissingOpen(false)}>{t('cancel', lang)}</button>
             </div></Sheet>}
