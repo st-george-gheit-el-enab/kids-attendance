@@ -1,0 +1,186 @@
+// SrvAtt.gs — teacher attendance (2026-12-03). Additive file: one new tab
+// «حضور الأساتذة» plus two actions (srvAttList / srvAttSave), hooked from
+// handleInner_ in file_2. Admin and أمين/أمينة خدمة only.
+// Semantics: one row per (date, username) marked present/absent. Saving a date
+// REPLACES that date's full mark set with what the client sends (unmarked =
+// no row), so a re-save after fixing a mis-tap is clean.
+const TAB_SRVATT = 'حضور الأساتذة';
+const SRVATT_HEAD = ['التاريخ', 'المستخدم', 'الاسم', 'الحالة', 'سجّلها', 'وقت التسجيل', 'المصدر'];
+// Source column (G): blank or 'm' = marked by a person; 'k' = auto-present because the
+// teacher recorded kids attendance; 'e' = auto-absent after the service ended.
+// Priority: manual beats automatic. 'k' may replace 'e'. The end-of-service tick never touches an existing row.
+
+function srvAttToday_() {
+  return Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd');
+}
+
+// Sheets auto-parses ISO date strings into Date cells; normalize on read.
+function srvAttDate_(x) {
+  if (x instanceof Date) return Utilities.formatDate(x, 'Africa/Cairo', 'yyyy-MM-dd');
+  return String(x || '').trim();
+}
+
+
+// Leader scope: أمين/أمينة الخدمة marks only teachers of their own stage.
+// Returns null for admin (no restriction), else a {username: true} map.
+function srvAttStage_(x) {
+  // Stage names come from two tabs and may differ in spacing or hamza spelling.
+  return String(x || '').replace(/[\u0623\u0625\u0622]/g, '\u0627').replace(/\s+/g, ' ').trim();
+}
+
+function srvAttScope_(sess) {
+  if (sess.role === 'admin') return null;
+  const stage = srvAttStage_(sess.leaderStage);
+  const stBy = {};
+  classesList().forEach(c => { stBy[String(c.id)] = srvAttStage_(c.stage); });
+  const ok = {};
+  table(TAB.users).data.forEach(r => {
+    const un = String(r[0] || ''); if (!un) return;
+    const role = String(r[2] || '').trim();
+    if (role === 'مسؤول' || role === 'ولي أمر') return;
+    let st = '';
+    if (String(r[11] || '') === 'نعم') st = srvAttStage_(r[12]);
+    else { const cid = clsIdFromName(r[3]); st = cid ? (stBy[cid] || '') : ''; }
+    if (st && st === stage) ok[un] = true;
+  });
+  return ok;
+}
+
+function srvAttHandle(b) {
+  const a = b && b.action;
+  if (a !== 'srvAttList' && a !== 'srvAttSave') return null;
+  const sess = auth(b);
+  if (!sess) return { ok: false, error: 'not_logged_in' };
+  if (sess.mustChange) return { ok: false, error: 'must_change' };
+  if (!(sess.role === 'admin' || sess.leader)) return { ok: false, error: 'no_permission' };
+  const date = String(b.date || '').trim() || srvAttToday_();
+  // Today only, decided server-side: a client-supplied date other than today is rejected.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date !== srvAttToday_()) return { ok: false, error: 'bad_date' };
+  const scope = srvAttScope_(sess);
+  if (a === 'srvAttList') return srvAttList_(date, scope);
+  return srvAttSave_(sess, date, b.marks, scope);
+}
+
+function srvAttList_(date, scope) {
+  const sh = ensureTab(TAB_SRVATT, SRVATT_HEAD);
+  const v = sh.getDataRange().getValues();
+  const marks = {}; const src = {};
+  let savedBy = '', savedAt = '';
+  for (let i = 1; i < v.length; i++) {
+    const r = v[i];
+    if (srvAttDate_(r[0]) !== date || !r[1]) continue;
+    if (scope && !scope[String(r[1])]) continue;
+    marks[String(r[1])] = String(r[3]) === 'a' ? 'a' : 'p';
+    src[String(r[1])] = String(r[6] || '') || 'm';
+    savedBy = String(r[4] || '');
+    savedAt = (r[5] instanceof Date) ? Utilities.formatDate(r[5], 'Africa/Cairo', 'yyyy-MM-dd HH:mm') : String(r[5] || '');
+  }
+  return { ok: true, date: date, marks: marks, src: src, savedBy: savedBy, savedAt: savedAt };
+}
+
+function srvAttSave_(sess, date, marks, scope) {
+  if (!marks || typeof marks !== 'object' || Array.isArray(marks)) return { ok: false, error: 'bad_marks' };
+  const keys = Object.keys(marks);
+  if (keys.length > 500) return { ok: false, error: 'too_many' };
+  const nameBy = {};
+  table(TAB.users).data.forEach(r => { if (r[0]) nameBy[String(r[0])] = String(r[1] || ''); });
+  const now = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd HH:mm');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };
+  let dropped = 0, saved = 0;
+  try {
+    const sh = srvAttSheet_();
+    const v = sh.getDataRange().getValues();
+    const rowOf = {};
+    for (let i = 1; i < v.length; i++) if (srvAttDate_(v[i][0]) === date && v[i][1]) rowOf[String(v[i][1])] = i;
+    const del = [];
+    const add = [];
+    keys.forEach(u => {
+      const m = marks[u];
+      const st = m === 'a' ? 'a' : (m === 'p' ? 'p' : null);
+      if (!(u in nameBy) || (scope && !scope[u])) { dropped++; return; }
+      const ex = (u in rowOf) ? v[rowOf[u]] : null;
+      if (m === null) { if (ex) del.push(rowOf[u]); return; }          // explicit unmark only
+      if (!st) return;
+      const exSrc = ex ? (String(ex[6] || '') || 'm') : '';
+      if (ex && String(ex[3]) === st && exSrc !== 'm') return;        // untouched system row stays system
+      if (ex && String(ex[3]) === st && exSrc === 'm') return;        // same manual mark, nothing to do
+      if (ex) del.push(rowOf[u]);
+      add.push([date, u, nameBy[u], st, sess.username, now, 'm']);
+      saved++;
+    });
+    del.sort((a, b) => b - a).forEach(i => sh.deleteRow(i + 1));
+    if (add.length) {
+      const r0 = sh.getLastRow() + 1;
+      sh.getRange(r0, 1, add.length, 1).setNumberFormat('@');
+      sh.getRange(r0, 6, add.length, 2).setNumberFormat('@');
+      sh.getRange(r0, 1, add.length, SRVATT_HEAD.length).setValues(add);
+    }
+  } finally { lock.releaseLock(); }
+  return { ok: true, date: date, saved: saved, dropped: dropped, savedBy: sess.username, savedAt: now };
+}
+
+function srvAttSheet_() {
+  const sh = ensureTab(TAB_SRVATT, SRVATT_HEAD);
+  if (!String(sh.getRange(1, 7).getValue() || '')) sh.getRange(1, 7).setValue(SRVATT_HEAD[6]);
+  return sh;
+}
+
+// Writes one system row for today unless a stronger one exists. kind 'k' = present, 'e' = absent.
+function srvAttAuto_(username, kind) {
+  const date = srvAttToday_();
+  const nameBy = {};
+  table(TAB.users).data.forEach(r => { if (r[0]) nameBy[String(r[0])] = String(r[1] || ''); });
+  if (!(username in nameBy)) return false;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return false;
+  try {
+    const sh = srvAttSheet_();
+    const v = sh.getDataRange().getValues();
+    for (let i = v.length - 1; i >= 1; i--) {
+      if (srvAttDate_(v[i][0]) !== date || String(v[i][1]) !== username) continue;
+      const src = String(v[i][6] || '') || 'm';
+      if (src === 'm') return false;                       // manual always wins
+      if (kind === 'e') return false;                      // the tick never overwrites anything
+      if (src === 'k') return false;                       // already present
+      sh.deleteRow(i + 1);                                 // 'k' replaces auto-absent 'e'
+    }
+    const now = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd HH:mm');
+    const r0 = sh.getLastRow() + 1;
+    sh.getRange(r0, 1, 1, 1).setNumberFormat('@'); sh.getRange(r0, 6, 1, 2).setNumberFormat('@');
+    sh.getRange(r0, 1, 1, SRVATT_HEAD.length).setValues([[date, username, nameBy[username], kind === 'k' ? 'p' : 'a', kind === 'k' ? 'تلقائي: سجّل حضور الأطفال' : 'تلقائي: الخدمة خلصت', now, kind]]);
+    return true;
+  } finally { lock.releaseLock(); }
+}
+
+// Called by saveAttendance after kids attendance was recorded today.
+function srvAttAutoPresent_(sess, date) {
+  if (!sess || date !== srvAttToday_()) return;
+  if (sess.role === 'parent') return;
+  srvAttAuto_(sess.username, 'k');
+}
+
+// 5-minute trigger: after the last service of the day ends, anyone with a service today and no row becomes absent.
+function srvAttEndTick() {
+  const date = srvAttToday_();
+  const nowMin = hm_(Utilities.formatDate(new Date(), 'Africa/Cairo', 'HH:mm'));
+  const dow = Number(Utilities.formatDate(new Date(), 'Africa/Cairo', 'u')) % 7;
+  const fam = schedLoad_(); const exc = excLoad_().concat(evExc_());
+  const assign = famTeachersList();
+  usersActive().forEach(u => {
+    if (u.role !== 'servant') return;
+    const cls = {};
+    assign.forEach(x => { if (x.teacher === u.username) cls[x.cls] = 1; });
+    if (u.cls) cls[u.cls] = 1;
+    let end = -1;
+    Object.keys(cls).forEach(cid => (fam[cid] || []).forEach(it => {
+      if (it.day !== dow || excHas_(exc, date, it.svc, cid)) return;
+      end = Math.max(end, hm_(it.to));
+    }));
+    if (end >= 0 && nowMin >= end) srvAttAuto_(u.username, 'e');
+  });
+}
+function srvAttInstallTick() {
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'srvAttEndTick') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('srvAttEndTick').timeBased().everyMinutes(5).create();
+}
