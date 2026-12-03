@@ -93,10 +93,10 @@ export function DataCheckScreen(s: DataCheckScreenProps) {
                         const nowY = new Date().getFullYear();
                         const q2 = (reqAttachQ[r.id] || '').trim();
                         const autoM = matchKids(r.kidName, pool, nowY, { max: 5 });
-                        const manM = q2 ? matchKids(q2, pool, nowY, { max: 6, min: 0.6 }).filter(m => !autoM.some(a => a.id === m.id)) : [];
-                        const row = (m: Match) => { const x = kids.find(k => k.id === m.id); if (!x) return null; const ci: any = clsOf(x.cls); const st = String(ci.stage || '—') + (ci.year && ci.stage !== 'حضانة' ? ' ' + num(ci.year, lang) : ci.stage === 'حضانة' ? ' ١' : '');
+                        const manM = q2 ? matchKids(q2, pool, nowY, { max: 6, min: 0.6 }) : [];
+                        const row = (m: Match, pre = 'req-match-') => { const x = kids.find(k => k.id === m.id); if (!x) return null; const ci: any = clsOf(x.cls); const st = String(ci.stage || '—') + (ci.year && ci.stage !== 'حضانة' ? ' ' + num(ci.year, lang) : ci.stage === 'حضانة' ? ' ١' : '');
                             const mk = (s: string) => s === 'ok' ? ' ✓' : s === 'near' ? ' ~' : '';
-                            return <div key={m.id} data-testid={'req-match-' + r.id + '-' + m.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            return <div key={pre + m.id} data-testid={pre + r.id + '-' + m.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                 <span className="att-dot" style={{ background: ci.color }} />
                                 <div style={{ flex: 1, minWidth: 0, fontSize: 13.5 }}><b>{x.name[lang]}</b> <span style={{ color: 'var(--muted)', fontSize: 11.5 }}>{t('reqMatchPct', lang)} {num(m.pct, lang)}٪</span>
                                     <div style={{ color: 'var(--muted)', fontSize: 12 }}>{lang === 'ar' ? 'السن' : 'Age'}: {isNaN(m.age) ? '—' : num(m.age, lang)}{mk(m.ageState)} · {lang === 'ar' ? 'المرحلة' : 'Stage'}: {st}{mk(m.stageState)}</div>
@@ -106,10 +106,11 @@ export function DataCheckScreen(s: DataCheckScreenProps) {
                         return <>
                             <div className="att-sub" style={{ margin: 0, fontWeight: 700 }}>{t('reqMatchesT', lang)}</div>
                             {autoM.length === 0 && <div className="att-sub" style={{ margin: 0 }}>{t('reqNoMatchAuto', lang)}</div>}
-                            {autoM.map(row)}
+                            {autoM.map(m => row(m))}
                             <div className="att-field" style={{ margin: 0 }}><input data-testid={'req-attach-q-' + r.id} placeholder={t('reqAttachPh', lang)} value={reqAttachQ[r.id] || ''} onChange={e => setReqAttachQ({ ...reqAttachQ, [r.id]: e.target.value })} /></div>
-                            {q2 && manM.length === 0 && <div className="att-sub" style={{ margin: 0 }}>{t('reqNoMatchAuto', lang)}</div>}
-                            {manM.map(row)}
+                            {q2 && manM.length === 0 && <div data-testid={'req-noq-' + r.id} className="att-sub" style={{ margin: 0 }}>{t('reqNoMatchQ', lang)}</div>}
+                            {q2 && manM.length > 0 && <div data-testid={'req-qres-' + r.id} className="att-sub" style={{ margin: 0, fontWeight: 700 }}>{t('reqSearchResT', lang)}</div>}
+                            {manM.map(m => row(m, 'req-manmatch-'))}
                         </>;
                     })()}
                 </>}
