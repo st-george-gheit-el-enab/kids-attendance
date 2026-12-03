@@ -1,3 +1,4 @@
+import { staffData } from '../data/staffData';
 import React from 'react';
 import { t } from '../../../core/i18n/strings';
 import { num } from '../../../core/ui/pager';
@@ -40,7 +41,7 @@ export function SettingsScreen(s: SettingsScreenProps) {
                 <button type="button" className="att-mini" style={{ minWidth: 36, minHeight: 36, fontSize: 16 }} onClick={() => { alertDirtyRef.current = true; setAlertDraft(d => Math.min(10, d + 1)); }}>+</button>
                 <button type="button" className="att-btn att-btn-orange" style={{ padding: '8px 18px', fontSize: 13 }} onClick={() => askConfirm('save', async () => {
                     setAlertThreshold(alertDraft); alertDirtyRef.current = false;
-                    if (session) { try { const r = await apiCall('setAlertThreshold', { token: session.token, value: alertDraft }); setSyncMsg(r.ok ? t('kidSaved', lang) : t('noPerms', lang)); } catch { setSyncMsg(t('connErr', lang)); } } else setSyncMsg(t('kidSaved', lang)); setTimeout(() => setSyncMsg(null), 4000);
+                    if (session) { try { const r = await staffData.setAlertThreshold({ token: session.token, value: alertDraft }); setSyncMsg(r.ok ? t('kidSaved', lang) : t('noPerms', lang)); } catch { setSyncMsg(t('connErr', lang)); } } else setSyncMsg(t('kidSaved', lang)); setTimeout(() => setSyncMsg(null), 4000);
                 }, lang === 'ar' ? `هتغيّر حد التنبيه إلى ${num(Number(alertDraft), lang)} غيابات ورا بعض. متأكد؟` : `Set the alert threshold to ${alertDraft} absences in a row?`)}>{t('alertSave', lang)}</button>
             </div>
         </div>

@@ -1,3 +1,4 @@
+import { authData } from '../features/auth/data/authData';
 import type { DAlert } from '../features/followup/domain/followup';
 import React from 'react';
 import { CHURCH_IMG } from '../core/assets/churchImg';
@@ -194,7 +195,7 @@ export function Topbar(s: TopbarProps) {
                             if (profPw.n !== profPw.n2) { E2(lang === 'ar' ? 'كلمتين السر مش زي بعض' : 'The two passwords do not match'); return; }
                             setProfPw({ ...profPw, busy: true, msg: '' });
                             try {
-                                const r = await apiCall('changePassword', { token: session.token, oldPassword: profPw.o, newPassword: profPw.n });
+                                const r = await authData.changePassword({ token: session.token, oldPassword: profPw.o, newPassword: profPw.n });
                                 if (r && r.ok) { (window as any).__pw = profPw.n; setProfPw({ o: '', n: '', n2: '', busy: false, msg: lang === 'ar' ? 'تم تغيير كلمة السر' : 'Password changed', ok: true }); }
                                 else E2(r && r.error === 'wrong_credentials' ? (lang === 'ar' ? 'كلمة السر الحالية غلط' : 'Current password is wrong') : r && r.error === 'too_many_attempts' ? (lang === 'ar' ? 'محاولات كتير، استنى شوية' : 'Too many attempts, wait a bit') : r && r.error === 'default_password' ? t('errPassDefault', lang) : r && r.error === 'same_password' ? t('errPassSame', lang) : r && r.error === 'weak_password' ? t('passWeak', lang) : t('connErr', lang));
                             } catch { E2(t('connErr', lang)); }
@@ -217,9 +218,9 @@ export function Topbar(s: TopbarProps) {
                             if (!delReq.pw) { setDelReq({ ...delReq, msg: ar ? 'اكتب كلمة السر للتأكيد' : 'Type your password to confirm' }); return; }
                             setDelReq({ ...delReq, busy: true, msg: '' });
                             try {
-                                const r = await apiCall('selfDelete', { token: session.token, password: delReq.pw });
+                                const r = await authData.selfDelete({ token: session.token, password: delReq.pw });
                                 if (r && r.ok && r.converted === 'delreq') { setGuardReqs(rs => rs.some(x => x.kind === 'delreq' && !x.done) ? rs : [...rs, { id: 'r' + Date.now(), kind: 'delreq' as const, parent: session.username, kidName: '', done: false }]); setDelReq({ busy: false, pw: '', msg: '' }); greqSyncRef.current(); return; }
-                                if (r && r.ok) { window.alert(ar ? 'تم حذف حسابك' : 'Your account was deleted'); const tok = session.token; setLsSession(null); apiCall('logout', { token: tok }).catch(() => {}); try { ['att.cache.v1', 'att.offcred.v1', 'att.queue.v1', 'att.conflicts.v1'].forEach(k => localStorage.removeItem(k)); } catch {} window.location.reload(); return; }
+                                if (r && r.ok) { window.alert(ar ? 'تم حذف حسابك' : 'Your account was deleted'); const tok = session.token; setLsSession(null); authData.logout({ token: tok }).catch(() => {}); try { ['att.cache.v1', 'att.offcred.v1', 'att.queue.v1', 'att.conflicts.v1'].forEach(k => localStorage.removeItem(k)); } catch {} window.location.reload(); return; }
                                 setDelReq({ busy: false, pw: '', msg: r && r.error === 'wrong_credentials' ? (ar ? 'كلمة السر غلط' : 'Wrong password') : r && r.error === 'too_many_attempts' ? (ar ? 'محاولات كتير، استنى شوية' : 'Too many attempts, wait a bit') : t('connErr', lang) });
                             } catch { setDelReq({ busy: false, pw: '', msg: t('connErr', lang) }); }
                         };
@@ -246,7 +247,7 @@ export function Topbar(s: TopbarProps) {
             {session && <button type="button" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => setLogoutAsk(true)}>{t('logout', lang)}</button>}
             {session && logoutAsk && <Sheet onClose={() => setLogoutAsk(false)}>
                 <div className="att-title" style={{ fontSize: 18, textAlign: 'center' }}>{t('logoutAsk', lang)}</div>
-                <button type="button" className="att-btn att-btn-orange" onClick={async () => { const tok = session.token; setLsSession(null); apiCall('logout', { token: tok }).catch(() => {}); try { ['att.cache.v1', 'att.offcred.v1', 'att.queue.v1', 'att.conflicts.v1'].forEach(k => localStorage.removeItem(k)); } catch {} await pushUnlink(); window.location.reload(); }}>{t('logoutYes', lang)}</button>
+                <button type="button" className="att-btn att-btn-orange" onClick={async () => { const tok = session.token; setLsSession(null); authData.logout({ token: tok }).catch(() => {}); try { ['att.cache.v1', 'att.offcred.v1', 'att.queue.v1', 'att.conflicts.v1'].forEach(k => localStorage.removeItem(k)); } catch {} await pushUnlink(); window.location.reload(); }}>{t('logoutYes', lang)}</button>
                 <button type="button" className="att-btn att-btn-ghost" onClick={() => setLogoutAsk(false)}>{t('logoutNo', lang)}</button>
             </Sheet>}
             <ModeButtons dark={dark} setDark={setDark} lang={lang} setLang={setLang} />

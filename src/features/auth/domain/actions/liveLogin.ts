@@ -1,0 +1,61 @@
+import { authData } from '../../data/authData';
+import { t } from '../../../../core/i18n/strings';
+import { Session } from '../session';
+import { checkVerifier, saveVerifier, touchVerifier } from '../../../../core/offline/offline';
+import type { Role } from '../session';
+
+/** Handler "liveLogin". It uses the feature's data calls; everything else it needs is passed in by the shell (app/App.tsx). */
+export interface makeLiveLoginDeps {
+    cacheOwner: (c: any) => string;
+    cacheSaved: { ready: boolean; message?: string; };
+    lang: "ar" | "en";
+    lsCache: any;
+    marksDirtyRef: React.RefObject<boolean>;
+    sessSaved: { ready: boolean; message?: string; };
+    setLsCache: (v: any) => void;
+    setLsSession: (v: Session | null) => void;
+    setMustChange: (value: React.SetStateAction<boolean>) => void;
+    setOffline: (value: React.SetStateAction<boolean>) => void;
+    setRole: (value: React.SetStateAction<Role | null>) => void;
+    setSession: (value: React.SetStateAction<Session | null>) => void;
+    applyBootstrap: (r: any) => void;
+    bootstrap: (sess: Session, bg?: boolean, kid?: string) => Promise<void>;
+}
+
+export function makeLiveLogin(s: makeLiveLoginDeps) {
+    const { cacheOwner, cacheSaved, lang, lsCache, marksDirtyRef, sessSaved, setLsCache, setLsSession, setMustChange, setOffline, setRole, setSession } = s;
+    return async (username: string, password: string, remember: boolean): Promise<string | null> => {
+        try {
+            const r = await authData.login({ username, password, remember, withBoot: true });
+            if (!r.ok) return r.error === 'blocked' ? t('blockedMsg', lang) : (r.error ? t('wrongCreds', lang) : t('connErrOld', lang));
+            const sess: Session = { token: r.token, username: r.user.username, name: r.user.name, nameEn: r.user.nameEn || undefined, role: r.user.role, cls: r.user.cls, perms: Object.fromEntries((r.user.perms || []).map((p: string) => [p, true])), mustChange: r.mustChange, leader: !!r.user.leader, leaderStage: r.user.leaderStage || '', leaderSex: r.user.leaderSex || '' };
+            (window as any).__pw = password;
+            saveVerifier(username, password, { ...sess, token: '' }).catch(() => {});
+            setSession(sess);
+            if (r.mustChange) { setMustChange(true); return null; }
+            if (sessSaved.ready) setLsSession(sess);
+            marksDirtyRef.current = false;
+            if (r.boot && r.boot.ok) { s.applyBootstrap(r.boot); touchVerifier(sess.username); if (cacheSaved.ready) setLsCache({ at: Date.now(), user: sess.username, data: r.boot }); setOffline(false); }
+            else await s.bootstrap(sess);
+            setRole(sess.role);
+            return null;
+        } catch (e: any) {
+            // No connection: this device can log in offline only for an account that signed in here
+            // online before, and only when the password matches the one checked at that sign-in.
+            const uname = username.trim().toLowerCase();
+            const chk = await checkVerifier(uname, password);
+            if (chk.ok && chk.profile && lsCache && lsCache.data && cacheOwner(lsCache) === uname) {
+                const prof = { ...chk.profile, mustChange: false } as Session;
+                setSession(prof);
+                if (sessSaved.ready) setLsSession(prof);
+                s.applyBootstrap(lsCache.data);
+                setOffline(true);
+                setRole(prof.role);
+                return null;
+            }
+            if (chk.reason === 'wrong') return t('wrongCreds', lang);
+            if (chk.reason === 'expired') return t('connErr', lang) + '\n' + (lang === 'ar' ? 'برجاء تسجيل الدخول مرة واحدة عبر الإنترنت لتجديد الدخول على هذا الجهاز' : 'Sign in once online to renew access on this device');
+            return e && e.message === 'old_backend' ? t('connErrOld', lang) : t('connErr', lang) + '\n' + ((e && e.message) || 'offline');
+        }
+    };
+}

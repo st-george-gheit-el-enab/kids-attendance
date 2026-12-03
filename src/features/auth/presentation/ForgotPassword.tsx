@@ -1,3 +1,4 @@
+import { authData } from '../data/authData';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../domain/session';
 import { AR_DIG, EMAIL_RE, pwProblem } from '../domain/validation';
@@ -31,7 +32,7 @@ export function ForgotPassword({ lang, onBack }: { lang: Lang; onBack: (done: bo
         if (busy) return;
         if (!em || em.length > 120 || !EMAIL_RE.test(em)) { setErr(t('errEmailShape', lang)); return; }
         setErr(null); setNote(null); setBusy(true);
-        try { const r = await apiCall('ownerForgot', { email: em }); if (r && r.error === 'bad_email') { setErr(t('errEmailShape', lang)); setBusy(false); return; } } catch { setErr(t('connErr', lang)); setBusy(false); return; }
+        try { const r = await authData.ownerForgot({ email: em }); if (r && r.error === 'bad_email') { setErr(t('errEmailShape', lang)); setBusy(false); return; } } catch { setErr(t('connErr', lang)); setBusy(false); return; }
         setBusy(false); setLeft((window as any).__fgLeft || 120); setDigits(['', '', '', '', '', '']);
         if (resend) setNote(t('fgResent', lang)); else setStep(2);
     };
@@ -42,7 +43,7 @@ export function ForgotPassword({ lang, onBack }: { lang: Lang; onBack: (done: bo
         const pe = pwProblem(p1, p2, lang, 8); if (pe) { setErr(pe); return; }
         setErr(null); setBusy(true);
         try {
-            const r = await apiCall('ownerReset', { email: em, code, newPassword: p1 });
+            const r = await authData.ownerReset({ email: em, code, newPassword: p1 });
             if (r && r.ok) { setBusy(false); onBack(true); return; }
             const e = r && r.error;
             if (e === 'bad_code' || e === 'code_locked' || e === 'bad_code_format') { setErr(e === 'code_locked' ? t('errCodeLocked', lang) : e === 'bad_code_format' ? t('errCode6', lang) : t('errCodeBad', lang)); setDigits(['', '', '', '', '', '']); setStep(2); setBusy(false); return; }

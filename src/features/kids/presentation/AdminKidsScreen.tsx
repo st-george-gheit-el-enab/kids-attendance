@@ -1,3 +1,4 @@
+import { authData } from '../../auth/data/authData';
 import React from 'react';
 import { I } from '../../../core/i18n/icons';
 import { t } from '../../../core/i18n/strings';
@@ -152,7 +153,7 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
                     <button type="button" data-testid="email-ask-yes" className="att-btn att-btn-orange" style={{ width: 'auto', padding: '9px 14px', fontSize: 13.5 }} disabled={kidBusy} onClick={() => doAddKid(true)}>{t('emailAskYes', lang)}</button>
                     <button type="button" data-testid="email-ask-no" className="att-mini att-mini-ghost" onClick={async () => {
                         let sug = '';
-                        try { const r2 = await apiCall('guardianEmailCheck', { token: session.token, email: '', nameEn: cleanName(kidForm.motherNameEn) }); if (r2 && r2.ok && r2.suggest) sug = r2.suggest; } catch {}
+                        try { const r2 = await authData.guardianEmailCheck({ token: session.token, email: '', nameEn: cleanName(kidForm.motherNameEn) }); if (r2 && r2.ok && r2.suggest) sug = r2.suggest; } catch {}
                         setKidEmailAsk(null);
                         if (sug) setKidForm({ ...kidForm, motherEmail: sug });
                         flashMsg(t('emailSuggest', lang) + (sug ? `: ${sug}` : ''));
@@ -250,7 +251,7 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
                         <button type="button" data-testid="email-ask-edit-no" className="att-mini att-mini-ghost" onClick={async () => {
                             if (!session) return;
                             let sug = '';
-                            try { const r2 = await apiCall('guardianEmailCheck', { token: session.token, email: '', nameEn: cleanName(kidDraft.guardianNameEn || '') }); if (r2 && r2.ok && r2.suggest) sug = r2.suggest; } catch {}
+                            try { const r2 = await authData.guardianEmailCheck({ token: session.token, email: '', nameEn: cleanName(kidDraft.guardianNameEn || '') }); if (r2 && r2.ok && r2.suggest) sug = r2.suggest; } catch {}
                             setKidEmailAsk(null);
                             if (sug) setKidDraft({ ...kidDraft, guardianEmail: sug });
                             flashMsg(t('emailSuggest', lang) + (sug ? `: ${sug}` : ''));
