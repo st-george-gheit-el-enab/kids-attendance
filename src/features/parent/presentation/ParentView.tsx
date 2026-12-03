@@ -22,11 +22,6 @@ export interface ParentViewProps {
     addrs: AddrRow[];
     answerProposal: (rid: string, yes: boolean) => Promise<void>;
     bootstrap: (sess: Session, bg?: boolean, kid?: string) => Promise<void>;
-    claimBusy: boolean;
-    claimKid: (code: string) => void;
-    claimOpen: boolean;
-    claimQ: string;
-    claimRes: { kid: string; mask: string; age: string; clsName: string; }[];
     filesCall: (a: string, p?: Record<string, unknown>) => Promise<any>;
     flagNotMine: (code: string, nm: string) => void;
     guardReqs: { id: string; kind: "notmine" | "missing" | "addoffer" | "claim" | "delreq"; parent: string; kidCode?: string; kidName: string; kidAge?: string; famName?: string; done: boolean; status?: "waiting" | "accepted" | "declined"; propKid?: string; prop?: any; parentName?: string; kidsCount?: number; created?: string; }[];
@@ -58,9 +53,6 @@ export interface ParentViewProps {
     pvStOf: (d: string) => Mark | null;
     role: Role | null;
     session: Session | null;
-    setClaimOpen: (value: React.SetStateAction<boolean>) => void;
-    setClaimQ: (value: React.SetStateAction<string>) => void;
-    setClaimRes: (value: React.SetStateAction<{ kid: string; mask: string; age: string; clsName: string; }[]>) => void;
     setMissingAge: (value: React.SetStateAction<string>) => void;
     setMissingFam: (value: React.SetStateAction<string>) => void;
     setMissingName: (value: React.SetStateAction<string>) => void;
@@ -77,7 +69,7 @@ export interface ParentViewProps {
 }
 
 export function ParentView(s: ParentViewProps) {
-    const { addrParent, addrs, answerProposal, bootstrap, claimBusy, claimKid, claimOpen, claimQ, claimRes, filesCall, flagNotMine, guardReqs, hiddenKids, hymns, lang, occList, openParDay, openParHymnDay, parCalDates, parCalOpen, parDay, parDayData, parDayHasContent, parEvDate, parFrom, parHymnDate, parHymnDayData, parRangeBad, parRangeOn, parShown, parShownP, parTo, parentEvents, parentHymnOcc, parentMyKids, propInfo, pv, pvStOf, role, session, setClaimOpen, setClaimQ, setClaimRes, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setParCalOpen, setParEvDate, setParFrom, setParRangeOn, setParTo, svcTypes, todayStr } = s;
+    const { addrParent, addrs, answerProposal, bootstrap, filesCall, flagNotMine, guardReqs, hiddenKids, hymns, lang, occList, openParDay, openParHymnDay, parCalDates, parCalOpen, parDay, parDayData, parDayHasContent, parEvDate, parFrom, parHymnDate, parHymnDayData, parRangeBad, parRangeOn, parShown, parShownP, parTo, parentEvents, parentHymnOcc, parentMyKids, propInfo, pv, pvStOf, role, session, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setParCalOpen, setParEvDate, setParFrom, setParRangeOn, setParTo, svcTypes, todayStr } = s;
     return pv ? <div className="att-shell">
         <div>
             <div className="att-title" style={{ fontSize: 20 }}>{t('parentTitle', lang)}</div>
@@ -113,16 +105,6 @@ export function ParentView(s: ParentViewProps) {
                 <div style={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: 14 }}>{mk2.name}</div>
                 <button type="button" className="att-mini att-mini-red" data-testid={'notmine-' + mk2.code} onClick={() => flagNotMine(mk2.code, mk2.name)}>{t('notMineShort', lang)}</button>
             </div>)}
-            <button type="button" className="att-mini att-mini-or" data-testid="claim-open" onClick={() => { setClaimOpen(o => !o); setClaimQ(''); setClaimRes([]); }}>{t('myKidsAdd', lang)}</button>
-            {claimOpen && <div data-testid="claim-panel" style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid var(--line)', paddingTop: 8 }}>
-                <div className="att-field" style={{ margin: 0 }}><input data-testid="claim-search" placeholder={t('myKidsSearchPh', lang)} value={claimQ} onChange={e => setClaimQ(e.target.value)} /></div>
-                {claimBusy && <div className="att-sub" style={{ margin: 0 }}>{t('loading', lang)}</div>}
-                {claimRes.map(m3 => <div key={m3.kid} data-testid={'claim-res-' + m3.kid} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 700, fontSize: 14 }}>{m3.mask}</div><div style={{ fontSize: 12, color: 'var(--muted)' }}>{[m3.age ? (lang === 'ar' ? `${m3.age} سنين` : `${m3.age} yrs`) : '', m3.clsName].filter(Boolean).join(' · ')}</div></div>
-                    <button type="button" className="att-mini att-mini-or" data-testid={'claim-pick-' + m3.kid} onClick={() => claimKid(m3.kid)}>{t('myKidsClaim', lang)}</button>
-                </div>)}
-                <div className="att-sub" style={{ margin: 0 }}>{t('claimNote', lang)}</div>
-            </div>}
         </div>}
         {session && role === 'parent' && <ParentEvents lang={lang} call={(a2, p2) => apiCall(a2, { token: session.token, ...(p2 || {}) })} />}
         <div className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

@@ -1,5 +1,5 @@
 // Fuzzy, best-effort matching of a parent's free-text description to kids. Pure functions, no server.
-export type KidLike = { id: string; nameAr: string; nameEn: string; bdayIso?: string; stage: string; year: number; fam: string };
+export type KidLike = { id: string; nameAr: string; nameEn: string; bdayIso?: string; stage: string; year: number; fam: string; phone?: string };
 export type Match = { id: string; score: number; pct: number; age: number; ageState: 'ok' | 'near' | 'no' | 'na'; stageState: 'ok' | 'near' | 'no' | 'na'; famState: 'ok' | 'no' | 'na'; nameSim: number };
 
 const AR_DIG = '٠١٢٣٤٥٦٧٨٩';
@@ -82,6 +82,7 @@ export const parseDescription = (text: string): Parsed => {
 export const matchKids = (text: string, kids: KidLike[], nowY: number, opts?: { nameOnly?: boolean; max?: number; min?: number }): Match[] => {
     const p = parseDescription(text);
     const all = [...p.nameTokens];
+    const qDigits = normAr(text).replace(/\D/g, '');
     const out: Match[] = [];
     kids.forEach(k => {
         const nameToks = (normAr(k.nameAr) + ' ' + normAr(k.nameEn)).split(' ').filter(w => w.length >= 2);
@@ -114,8 +115,12 @@ export const matchKids = (text: string, kids: KidLike[], nowY: number, opts?: { 
         }
         const famScore = fam === 'ok' ? 1 : 0;
         const nameScore = nameSum * 3;
-        const score = nameScore + ageScore + stageScore + famScore;
-        const maxScore = (all.length ? Math.min(all.length, 3) * 3 : 0) + (ageState !== 'na' || !isNaN(p.age) || !isNaN(p.birthYear) ? 2 : 0) + (p.stage ? 1.5 + (p.year && p.stage !== 'حضانة' ? 0.5 : 0) : 0) + (fam !== 'na' && famHit ? 1 : 0) + (p.famTokens.length ? 1 : 0);
+        // phone: any 4+ digit run from the request that sits inside the kid's phone (or the reverse) is decisive
+        let phoneHit = false;
+        if (!opts?.nameOnly && qDigits.length >= 4) { const kd = normAr(String(k.phone || '')).replace(/\D/g, ''); if (kd.length >= 4 && (kd.indexOf(qDigits) !== -1 || qDigits.indexOf(kd) !== -1)) phoneHit = true; }
+        const phoneScore = phoneHit ? 6 : 0;
+        const score = nameScore + ageScore + stageScore + famScore + phoneScore;
+        const maxScore = (all.length ? Math.min(all.length, 3) * 3 : 0) + (ageState !== 'na' || !isNaN(p.age) || !isNaN(p.birthYear) ? 2 : 0) + (p.stage ? 1.5 + (p.year && p.stage !== 'حضانة' ? 0.5 : 0) : 0) + (fam !== 'na' && famHit ? 1 : 0) + (p.famTokens.length ? 1 : 0) + (qDigits.length >= 4 ? 6 : 0);
         const pct = maxScore > 0 ? Math.min(100, Math.round((score / maxScore) * 100)) : 0;
         out.push({ id: k.id, score, pct, age, ageState, stageState, famState: fam as any, nameSim: nameN ? nameSum / Math.max(1, all.length) : 0 });
     });

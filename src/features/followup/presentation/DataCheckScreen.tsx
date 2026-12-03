@@ -42,9 +42,9 @@ export interface DataCheckScreenProps {
 export function DataCheckScreen(s: DataCheckScreenProps) {
     const { attRows, delreqConfirm, detachReq, famNameOf, flashMsg, greqCall, guardReqs, kids, lang, navigate, propInfo, proposeKid, reqAttachQ, resolveReq, role, session, setAdminView, setAttKind, setDelreqConfirm, setGuardReqs, setHiddenKids, setReqAttachQ, setSelectedKid, setViewDate } = s;
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileDcheck" subKey="dcheckSub">
-        {guardReqs.filter(r => !r.done && (r.kind !== 'delreq' || role === 'admin')).length > 0 && <div className="att-sibbox" data-testid="guard-reqs" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 12 }}>
-            <div style={{ fontWeight: 800, fontSize: 14 }}>{t('guardReqsT', lang)} ({num(guardReqs.filter(r => !r.done && (r.kind !== 'delreq' || role === 'admin')).length, lang)})</div>
-            {guardReqs.filter(r => !r.done && (r.kind !== 'delreq' || role === 'admin')).map(r => r.kind === 'delreq' ? <div key={r.id} data-testid={'delreq-card-' + r.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {guardReqs.filter(r => !r.done && r.kind !== 'claim' && (r.kind !== 'delreq' || role === 'admin')).length > 0 && <div className="att-sibbox" data-testid="guard-reqs" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 12 }}>
+            <div style={{ fontWeight: 800, fontSize: 14 }}>{t('guardReqsT', lang)} ({num(guardReqs.filter(r => !r.done && r.kind !== 'claim' && (r.kind !== 'delreq' || role === 'admin')).length, lang)})</div>
+            {guardReqs.filter(r => !r.done && r.kind !== 'claim' && (r.kind !== 'delreq' || role === 'admin')).map(r => r.kind === 'delreq' ? <div key={r.id} data-testid={'delreq-card-' + r.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <span style={{ width: 38, height: 38, borderRadius: 12, background: 'var(--red-bg)', color: 'var(--red-t)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{I.trash}</span>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -73,7 +73,12 @@ export function DataCheckScreen(s: DataCheckScreenProps) {
                     }}>{lang === 'ar' ? 'رفض' : 'Reject'}</button>
                 </div>
             </div> : <div key={r.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div style={{ fontSize: 13.5 }}>{r.kind === 'notmine' ? <>{t('reqKindNotMine', lang)}: <b style={{ cursor: 'pointer' }} onClick={() => { const kk = kids.find(k0 => k0.id === r.kidCode); if (kk) setSelectedKid(kk); }}>{(kids.find(k0 => k0.id === r.kidCode)?.name[lang]) || r.kidName}</b></> : t('reqKindMissing', lang)}{r.parent ? <span style={{ color: 'var(--muted)', fontSize: 12 }}> · {r.parent}</span> : null}</div>
+                <div style={{ fontSize: 13.5, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    {r.kind === 'notmine'
+                        ? <><span data-testid={'req-kind-' + r.id} className="att-perm" style={{ background: 'var(--a-off-bg)', color: 'var(--red)', fontWeight: 800 }}>{t('reqKindNotMine', lang)}</span><b style={{ cursor: 'pointer' }} onClick={() => { const kk = kids.find(k0 => k0.id === r.kidCode); if (kk) setSelectedKid(kk); }}>{(kids.find(k0 => k0.id === r.kidCode)?.name[lang]) || r.kidName}</b></>
+                        : <span data-testid={'req-kind-' + r.id} className="att-perm" style={{ background: 'var(--p-off-bg)', color: 'var(--green)', fontWeight: 800 }}>{t('reqKindMissing', lang)}</span>}
+                    {r.parent ? <span style={{ color: 'var(--muted)', fontSize: 12 }}>{r.parent}</span> : null}
+                </div>
                 {r.kind === 'notmine' ? <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button type="button" data-testid={'req-detach-' + r.id} className="att-mini att-mini-red" onClick={() => detachReq(r)}>{t('reqDetachBtn', lang)}</button>
                     <button type="button" data-testid={'req-keep-' + r.id} className="att-mini att-mini-ghost" onClick={() => { if (r.kidCode) setHiddenKids(hs => hs.filter(id => id !== r.kidCode)); resolveReq(r.id, 'close'); }}>{t('reqKeepBtn', lang)}</button>
@@ -84,11 +89,11 @@ export function DataCheckScreen(s: DataCheckScreenProps) {
                     : r.status === 'declined' ? <><div data-testid={'req-declined-' + r.id} className="att-sub" style={{ margin: 0, color: '#f0a08a', fontWeight: 700 }}>{t('reqDeclinedT', lang)}</div><div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button type="button" data-testid={'req-again-' + r.id} className="att-mini att-mini-or" onClick={() => resolveReq(r.id, 'again')}>{t('reqSearchAgain', lang)}</button><button type="button" data-testid={'req-close-' + r.id} className="att-mini att-mini-ghost" onClick={() => resolveReq(r.id, 'close')}>{t('reqClose', lang)}</button></div></>
                     : (() => {
                         const mine = String(r.parent || '').toLowerCase();
-                        const pool: KidLike[] = kids.filter(x => (x.guardianEmail || '').toLowerCase() !== mine).map(x => { const ci: any = clsOf(x.cls); return { id: x.id, nameAr: x.name.ar, nameEn: x.name.en, bdayIso: x.bdayIso, stage: String(ci.stage || ''), year: Number(ci.year || 0), fam: famNameOf(x.cls) }; });
+                        const pool: KidLike[] = kids.filter(x => (x.guardianEmail || '').toLowerCase() !== mine).map(x => { const ci: any = clsOf(x.cls); return { id: x.id, nameAr: x.name.ar, nameEn: x.name.en, bdayIso: x.bdayIso, stage: String(ci.stage || ''), year: Number(ci.year || 0), fam: famNameOf(x.cls), phone: String(x.phone || '') }; });
                         const nowY = new Date().getFullYear();
                         const q2 = (reqAttachQ[r.id] || '').trim();
                         const autoM = matchKids(r.kidName, pool, nowY, { max: 5 });
-                        const manM = q2 ? matchKids(q2, pool, nowY, { max: 6, min: 0.6, nameOnly: true }) : [];
+                        const manM = q2 ? matchKids(q2, pool, nowY, { max: 6, min: 0.6 }).filter(m => !autoM.some(a => a.id === m.id)) : [];
                         const row = (m: Match) => { const x = kids.find(k => k.id === m.id); if (!x) return null; const ci: any = clsOf(x.cls); const st = String(ci.stage || '—') + (ci.year && ci.stage !== 'حضانة' ? ' ' + num(ci.year, lang) : ci.stage === 'حضانة' ? ' ١' : '');
                             const mk = (s: string) => s === 'ok' ? ' ✓' : s === 'near' ? ' ~' : '';
                             return <div key={m.id} data-testid={'req-match-' + r.id + '-' + m.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

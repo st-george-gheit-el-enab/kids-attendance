@@ -11,8 +11,6 @@ export const kidsData = {
     greqAdminAdd: call('greqAdminAdd'),
     greqAnswer: call('greqAnswer'),
     greqList: call('greqList'),
-    guardianClaimKid: call('guardianClaimKid'),
-    guardianKidSearch: call('guardianKidSearch'),
     guardianSibMatch: call('guardianSibMatch'),
     unlinkSibling: call('unlinkSibling'),
 };

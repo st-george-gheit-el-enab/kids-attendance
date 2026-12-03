@@ -269,20 +269,10 @@ function guardReqRun_(a, b, sess) {
   }
 
   if (a === 'guardianClaimKid') {
-    // Parent confirms "this is my child": the kid joins his account now, and
-    // the claim is recorded (trace row + audit). Kid data stays untouched.
-    if (!isParent) return { ok: false, error: 'no_permission' };
-    const code = String(b.kid || '');
-    if (!code || (sess.kids || []).indexOf(code) !== -1) return { ok: false, error: 'no_kid' };
-    const k = greqKid_(code);
-    if (!k) return { ok: false, error: 'no_kid' };
-    if (normGuardianEmail(k.r[16]) === me) return { ok: false, error: 'already_his' };
-    const mv = greqMoveKid_(sess, code, me, k);
-    if (!mv.ok) return mv;
-    const id = 'G' + Date.now().toString(36) + String(Math.floor(Math.random() * 900) + 100);
-    R.sh.appendRow([id, 'claim', me, code, '', 'done', code, now, now, me]);
-    auditLog(me, 'ولي الأمر ضاف طفل لحسابه بنفسه', id + ' ' + code);
-    return { ok: true };
+    // Disabled: a parent can no longer move a kid into his own account directly.
+    // The only path is a free-text request to the admins (greqCreate kind 'missing'),
+    // then greqPropose -> parent greqAnswer -> greqMoveKid_ inside the reviewed flow.
+    return { ok: false, error: 'claim_disabled' };
   }
 
   if (a === 'greqAdminAdd') {

@@ -126,7 +126,6 @@ import { makeArchLoad } from '../features/admin/domain/actions/archLoad';
 import { makeAddFam } from '../features/attendance/domain/actions/addFam';
 import { makeOpenParHymnDay } from '../features/attendance/domain/actions/openParHymnDay';
 import { makeOpenParDay } from '../features/attendance/domain/actions/openParDay';
-import { makeClaimKid } from '../features/kids/domain/actions/claimKid';
 import { makeAnswerProposal } from '../features/kids/domain/actions/answerProposal';
 import { makeDetachReq } from '../features/kids/domain/actions/detachReq';
 import { makeUnlinkKid } from '../features/kids/domain/actions/unlinkKid';
@@ -547,10 +546,6 @@ export function App() {
     const [guardReqs, setGuardReqs] = useState<{ id: string; kind: 'notmine' | 'missing' | 'addoffer' | 'claim' | 'delreq'; parent: string; kidCode?: string; kidName: string; kidAge?: string; famName?: string; done: boolean; status?: 'waiting' | 'accepted' | 'declined'; propKid?: string; prop?: any; parentName?: string; kidsCount?: number; created?: string }[]>([]);
     const [reqAttachQ, setReqAttachQ] = useState<Record<string, string>>({});
     const [notMineAsk, setNotMineAsk] = useState(false);
-    const [claimOpen, setClaimOpen] = useState(false);
-    const [claimQ, setClaimQ] = useState('');
-    const [claimRes, setClaimRes] = useState<{ kid: string; mask: string; age: string; clsName: string }[]>([]);
-    const [claimBusy, setClaimBusy] = useState(false);
     const [sibAskAdd, setSibAskAdd] = useState<any>(null);
     const sibSkipAddRef = useRef(false);
     const pendingLinkFormRef = useRef<any>(null);
@@ -590,13 +585,6 @@ export function App() {
         document.addEventListener('visibilitychange', vis);
         return () => { alive = false; window.clearInterval(iv); document.removeEventListener('visibilitychange', vis); };
     }, [session?.token, role]);
-    useEffect(() => {
-        if (!claimOpen || !API_URL || !session) return;
-        const qv = claimQ.trim();
-        if (qv.length < 2 && qv.replace(/\D/g, '').length < 6) { setClaimRes([]); return; }
-        const tm = setTimeout(async () => { setClaimBusy(true); const r = await kidsData.guardianKidSearch({ token: session.token, q: qv, _bg: true }).catch(() => null); setClaimBusy(false); setClaimRes(r && r.ok ? (r.matches || []) : []); }, 450);
-        return () => clearTimeout(tm);
-    }, [claimQ, claimOpen]);
     useEffect(() => { if (!API_URL || role !== 'parent') return; setHiddenKids(guardReqs.filter(r => r.kind === 'notmine' && !r.done && r.kidCode).map(r => String(r.kidCode))); }, [guardReqs, role]);
     const srvErrKey = makeSrvErrKey({  });
     const nameKey = makeNameKey({  });
@@ -1575,7 +1563,6 @@ export function App() {
     const proposeKid = makeProposeKid({ flashErr, flashMsg, greqCall, lang, session, setGuardReqs, srvErrKey });
     const answerProposal = makeAnswerProposal({ flashErr, flashMsg, greqSyncRef, guardReqs, guardianAccts, kids, lang, refresh, session, setGuardReqs, setKids, srvErrKey });
     const flagNotMine = makeFlagNotMine({ flashMsg, greqCall, lang, session, setGuardReqs, setHiddenKids });
-    const claimKid = makeClaimKid({ flashErr, flashMsg, lang, refresh, session, setClaimRes, srvErrKey });
     const kidsPages = Math.max(1, Math.ceil(adminKidsFiltered.length / PAGE_SIZE));
     const kidsPgC = Math.min(kidsPg, kidsPages);
     const adminKidsScreen = AdminKidsScreen({ addrSave, addrs, adminKidsFiltered, bulkOpen, bulkProg, bulkRun, bulkScopeName, bulkTxt, clsList, doAddKid, doBulkDelete, doSaveKid, editKidId, famOf, flashErr, flashMsg, guardianAccts, hasUnassigned, kfSwitch, kidAddOpen, kidBusy, kidDone, kidDraft, kidEmailAsk, kidForm, kidGuardPick, kidPickOpen, kidPickQ, kids, kidsFilter, kidsMenu, kidsPages, kidsPgC, kidsQ, kidsSort, lang, moveBusy, moveKidGuardian, normDigits, probKey, role, selBar, selChk, selKind, selToggle, session, setAdminView, setBulkOpen, setBulkProg, setBulkTxt, setConfirmDel, setEditKidId, setKidAddOpen, setKidDone, setKidDraft, setKidEmailAsk, setKidForm, setKidGuardPick, setKidPickOpen, setKidPickQ, setKidsFilter, setKidsMenu, setKidsPg, setKidsQ, setKidsSort, setSaveAskId, setSelectedKid, setSibAskAdd, setSibAskEdit, setSibPickId, setSibPickQ, sibAskAdd, sibAskEdit, sibLinkedRef, sibPickId, sibPickQ, sibSkipAddRef, submitKidForm, unlinkKid });
@@ -1623,7 +1610,7 @@ export function App() {
     const openParHymnDay = makeOpenParHymnDay({ histOff, lang, parHymnReq, pv, session, setParHymnDate, setParHymnDayData, tlDates });
     const parHymnAuto = React.useRef(false);
     useEffect(() => { if (role === 'parent' && pv && !parHymnAuto.current) { parHymnAuto.current = true; openParHymnDay(todayStr); } }, [role, pv, todayStr]);
-    const parentView = ParentView({ addrParent, addrs, answerProposal, bootstrap, claimBusy, claimKid, claimOpen, claimQ, claimRes, filesCall, flagNotMine, guardReqs, hiddenKids, hymns, lang, occList, openParDay, openParHymnDay, parCalDates, parCalOpen, parDay, parDayData, parDayHasContent, parEvDate, parFrom, parHymnDate, parHymnDayData, parRangeBad, parRangeOn, parShown, parShownP, parTo, parentEvents, parentHymnOcc, parentMyKids, propInfo, pv, pvStOf, role, session, setClaimOpen, setClaimQ, setClaimRes, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setParCalOpen, setParEvDate, setParFrom, setParRangeOn, setParTo, svcTypes, todayStr });
+    const parentView = ParentView({ addrParent, addrs, answerProposal, bootstrap, filesCall, flagNotMine, guardReqs, hiddenKids, hymns, lang, occList, openParDay, openParHymnDay, parCalDates, parCalOpen, parDay, parDayData, parDayHasContent, parEvDate, parFrom, parHymnDate, parHymnDayData, parRangeBad, parRangeOn, parShown, parShownP, parTo, parentEvents, parentHymnOcc, parentMyKids, propInfo, pv, pvStOf, role, session, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setParCalOpen, setParEvDate, setParFrom, setParRangeOn, setParTo, svcTypes, todayStr });
 
     // ---- Admin: manage families (classes) ----
     const famItems = makeFamItems({  });
