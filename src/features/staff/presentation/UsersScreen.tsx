@@ -1,3 +1,5 @@
+import { authData } from '../../auth/data/authData';
+import { staffData } from '../data/staffData';
 import React from 'react';
 import { T, t } from '../../../core/i18n/strings';
 import { I } from '../../../core/i18n/icons';
@@ -178,8 +180,8 @@ export function UsersScreen(s: UsersScreenProps) {
                 setNuBusy(true);
                 try {
                     const effNuRole = parentOnlyCreator ? 'parent' : nuRole;
-                    const r = await apiCall('addUser', { token: session.token, name: cleanName(nuName), ...(effNuRole !== 'parent' ? { nameEn: cleanName(nuNameEn) } : {}), cls: effNuRole === 'servant' ? nuCls : null, leader: effNuRole === 'servant' && !!nuLead, email: nuEmail.trim().toLowerCase(), role: effNuRole, sex: effNuRole === 'parent' ? '' : nuSex, dob: nuDobIso, kid: effNuRole === 'parent' ? nuKid : null, perms: Object.keys(nuPerms).filter(k => nuPerms[k]) });
-                    if (r && r.ok && effNuRole === 'servant' && nuLead) { const lr = await apiCall('setLeader', { token: session.token, target: r.username, on: true, stage: nuLStage, sex: genderKey(nuSex) === genderKey('ذكر') ? 'ولاد' : 'بنات' }); if (!(lr && lr.ok)) flashErr(srvErrKey(lr)); }
+                    const r = await staffData.addUser({ token: session.token, name: cleanName(nuName), ...(effNuRole !== 'parent' ? { nameEn: cleanName(nuNameEn) } : {}), cls: effNuRole === 'servant' ? nuCls : null, leader: effNuRole === 'servant' && !!nuLead, email: nuEmail.trim().toLowerCase(), role: effNuRole, sex: effNuRole === 'parent' ? '' : nuSex, dob: nuDobIso, kid: effNuRole === 'parent' ? nuKid : null, perms: Object.keys(nuPerms).filter(k => nuPerms[k]) });
+                    if (r && r.ok && effNuRole === 'servant' && nuLead) { const lr = await staffData.setLeader({ token: session.token, target: r.username, on: true, stage: nuLStage, sex: genderKey(nuSex) === genderKey('ذكر') ? 'ولاد' : 'بنات' }); if (!(lr && lr.ok)) flashErr(srvErrKey(lr)); }
                     if (r && r.ok) { setNuLead(false); setNuLStage(''); setNuLSex(''); setNuPicked(false); setNuDone({ username: r.username, password: r.password || '123456' }); setNuName(''); setNuEmail(''); setNuNameEn('');  setNuSex(''); setNuDob(''); setNuCls(null); setNuKid(null); setNuRole('servant'); setNuPerms({ viewAtt: true, recAtt: true }); refresh(true); }
                     else flashErr(srvErrKey(r));
                 } catch { flashErr('connErr'); }
@@ -250,7 +252,7 @@ export function UsersScreen(s: UsersScreenProps) {
                                 if (nv === OWNER_USERNAME) { setEmEdit({ ...emEdit, err: t('ownerProt', lang) }); return; }
                                 if (users.some(x => String(x.id).trim().toLowerCase() === nv)) { setEmEdit({ ...emEdit, err: t('chgEmailTaken', lang) }); return; }
                                 setEmEdit({ ...emEdit, busy: true, err: null });
-                                const r = await apiCall('changeLoginEmail', { token: session.token, target: u.id, newEmail: nv }).catch(() => null);
+                                const r = await authData.changeLoginEmail({ token: session.token, target: u.id, newEmail: nv }).catch(() => null);
                                 if (r && r.ok) { setUsers(us => us.map(x => x.id === u.id ? { ...x, id: nv, email: nv } : x)); setEmEdit(null); setSyncMsg(t('chgEmailOk', lang)); setTimeout(() => setSyncMsg(null), 4000); return; }
                                 const e = r && r.error;
                                 setEmEdit({ ...emEdit, busy: false, err: e === 'email_taken' ? t('chgEmailTaken', lang) : e === 'same_email' ? t('chgEmailSame', lang) : e === 'bad_email' ? t('errEmailShape', lang) : e === 'owner_protected' ? t('ownerProt', lang) : e === 'owner_only' ? t('chgEmailOnly', lang) : t('connErr', lang) });
@@ -328,7 +330,7 @@ export function UsersScreen(s: UsersScreenProps) {
                     {(!session || session.role === 'admin' || session.perms['users']) && <button type="button" className="att-mini att-mini-ghost" onClick={() => toggleFull(u)}>{u.full ? t('makeAtt', lang) : t('makeFull', lang)}</button>}
                     {(!session || session.role === 'admin' || session.perms['users']) && <button type="button" className="att-mini att-mini-ghost" onClick={() => askConfirm('save', async () => {
                         setTempShown(false);
-                        if (session) { const r = await apiCall('resetPassword', { token: session.token, target: u.id }).catch(() => null); if (r && r.ok && r.tempPassword) setResetTemp({ id: u.id, temp: r.tempPassword }); else flashErr(srvErrKey(r)); }
+                        if (session) { const r = await authData.resetPassword({ token: session.token, target: u.id }).catch(() => null); if (r && r.ok && r.tempPassword) setResetTemp({ id: u.id, temp: r.tempPassword }); else flashErr(srvErrKey(r)); }
                         else setResetTemp({ id: u.id, temp: 'demo7x2q' });
                     }, lang === 'ar' ? `هتعمل باسورد مؤقت جديد لـ«${u.name.ar}» (@${u.id}). الباسورد القديم هيتلغي ومحدش هيشوفه، والحساب هيتفتح بالجديد بس ويتغير أول دخول. متأكد؟` : `Create a new temporary password for '${u.name.en}' (@${u.id})? The old password stops working and is never shown; it must be changed at first login.`)}>{t('resetPw', lang)}</button>}
                     {canManageU(u) && !(session && u.id === session.username) && <button type="button" className="att-mini att-mini-red" onClick={() => setConfirmDel({ kind: 'user', id: u.id, name: u.name[lang] })}>{I.trash}{t('delUser', lang)}</button>}

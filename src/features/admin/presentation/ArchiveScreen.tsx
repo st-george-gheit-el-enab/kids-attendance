@@ -1,3 +1,4 @@
+import { adminData } from '../data/adminData';
 import React from 'react';
 import { PAGE_SIZE, PageBar, num } from '../../../core/ui/pager';
 import { I, TI } from '../../../core/i18n/icons';
@@ -48,7 +49,7 @@ export function ArchiveScreen(s: ArchiveScreenProps) {
                 <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                     <button type="button" data-testid={'arch-restore-' + g.group} className="att-btn att-btn-orange" style={{ padding: '7px 12px', fontSize: 12, width: 'auto' }} disabled={archBusy} onClick={async () => {
                         setArchBusy(true);
-                        const r = await apiCall('archRestore', { token: session!.token, group: g.group }).catch(() => null);
+                        const r = await adminData.archRestore({ token: session!.token, group: g.group }).catch(() => null);
                         if (r && r.ok) { flashMsg(lang === 'ar' ? `اترجع ${num(r.restored || 0, lang)} عنصر${r.skipped && r.skipped.length ? ` · اتخطّى ${num(r.skipped.length, lang)}` : ''}` : `Restored ${r.restored || 0}${r.skipped && r.skipped.length ? `, skipped ${r.skipped.length}` : ''}`); refresh(true); await archLoad(archType); }
                         else flashMsg(t('connErr', lang));
                         setArchBusy(false);
@@ -56,7 +57,7 @@ export function ArchiveScreen(s: ArchiveScreenProps) {
                     <button type="button" data-testid={'arch-purge-' + g.group} className="att-btn" style={{ padding: '7px 12px', fontSize: 12, width: 'auto', background: 'var(--red)', color: '#fff' }} disabled={archBusy} onClick={async () => {
                         if (archPurgeId !== g.group) { setArchPurgeId(g.group); return; }
                         setArchPurgeId(null); setArchBusy(true);
-                        const r = await apiCall('archPurge', { token: session!.token, group: g.group, confirm: true }).catch(() => null);
+                        const r = await adminData.archPurge({ token: session!.token, group: g.group, confirm: true }).catch(() => null);
                         if (r && r.ok) { flashMsg(lang === 'ar' ? 'اتمسح نهائيًا' : 'Permanently deleted'); await archLoad(archType); }
                         else flashMsg(t('connErr', lang));
                         setArchBusy(false);

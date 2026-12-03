@@ -1,3 +1,54 @@
+import { CompAccessScreen } from '../features/competitions/presentation/CompAccessScreen';
+import { AssignScreen } from '../features/staff/presentation/AssignScreen';
+import { computeDataAlerts } from '../features/followup/domain/computeDataAlerts';
+import { BirthdaysScreen } from '../features/followup/presentation/BirthdaysScreen';
+import { FollowScreen } from '../features/followup/presentation/FollowScreen';
+
+import { makeSvcBulk } from '../features/admin/domain/actions/svcBulk';
+import { makeArchLoad } from '../features/admin/domain/actions/archLoad';
+import { makeAddFam } from '../features/attendance/domain/actions/addFam';
+import { makeOpenParHymnDay } from '../features/attendance/domain/actions/openParHymnDay';
+import { makeOpenParDay } from '../features/attendance/domain/actions/openParDay';
+import { makeClaimKid } from '../features/kids/domain/actions/claimKid';
+import { makeAnswerProposal } from '../features/kids/domain/actions/answerProposal';
+import { makeDetachReq } from '../features/kids/domain/actions/detachReq';
+import { makeUnlinkKid } from '../features/kids/domain/actions/unlinkKid';
+import { makeMoveKidGuardian } from '../features/kids/domain/actions/moveKidGuardian';
+import { makeDoAddKid } from '../features/kids/domain/actions/doAddKid';
+import { makeDoBulkDelete } from '../features/kids/domain/actions/doBulkDelete';
+import { makeQcatRename } from '../features/competitions/domain/actions/qcatRename';
+import { makeQcatAdd } from '../features/competitions/domain/actions/qcatAdd';
+import { makeDoDelete } from '../features/competitions/domain/actions/doDelete';
+import { makeDoSaveKid } from '../features/kids/domain/actions/doSaveKid';
+import { makeDecideAlert } from '../features/kids/domain/actions/decideAlert';
+import { makeDoExport } from '../features/attendance/domain/actions/doExport';
+import { makeAddrParent } from '../features/followup/domain/actions/addrParent';
+import { makeAddrSave } from '../features/followup/domain/actions/addrSave';
+import { makeFuDel } from '../features/followup/domain/actions/fuDel';
+import { makeFuEdit } from '../features/followup/domain/actions/fuEdit';
+import { makeFuAdd } from '../features/followup/domain/actions/fuAdd';
+import { makeSetFollowStatus } from '../features/followup/domain/actions/setFollowStatus';
+import { makeRunBdel } from '../features/kids/domain/actions/runBdel';
+import { makeAckContact } from '../features/attendance/domain/actions/ackContact';
+import { makeChangePw } from '../features/auth/domain/actions/changePw';
+import { makeLoadMoreNotifs } from '../features/notifications/domain/actions/loadMoreNotifs';
+import { makePrefetchNotifs } from '../features/notifications/domain/actions/prefetchNotifs';
+import { makeMarkNotifs } from '../features/notifications/domain/actions/markNotifs';
+import { makeReloadDayLog } from '../features/attendance/domain/actions/reloadDayLog';
+import { makeBootstrap } from '../features/attendance/domain/actions/bootstrap';
+import { makeConfirmKick } from '../features/auth/domain/actions/confirmKick';
+import { makeLiveLogin } from '../features/auth/domain/actions/liveLogin';
+import { makeClearCoins } from '../features/competitions/domain/actions/clearCoins';
+import { makeFuLoad } from '../features/followup/domain/actions/fuLoad';
+import { adminData } from '../features/admin/data/adminData';
+import { attendanceData } from '../features/attendance/data/attendanceData';
+import { authData } from '../features/auth/data/authData';
+import { competitionsData } from '../features/competitions/data/competitionsData';
+import { familiesData } from '../features/families/data/familiesData';
+import { followupData } from '../features/followup/data/followupData';
+import { kidsData } from '../features/kids/data/kidsData';
+import { notificationsData } from '../features/notifications/data/notificationsData';
+import { staffData } from '../features/staff/data/staffData';
 import type { DAlert, DRec } from '../features/followup/domain/followup';
 import { Topbar } from './Topbar';
 import { ServiceTypesScreen } from '../features/admin/presentation/ServiceTypesScreen';
@@ -151,10 +202,7 @@ export function App() {
     const [bdFams, setBdFams] = useState<string[]>([]);
     const [bdYears, setBdYears] = useState<string[]>([]);
     const [bdGnd, setBdGnd] = useState<'all' | 'm' | 'f'>('all');
-    const fuLoad = async () => {
-        if (!session || !(role === 'admin' || role === 'servant' || role === 'parent')) return;
-        try { const r = await apiCall('followLoad', { token: session.token, _bg: true }); if (r && r.ok) { setFuRows(r.visits || []); setAddrs(r.addrs || []); } } catch { /* offline: keep what we have */ }
-    };
+    const fuLoad = makeFuLoad({ role, session, setAddrs, setFuRows });
     useEffect(() => { fuLoad(); }, [session && session.token, role]);
     const [qrOpen, setQrOpen] = useState(false);
     const [schedOpen, setSchedOpen] = useState<number | null>(null);
@@ -341,7 +389,7 @@ export function App() {
                 // Record the failure on the server too (idempotent): the
                 // timeout row is what durably closes the question against
                 // any later award, the banner is only its display.
-                if (session && quizCur) apiCall('quizTimeout', { token: session.token, comp: openComp, qid: quizCur.id }).then(() => refresh(true)).catch(() => { });
+                if (session && quizCur) competitionsData.quizTimeout({ token: session.token, comp: openComp, qid: quizCur.id }).then(() => refresh(true)).catch(() => { });
             }
             else setQuizLeft(l => (l === left ? l : left));
         }, 250);
@@ -420,7 +468,7 @@ export function App() {
         let alive = true;
         const pull = async () => {
             if (document.visibilityState !== 'visible') return;
-            const r = await apiCall('greqList', { token: session.token, _bg: true }).catch(() => null);
+            const r = await kidsData.greqList({ token: session.token, _bg: true }).catch(() => null);
             if (alive && r && r.ok) setGuardReqs((r.reqs || []).map((x: any) => ({ id: x.id, kind: x.kind, parent: x.parent, kidCode: x.kidCode || undefined, kidName: x.kind === 'notmine' ? (x.kidCode || '') : x.text, done: false, status: x.status === 'open' ? undefined : x.status, propKid: x.propKid || undefined, prop: x.prop, parentName: x.parentName || undefined, kidsCount: x.kidsCount || undefined, created: x.created || undefined })));
         };
         greqSyncRef.current = pull;
@@ -434,7 +482,7 @@ export function App() {
         if (!claimOpen || !API_URL || !session) return;
         const qv = claimQ.trim();
         if (qv.length < 2 && qv.replace(/\D/g, '').length < 6) { setClaimRes([]); return; }
-        const tm = setTimeout(async () => { setClaimBusy(true); const r = await apiCall('guardianKidSearch', { token: session.token, q: qv, _bg: true }).catch(() => null); setClaimBusy(false); setClaimRes(r && r.ok ? (r.matches || []) : []); }, 450);
+        const tm = setTimeout(async () => { setClaimBusy(true); const r = await kidsData.guardianKidSearch({ token: session.token, q: qv, _bg: true }).catch(() => null); setClaimBusy(false); setClaimRes(r && r.ok ? (r.matches || []) : []); }, 450);
         return () => clearTimeout(tm);
     }, [claimQ, claimOpen]);
     useEffect(() => { if (!API_URL || role !== 'parent') return; setHiddenKids(guardReqs.filter(r => r.kind === 'notmine' && !r.done && r.kidCode).map(r => String(r.kidCode))); }, [guardReqs, role]);
@@ -501,29 +549,7 @@ export function App() {
     // Clear-all re-reads the live balance before committing: if it moved since
     // the confirmation opened, nothing is deducted and the popup re-shows the
     // fresh amount for a second confirmation.
-    const clearCoins = async (kid: Kid, reason: string): Promise<'ok' | 'changed' | 'fail'> => {
-        if (coinBusy) return 'fail';
-        setCoinBusy(true);
-        try {
-            if (session) {
-                const shown = kid.coins || 0;
-                const r = await apiCall('addCoins', { token: session.token, code: kid.id, delta: -shown, reason, expected: shown }).catch(() => null);
-                if (r && !r.ok && r.error === 'balance_changed') {
-                    const fb = Number(r.coins || 0);
-                    setKids(ks => ks.map(x => x.id === kid.id ? { ...x, coins: fb } : x));
-                    setSelectedKid(k => k && k.id === kid.id ? { ...k, coins: fb } : k);
-                    return 'changed';
-                }
-                if (!r || !r.ok) { flashErr(r && String(r.error).indexOf('no_perm') === 0 ? 'noPermGen' : r && r.error === 'insufficient_coins' ? 'coinsNoFunds' : 'connErr'); refresh(true); return 'fail'; }
-                setKids(ks => ks.map(x => x.id === kid.id ? { ...x, coins: r.coins } : x));
-                setSelectedKid(k => k && k.id === kid.id ? { ...k, coins: r.coins } : k);
-                return 'ok';
-            }
-            setKids(ks => ks.map(x => x.id === kid.id ? { ...x, coins: 0 } : x));
-            setSelectedKid(k => k && k.id === kid.id ? { ...k, coins: 0 } : k);
-            return 'ok';
-        } finally { setCoinBusy(false); }
-    };
+    const clearCoins = makeClearCoins({ coinBusy, flashErr, session, setCoinBusy, setKids, setSelectedKid, get refresh() { return refresh; } });
     const [absFrom, setAbsFrom] = useState(() => todayLocalIso().slice(0, 7) + '-01');
     const [attTopCls, setAttTopCls] = useState('all');
     const [absTo, setAbsTo] = useState(() => todayLocalIso());
@@ -692,40 +718,7 @@ export function App() {
     // foreign cache is never rendered (account switching on a shared device).
     const cacheOwner = (c: any): string => String((c && (c.user || (c.data && c.data.user && c.data.user.username))) || '');
 
-    const liveLogin = async (username: string, password: string, remember: boolean): Promise<string | null> => {
-        try {
-            const r = await apiCall('login', { username, password, remember, withBoot: true });
-            if (!r.ok) return r.error === 'blocked' ? t('blockedMsg', lang) : (r.error ? t('wrongCreds', lang) : t('connErrOld', lang));
-            const sess: Session = { token: r.token, username: r.user.username, name: r.user.name, nameEn: r.user.nameEn || undefined, role: r.user.role, cls: r.user.cls, perms: Object.fromEntries((r.user.perms || []).map((p: string) => [p, true])), mustChange: r.mustChange, leader: !!r.user.leader, leaderStage: r.user.leaderStage || '', leaderSex: r.user.leaderSex || '' };
-            (window as any).__pw = password;
-            saveVerifier(username, password, { ...sess, token: '' }).catch(() => {});
-            setSession(sess);
-            if (r.mustChange) { setMustChange(true); return null; }
-            if (sessSaved.ready) setLsSession(sess);
-            marksDirtyRef.current = false;
-            if (r.boot && r.boot.ok) { applyBootstrap(r.boot); touchVerifier(sess.username); if (cacheSaved.ready) setLsCache({ at: Date.now(), user: sess.username, data: r.boot }); setOffline(false); }
-            else await bootstrap(sess);
-            setRole(sess.role);
-            return null;
-        } catch (e: any) {
-            // No connection: this device can log in offline only for an account that signed in here
-            // online before, and only when the password matches the one checked at that sign-in.
-            const uname = username.trim().toLowerCase();
-            const chk = await checkVerifier(uname, password);
-            if (chk.ok && chk.profile && lsCache && lsCache.data && cacheOwner(lsCache) === uname) {
-                const prof = { ...chk.profile, mustChange: false } as Session;
-                setSession(prof);
-                if (sessSaved.ready) setLsSession(prof);
-                applyBootstrap(lsCache.data);
-                setOffline(true);
-                setRole(prof.role);
-                return null;
-            }
-            if (chk.reason === 'wrong') return t('wrongCreds', lang);
-            if (chk.reason === 'expired') return t('connErr', lang) + '\n' + (lang === 'ar' ? 'برجاء تسجيل الدخول مرة واحدة عبر الإنترنت لتجديد الدخول على هذا الجهاز' : 'Sign in once online to renew access on this device');
-            return e && e.message === 'old_backend' ? t('connErrOld', lang) : t('connErr', lang) + '\n' + ((e && e.message) || 'offline');
-        }
-    };
+    const liveLogin = makeLiveLogin({ cacheOwner, cacheSaved, lang, lsCache, marksDirtyRef, sessSaved, setLsCache, setLsSession, setMustChange, setOffline, setRole, setSession, get applyBootstrap() { return applyBootstrap; }, get bootstrap() { return bootstrap; } });
     const applyBootstrap = (r: any) => {
         setTodayIso(r.today);
         if (r.namesEn) { setNamesEn(r.namesEn); setNamesV(n => n + 1); }
@@ -840,32 +833,9 @@ export function App() {
     // A stray not_logged_in right after login can be a momentary server lag, not a real
     // second device. Before locking the device out, wait a few seconds and confirm once
     // (his 2026-12-01 approval). A network error means "can't confirm" — never a kick.
-    const confirmKick = async (tok: string): Promise<boolean> => {
-        await new Promise(r => setTimeout(r, 3500));
-        try { const r2 = await apiCall('session', { token: tok, _bg: true }); return !!(r2 && r2.error === 'not_logged_in'); } catch { return false; }
-    };
+    const confirmKick = makeConfirmKick({  });
     const doKick = () => { try { sessionStorage.setItem('att_kicked', '1'); } catch {} setSession(null); setLsSession(null); setRole(null); };
-    const bootstrap = async (sess: Session, bg: boolean = false, kid?: string) => {
-        try {
-            const r = await apiCall('bootstrap', { token: sess.token, _bg: bg, ...(kid ? { kid } : {}) });
-            if (!r.ok && r.error !== 'not_logged_in' && sess.role === 'parent') { setOffline(false); return; }
-            if (!r.ok) {
-                // Session rejected: confirm once after a short wait before locking out.
-                if (r.error === 'not_logged_in' && !(await confirmKick(sess.token))) return;
-                // Confirmed expired token: back to the login screen,
-                // and clear any queued offline saves so they can never replay
-                // under a different account on the same device.
-                doKick();
-                return;
-            }
-            applyBootstrap(r);
-            touchVerifier(sess.username);
-            if (cacheSaved.ready) setLsCache({ at: Date.now(), user: sess.username, data: r });
-            setOffline(false);
-        } catch {
-            if (lsCache && lsCache.data && cacheOwner(lsCache) === sess.username) { applyBootstrap(lsCache.data); setOffline(true); }
-        }
-    };
+    const bootstrap = makeBootstrap({ applyBootstrap, cacheOwner, cacheSaved, confirmKick, doKick, lsCache, setLsCache, setOffline });
     // Restore a previous signed-in session on page load. Sessions still pending a
     // forced password change are dropped: the old password is never kept on the device,
     // so a fresh login is required for them.
@@ -884,7 +854,7 @@ export function App() {
     }, []);
     // Demo-only screenshot hook: ?shot=<name> auto-enters a role/view (no backend).
     // Stripped from the publish bundle via --define:SHOT_HOOKS=false.
-    const reloadDayLog = () => { if (session && session.role !== 'parent') apiCall('dayLog', { token: session.token, date: dayLogDate }).then(r => { if (r && r.ok) setDlData(r); else flashErr('connErr'); }).catch(() => { flashErr('connErr'); }); };
+    const reloadDayLog = makeReloadDayLog({ dayLogDate, flashErr, session, setDlData });
     const loc = useLocation();
     const navigate = useNavigate();
     useEffect(() => { setAq(''); }, [loc.pathname]);
@@ -892,7 +862,7 @@ export function App() {
     useEffect(() => {
         if (!session) return;
         const tok = session.token;
-        const pull = async () => { if (document.visibilityState !== 'visible' || netPending > 0) return; try { const r = await apiCall('notifList', { token: tok, _bg: true }); if (r && r.ok) setNotifLoaded(true); if (r && r.ok) setNotifs(prev => { const first: any[] = r.items || []; const ids: Record<string, boolean> = {}; first.forEach(x => { ids[x.id] = true; }); const extra = prev.items.slice(first.length).filter(x => !ids[x.id]); return { items: sortNotes([...first, ...extra]), unread: r.unread || 0, more: extra.length ? prev.more : !!r.more }; }); } catch { /* offline */ } };
+        const pull = async () => { if (document.visibilityState !== 'visible' || netPending > 0) return; try { const r = await notificationsData.notifList({ token: tok, _bg: true }); if (r && r.ok) setNotifLoaded(true); if (r && r.ok) setNotifs(prev => { const first: any[] = r.items || []; const ids: Record<string, boolean> = {}; first.forEach(x => { ids[x.id] = true; }); const extra = prev.items.slice(first.length).filter(x => !ids[x.id]); return { items: sortNotes([...first, ...extra]), unread: r.unread || 0, more: extra.length ? prev.more : !!r.more }; }); } catch { /* offline */ } };
         const iv = window.setInterval(pull, 120000);
         const vis = () => { const now = Date.now(); if (now - lastPull.current < 45000) return; lastPull.current = now; pull(); };
         document.addEventListener('visibilitychange', vis);
@@ -919,36 +889,15 @@ export function App() {
             } catch { setPushState('na'); }
         });
     };
-    const markNotifs = async (ids: string[] | 'all') => {
-        if (!session) return;
-        if (ids === 'all') setLread(localNotes.map(n => n.id));
-        setNotifs(n => ({ ...n, items: n.items.map(x => (ids === 'all' || ids.indexOf(x.id) !== -1) ? { ...x, read: true } : x), unread: ids === 'all' ? 0 : Math.max(0, n.unread - ids.filter(i => n.items.some(x => x.id === i && !x.read)).length) }));
-        try { await apiCall('notifRead', ids === 'all' ? { token: session.token, all: true, _bg: true } : { token: session.token, ids, _bg: true }); } catch { /* retried next open */ }
-    };
+    const markNotifs = makeMarkNotifs({ localNotes, session, setLread, setNotifs });
     // Next page is fetched quietly while the sheet is open, so "More" shows it instantly.
     const notifNext = useRef<{ off: number; r: any } | null>(null);
     const notifPre = useRef<number>(-1);
     const applyNotifPage = (r: any) => setNotifs(prev => { const have: Record<string, boolean> = {}; prev.items.forEach(x => { have[x.id] = true; }); return { items: sortNotes([...prev.items, ...(r.items || []).filter((x: any) => !have[x.id])]), unread: r.unread || 0, more: !!r.more }; });
-    const prefetchNotifs = async (off: number) => {
-        if (!session || notifPre.current === off || (notifNext.current && notifNext.current.off === off)) return;
-        notifPre.current = off;
-        try { const r = await apiCall('notifList', { token: session.token, offset: off, limit: 10, _bg: true }); if (r && r.ok) notifNext.current = { off, r }; } catch { /* the More button fetches normally */ }
-        if (notifPre.current === off) notifPre.current = -1;
-    };
+    const prefetchNotifs = makePrefetchNotifs({ notifNext, notifPre, session });
     React.useEffect(() => { if (notifOpen && notifs.more) void prefetchNotifs(notifs.items.length); }, [notifOpen, notifs.items.length, notifs.more]);
     React.useEffect(() => { if (!notifOpen) { notifNext.current = null; notifPre.current = -1; } }, [notifOpen]);
-    const loadMoreNotifs = async () => {
-        if (!session || notifMoreBusy) return;
-        const off = notifs.items.length;
-        const pre = notifNext.current;
-        if (pre && pre.off === off) { notifNext.current = null; applyNotifPage(pre.r); return; }
-        setNotifMoreBusy(true);
-        try {
-            const r = await apiCall('notifList', { token: session.token, offset: off, limit: 10, _bg: true });
-            if (r && r.ok) applyNotifPage(r);
-        } catch { flashErr('connErr'); }
-        setNotifMoreBusy(false);
-    };
+    const loadMoreNotifs = makeLoadMoreNotifs({ applyNotifPage, flashErr, notifMoreBusy, notifNext, notifs, session, setNotifMoreBusy });
     // Opening the bell counts what is on screen as seen: the badge drops without tapping each one.
     // Rows stay highlighted while the sheet is open so he can still tell which were new.
     React.useEffect(() => {
@@ -973,7 +922,7 @@ export function App() {
     };
     // Day log loads only when its screen is open: opening the app used to cost
     // a second blocking round-trip for a screen most opens never visit.
-    React.useEffect(() => { setDlDataRaw((session && DL_CACHE[session.username + '|' + dayLogDate]) || null); if (session && session.role !== 'parent' && loc.pathname.startsWith('/daylog')) { let live = true; apiCall('dayLog', { token: session.token, date: dayLogDate }).then(r => { if (live && r && r.ok) setDlData(r); else if (live) flashErr('connErr'); }).catch(() => { if (live) flashErr('connErr'); }); return () => { live = false; }; } }, [dayLogDate, session?.token, loc.pathname]);
+    React.useEffect(() => { setDlDataRaw((session && DL_CACHE[session.username + '|' + dayLogDate]) || null); if (session && session.role !== 'parent' && loc.pathname.startsWith('/daylog')) { let live = true; attendanceData.dayLog({ token: session.token, date: dayLogDate }).then(r => { if (live && r && r.ok) setDlData(r); else if (live) flashErr('connErr'); }).catch(() => { if (live) flashErr('connErr'); }); return () => { live = false; }; } }, [dayLogDate, session?.token, loc.pathname]);
     React.useEffect(() => {
         if (!SHOT_HOOKS) return;
         if (!API_URL) (window as any).__att = { parent: () => setRole('parent'), admin: () => setRole('admin') };
@@ -983,38 +932,38 @@ export function App() {
             (async () => {
                 const out: Record<string, unknown> = {};
                 try {
-                    const lp = await apiCall('login', { username: 'parent1', password: 'ppass' });
+                    const lp = await authData.login({ username: 'parent1', password: 'ppass' });
                     out.parentLogin = lp.ok === true && lp.user && lp.user.role === 'parent';
-                    const bp = await apiCall('bootstrap', { token: lp.token });
+                    const bp = await attendanceData.bootstrap({ token: lp.token });
                     out.parentBootstrapOwnKidOnly = bp.ok === true && bp.kid && bp.kid.code === 'K001' && !bp.kids && Array.isArray(bp.occDates) && bp.occDates.indexOf('2026-11-20') >= 0;
-                    const kd = await apiCall('kidDay', { token: lp.token, date: '2026-11-20' });
+                    const kd = await attendanceData.kidDay({ token: lp.token, date: '2026-11-20' });
                     out.kidDay = kd.ok === true && kd.status === 'p' && !('notes' in kd);
-                    const kdNone = await apiCall('kidDay', { token: lp.token, date: '2026-11-05' });
+                    const kdNone = await attendanceData.kidDay({ token: lp.token, date: '2026-11-05' });
                     out.kidDayNoneNotAbsent = kdNone.ok === true && kdNone.status === 'none';
-                    const kdBad = await apiCall('kidDay', { token: lp.token, date: 'x' });
+                    const kdBad = await attendanceData.kidDay({ token: lp.token, date: 'x' });
                     out.kidDayBadDateRejected = kdBad.ok === false;
-                    const ls = await apiCall('login', { username: 'servant1', password: 'pass1' });
-                    const bs = await apiCall('bootstrap', { token: ls.token });
+                    const ls = await authData.login({ username: 'servant1', password: 'pass1' });
+                    const bs = await attendanceData.bootstrap({ token: ls.token });
                     out.servantScoped = bs.ok === true && bs.kids.length === 1 && bs.kids[0].code === 'K001';
-                    const qa = await apiCall('quizAnswer', { token: ls.token, comp: 'm-book', round: 3, qid: 'ql1', code: 'K001' });
-                    const qa2 = await apiCall('quizAnswer', { token: ls.token, comp: 'm-book', round: 3, qid: 'ql1', code: 'K001' });
+                    const qa = await competitionsData.quizAnswer({ token: ls.token, comp: 'm-book', round: 3, qid: 'ql1', code: 'K001' });
+                    const qa2 = await competitionsData.quizAnswer({ token: ls.token, comp: 'm-book', round: 3, qid: 'ql1', code: 'K001' });
                     out.quizDedupe = qa.ok === true && qa2.ok === false && qa2.error === 'already_answered';
-                    const bs2 = await apiCall('bootstrap', { token: ls.token });
+                    const bs2 = await attendanceData.bootstrap({ token: ls.token });
                     out.quizDerived = bs2.compPoints && bs2.compPoints['m-book'] && bs2.compPoints['m-book']['K001'] === 5;
-                    const exNoPerm = await apiCall('exportReport', { token: ls.token });
-                    const la = await apiCall('login', { username: 'admin', password: 'admin' });
-                    const au = await apiCall('addUser', { token: la.token, username: 'exp1', name: 'مصدّر', role: 'servant', cls: 'sky', perms: ['viewAtt', 'export'], tempPassword: 'exppass' });
-                    const le0 = await apiCall('login', { username: 'exp1', password: 'exppass' });
-                    await apiCall('changePassword', { token: le0.token, oldPassword: 'exppass', newPassword: 'exppass2' });
-                    const le = await apiCall('login', { username: 'exp1', password: 'exppass2' });
-                    const ex = await apiCall('exportReport', { token: le.token });
-                    const exP = await apiCall('exportReport', { token: lp.token });
+                    const exNoPerm = await attendanceData.exportReport({ token: ls.token });
+                    const la = await authData.login({ username: 'admin', password: 'admin' });
+                    const au = await staffData.addUser({ token: la.token, username: 'exp1', name: 'مصدّر', role: 'servant', cls: 'sky', perms: ['viewAtt', 'export'], tempPassword: 'exppass' });
+                    const le0 = await authData.login({ username: 'exp1', password: 'exppass' });
+                    await authData.changePassword({ token: le0.token, oldPassword: 'exppass', newPassword: 'exppass2' });
+                    const le = await authData.login({ username: 'exp1', password: 'exppass2' });
+                    const ex = await attendanceData.exportReport({ token: le.token });
+                    const exP = await attendanceData.exportReport({ token: lp.token });
                     out.exportScoping = exNoPerm.ok === false && au.ok === true && ex.ok === true && ex.kids.length === 1 && exP.ok === false;
-                    const dl = await apiCall('dayLog', { token: lp.token, date: '2026-11-20' });
+                    const dl = await attendanceData.dayLog({ token: lp.token, date: '2026-11-20' });
                     out.parentDayLogRejected = dl.ok === false;
-                    const hg = await apiCall('setHymnGroup', { token: la.token, cls: 'all', teacher: 'servant1', kids: [] });
-                    const ha = await apiCall('setHymnAtt', { token: ls.token, code: 'K002', date: '2026-11-21', group: 'all', present: true, lesson: 'أليلويا' });
-                    const haForeign = await apiCall('setHymnAtt', { token: ls.token, code: 'K001', date: '2026-11-21', group: 'mint', present: true, lesson: 'x' });
+                    const hg = await attendanceData.setHymnGroup({ token: la.token, cls: 'all', teacher: 'servant1', kids: [] });
+                    const ha = await attendanceData.setHymnAtt({ token: ls.token, code: 'K002', date: '2026-11-21', group: 'all', present: true, lesson: 'أليلويا' });
+                    const haForeign = await attendanceData.setHymnAtt({ token: ls.token, code: 'K001', date: '2026-11-21', group: 'mint', present: true, lesson: 'x' });
                     out.hymnAllGroup = hg.ok === true && ha.ok === true && haForeign.ok === false;
                 } catch (e) { out.error = String(e); }
                 const pre = document.createElement('pre');
@@ -1071,18 +1020,7 @@ export function App() {
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
-    const changePw = async (p1: string): Promise<string | null> => {
-        if (!session) return null;
-        try {
-            const r = await apiCall('changePassword', { token: session.token, oldPassword: (window as any).__pw || '', newPassword: p1 });
-            if (!r.ok) return r.error === 'weak_password' ? t('passWeak', lang) : r.error === 'default_password' ? t('errPassDefault', lang) : r.error === 'same_password' ? t('errPassSame', lang) : r.error === 'password_too_long' ? t('errPassLong', lang) : t('wrongCreds', lang);
-            setMustChange(false);
-            if (sessSaved.ready) setLsSession({ ...session, mustChange: false });
-            await bootstrap(session);
-            setRole(session.role);
-            return null;
-        } catch { return t('connErr', lang); }
-    };
+    const changePw = makeChangePw({ bootstrap, lang, sessSaved, session, setLsSession, setMustChange, setRole });
     const dir = lang === 'ar' ? 'rtl' : 'ltr';
     const servantCls = session?.cls || 'sky';
     // An ostaz also sees the families assigned to him, not only his bound class.
@@ -1175,23 +1113,7 @@ export function App() {
     };
     const runStartOf = (k: Kid) => (k.streak > 0 && schoolDates.length >= k.streak ? schoolDates[schoolDates.length - k.streak] : '');
     const isAcked = (k: Kid) => { const rs = runStartOf(k); const a = absenceAcks[k.id]; return rs !== '' && !!a && a.runStart === rs; };
-    const ackContact = async (k: Kid) => {
-        const rs = runStartOf(k);
-        if (!rs || ackBusy) return;
-        setAckBusy(true);
-        if (session) {
-            try {
-                const r = await apiCall('ackAbsence', { token: session.token, code: k.id, runStart: rs });
-                if (!r.ok) {
-                    if (r.error === 'stale_run') { flashNote('ackStale'); refresh(true); } else setSyncMsg(t('noPermGen', lang));
-                    setTimeout(() => setSyncMsg(null), 4000); setAckBusy(false); return;
-                }
-            } catch { setLsQueue(enqueue({ type: 'mut', action: 'ackAbsence', payload: { code: k.id, runStart: rs }, user: session.username })); setOffline(true); setSyncMsg(t('queuedMsg', lang)); setTimeout(() => setSyncMsg(null), 4000); }
-        }
-        setAckBusy(false);
-        setAbsenceAcks(prev => ({ ...prev, [k.id]: { runStart: rs, by: session?.username || 'demo', at: new Date().toISOString().slice(0, 16).replace('T', ' ') } }));
-        setAckConfirmId(null);
-    };
+    const ackContact = makeAckContact({ ackBusy, flashNote, lang, runStartOf, session, setAbsenceAcks, setAckBusy, setAckConfirmId, setLsQueue, setOffline, setSyncMsg, get refresh() { return refresh; } });
     const streakKids = kids.filter(k => k.streak >= alertThreshold && !isAcked(k));
     const absFromEff = absFrom || `${todayStr.slice(0, 7)}-01`;
     const absToEff = absTo || todayStr;
@@ -1209,7 +1131,7 @@ export function App() {
     React.useEffect(() => {
         if (!session || !API_URL) return;
         const tok = session.token;
-        const check = () => { apiCall('session', { token: tok, _bg: true }).then(async r => { if (r && r.error === 'not_logged_in' && (await confirmKick(tok))) doKick(); }).catch(() => {}); };
+        const check = () => { authData.session({ token: tok, _bg: true }).then(async r => { if (r && r.error === 'not_logged_in' && (await confirmKick(tok))) doKick(); }).catch(() => {}); };
         const iv = setInterval(check, 90000);
         const vis = () => { if (document.visibilityState === 'visible' && Date.now() - lastSessChk.current > 45000) { lastSessChk.current = Date.now(); check(); } };
         document.addEventListener('visibilitychange', vis);
@@ -1247,7 +1169,7 @@ export function App() {
                 const mine = readQueue().filter((op: any) => op && op.user && op.user === session.username);
                 for (const op of mine) {
                     let r: any;
-                    if (op.type === 'saveAttendance') r = await apiCall('saveAttendance', { token: session.token, date: op.date, marks: op.marks, kind: op.kind || 'school', opId: op.id });
+                    if (op.type === 'saveAttendance') r = await attendanceData.saveAttendance({ token: session.token, date: op.date, marks: op.marks, kind: op.kind || 'school', opId: op.id });
                     else if (op.type === 'mut' && op.action) r = await apiCall(op.action, { token: session.token, ...(op.payload || {}), opId: op.id });
                     else { if (op.id) setLsQueue(removeOps([op.id])); continue; }
                     if (r && r.ok) { setLsQueue(removeOps(op.id ? [op.id] : [])); continue; }
@@ -1491,39 +1413,7 @@ export function App() {
             <button type="button" className="att-btn" style={{ background: 'var(--red)', color: '#fff', opacity: selIds.length ? 1 : .45 }} disabled={!selIds.length} onClick={() => { setBdelTxt(''); setBulkProg({ done: 0, total: 0, failed: false }); setBdel({ kind: k, ids: selIds.slice() }); }}>{I.trash}{lang === 'ar' ? `حذف المحدد (${num(selIds.length, lang)})` : `Delete selected (${selIds.length})`}</button>
         </div>;
     const bdelRef = React.useRef(false);
-    const runBdel = async () => {
-        if (!bdel || bdelRef.current || bulkRun) return;
-        if (normDigits(bdelTxt) !== String(bdel.ids.length)) return;
-        bdelRef.current = true; setBulkRun(true);
-        const ids = bdel.ids.slice();
-        setBulkProg({ done: 0, total: ids.length, failed: false });
-        let done = 0;
-        const dropLocal = (id: string) => {
-            if (bdel.kind === 'kid') setKids(ks => ks.filter(x => x.id !== id));
-            else if (bdel.kind === 'user') setUsers(us => us.filter(x => x.id !== id));
-            else { setKids(ks => ks.filter(x => x.cls !== id)); setClsList(cs => { const n = cs.filter(x => x.id !== id); setClassesLive(n); return n; }); }
-        };
-        if (session) {
-            // One server call for the whole selection; the server answers with what it did and what is left
-            // (it stops after about 2.5 minutes, so a very large selection continues in the next call).
-            let left = ids.slice();
-            while (left.length) {
-                const r = await apiCall('bulkDelete', { token: session.token, kind: bdel.kind, ids: left }).catch(() => null);
-                const okIds: string[] = r && r.ok && Array.isArray(r.results) ? r.results.filter((x: any) => x.ok).map((x: any) => String(x.id)) : [];
-                okIds.forEach(dropLocal); done += okIds.length;
-                if (!r || !r.ok || r.failed || !okIds.length) {
-                    flashErr(r && r.failed && r.failed.error === 'no_permission' ? 'noPermGen' : r && r.error === 'no_permission' ? 'noPermGen' : 'connErr');
-                    setBulkProg({ done, total: ids.length, failed: true }); bdelRef.current = false; setBulkRun(false); bootstrap(session, true); return;
-                }
-                left = Array.isArray(r.remaining) ? r.remaining.map(String) : [];
-                setBulkProg({ done, total: ids.length, failed: false });
-            }
-        } else {
-            for (const id of ids) { dropLocal(id); done++; setBulkProg({ done, total: ids.length, failed: false }); }
-        }
-        bdelRef.current = false; setBulkRun(false); setBdel(null); setBdelTxt(''); selStop();
-        flashMsg(lang === 'ar' ? `اتحذف ${num(done, lang)}` : `${done} deleted`);
-    };
+    const runBdel = makeRunBdel({ bdel, bdelRef, bdelTxt, bootstrap, bulkRun, flashErr, lang, selStop, session, setBdel, setBdelTxt, setBulkProg, setBulkRun, setClsList, setKids, setUsers, get flashMsg() { return flashMsg; }, get normDigits() { return normDigits; } });
     const userBulkOk = (u: any) => canManageU(u) && u.role !== 'admin' && (!session || u.id !== session.username);
     const canManageU = (u: any) => {
         if (!session) return true;
@@ -1559,7 +1449,7 @@ export function App() {
         if (adminView !== 'srvatt' || !session) return;
         let dead = false;
         setSrvLoaded(false);
-        apiCall('srvAttList', { token: session.token, date: cairoTodayIso(), _bg: true }).then(r => {
+        attendanceData.srvAttList({ token: session.token, date: cairoTodayIso(), _bg: true }).then(r => {
             if (dead) return;
             if (r && r.ok) { setSrvMarks(r.marks || {}); setSrvSaved(!!r.savedAt); setSrvInfo(r.savedAt ? { by: String(r.savedBy || ''), at: String(r.savedAt || '') } : null); setSrvLoaded(true); }
         }).catch(() => { });
@@ -1647,43 +1537,12 @@ export function App() {
 
     const followKids = kids.filter(k => k.streak >= alertThreshold);
     const followStatusOf = (k: Kid): FollowStatus => { const f = followSt[k.id]; const rs = runStartOf(k); return f && rs !== '' && f.runStart === rs && (FOLLOW_STATUS as readonly string[]).indexOf(f.status) !== -1 ? f.status as FollowStatus : 'pending'; };
-    const setFollowStatus = async (k: Kid, fs: FollowStatus) => {
-        const rs = runStartOf(k);
-        if (!rs || followBusy) return;
-        setFollowBusy(true);
-        if (session) {
-            try {
-                const r = await apiCall('followSet', { token: session.token, code: k.id, runStart: rs, status: fs });
-                if (!r.ok) {
-                    if (r.error === 'stale_run') { flashNote('ackStale'); refresh(true); } else setSyncMsg(t('noPermGen', lang));
-                    setTimeout(() => setSyncMsg(null), 4000); setFollowBusy(false); return;
-                }
-            } catch { setLsQueue(enqueue({ type: 'mut', action: 'followSet', payload: { code: k.id, runStart: rs, status: fs }, user: session.username })); setOffline(true); setSyncMsg(t('queuedMsg', lang)); setTimeout(() => setSyncMsg(null), 4000); }
-        }
-        setFollowBusy(false);
-        setFollowSt(prev => ({ ...prev, [k.id]: { runStart: rs, status: fs } }));
-        setAudit(a => [{ ar: `${k.name.ar}: حالة الافتقاد أصبحت "${(T as any)['st' + fs[0].toUpperCase() + fs.slice(1)].ar}"`, en: `${k.name.en}: follow-up set to ${fs}`, when: nowLine }, ...a]);
-    };
-    const fuAdd = async (p: { kid: string; kind: string; status: string; date: string; time: string; result: string; note: string }): Promise<boolean> => {
-        if (!session) { setFuRows(r => [...r, { id: 'L' + Date.now(), ...(p as any), by: 'demo', byName: '' }]); return true; }
-        try { const r = await apiCall('followAdd', { token: session.token, ...p }); if (!r || !r.ok) return false; setFuRows(rs => [...rs, { id: r.id, ...(p as any), by: session.username, byName: session.name }]); return true; } catch { return false; }
-    };
-    const fuEdit = async (id: string, patch: Record<string, string>): Promise<boolean> => {
-        if (session) { try { const r = await apiCall('followEdit', { token: session.token, id, ...patch }); if (!r || !r.ok) return false; } catch { return false; } }
-        setFuRows(rs => rs.map(x => x.id === id ? { ...x, ...(patch as any), ...(patch.status === 'done' && x.kind === 'visit' ? { result: '' } : {}) } : x)); return true;
-    };
-    const fuDel = async (id: string): Promise<boolean> => {
-        if (session) { try { const r = await apiCall('followDel', { token: session.token, id }); if (!r || !r.ok) return false; } catch { return false; } }
-        setFuRows(rs => rs.filter(x => x.id !== id)); return true;
-    };
-    const addrSave = async (kid: string, text: string, lat: number | '', lng: number | ''): Promise<boolean> => {
-        if (session) { try { const r = await apiCall('addrSet', { token: session.token, kid, text, lat, lng }); if (!r || !r.ok) return false; } catch { return false; } }
-        setAddrs(as => [...as.filter(x => x.kid !== kid), { kid, text, lat, lng, status: '', note: '', at: '' }]); return true;
-    };
-    const addrParent = async (status: string, note: string): Promise<boolean> => {
-        if (!session) return false;
-        try { const r = await apiCall('addrStatus', { token: session.token, status, note, ...(parentKid && parentKid.code ? { kid: String(parentKid.code) } : {}) }); if (!r || !r.ok) return false; await fuLoad(); return true; } catch { return false; }
-    };
+    const setFollowStatus = makeSetFollowStatus({ flashNote, followBusy, lang, nowLine, refresh, runStartOf, session, setAudit, setFollowBusy, setFollowSt, setLsQueue, setOffline, setSyncMsg });
+    const fuAdd = makeFuAdd({ session, setFuRows });
+    const fuEdit = makeFuEdit({ session, setFuRows });
+    const fuDel = makeFuDel({ session, setFuRows });
+    const addrSave = makeAddrSave({ session, setAddrs });
+    const addrParent = makeAddrParent({ fuLoad, parentKid, session });
     const fuTabV: 'need' | 'all' | 'cal' = fuTab;
     const fuStageOf = (cid?: string | null) => { const c = (clsList as any[]).find(x => x.id === cid); return (c && c.stage) || ''; };
     const fuBase = (fuTabV === 'all' ? kids : followKids);
@@ -1692,187 +1551,9 @@ export function App() {
     const fuPgC = Math.min(fuPg, fuPages);
     const fuLastDone = (kid: string) => fuRows.filter(r => r.kid === kid && r.status === 'done').sort((x, y) => (y.date + y.time).localeCompare(x.date + x.time))[0];
     const fuNextPlan = (kid: string) => fuRows.filter(r => r.kid === kid && r.status === 'planned' && r.date >= todayLocalIso()).sort((x, y) => x.date.localeCompare(y.date))[0];
-    const followScreen = (() => { const ar = lang === 'ar'; const tdy = todayLocalIso(); const mStart = tdy.slice(0, 8) + '01';
-        const nMonth = fuRows.filter(r => r.status === 'done' && r.date >= mStart && r.date <= tdy).length;
-        const nPlan = fuRows.filter(r => r.status === 'planned' && r.date >= tdy).length;
-        return <AdminScreen lang={lang} onBack={() => { if (loc.pathname === '/follow') navigate('/'); else setAdminView('home'); }} titleKey="tileFollow" subKey="followSub">
-        <div className="att-stats3">
-            <div className="att-stat"><div className="att-stat-v" style={{ color: 'var(--red)' }}>{num(followKids.length, lang)}</div><div className="att-stat-l">{ar ? 'محتاجين افتقاد' : 'Need follow-up'}</div></div>
-            <div className="att-stat"><div className="att-stat-v" style={{ color: 'var(--green)' }}>{num(nMonth, lang)}</div><div className="att-stat-l">{ar ? 'تمت الشهر ده' : 'Done this month'}</div></div>
-            <div className="att-stat"><div className="att-stat-v" style={{ color: 'var(--title)' }}>{num(nPlan, lang)}</div><div className="att-stat-l">{ar ? 'مخططة جاية' : 'Planned'}</div></div>
-        </div>
-        <div className="att-chips" style={{ gap: 8 }}>
-            <button type="button" className={fuTabV === 'need' ? 'att-chip on' : 'att-chip'} onClick={() => setFuTab('need')}>{ar ? 'محتاجين افتقاد' : 'Need follow-up'}</button>
-            <button type="button" className={fuTabV === 'all' ? 'att-chip on' : 'att-chip'} onClick={() => setFuTab('all')}>{ar ? 'كل الأطفال' : 'All kids'}</button>
-            <button type="button" className={fuTabV === 'cal' ? 'att-chip on' : 'att-chip'} onClick={() => setFuTab('cal')}>{ar ? 'التقويم' : 'Calendar'}</button>
-        </div>
-        {fuTabV === 'cal' && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div className="att-sub" style={{ margin: 0 }}>{ar ? 'الأيام اللي فيها زيارة أو اتصال متعلّمة. دوس على يوم تشوف مين.' : 'Days with a visit or call are marked. Tap a day to see who.'}</div>
-            <MonthCal ym={fuYm} lang={lang} sel={fuDay} marks={fuRows.filter(r => r.status === 'done' || r.status === 'planned').reduce((m: Record<string, number>, r) => { m[r.date] = (m[r.date] || 0) + 1; return m; }, {})}
-                onNav={d => { const [y, mo] = fuYm.split('-').map(Number); const dt = new Date(y, mo - 1 + d, 1); setFuYm(dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0')); setFuDay(''); }}
-                onPick={iso => setFuDay(fuDay === iso ? '' : iso)} />
-            {fuDay && <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {fuRows.filter(r => r.date === fuDay).length === 0 && <div className="att-sub">{ar ? 'مفيش في اليوم ده' : 'Nothing on this day'}</div>}
-                {fuRows.filter(r => r.date === fuDay).map(r => { const k = kids.find(x => x.id === r.kid); return <div key={r.id} className="att-rowline" style={{ gap: 8, flexWrap: 'wrap' }}><b style={{ fontSize: 13 }}>{k ? k.name[lang] : r.kid}</b><span className="att-sub">{(r.kind === 'visit' ? (ar ? 'زيارة' : 'Visit') : (ar ? 'اتصال' : 'Call')) + (r.status === 'planned' ? (ar ? ' (مخططة)' : ' (planned)') : '')}{r.time ? ' ' + num(r.time, lang) : ''}</span></div>; })}
-            </div>}
-        </div>}
-        {fuTabV !== 'cal' && <>
-        <div className="att-sub" style={{ margin: 0 }}>{fuTabV === 'need' ? (ar ? `الأطفال اللي غابوا ${num(alertThreshold, lang)} مرات ورا بعض أو أكتر. دوس اتصال أو زيارة وسجّل اللي حصل.` : `Kids who missed ${alertThreshold} or more in a row. Tap Call or Visit and record what happened.`) : (ar ? 'كل الأطفال. دوس اتصال أو زيارة لأي طفل.' : 'All kids. Tap Call or Visit for any kid.')}</div>
-        <AttFilter lang={lang} testid="fu-filter" secs={scopeSecs([
-            gndSec(lang, fuGnd, setFuGnd),
-            { key: 'stage', label: ar ? 'المرحلة' : 'Stage', allLabel: ar ? 'كل المراحل' : 'All stages', allOn: fuStages.length === 0, onAll: () => { setFuStages([]); setFuYears([]); setFuFams([]); }, opts: Array.from(new Set((clsList as any[]).map(c => String(c.stage || '')).filter(Boolean))).map(st => ({ id: st, label: st })), sel: fuStages, onToggle: id => setFuStages(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
-            yearSec(lang, clsList as any[], fuStages, fuYears, setFuYears, setFuFams),
-            { key: 'fam', label: ar ? 'الأسرة' : 'Family', allLabel: ar ? 'كل الأسر' : 'All families', allOn: fuFams.length === 0, onAll: () => setFuFams([]), opts: (clsList as any[]).filter(c => yearOk(c, fuStages, fuYears) && fuBase.some(k => k.cls === c.id)).map((c: any) => ({ id: c.id, label: c.name[lang], color: c.color, count: fuBase.filter(k => k.cls === c.id).length })), sel: fuFams, onToggle: id => setFuFams(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
-        ], ['gnd','stage','year','fam'])} />
-        <div className="att-sub" style={{ margin: 0 }} data-testid="fu-count">{ar ? `${num(fuList.length, lang)} من ${num(fuBase.length, lang)}` : `${fuList.length} of ${fuBase.length}`}</div>
-        {aqBox}
-        {fuList.length === 0 && <div className="att-sub">{fuTabV === 'need' ? (ar ? 'مفيش أطفال محتاجين افتقاد دلوقتي 👍' : 'No kids need a follow-up right now') : t('noAlerts', lang)}</div>}
-        {(() => { const ar = lang === 'ar'; const vis = fuList.filter(k => aqm(k.name[lang], k.id)).map(k => k.id);
-            if (fuSel === null) return vis.length > 0 && <div className="att-chips"><button type="button" className="att-chip" onClick={() => { setFuSel([]); if (!fuBD) setFuBD(isoAdd(todayLocalIso(), 1)); }}>{ar ? 'تحديد أكتر من طفل' : 'Select several'}</button></div>;
-            const date = fuBD || isoAdd(todayLocalIso(), 1);
-            return <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{ fontWeight: 800, fontSize: 14 }}>{ar ? `اتحدد ${num(fuSel.length, lang)} من ${num(vis.length, lang)}` : `${fuSel.length} of ${vis.length} selected`}</div>
-                <div className="att-chips" style={{ gap: 8 }}>
-                    <button type="button" className="att-chip" onClick={() => setFuSel(fuSel.length === vis.length ? [] : vis)}>{fuSel.length === vis.length && vis.length > 0 ? (ar ? 'إلغاء الكل' : 'Clear all') : (ar ? 'تحديد الكل' : 'Select all')}</button>
-                    <button type="button" className="att-chip" onClick={() => setFuSel(null)}>{ar ? 'إلغاء' : 'Cancel'}</button>
-                </div>
-                <div className="att-chips" style={{ gap: 8 }}>
-                    <button type="button" className={fuBK === 'visit' ? 'att-chip on' : 'att-chip'} onClick={() => setFuBK('visit')}>{ar ? 'زيارة' : 'Visit'}</button>
-                    <button type="button" className={fuBK === 'call' ? 'att-chip on' : 'att-chip'} onClick={() => setFuBK('call')}>{ar ? 'اتصال' : 'Call'}</button>
-                </div>
-                <div style={{ minWidth: 0 }}><DateInput value={date} onChange={e => setFuBD(e.target.value)} /></div>
-                <button type="button" className="att-btn att-btn-orange" disabled={!fuSel.length || fuBusy} style={{ opacity: fuSel.length ? 1 : .45 }} onClick={async () => {
-                    const pick = fuSel.slice(); if (!window.confirm(ar ? `تخطّط ${fuBK === 'visit' ? 'زيارة' : 'اتصال'} لـ ${num(pick.length, lang)} طفل يوم ${date}؟` : `Plan a ${fuBK} for ${pick.length} kids on ${date}?`)) return;
-                    setFuBusy(true); let bad = 0;
-                    for (const id of pick) { const ok = await fuAdd({ kid: id, kind: fuBK, status: 'planned', date, time: '', result: '', note: '' }); if (!ok) bad++; }
-                    setFuBusy(false); setFuSel(null); if (bad) window.alert(ar ? `${num(bad, lang)} ماتحفظوش` : `${bad} not saved`);
-                }}>{ar ? 'خطّط للمحددين' : 'Plan for selected'}</button>
-            </div>; })()}
-        {aq.trim() && fuList.length > 0 && fuList.filter(k => aqm(k.name[lang], k.id)).length === 0 && <Empty ic={I.search} text={t('noSearchResults', lang)} />}
-        {fuList.slice((fuPgC - 1) * PAGE_SIZE, fuPgC * PAGE_SIZE).map(k => {
-            const last = fuLastDone(k.id); const nxt = fuNextPlan(k.id);
-            return <div className="att-card att-fu-card" key={k.id} onClick={fuSel !== null ? () => setFuSel(v => (v || []).includes(k.id) ? (v || []).filter(x => x !== k.id) : [...(v || []), k.id]) : () => setSelectedKid(k)} style={{ display: 'flex', flexDirection: 'column', gap: 8, cursor: 'pointer', ...(fuSel !== null ? { outline: fuSel.includes(k.id) ? '2px solid var(--orange)' : 'none' } : {}) }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div className="att-avatar" style={{ background: clsOf(k.cls).color, width: 34, height: 34, fontSize: 14 }}>{k.name[lang][0]}</div>
-                    <div className="att-kidname" style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 800, fontSize: 14.5 }}>{k.name[lang]}</div>
-                        <div className="att-kidclass"><span className="att-dot" style={{ background: clsOf(k.cls).color, width: 7, height: 7 }} />{clsOf(k.cls).name[lang]}{k.streak >= alertThreshold ? (ar ? ` · غايب ${num(k.streak, lang)} مرات ورا بعض` : ` · missed ${k.streak} in a row`) : ''}</div>
-                    </div>
-                </div>
-                <div className={last ? 'att-sub' : 'att-sub att-fu-never'} style={{ margin: 0, ...(last ? { color: 'var(--green)', fontWeight: 700 } : {}) }}>{last ? (ar ? 'آخر تواصل: ' : 'Last contact: ') + (last.kind === 'visit' ? (ar ? 'زيارة ' : 'visit ') : (ar ? 'اتصال ' : 'call ')) + fuWhen(last, lang) : (ar ? 'لسه ماتواصلناش' : 'Not contacted yet')}{nxt ? (ar ? ` · مخطط: ${nxt.kind === 'visit' ? 'زيارة' : 'اتصال'} ${fuWhen(nxt, lang)}` : ` · planned: ${nxt.kind} ${fuWhen(nxt, lang)}`) : ''}</div>
-                {fuSel === null && <div className="att-fu-btns" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <button type="button" className="att-btn att-btn-orange" style={{ flex: '1 1 110px', width: 'auto' }} data-testid="fu-call" onClick={() => { setFuKind('call'); setFuTabInit('log'); setFuKid(k); }}>{ar ? 'اتصال' : 'Call'}</button>
-                    <button type="button" className="att-btn att-btn-orange" style={{ flex: '1 1 110px', width: 'auto' }} data-testid="fu-visit" onClick={() => { setFuKind('visit'); setFuTabInit('log'); setFuKid(k); }}>{ar ? 'زيارة' : 'Visit'}</button>
-                    <button type="button" className="att-btn att-btn-ghost" style={{ flex: '1 1 110px', width: 'auto' }} data-testid="fu-open" onClick={() => { setFuTabInit('hist'); setFuKid(k); }}>{ar ? 'السجل والعنوان' : 'History & address'}</button>
-                </div>}
-            </div>;
-        })}
-        <PageBar lang={lang} testid="fu-pager" page={fuPgC} pages={fuPages} total={fuList.length} onPage={setFuPg} />
-        </>}
-        {fuKid && <FollowLogSheet key={fuKid.id + fuKind + fuTabInit} kid={fuKid} lang={lang} rows={fuRows} addr={addrs.find(a => a.kid === fuKid.id) || null} canEdit={true} initKind={fuKind} initTab={fuTabInit} onClose={() => setFuKid(null)} onAdd={fuAdd} onEdit={fuEdit} onDel={fuDel} onAddr={addrSave} />}
-    </AdminScreen>; })();
+    const followScreen = FollowScreen({ addrSave, addrs, alertThreshold, aq, aqBox, aqm, clsList, followKids, fuAdd, fuBD, fuBK, fuBase, fuBusy, fuDay, fuDel, fuEdit, fuFams, fuGnd, fuKid, fuKind, fuLastDone, fuList, fuNextPlan, fuPages, fuPgC, fuRows, fuSel, fuStages, fuTabInit, fuTabV, fuYears, fuYm, kids, lang, loc, navigate, scopeSecs, setAdminView, setFuBD, setFuBK, setFuBusy, setFuDay, setFuFams, setFuGnd, setFuKid, setFuKind, setFuPg, setFuSel, setFuStages, setFuTab, setFuTabInit, setFuYears, setFuYm, setSelectedKid });
 
-    const bdaysScreen = (() => {
-        const ar = lang === 'ar';
-        type BPerson = { id: string; name: string; kind: string; dob: string; cls?: string | null; stage?: string; sub: string; sex?: string };
-        const clsAny = clsList as any[];
-        const stageOfC = (cid?: string | null) => { const c = clsAny.find(x => x.id === cid); return (c && c.stage) || ''; };
-        const nameOfC = (cid?: string | null) => { const c = clsAny.find(x => x.id === cid); return c ? c.name[lang] : ''; };
-        const colOf = (cid?: string | null) => { const c = clsAny.find(x => x.id === cid); return c ? c.color : '#F28C28'; };
-        const people: BPerson[] = [];
-        // r93: a stored date can arrive as plain ISO ("2016-03-12"), as an ISO
-        // date-time ("2016-03-12T00:00:00.000Z") or as text dd/mm/yyyy with
-        // Arabic digits. The strict ISO test silently dropped every such row, so
-        // a whole-year range came back empty. Normalise instead of filtering out.
-        const isoDob = (v: unknown): string => {
-            const s = String(v == null ? '' : v).trim().replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-            if (!s) return '';
-            const cut = /^\d{4}-\d{2}-\d{2}T/.test(s) ? s.slice(0, 10) : s;
-            let y = '', mo = '', d = '';
-            let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(cut);
-            if (m) { y = m[1]; mo = m[2]; d = m[3]; }
-            else { const m2 = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(cut); if (!m2) return ''; y = m2[3]; mo = m2[2]; d = m2[1]; }
-            const iso = y.padStart(4, '0') + '-' + mo.padStart(2, '0') + '-' + d.padStart(2, '0');
-            const chk = new Date(iso + 'T00:00:00Z');
-            return (!isNaN(chk.getTime()) && chk.toISOString().slice(0, 10) === iso) ? iso : '';
-        };
-        kids.forEach(k => { const bIso = isoDob(k.bdayIso); if (bIso) people.push({ id: k.id, name: k.name[lang], kind: 'kid', dob: bIso, cls: k.cls, stage: stageOfC(k.cls), sub: nameOfC(k.cls) || (ar ? 'طفل' : 'Kid'), sex: k.sex }); });
-        (users as SrvUser[]).forEach(u => {
-            const dob = isoDob(u.dob);
-            if (!dob) return;
-            const kind = u.role === 'parent' ? 'parent' : (u.role === 'admin' ? 'admin' : (u.leader ? 'leader' : 'teacher'));
-            people.push({ id: u.id, name: u.name[lang], kind, dob, cls: u.cls, stage: u.leader ? (u.leaderStage || '') : stageOfC(u.cls), sex: u.sex, sub: kind === 'parent' ? (ar ? 'ولي أمر' : 'Parent') : kind === 'admin' ? (ar ? 'مسؤول' : 'Admin') : kind === 'leader' ? (ar ? 'أمين خدمة' : 'Family leader') : (ar ? 'أستاذ' : 'Teacher') });
-        });
-        const TYPES: { k: string; ar: string; en: string }[] = [
-            { k: 'kid', ar: 'الأطفال', en: 'Kids' }, { k: 'admin', ar: 'المسؤولين', en: 'Admins' },
-            { k: 'leader', ar: 'أمناء الخدمة', en: 'Leaders' }, { k: 'teacher', ar: 'الأساتذة', en: 'Teachers' },
-            { k: 'parent', ar: 'أولياء الأمور', en: 'Parents' },
-        ];
-        const stageList: string[] = Array.from(new Set(clsAny.map(c => String(c.stage || '')).filter(Boolean)));
-        const famOpts = clsAny.filter(c => yearOk(c, bdStages, bdYears));
-        const typeOk = (p: BPerson) => bdTypes.length === 0 || bdTypes.includes(p.kind);
-        const stageOk = (p: BPerson) => bdStages.length === 0 || (!!p.stage && bdStages.includes(p.stage));
-        const famOk = (p: BPerson) => (bdFams.length === 0 || (!!p.cls && bdFams.includes(p.cls))) && (bdYears.length === 0 || (!!p.cls && yearOk(clsAny.find((c: any) => c.id === p.cls) || {}, bdStages, bdYears)));
-        const gndOk = (p: BPerson) => bdGnd === 'all' || genderKey(p.sex) === bdGnd;
-        const shown = people.filter(p => typeOk(p) && stageOk(p) && famOk(p) && gndOk(p));
-        const inRange: { p: BPerson; iso: string }[] = [];
-        // r93: an empty or reversed range used to produce an empty list with no
-        // explanation. Fall back to the whole of this year instead.
-        const isoOr = (v: string, fb: string) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? v : fb;
-        const yNow = cairoTodayIso().slice(0, 4);
-        const rA = isoOr(bdFrom, yNow + '-01-01'); const rB = isoOr(bdTo, yNow + '-12-31');
-        const rLo = rA <= rB ? rA : rB; const rHi = rA <= rB ? rB : rA;
-        for (let y = +rLo.slice(0, 4); y <= +rHi.slice(0, 4); y++) shown.forEach(p => { const iso = y + '-' + p.dob.slice(5); if (iso >= rLo && iso <= rHi && aqm(p.name, p.sub)) inRange.push({ p, iso }); });
-        inRange.sort((a, b) => a.iso.localeCompare(b.iso) || a.p.name.localeCompare(b.p.name));
-        const days: { iso: string; rows: BPerson[] }[] = [];
-        inRange.forEach(x => { const last = days[days.length - 1]; if (last && last.iso === x.iso) last.rows.push(x.p); else days.push({ iso: x.iso, rows: [x.p] }); });
-        const me = (users as SrvUser[]).find(u => !!session && u.id === session.username);
-        const meDob = isoDob(me && me.dob);
-        const nextOcc = (dob: string) => { const td = cairoTodayIso(); let iso = td.slice(0, 4) + '-' + dob.slice(5); if (iso < td) iso = (+td.slice(0, 4) + 1) + '-' + dob.slice(5); return iso; };
-        const dayLbl = (iso: string) => { const dt = new Date(iso + 'T00:00:00'); const nm = ar ? ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'][dt.getDay()] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getDay()]; return nm + ' ' + num(fmtDmy(iso), lang); };
-        const chip = (on: boolean) => 'att-chip' + (on ? ' on' : '');
-        const tgl = (arr: string[], set: (v: string[]) => void, v: string) => () => set(arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v]);
-        const bdGroups: { iso: string; rows: BPerson[] }[][] = [];
-        { let cur: { iso: string; rows: BPerson[] }[] = [], cnt = 0; for (const d of days) { if (cnt + d.rows.length > PAGE_SIZE && cur.length) { bdGroups.push(cur); cur = []; cnt = 0; } cur.push(d); cnt += d.rows.length; } if (cur.length) bdGroups.push(cur); }
-        const bdPgC = Math.min(bdPg, Math.max(1, bdGroups.length));
-        return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileBdays">
-            <div className="att-sub">{ar ? 'أعياد ميلاد الأطفال والأساتذة والمسؤولين وأولياء الأمور، مجمّعة باليوم.' : 'Birthdays of kids, teachers, admins and parents, grouped by day.'}</div>
-            <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div className="att-section-t">{ar ? 'من / إلى' : 'From / to'}</div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <div style={{ flex: '1 1 140px', minWidth: 0 }}><div className="att-sub" style={{ margin: '0 0 2px' }}>{ar ? 'من' : 'From'}</div><DateInput value={bdFrom} max={bdTo} onChange={e => setBdFrom(e.target.value)} /></div>
-                <div style={{ flex: '1 1 140px', minWidth: 0 }}><div className="att-sub" style={{ margin: '0 0 2px' }}>{ar ? 'إلى' : 'To'}</div><DateInput value={bdTo} min={bdFrom} onChange={e => setBdTo(e.target.value)} /></div>
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="att-mini att-mini-ghost" onClick={() => { setBdFrom(isoAdd(cairoTodayIso(), -7)); setBdTo(isoAdd(cairoTodayIso(), 7)); }}>{ar ? 'أسبوع قبل وأسبوع بعد النهارده' : 'A week before and after today'}</button>
-            <button type="button" className="att-mini att-mini-ghost" data-testid="bd-whole-year" onClick={() => { const y = cairoTodayIso().slice(0, 4); setBdFrom(y + '-01-01'); setBdTo(y + '-12-31'); }}>{ar ? 'السنة كلها' : 'The whole year'}</button>
-            </div>
-        </div>
-        <AttFilter lang={lang} testid="bd-filter" secs={scopeSecs([
-            { key: 'type', label: ar ? 'الفئة' : 'Type', allLabel: ar ? 'الكل' : 'All', allOn: bdTypes.length === 0, onAll: () => setBdTypes([]), opts: TYPES.map(x => ({ id: x.k, label: ar ? x.ar : x.en })), sel: bdTypes, onToggle: id => setBdTypes(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
-            gndSec(lang, bdGnd, setBdGnd),
-            { key: 'stage', label: ar ? 'المرحلة' : 'Stage', allLabel: ar ? 'كل المراحل' : 'All stages', allOn: bdStages.length === 0, onAll: () => { setBdStages([]); setBdYears([]); setBdFams([]); }, opts: stageList.map(st => ({ id: st, label: st })), sel: bdStages, onToggle: id => setBdStages(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
-            yearSec(lang, clsAny as any[], bdStages, bdYears, setBdYears, setBdFams),
-            { key: 'fam', label: ar ? 'الأسرة' : 'Family', allLabel: ar ? 'كل الأسر' : 'All families', allOn: bdFams.length === 0, onAll: () => setBdFams([]), opts: famOpts.map((c: any) => ({ id: c.id, label: c.name[lang], color: c.color, count: people.filter(p => p.cls === c.id).length })), sel: bdFams, onToggle: id => setBdFams(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
-        ], ['type','gnd','stage','year','fam'])} />
-        <div className="att-sub" style={{ margin: 0 }} data-testid="bd-count">{ar ? `${num(inRange.length, lang)} عيد ميلاد · ${num(days.length, lang)} يوم` : `${inRange.length} birthdays · ${days.length} days`}</div>
-            {aqBox}
-            {inRange.length === 0 && <Empty ic={I.gift} text={ar ? 'مفيش أعياد ميلاد في الفترة دي' : 'No birthdays in this period'} />}
-            {(() => { const td = cairoTodayIso(); const n = inRange.filter(x => x.iso === td).length; return n > 0 ? <div data-testid="bday-today-banner" style={{ background: 'linear-gradient(135deg,#F28C28,#f5a553)', color: '#1b1204', borderRadius: 16, padding: '12px 14px', fontWeight: 900, fontSize: 14 }}>{ar ? `النهارده عيد ميلاد ${num(n, lang)}، افتكر تهنّيهم` : `${n} birthday${n === 1 ? '' : 's'} today, remember to greet them`}</div> : null; })()}
-            {(bdGroups[bdPgC - 1] || []).map(d => <div key={d.iso} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div className="att-section-t" data-testid="bday-day" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span>{dayLbl(d.iso)}</span><span style={{ fontWeight: 700, color: 'var(--muted)', fontSize: 12 }}>{ar ? `${num(d.rows.length, lang)} ${d.rows.length === 1 ? 'شخص' : 'أشخاص'}` : `${d.rows.length}`}</span></div>
-                {d.rows.map(p => { const td = cairoTodayIso(); const isToday = d.iso === td; const diff = Math.round((new Date(d.iso + 'T00:00:00').getTime() - new Date(td + 'T00:00:00').getTime()) / 86400000); const past = diff < 0; return <div className="att-kid" key={p.id + d.iso} data-testid={isToday ? 'bday-today' : 'bday-row'} style={{ flexWrap: 'wrap', ...(isToday ? { border: '2px solid var(--orange)', background: 'rgba(242,140,40,.16)' } : past ? { opacity: 0.6 } : {}) }}>
-                    <div className="att-avatar" style={{ background: colOf(p.cls) }}>{p.name[0]}</div>
-                    <div className="att-kidname" style={{ minWidth: 0, cursor: 'pointer' }} onClick={() => { const kk = kids.find(x => x.id === p.id); if (kk) setSelectedKid(kk); else { const uu = (users as SrvUser[]).find(x => x.id === (p as any).id); if (uu) setSelectedUser(uu); } }}>
-                        <div style={{ fontWeight: 700, fontSize: 14, overflowWrap: 'anywhere' }}>{p.name}</div>
-                        <div className="att-kidclass"><span className="att-dot" style={{ background: colOf(p.cls), width: 7, height: 7 }} />{p.sub}{p.stage ? ' · ' + p.stage : ''} · {ar ? (past || isToday ? 'كمّل ' : 'هيكمل ') : (past || isToday ? 'turned ' : 'turns ')}{num(ageOn(p.dob, d.iso) ?? '', lang)}</div>
-                    </div>
-                    <span className={isToday ? 'att-perm full' : 'att-perm'} style={isToday ? { background: 'var(--orange)', color: '#1b1204', fontWeight: 900 } : undefined}>{isToday ? (ar ? 'النهارده · هنّيه' : 'Today · greet') : past ? (ar ? `فات من ${num(-diff, lang)} ${-diff === 1 ? 'يوم' : 'أيام'}` : `${-diff}d ago`) : `${t('daysLeft', lang)} ${num(diff, lang)}`}</span>
-                </div>; })}
-            </div>)}
-            <PageBar lang={lang} testid="bd-pager" page={bdPgC} pages={bdGroups.length} total={people.length} onPage={setBdPg} />
-    </AdminScreen>;
-    })();
+    const bdaysScreen = BirthdaysScreen({ aqBox, aqm, bdFams, bdFrom, bdGnd, bdPg, bdStages, bdTo, bdTypes, bdYears, clsList, kids, lang, scopeSecs, session, setAdminView, setBdFams, setBdFrom, setBdGnd, setBdPg, setBdStages, setBdTo, setBdTypes, setBdYears, setSelectedKid, setSelectedUser, users });
 
     const broadcastScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileBroadcast">
         <div>
@@ -1907,28 +1588,7 @@ export function App() {
         {reportBody}
     </div>;
 
-    const doExport = async (kind: 'excel' | 'pdf') => {
-        let kidsL: { code: string; name: string; cls: string }[] = [];
-        let attL: { d: string; code: string; status: string }[] = [];
-        if (session) {
-            try { const r = await apiCall('exportReport', { token: session.token }); if (!r.ok) { setSyncMsg(t('noPerms', lang)); return; } kidsL = r.kids; attL = r.att; } catch (e) { setSyncMsg(t('connErr', lang)); return; }
-        } else {
-            // Demo preview: same report from the fake local data.
-            kidsL = kids.map(k => ({ code: k.id, name: k.name[lang], cls: k.cls ? clsOf(k.cls).name[lang] : '-' }));
-            kids.forEach(k => (k.hist || []).forEach((h, i) => { if (h) attL.push({ d: allDates[i + (allDates.length - (k.hist || []).length)] || '', code: k.id, status: h === 'p' ? 'حاضر' : 'غائب' }); }));
-        }
-        attL = attL.filter(x => x.d >= (repFrom || '0000') && x.d <= (repTo || '9999'));
-        const { csv, html } = buildReport(kidsL, attL, lang, t, `${fmtNumDate(repFrom)} - ${fmtNumDate(repTo)}`);
-        if (kind === 'excel') {
-            const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-            const aEl = document.createElement('a'); aEl.href = url; aEl.download = 'attendance-report.csv'; aEl.click();
-            setTimeout(() => URL.revokeObjectURL(url), 5000);
-        } else {
-            const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-            window.open(url, '_blank');
-            setTimeout(() => URL.revokeObjectURL(url), 60000);
-        }
-    };
+    const doExport = makeDoExport({ allDates, kids, lang, repFrom, repTo, session, setSyncMsg });
     const retNames: Record<string, string> = lang === 'ar' ? { att: 'حضور مدارس الأحد', hymnAtt: 'حضور الألحان', notes: 'ملاحظات اليوم', comments: 'تعليقات الأطفال' } : { att: 'Sunday school attendance', hymnAtt: 'Hymns attendance', notes: 'Day notes', comments: 'Kid comments' };
     // Dates arrive from the sheet in several shapes (ISO, ISO+time, dd/mm/yyyy,
     // Arabic digits). ageFrom/dobToIso only accept a bare ISO date, so a real
@@ -1973,90 +1633,8 @@ export function App() {
         code: k.id, name: k.name[lang], dup, color: String((clsOf(k.cls) as any).color || '#F28C28'),
         rows: [[AL('الكود', 'Code'), k.id], [AL('الاسم', 'Name'), k.name[lang]], [AL('الأسرة', 'Family'), famNameOf(k.cls) || '—'], [AL('الميلاد', 'Born'), dobTxt(k.bdayIso)], [AL('النوع', 'Sex'), k.sex || AL('مش متسجل', 'not set')]],
     });
-    const dataAlerts: DAlert[] = (() => {
-        if (!session || session.role === 'parent') return [];
-        const out: DAlert[] = [];
-        const push = (a: DAlert) => { if (!alertDec[a.key]) out.push(a); };
-        const byName: Record<string, Kid[]> = {};
-        kids.forEach(k => { const n = String(k.name.ar || '').trim(); if (!n) return; (byName[n] = byName[n] || []).push(k); });
-        Object.keys(byName).forEach(n => {
-            const g = byName[n];
-            if (g.length < 2) return;
-            const ids = g.map(x => x.id).join(AL('، ', ', '));
-            push({
-                key: 'dup:' + g.map(x => x.id).sort().join('+'), kind: 'kid', code: '', cls: g[0].cls, who: n, tone: 'dup',
-                canRemove: canRemoveRec && g.every(x => inAlertScope(x.cls)),
-                title: AL('بيانات محتاجة مراجعة', 'Record needs review'),
-                why: AL(`«${n}» مسجل ${num(g.length, lang)} مرات في نفس الأسرة (${famNameOf(g[0].cls)}) وبنفس تاريخ الميلاد. الكودين: ${ids}. راجعهم وقرر.`, `"${n}" is registered ${g.length} times in the same family (${famNameOf(g[0].cls)}) with the same date of birth. Codes: ${ids}. Compare them and decide.`),
-                tags: [AL('اسم مكرر', 'Duplicate name'), AL('الأطفال · ', 'Kids · ') + famNameOf(g[0].cls)],
-                recs: g.map(x => kidRec(x)),
-            });
-        });
-        kids.forEach(k => { if (!genderKey(k.sex)) push({ key: 'kidnogender:' + k.id, kind: 'kid', code: k.id, cls: k.cls, who: k.name[lang], canRemove: false, tone: 'miss',
-            title: AL('نوع الطفل مش متسجل', 'Kid gender missing'),
-            why: AL('من غير ولد/بنت، فمش بيظهر في فلتر النوع ولا في حساب أولاد/بنات الأسرة.', 'No boy/girl value, so the kid is missing from the gender filter and the family boys/girls split.'),
-            tags: [AL('بيانات ناقصة', 'Missing data'), AL('الأطفال · ', 'Kids · ') + famNameOf(k.cls)], recs: [kidRec(k)] }); });
-        kids.forEach(k => { if (!dobOk(k.bdayIso)) push({ key: 'kidnobday:' + k.id, kind: 'kid', code: k.id, cls: k.cls, who: k.name[lang], canRemove: false, tone: 'miss',
-            title: AL('تاريخ الميلاد مش متسجل', 'Date of birth missing'),
-            why: AL('من غير تاريخ ميلاد، فالعمر وتنبيهات أعياد الميلاد مش هيظهروا.', 'Without a date of birth the age and the birthday alerts cannot show.'),
-            tags: [AL('بيانات ناقصة', 'Missing data'), AL('الأطفال · ', 'Kids · ') + famNameOf(k.cls)], recs: [kidRec(k)] }); });
-        kids.forEach(k => { if (!k.motherPhone && !k.phone) push({ key: 'kidnophone:' + k.id, kind: 'kid', code: k.id, cls: k.cls, who: k.name[lang], canRemove: false, tone: 'miss',
-            title: AL('رقم ولي الأمر مش متسجل', 'Guardian phone missing'),
-            why: AL('من غير رقم، فالافتقاد والرسائل مش هيوصلوا لولي الأمر.', 'Without a phone the follow-up and the messages cannot reach the guardian.'),
-            tags: [AL('بيانات ناقصة', 'Missing data'), AL('الأطفال · ', 'Kids · ') + famNameOf(k.cls)], recs: [kidRec(k)] }); });
-        (clsList as any[]).forEach(c => {
-            const famRec = (dup?: boolean): DRec => ({
-                code: String(c.id), name: String((c.name || {})[lang] || ''), dup, color: String(c.color || '#3DBE8B'),
-                rows: [[AL('الكود', 'Code'), String(c.id)], [AL('الاسم', 'Name'), String((c.name || {})[lang] || '')], [AL('المرحلة', 'Stage'), String(c.stage || '—')], [AL('السنة', 'Year'), String(c.year || '—')],
-                    [AL('النوع', 'Sex'), String(c.sex || AL('مش متسجل', 'not set'))],
-                    [AL('أطفال', 'Kids'), String(kids.filter(k => k.cls === c.id).length)]],
-            });
-            const hasT = famTeachers.some(x => x.cls === c.id);
-            if (!hasT) push({ key: 'famnoteacher:' + c.id, kind: 'fam', code: String(c.id), cls: String(c.id), who: String((c.name || {})[lang] || ''), canRemove: false, tone: 'fam',
-                title: AL('أسرة من غير أستاذ', 'Family without a teacher'),
-                why: AL('مفيش أستاذ متكلف على الأسرة، فمحدش مسؤول عن متابعتها.', 'No teacher is assigned to this family, so nobody owns its follow-up.'),
-                tags: [AL('بيانات ناقصة', 'Missing data'), AL('الأسر', 'Families')], recs: [famRec()] });
-            const bad = kids.filter(k => k.cls === c.id && genderKey(k.sex) && genderKey(c.sex) && genderKey(k.sex) !== genderKey(c.sex));
-            if (bad.length) push({ key: 'fammixed:' + c.id, kind: 'fam', code: String(c.id), cls: String(c.id), who: String((c.name || {})[lang] || ''), canRemove: false, tone: 'dup',
-                title: AL('طفل نوعه مخالف للأسرة', 'Kid gender does not match the family'),
-                why: AL(`${bad.map(k => k.name[lang]).join('، ')} نوعه مخالف لنوع الأسرة.`, `${bad.map(k => k.name[lang]).join(', ')} does not match the family boys/girls setting.`),
-                tags: [AL('محتاج مراجعة', 'Needs review'), AL('الأسر', 'Families')], recs: [famRec(), ...bad.map(k => kidRec(k, true))] });
-        });
-        const tCount: Record<string, string[]> = {};
-        famTeachers.forEach(x => { (tCount[x.teacher] = tCount[x.teacher] || []).push(x.cls); });
-        (users as SrvUser[]).forEach(u => {
-            const uRec = (): DRec => ({ code: String(u.id), name: u.name[lang], color: '#7E6BC9',
-                rows: [[AL('الكود', 'Code'), String(u.id)], [AL('الاسم', 'Name'), u.name[lang]], [AL('الدور', 'Role'), String(u.role || '—')], [AL('الميلاد', 'Born'), dobTxt(u.dob)], [AL('الأسرة', 'Family'), famNameOf(u.cls) || '—']] });
-            if (u.role !== 'parent' && !genderKey(u.sex)) push({ key: 'staffnogender:' + u.id, kind: 'user', code: u.id, cls: null, who: u.name[lang], canRemove: false, tone: 'usr',
-                title: AL('نوع الحساب مش متسجل', 'Staff gender missing'),
-                why: AL('حساب من غير ولد/بنت، فمش هيظهر في فلتر النوع.', 'Account has no boy/girl value, so it is missing from the gender filter.'),
-                tags: [AL('بيانات ناقصة', 'Missing data'), AL('الأساتذة', 'Staff')], recs: [uRec()] });
-            const fams = tCount[u.id] || [];
-            if (fams.length > 1) push({ key: 'teachermulti:' + u.id, kind: 'user', code: u.id, cls: null, who: u.name[lang], canRemove: false, tone: 'usr',
-                title: AL('أستاذ على أكتر من أسرة', 'Teacher on more than one family'),
-                why: AL(`متكلف على ${num(fams.length, lang)} أسر. راجع التكليف لو المفروض أسرة واحدة.`, `Assigned to ${fams.length} families. Check the assignment if it should be one.`),
-                tags: [AL('محتاج مراجعة', 'Needs review'), AL('الأساتذة', 'Staff')], recs: [uRec()] });
-        });
-        return out.filter(a => a.kind === 'user' ? myScope.isAdmin : inAlertScope(a.cls));
-    })();
-    const decideAlert = async (a: DAlert, dec: 'keep' | 'remove' | 'report', delCode?: string) => {
-        if (!session || alertBusy) return;
-        const tag = a.key + ':' + dec + ':' + (delCode || '');
-        setAlertBusy(tag);
-        try {
-            const del = dec === 'remove' ? (delCode || a.code) : '';
-            if (del) {
-                const d = await apiCall('deleteKid', { token: session.token, code: del }).catch(() => null);
-                if (!d || !d.ok) { flashErr(t('noPerms', lang)); return; }
-            }
-            const r = await apiCall('alertDecide', { token: session.token, key: a.key, kind: a.kind, decision: dec, code: del || a.code || '', note: a.title }).catch(() => null);
-            if (!r || !r.ok) { flashErr(t('connErr', lang)); return; }
-            setAlertDec(m => ({ ...m, [a.key]: dec }));
-            setAlertOpenKey('');
-            if (alertFromBell) { setAlertFromBell(false); setNotifOpen(true); }
-            if (dec === 'remove') refresh(true);
-        } finally { setAlertBusy(''); }
-    };
+    const dataAlerts = computeDataAlerts({ AL, alertDec, canRemoveRec, clsList, dobOk, dobTxt, famNameOf, famTeachers, inAlertScope, kidRec, kids, lang, myScope, session, users });
+    const decideAlert = makeDecideAlert({ alertBusy, alertFromBell, flashErr, lang, refresh, session, setAlertBusy, setAlertDec, setAlertFromBell, setAlertOpenKey, setNotifOpen });
     const alertTone: Record<string, { ico: string; color: string }> = { dup: { ico: '!', color: 'var(--orange)' }, miss: { ico: '؟', color: '#7E6BC9' }, fam: { ico: '؟', color: '#3DBE8B' }, usr: { ico: '؟', color: '#7E6BC9' } };
     const chipStyle = (warn?: boolean): React.CSSProperties => ({ fontSize: 11, padding: '3px 9px', borderRadius: 999, whiteSpace: 'nowrap', background: warn ? 'rgba(224,90,90,.12)' : 'var(--surface)', border: '1px solid ' + (warn ? 'rgba(224,90,90,.4)' : 'var(--line)'), color: warn ? 'var(--red)' : 'var(--muted)' });
     const alertCard = (a: DAlert) => {
@@ -2117,7 +1695,7 @@ export function App() {
         <div className="att-section-t">{lang === 'ar' ? 'الاحتفاظ بسجلات الحضور (سنة)' : 'Attendance record retention (1 year)'}</div>
         <div className="att-sub">{lang === 'ar' ? 'المقترح: سجلات الحضور وتعليقاتها وملاحظاتها اللي أقدم من سنة بس. الأطفال والأسر والحسابات والمسابقات والكوينز وسجل العمليات ما بتتلمسش.' : 'Proposed: attendance records and their comments/notes older than one year only. Kids, families, accounts, competitions, coins and the audit log are never touched.'}</div>
         <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{lang === 'ar' ? 'المسح التلقائي (مرة كل يوم) متوقف لحد الموافقة النهائية. ده فحص بس، مفيش حاجة بتتمسح، وأي سجل هيتمسح هيتحفظ الأول 30 يوم في تبويب أرشيف مؤقت للاسترجاع، وبعدها بيتمسح هو كمان.' : 'Automatic daily cleanup is off until final approval. This is a check only. Anything removed is first kept for 30 days in a temporary archive tab for recovery, then purged too.'}</div></div>
-        <button type="button" className="att-btn att-btn-ghost" disabled={retBusy || !session} onClick={async () => { if (!session || retBusy) return; setRetBusy(true); const r = await apiCall('retentionPreview', { token: session.token }).catch(() => null); setRetBusy(false); setRetPrev(r && r.ok ? { cutoff: r.cutoff, enabled: !!r.enabled, tabs: r.tabs || [] } : 'err'); }}>{retBusy ? (lang === 'ar' ? 'بيفحص...' : 'Checking...') : (lang === 'ar' ? 'افحص إيه الأقدم من سنة (من غير حذف)' : 'Check what is older than a year (no deletion)')}</button>
+        <button type="button" className="att-btn att-btn-ghost" disabled={retBusy || !session} onClick={async () => { if (!session || retBusy) return; setRetBusy(true); const r = await attendanceData.retentionPreview({ token: session.token }).catch(() => null); setRetBusy(false); setRetPrev(r && r.ok ? { cutoff: r.cutoff, enabled: !!r.enabled, tabs: r.tabs || [] } : 'err'); }}>{retBusy ? (lang === 'ar' ? 'بيفحص...' : 'Checking...') : (lang === 'ar' ? 'افحص إيه الأقدم من سنة (من غير حذف)' : 'Check what is older than a year (no deletion)')}</button>
         {retPrev === 'err' && <div className="att-sub" style={{ color: 'var(--red)' }}>{lang === 'ar' ? 'مقدرتش أفحص دلوقتي.' : 'Could not check right now.'}</div>}
         {retPrev && retPrev !== 'err' && <div>
             <div className="att-sub" style={{ marginBottom: 4 }}>{lang === 'ar' ? `أقدم من ${fmtFull(retPrev.cutoff, lang)} ` : `Older than ${fmtFull(retPrev.cutoff, lang)}`}</div>
@@ -2156,87 +1734,9 @@ export function App() {
         setHymnProg(p => ({ ...p, [kidId]: done ? [...cur, hymnId] : cur.filter(x => x !== hymnId) }));
         if (session) await runMut('setHymnDone', { code: kidId, hymn: hymnId, done });
     };
-    const doSaveKid = async (k: Kid) => {
-                        setSaveAskId(null);
-                        { const nk = nameKey(kidDraft.name, kidDraft.nameEn); if (nk) { flashErr(nk); return; } }
-                        { const gk = nameKey(kidDraft.guardianName, kidDraft.guardianNameEn || ''); if (gk) { flashErr(gk); return; } }
-                        if (session) {
-                            if (API_URL && sibSkipEditRef.current !== k.id) { const phE = String(kidDraft.guardianPhone || '').replace(/\D/g, ''); const emE = String(kidDraft.guardianEmail || '').trim().toLowerCase(); const chg = emE !== String(k.guardianEmail || '').toLowerCase() || phE !== String(k.phone || '').replace(/\D/g, ''); if (chg && (emE || phE.length >= 6 || String(kidDraft.guardianName || '').trim().length >= 6)) { sibSkipEditRef.current = k.id; const r9 = await apiCall('guardianSibMatch', { token: session.token, email: emE, phone: phE, nameAr: kidDraft.guardianName || '', excludeKid: k.id }).catch(() => null); if (r9 && r9.ok && r9.match && String(r9.match.email || '') !== String(k.guardianEmail || '').toLowerCase()) { setSibAskEdit({ kid: k.id, m: r9.match }); return; } } }
-                            const moved = kidDraft.cls !== k.cls, regender = genderKey(kidDraft.sex) !== genderKey(k.sex);
-                            if ((moved || regender) && kidDraft.cls) { const pr = assignProblem(kidDraft.sex, famOf(kidDraft.cls)); if (pr) { flashErr(probKey(pr) || 'errKidSexReq'); return; } }
-                            const em2 = String(kidDraft.guardianEmail || '').trim().toLowerCase();
-                            if (em2 && !/^[a-zA-Z0-9][a-zA-Z0-9._+-]*@gmail\.com$/i.test(em2)) { flashErr('errBadEmail'); return; }
-                            const emChanged = em2 !== String(k.guardianEmail || '').toLowerCase();
-                            const payload = { code: k.id, name: cleanName(kidDraft.name), nameEn: cleanName(kidDraft.nameEn), motherDob: kidDraft.motherDob || '', cls: kidDraft.cls, ...(regender ? { sex: kidDraft.sex } : {}), birthday: kidDraft.birthday, guardianName: kidDraft.guardianName, guardianPhone: kidDraft.guardianPhone, guardianNameEn: cleanName(kidDraft.guardianNameEn || ''), ...(emChanged ? { guardianEmail: em2 } : {}), motherName: kidDraft.guardianName, motherPhone: kidDraft.guardianPhone, kidPhone: kidDraft.kidPhone, ...(kidEmailAsk && kidEmailAsk.ctx === 'edit' ? { confirmLink: true } : {}) };
-                            setKids(ks => ks.map(x => x.id === k.id ? { ...x, sex: kidDraft.sex, name: { ar: cleanName(kidDraft.name), en: cleanName(kidDraft.nameEn) }, nameEnMissing: false, motherDob: kidDraft.motherDob || '', cls: kidDraft.cls, bdayIso: kidDraft.birthday, guardian: { ar: kidDraft.guardianName, en: kidDraft.guardianName }, guardianNameEn: cleanName(kidDraft.guardianNameEn || ''), guardianEmail: em2, phone: kidDraft.guardianPhone, motherName: kidDraft.guardianName, motherPhone: kidDraft.guardianPhone, kidPhone: kidDraft.kidPhone } : x));
-                            setEditKidId(null); setSaveAskId(null);
-                            const r = await chainMut(() => apiCall('editKid', { token: session.token, ...payload }).catch(() => null));
-                            if (r && r.error === 'email_exists') { setKidEmailAsk({ owner: r.owner || null, email: em2, ctx: 'edit', kidId: k.id }); refresh(true); return; }
-                            if (!r || !r.ok) { flashErr(srvErrKey(r)); refresh(true); return; }
-                            setKidEmailAsk(null);
-                            return;
-                        }
-                        setKids(ks => ks.map(x => x.id === k.id ? { ...x, sex: kidDraft.sex, name: { ar: cleanName(kidDraft.name), en: cleanName(kidDraft.nameEn) }, nameEnMissing: false, motherDob: kidDraft.motherDob || '', cls: kidDraft.cls, bdayIso: kidDraft.birthday, guardian: { ar: kidDraft.guardianName, en: kidDraft.guardianName }, guardianNameEn: cleanName(kidDraft.guardianNameEn || ''), guardianEmail: String(kidDraft.guardianEmail || '').trim().toLowerCase(), phone: kidDraft.guardianPhone, motherName: kidDraft.guardianName, motherPhone: kidDraft.guardianPhone, kidPhone: kidDraft.kidPhone } : x));
-                        setEditKidId(null); setSaveAskId(null);
-                    }
+    const doSaveKid = makeDoSaveKid({ chainMut, famOf, flashErr, kidDraft, kidEmailAsk, nameKey, probKey, refresh, session, setEditKidId, setKidEmailAsk, setKids, setSaveAskId, setSibAskEdit, sibSkipEditRef, srvErrKey });
     const flashMsg = (m: string) => { setSyncMsg(m); setTimeout(() => setSyncMsg(null), 4000); };
-    const doDelete = async () => {
-        if (!confirmDel || delBusy) return;
-        const d = confirmDel;
-        if (d.kind === 'cls' && d.tTeachers && d.tTeachers.length && !d.tMove) return;
-        if (d.kind === 'user' && session && d.id === session.username) { setConfirmDel(null); flashErr('noPermGen'); return; }
-        setDelBusy(true);
-        // Server-confirmed deletes only: a rejected or failed call keeps the
-        // local row and surfaces an error instead of pretending it went away.
-        const confirmed = async (action: string, payload: Record<string, unknown>) => {
-            if (!session) return true;
-            const r = await apiCall(action, payload).catch(() => null);
-            if (!r || !r.ok) { flashErr(r && r.error === 'no_permission' ? 'noPermGen' : 'connErr'); return false; }
-            return true;
-        };
-        if (d.kind === 'kid') {
-            if (!(await confirmed('deleteKid', { token: session ? session.token : '', code: d.id }))) { setDelBusy(false); return; }
-            setKids(ks => ks.filter(x => x.id !== d.id));
-        } else if (d.kind === 'user') {
-            if (!(await confirmed('deleteUser', { token: session ? session.token : '', target: d.id }))) { setDelBusy(false); return; }
-            setUsers(us => us.filter(x => x.id !== d.id));
-        } else if (d.kind === 'hymn') {
-            if (!(await confirmed('deleteHymn', { token: session ? session.token : '', id: d.id }))) { setDelBusy(false); return; }
-            setHymns(hs => hs.filter(x => x.id !== d.id));
-        } else if (d.kind === 'comp') {
-            if (!(await confirmed('compDelete', { token: session ? session.token : '', id: d.id }))) { setDelBusy(false); return; }
-            setComps(cs => cs.filter(x => x.id !== d.id));
-            if (openComp === d.id) setOpenComp(null);
-        } else if (d.kind === 'question') {
-            if (!(await confirmed('questionDelete', { token: session ? session.token : '', id: d.id }))) { setDelBusy(false); return; }
-            setQuestions(qs => qs.filter(x => x.id !== d.id));
-        } else if (d.kind === 'qcat') {
-            const mode = (d.count || 0) > 0 ? (d.mode === 'with' ? 'with_questions' : 'move') : '';
-            if (session) {
-                const r = await apiCall('qcatDelete', { token: session.token, name: d.id, mode, moveTo: d.moveTo || '' }).catch(() => null);
-                if (!r || !r.ok) { flashErr(r && r.error === 'cat_has_questions' ? 'qCatHasQ' : 'connErr'); setDelBusy(false); return; }
-            }
-            if (mode === 'move' && d.moveTo) setQuestions(qs => qs.map(q => q.cat === d.id ? { ...q, cat: d.moveTo! } : q));
-            if (mode === 'with_questions') setQuestions(qs => qs.filter(q => q.cat !== d.id));
-            setQcats(cs => cs.filter(x => x !== d.id));
-            if (bankCat === d.id) setBankCat('الكل');
-        } else if (d.kind === 'svc') {
-            const r = await apiCall('deleteServiceType', { token: session ? session.token : '', id: d.id }).catch(() => null);
-            if (!r || !r.ok) { setSvcErr(t('delErr', lang)); setConfirmDel(null); setDelBusy(false); return; }
-            if (r.archived) setSvcTypes(ts2 => ts2.map(x => x.id === d.id ? { ...x, archived: true } : x));
-            else setSvcTypes(ts2 => ts2.filter(x => x.id !== d.id));
-        } else {
-            if (session) {
-                const r = await apiCall('deleteClass', { token: session.token, id: d.id, withKids: true, ...(d.tMove ? { moveTo: d.tMove } : {}) }).catch(() => null);
-                if (r && r.error === 'move_teachers_required') { setConfirmDel({ ...d, tTeachers: r.teachers || [], tMove: d.tMove || '' }); setDelBusy(false); return; }
-                if (!r || !r.ok) { setFamErr(t('delErr', lang) + (lang === 'ar' ? ' — ممكن يكون جزء من الأطفال اتحذف، بحدّث القايمة.' : ' - some kids may already be deleted, refreshing the list.')); setConfirmDel(null); setDelBusy(false); bootstrap(session, true); return; }
-            }
-            setKids(ks => ks.filter(x => x.cls !== d.id));
-            setClsList(cs => { const n = cs.filter(x => x.id !== d.id); setClassesLive(n); return n; });
-        }
-        setDelBusy(false);
-        setConfirmDel(null);
-    };
+    const doDelete = makeDoDelete({ bankCat, bootstrap, confirmDel, delBusy, flashErr, lang, openComp, session, setBankCat, setClsList, setComps, setConfirmDel, setDelBusy, setFamErr, setHymns, setKids, setOpenComp, setQcats, setQuestions, setSvcErr, setSvcTypes, setUsers });
 
     // ---- Competitions: list → contest (board / joined / question bank) ----
     // Main's board is round-scoped: the server snapshots displayed totals at
@@ -2325,31 +1825,8 @@ export function App() {
         if (bankCat === oldN) setBankCat(name);
         setQcatEditName(null);
     };
-    const qcatAdd = async () => {
-        const name = qcatNew.trim(); if (!name || qcatBusy) return;
-        if (qcats.includes(name)) { flashErr('qCatDup'); return; }
-        if (!session) { setQcats(cs => [...cs, name]); setQcatNew(''); return; }
-        setQcatBusy(true);
-        try {
-            const r = await apiCall('qcatAdd', { token: session.token, name });
-            if (r && r.ok) { setQcats(cs => [...cs, name]); setQcatNew(''); }
-            else flashErr(r && r.error === 'dup_cat' ? 'qCatDup' : (r && String(r.error || '').indexOf('no_perm') === 0) ? 'noPermGen' : 'connErr');
-        } catch { flashErr('connErr'); }
-        setQcatBusy(false);
-    };
-    const qcatRename = async (oldN: string) => {
-        const name = qcatDraft.trim();
-        if (!name || name === oldN) { setQcatEditName(null); return; }
-        if (qcats.includes(name)) { flashErr('qCatDup'); return; }
-        if (!session) { qcatApplyRename(oldN, name); return; }
-        setQcatBusy(true);
-        try {
-            const r = await apiCall('qcatEdit', { token: session.token, old: oldN, name });
-            if (r && r.ok) qcatApplyRename(oldN, name);
-            else flashErr(r && r.error === 'dup_cat' ? 'qCatDup' : (r && String(r.error || '').indexOf('no_perm') === 0) ? 'noPermGen' : 'connErr');
-        } catch { flashErr('connErr'); }
-        setQcatBusy(false);
-    };
+    const qcatAdd = makeQcatAdd({ flashErr, qcatBusy, qcatNew, qcats, session, setQcatBusy, setQcatNew, setQcats });
+    const qcatRename = makeQcatRename({ flashErr, qcatApplyRename, qcatDraft, qcats, session, setQcatBusy, setQcatEditName });
     const saveQuestion = async () => {
         if (!qForm || !qForm.q.trim()) return;
         // The system picks where the correct answer sits: shuffle the
@@ -2427,26 +1904,7 @@ export function App() {
     const adminKidsFiltered = kids.filter(k => (kidsFilter === 'all' ? true : kidsFilter === 'none' ? !k.cls : (kidsFilter.startsWith('s:') || kidsFilter.startsWith('y:')) ? famInScope(clsList.find((c: any) => c.id === k.cls) as any, kidsFilter) : k.cls === kidsFilter) && matchQ(k.name[lang], k.id, kidsQ)).slice().sort((a: any, b: any) => kidsSort === 'cls' ? String(a.cls || '').localeCompare(String(b.cls || '')) || a.name[lang].localeCompare(b.name[lang], lang) : kidsSort === 'age' ? String(b.birthday || '').localeCompare(String(a.birthday || '')) : a.name[lang].localeCompare(b.name[lang], lang));
     const normDigits = (x: string) => x.replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/\s/g, '');
     const bulkRef = React.useRef(false);
-    const doBulkDelete = async () => {
-        if (bulkRef.current || bulkRun) return;
-        const targets = adminKidsFiltered.slice();
-        if (targets.length === 0 || normDigits(bulkTxt) !== String(targets.length)) return;
-        bulkRef.current = true;
-        setBulkRun(true);
-        setBulkProg({ done: 0, total: targets.length, failed: false });
-        let done = 0;
-        for (const k of targets) {
-            if (session) {
-                const r = await apiCall('deleteKid', { token: session.token, code: k.id }).catch(() => null);
-                if (!r || !r.ok) { flashErr(r && r.error === 'no_permission' ? 'noPermGen' : 'connErr'); setBulkProg({ done, total: targets.length, failed: true }); bulkRef.current = false; setBulkRun(false); return; }
-            }
-            setKids(ks => ks.filter(x => x.id !== k.id));
-            done++;
-            setBulkProg({ done, total: targets.length, failed: false });
-        }
-        bulkRef.current = false; setBulkRun(false); setBulkOpen(false); setBulkTxt('');
-        flashMsg(lang === 'ar' ? `اتحذف ${num(done, lang)} طفل` : `${done} kids deleted`);
-    };
+    const doBulkDelete = makeDoBulkDelete({ adminKidsFiltered, bulkRef, bulkRun, bulkTxt, flashErr, flashMsg, lang, normDigits, session, setBulkOpen, setBulkProg, setBulkRun, setBulkTxt, setKids });
     const bulkScopeName = kidsFilter === 'all' ? (lang === 'ar' ? 'كل الأطفال' : 'All kids') : kidsFilter === 'none' ? UNASSIGNED.name[lang] : kidsFilter.startsWith('s:') ? gradeText(kidsFilter.slice(2), 0, lang) : kidsFilter.startsWith('y:') ? gradeText(kidsFilter.split(':')[1], Number(kidsFilter.split(':')[2]), lang) : ((clsList.find(c => c.id === kidsFilter) || { name: { ar: '', en: '' } }).name[lang]);
     // Children and families live in one place, with a switch between the two.
     const kfSwitch = (active: 'kids' | 'families') => <div data-testid="kf-switch" style={{ display: 'flex', gap: 6, background: 'var(--chip)', border: '1px solid var(--line)', borderRadius: 14, padding: 4 }}>
@@ -2457,27 +1915,7 @@ export function App() {
     // phone asks once before saving); an already-registered email opens the
     // same-guardian card instead of failing, and «لا» comes back with a free
     // generated suggestion. An empty email is generated server-side.
-    const doAddKid = async (confirmLink: boolean) => {
-        if (!session || kidBusy) return;
-        setKidBusy(true); setKidDone(null);
-        try {
-            const kf = pendingLinkFormRef.current || kidForm;
-            pendingLinkFormRef.current = null;
-            const em = kf.motherEmail.trim().toLowerCase();
-            const r = await apiCall('addKid', { token: session.token, name: cleanName(kf.name), nameEn: cleanName(kf.nameEn), motherDob: kf.motherDob, cls: kf.cls, sex: kf.sex, birthday: kf.birthday, guardianNameAr: kf.motherName, guardianNameEn: cleanName(kf.motherNameEn), guardianEmail: em, guardianPhone: kf.motherPhone, kidPhone: kf.kidPhone, ...((confirmLink || kidGuardPick) ? { confirmLink: true } : {}) });
-            if (r && r.ok) {
-                setKidEmailAsk(null);
-                setKidGuardPick(null); setKidPickOpen(false); setKidPickQ('');
-                setKidDone(r.parentAccount || null);
-                sibSkipAddRef.current = false; setSibAskAdd(null); sibLinkedRef.current = false;
-                setKidForm({ sex: '', name: '', nameEn: '', cls: '', birthday: '', guardianName: '', guardianPhone: '', motherName: '', motherNameEn: '', motherDob: '', motherEmail: '', motherPhone: '', kidPhone: '', momName: '', momNameEn: '' });
-                refresh(true);
-            } else if (r && r.error === 'email_exists') {
-                setKidEmailAsk({ owner: r.owner || null, email: em, ctx: 'add' });
-            } else flashErr(srvErrKey(r));
-        } catch { flashErr('connErr'); }
-        setKidBusy(false);
-    };
+    const doAddKid = makeDoAddKid({ flashErr, kidBusy, kidForm, kidGuardPick, pendingLinkFormRef, refresh, session, setKidBusy, setKidDone, setKidEmailAsk, setKidForm, setKidGuardPick, setKidPickOpen, setKidPickQ, setSibAskAdd, sibLinkedRef, sibSkipAddRef, srvErrKey });
     const submitKidForm = () => {
         if (!reqCheck([...reqNames('kid', kidForm.name, kidForm.nameEn, 'اسم الطفل بالعربي', 'اسم الطفل بالإنجليزي', "Child's Arabic name", "Child's English name"), ['kid.sex', 'النوع (ولد أو بنت)', 'Gender (boy or girl)', !!genderKey(kidForm.sex)], ['kid.cls', 'أسرة الطفل', "Child's family", !!kidForm.cls], ['kid.bday', 'تاريخ ميلاد الطفل', "Child's birth date", !!kidForm.birthday], ...reqNames('kid.m', kidForm.motherName, kidForm.motherNameEn, 'اسم ولي الأمر بالعربي', 'اسم ولي الأمر بالإنجليزي', "Guardian's Arabic name", "Guardian's English name")], lang)) return;
         { const nk = nameKey(kidForm.name, kidForm.nameEn); if (nk) { flashErr(nk); return; } }
@@ -2488,7 +1926,7 @@ export function App() {
         if (em && !/^[a-zA-Z0-9][a-zA-Z0-9._+-]*@gmail\.com$/i.test(em)) { flashErr('errBadEmail'); return; }
         // Guardian phone is the family key (his 2026-12-01 model): a known phone with a
         // different email must be an explicit choice, never a silent merge or duplicate.
-        if (API_URL && session && !kidGuardPick && !sibSkipAddRef.current) { const ph0 = String(kidForm.motherPhone || '').replace(/\D/g, ''); if (kidForm.motherEmail.trim() || ph0.length >= 6 || kidForm.motherName.trim().length >= 6) { apiCall('guardianSibMatch', { token: session.token, email: kidForm.motherEmail.trim().toLowerCase(), phone: ph0, nameAr: kidForm.motherName.trim(), _bg: true }).then((r2: any) => { sibSkipAddRef.current = true; if (r2 && r2.ok && r2.match) { setSibAskAdd(r2.match); return; } submitKidForm(); }).catch(() => { sibSkipAddRef.current = true; submitKidForm(); }); return; } }
+        if (API_URL && session && !kidGuardPick && !sibSkipAddRef.current) { const ph0 = String(kidForm.motherPhone || '').replace(/\D/g, ''); if (kidForm.motherEmail.trim() || ph0.length >= 6 || kidForm.motherName.trim().length >= 6) { kidsData.guardianSibMatch({ token: session.token, email: kidForm.motherEmail.trim().toLowerCase(), phone: ph0, nameAr: kidForm.motherName.trim(), _bg: true }).then((r2: any) => { sibSkipAddRef.current = true; if (r2 && r2.ok && r2.match) { setSibAskAdd(r2.match); return; } submitKidForm(); }).catch(() => { sibSkipAddRef.current = true; submitKidForm(); }); return; } }
         if (!kidGuardPick) { const phN0 = phoneNat;
             const phN = phN0(kidForm.motherPhone);
             if (phN.length >= 10) { const g0 = guardianAccts.find(g => { const d = phN0(g.phone); return d.length >= 10 && d === phN && g.email !== em.toLowerCase(); });
@@ -2513,49 +1951,13 @@ export function App() {
         });
         return [...m.values()];
     }, [kids, lang]);
-    const moveKidGuardian = (kid: Kid, email: string, onDone?: () => void) => {
-        if ((!session && API_URL) || moveBusy) return;
-        askConfirm('save', async () => {
-            setMoveBusy(true);
-            if (!API_URL) {
-                // Preview only: local move, no server.
-                const g = guardianAccts.find(x => x.email === email);
-                setKids(ks => ks.map(x => x.id === kid.id ? { ...x, guardianEmail: email, guardian: g ? { ar: g.nameAr, en: g.nameEn } : x.guardian, guardianNameEn: g ? g.nameEn : x.guardianNameEn, phone: g ? g.phone : x.phone, siblings: (g ? g.kids.filter(k2 => k2.id !== kid.id).map(k2 => ({ code: k2.id, name: k2.name })) : []) } : x).map(x => g && g.kids.some(k2 => k2.id === x.id) ? { ...x, siblings: [...(x.siblings || []).filter(s2 => s2.code !== kid.id), { code: kid.id, name: kid.name[lang] }] } : x));
-                setMoveBusy(false);
-                setSelectedKid(null);
-                flashMsg(t('moveGuardianDone', lang));
-                if (onDone) onDone();
-                return;
-            }
-            // Cross-guardian move is a pending request now (his 2026-12-02 rule):
-            // the guardian confirms it from his side before anything moves.
-            const r = await apiCall('greqAdminAdd', { token: session!.token, kid: kid.id, parent: email }).catch(() => null);
-            setMoveBusy(false);
-            if (r && r.ok) { flashMsg(t('addOfferSent', lang)); greqSyncRef.current(); if (onDone) onDone(); }
-            else flashErr(srvErrKey(r));
-        }, t('moveGuardianAsk', lang));
-    };
+    const moveKidGuardian = makeMoveKidGuardian({ flashErr, flashMsg, greqSyncRef, guardianAccts, lang, moveBusy, session, setKids, setMoveBusy, setSelectedKid, srvErrKey });
     // Detach a sibling into a fresh guardian account (server generates the login).
     // Kid data stays untouched; only the account membership changes (his 2026-12-01 rule).
-    const unlinkKid = (kid: Kid, sibCode: string) => {
-        if ((!session && API_URL) || moveBusy) return;
-        askConfirm('save', async () => {
-            setMoveBusy(true);
-            if (!API_URL) { setMoveBusy(false); return; }
-            const r = await apiCall('unlinkSibling', { token: session!.token, code: sibCode }).catch(() => null);
-            setMoveBusy(false);
-            if (r && r.ok) { flashMsg(t('sibUnlinkDone', lang)); refresh(true); }
-            else flashErr(srvErrKey(r));
-        }, t('sibUnlinkAsk', lang));
-    };
+    const unlinkKid = makeUnlinkKid({ flashErr, flashMsg, lang, moveBusy, refresh, session, setMoveBusy, srvErrKey });
     const greqCall = async (action: string, p: Record<string, unknown>) => { if (!API_URL || !session) return null; const res = await apiCall(action, { token: session.token, ...p }).catch(() => null); greqSyncRef.current(); return res; };
     const resolveReq = (id: string, op: 'close' | 'again') => { setGuardReqs(rs => rs.map(y => y.id === id ? (op === 'close' ? { ...y, done: true } : { ...y, status: undefined, propKid: undefined }) : y)); if (API_URL && session) greqCall('greqResolve', { id, op }); };
-    const detachReq = async (r: any) => {
-        if (!API_URL || !session) { setGuardReqs(rs => rs.map(x => x.id === r.id ? { ...x, done: true } : x)); return; }
-        const res = await apiCall('unlinkSibling', { token: session.token, code: r.kidCode }).catch(() => null);
-        if (!(res && res.ok)) { flashErr(srvErrKey(res)); return; }
-        await greqCall('greqResolve', { id: r.id, op: 'close' }); refresh(true);
-    };
+    const detachReq = makeDetachReq({ flashErr, greqCall, refresh, session, setGuardReqs, srvErrKey });
     const propInfo = (r: any) => {
         if (r.prop) { const c: any = clsOf(r.prop.cls); return { name: String(lang === 'ar' ? r.prop.name : (r.prop.nameEn || r.prop.name)), by: parseInt(String(r.prop.birthday || '').slice(0, 4), 10), stage: String(r.prop.stage || ''), year: Number(r.prop.year || 0), fam: String(r.prop.clsName || ''), color: c.color }; }
         const k = kids.find(x => x.id === r.propKid); if (!k) return null; const ci: any = clsOf(k.cls);
@@ -2564,20 +1966,7 @@ export function App() {
     const proposeKid = (rid: string, kid: Kid) => {
         askConfirm('save', async () => { setGuardReqs(rs => rs.map(y => y.id === rid ? { ...y, status: 'waiting', propKid: kid.id } : y)); flashMsg(t('reqWaitingFlash', lang)); if (API_URL && session) { const res = await greqCall('greqPropose', { id: rid, kid: kid.id }); if (!(res && res.ok)) flashErr(srvErrKey(res)); } }, t('reqProposeAsk', lang));
     };
-    const answerProposal = async (rid: string, yes: boolean) => {
-        const r = guardReqs.find(y => y.id === rid); if (!r) return;
-        if (API_URL && session) {
-            const res = await apiCall('greqAnswer', { token: session.token, id: rid, yes }).catch(() => null);
-            if (!(res && res.ok)) { flashErr(srvErrKey(res)); greqSyncRef.current(); return; }
-            greqSyncRef.current(); if (yes) refresh(true); flashMsg(t(yes ? 'confYesDone' : 'confNoDone', lang)); return;
-        }
-        if (!yes) { setGuardReqs(rs => rs.map(y => y.id === rid ? { ...y, status: 'declined' } : y)); flashMsg(t('confNoDone', lang)); return; }
-        const kid = kids.find(x => x.id === r.propKid); if (!kid) return;
-        const email = String(r.parent || '').toLowerCase();
-        const g = guardianAccts.find(x => x.email === email);
-        setKids(ks => ks.map(x => x.id === kid.id ? { ...x, guardianEmail: email, guardian: g ? { ar: g.nameAr, en: g.nameEn } : x.guardian, guardianNameEn: g ? g.nameEn : x.guardianNameEn, phone: g ? g.phone : x.phone } : x));
-        setGuardReqs(rs => rs.map(y => y.id === rid ? { ...y, status: 'accepted' } : y)); flashMsg(t('confYesDone', lang));
-    };
+    const answerProposal = makeAnswerProposal({ flashErr, flashMsg, greqSyncRef, guardReqs, guardianAccts, kids, lang, refresh, session, setGuardReqs, setKids, srvErrKey });
     const flagNotMine = (code: string, nm: string) => {
         if (!session) return;
         askConfirm('save', () => {
@@ -2587,14 +1976,7 @@ export function App() {
             flashMsg(t('notMyKidDone', lang));
         }, t('notMyKidAsk', lang));
     };
-    const claimKid = (code: string) => {
-        if (!API_URL || !session) return;
-        askConfirm('save', async () => {
-            const r = await apiCall('guardianClaimKid', { token: session.token, kid: code }).catch(() => null);
-            if (r && r.ok) { setClaimRes(rs2 => rs2.filter(x => x.kid !== code)); flashMsg(t('claimDone', lang)); refresh(true); }
-            else flashErr(srvErrKey(r));
-        }, t('claimAsk', lang));
-    };
+    const claimKid = makeClaimKid({ flashErr, flashMsg, lang, refresh, session, setClaimRes, srvErrKey });
     const kidsPages = Math.max(1, Math.ceil(adminKidsFiltered.length / PAGE_SIZE));
     const kidsPgC = Math.min(kidsPg, kidsPages);
     const adminKidsScreen = AdminKidsScreen({ addrSave, addrs, adminKidsFiltered, bulkOpen, bulkProg, bulkRun, bulkScopeName, bulkTxt, clsList, doAddKid, doBulkDelete, doSaveKid, editKidId, famOf, flashErr, flashMsg, guardianAccts, hasUnassigned, kfSwitch, kidAddOpen, kidBusy, kidDone, kidDraft, kidEmailAsk, kidForm, kidGuardPick, kidPickOpen, kidPickQ, kids, kidsFilter, kidsMenu, kidsPages, kidsPgC, kidsQ, kidsSort, lang, moveBusy, moveKidGuardian, normDigits, probKey, role, selBar, selChk, selKind, selToggle, session, setAdminView, setBulkOpen, setBulkProg, setBulkTxt, setConfirmDel, setEditKidId, setKidAddOpen, setKidDone, setKidDraft, setKidEmailAsk, setKidForm, setKidGuardPick, setKidPickOpen, setKidPickQ, setKidsFilter, setKidsMenu, setKidsPg, setKidsQ, setKidsSort, setSaveAskId, setSelectedKid, setSibAskAdd, setSibAskEdit, setSibPickId, setSibPickQ, sibAskAdd, sibAskEdit, sibLinkedRef, sibPickId, sibPickQ, sibSkipAddRef, submitKidForm, unlinkKid });
@@ -2636,42 +2018,10 @@ export function App() {
     const parShownP = parShown.filter(d => pvStOf(d) === 'p').length;
     const parCustomPresent = Object.keys(parOccByType).filter(k2 => k2 !== 'school' && k2 !== 'hymn').reduce((acc: string[], k2) => acc.concat((parOccByType[k2] && parOccByType[k2].present) || []), [] as string[]);
     const parCalDates = [...new Set([...parentPresentOcc, ...parentHymnOcc, ...parCustomPresent, ...parCmtDates, ...(session && parentEvents.length ? parentEvents.filter(e => e.t === 'hymnatt' && e.txt.indexOf('حضر') === 0).map(e => e.d) : []), ...(occList as string[]), ...parentOcc])].filter(Boolean).sort();
-    const openParDay = async (d: string) => {
-        setParDay(d);
-        setParEvDate(d);
-        const req = ++parDayReq.current;
-        if (session) {
-            // Ignore stale responses: a slower earlier date must never
-            // overwrite the detail of the date picked after it.
-            try { const r = await apiCall('kidDay', { token: session.token, date: d, ...(pv && pv.code ? { kid: String(pv.code) } : {}) }); if (req !== parDayReq.current) return; if (r.ok) { setParDayData(r); return; } } catch (e) {}
-            if (req === parDayReq.current) setParDayData(null);
-            return;
-        }
-        // Demo day detail (fake data for preview only).
-        const hi = tlDates.indexOf(d) - histOff;
-        const st = hi >= 0 ? (pv.hist as Mark[])[hi] : null;
-        setParDayData({
-            date: d, status: st === 'p' ? 'p' : st === 'a' ? 'a' : 'none', by: 'أ. تجريبي',
-            lessons: st ? [{ kind: 'مدارس', lesson: 'درس الصلاة' }] : [],
-            hymns: st ? [{ group: clsOf(pv.cls).name[lang], lesson: 'أبينا إبراهيم', status: 'حاضر', resp: 'أ. تجريبي' }] : [],
-            coins: st ? [{ pts: 5, reason: 'إجابة في الدرس' }] : [],
-            evals: st ? [{ kind: 'school', level: 'ممتاز', note: 'شارك وردّ في الدرس', by: 'أ. تجريبي' }] : [],
-        });
-    };
+    const openParDay = makeOpenParDay({ histOff, lang, parDayReq, pv, session, setParDay, setParDayData, setParEvDate, tlDates });
     const parEvAuto = React.useRef(false);
     useEffect(() => { if (role === 'parent' && pv && !parEvAuto.current) { parEvAuto.current = true; openParDay(todayStr); } }, [role, pv, todayStr]);
-    const openParHymnDay = async (d: string) => {
-        setParHymnDate(d);
-        const req = ++parHymnReq.current;
-        if (session) {
-            try { const r = await apiCall('kidDay', { token: session.token, date: d }); if (req !== parHymnReq.current) return; if (r.ok) { setParHymnDayData({ date: d, rows: r.hymns || [] }); return; } } catch (e) {}
-            if (req === parHymnReq.current) setParHymnDayData(null);
-            return;
-        }
-        const hi = tlDates.indexOf(d) - histOff;
-        const st = hi >= 0 ? (pv.hist as Mark[])[hi] : null;
-        setParHymnDayData({ date: d, rows: st ? [{ group: clsOf(pv.cls).name[lang], lesson: 'أبينا إبراهيم', status: 'حاضر', resp: 'أ. ألحان' }] : [] });
-    };
+    const openParHymnDay = makeOpenParHymnDay({ histOff, lang, parHymnReq, pv, session, setParHymnDate, setParHymnDayData, tlDates });
     const parHymnAuto = React.useRef(false);
     useEffect(() => { if (role === 'parent' && pv && !parHymnAuto.current) { parHymnAuto.current = true; openParHymnDay(todayStr); } }, [role, pv, todayStr]);
     const parentView = ParentView({ addrParent, addrs, answerProposal, bootstrap, claimBusy, claimKid, claimOpen, claimQ, claimRes, filesCall, flagNotMine, guardReqs, hiddenKids, hymns, lang, occList, openParDay, openParHymnDay, parCalDates, parCalOpen, parDay, parDayData, parDayHasContent, parEvDate, parFrom, parHymnDate, parHymnDayData, parRangeBad, parRangeOn, parShown, parShownP, parTo, parentEvents, parentHymnOcc, parentMyKids, propInfo, pv, pvStOf, role, session, setClaimOpen, setClaimQ, setClaimRes, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setParCalOpen, setParEvDate, setParFrom, setParRangeOn, setParTo, svcTypes, todayStr });
@@ -2689,22 +2039,7 @@ export function App() {
         setFamEdit(null);
         if (session) await chainMut(() => runMut('editClass', { id: fid0, name: fd0.name.trim(), color: fd0.color, stage: fd0.stage || '', year: fd0.year || 0, sex: fd0.sex || '' }));
     };
-    const addFam = async () => {
-        const nm = famForm.name.trim(); if (!nm || famIncomplete(famForm)) return;
-        if (clsList.some(x => String(x.name.ar || '').trim() === nm)) { setFamErr(t('errNameTaken', lang)); return; }
-        if (famNewTimes.current.l.length && famNewTimes.current.err) { setFamErr(famNewTimes.current.err); return; }
-        setFamErr(null);
-        if (session) {
-            const r = await runMut('addClass', { name: nm, color: famForm.color, stage: (famForm as any).stage || '', year: (famForm as any).year || 0, sex: (famForm as any).sex || '' }, false);
-            if (!r) return;
-            if (famNewTimes.current.l.length && schedD) { try { const sr: any = await apiCall('schedSet', { token: session.token, cls: r.id, items: famNewTimes.current.l.map((x: any) => ({ svc: x.svc, day: x.day, from: x.from, to: x.to })) }); if (sr && sr.ok && sr.fam) setSchedD({ ...schedD, fam: sr.fam }); else setFamErr(lang === 'ar' ? 'الأسرة اتضافت، بس المواعيد مااتحفظتش. عدّلها من تعديل الأسرة.' : 'Family added, but times were not saved. Set them from the family edit card.'); } catch { setFamErr(lang === 'ar' ? 'الأسرة اتضافت، بس المواعيد مااتحفظتش.' : 'Family added, but times were not saved.'); } famNewTimes.current = { l: [], err: null }; setFamTimesKey(k => k + 1); }
-            setClsList(cs => { const n = [...cs, { id: r.id, name: { ar: nm, en: nm }, color: r.color, stage: (famForm as any).stage || '', year: (famForm as any).year || 0, sex: (famForm as any).sex || '' }]; setClassesLive(n); return n; });
-        } else {
-            const id = 'c' + Date.now();
-            setClsList(cs => { const n = [...cs, { id, name: { ar: nm, en: nm }, color: famForm.color || PALETTE[cs.length % PALETTE.length], stage: (famForm as any).stage || '', year: (famForm as any).year || 0, sex: (famForm as any).sex || '' }]; setClassesLive(n); return n; });
-        }
-        setFamForm({ name: '', color: '' });
-    };
+    const addFam = makeAddFam({ PALETTE, clsList, famForm, famIncomplete, famNewTimes, lang, runMut, schedD, session, setClsList, setFamErr, setFamForm, setFamTimesKey, setSchedD });
     const nurseryOnly = !!session && role !== 'admin';
     const famsMatched = clsList.filter(c => (!nurseryOnly || (c as any).stage === 'حضانة') && aqm(c.name[lang], c.name.ar + ' ' + c.name.en));
     const famsPages = Math.max(1, Math.ceil(famsMatched.length / PAGE_SIZE));
@@ -2713,14 +2048,7 @@ export function App() {
 
     const dcheckScreen = DataCheckScreen({ attRows, delreqConfirm, detachReq, famNameOf, flashMsg, greqCall, guardReqs, kids, lang, navigate, propInfo, proposeKid, reqAttachQ, resolveReq, role, session, setAdminView, setAttKind, setDelreqConfirm, setGuardReqs, setHiddenKids, setReqAttachQ, setSelectedKid, setViewDate });
 
-    const archLoad = async (tp: string) => {
-        if (!API_URL || !session) return;
-        setArchBusy(true);
-        const r = await apiCall('archList', { token: session.token, type: tp }).catch(() => null);
-        if (r && r.ok) setArch({ items: r.items || [], counts: r.counts || {} });
-        else flashMsg(t('connErr', lang));
-        setArchBusy(false);
-    };
+    const archLoad = makeArchLoad({ flashMsg, lang, session, setArch, setArchBusy });
     React.useEffect(() => { if (adminView === 'archive' && session && session.role === 'admin') void archLoad(archType); }, [adminView, archType, session?.token]);
     const archPages = Math.max(1, Math.ceil(arch.items.length / PAGE_SIZE));
     const archPgC = Math.min(archPg, archPages);
@@ -2733,25 +2061,7 @@ export function App() {
 
     // ---- Admin: manage service types ----
     const svcShown = svcTypes.filter(s2 => aqm(s2.name));
-    const svcBulk = async (mode: 'archive' | 'restore') => {
-        const ids = svcSelIds.filter(id => { const x = svcTypes.find(y => y.id === id); return !!x && (mode === 'archive' ? !x.archived : !!x.archived); });
-        if (!ids.length || svcBusy) return;
-        const ar = lang === 'ar';
-        if (!window.confirm(mode === 'archive' ? (ar ? `هتحذف/تؤرشف ${num(ids.length, lang)} نوع خدمة (اللي ليه سجلات بيتأرشف وسجلاته تفضل). متأكد؟` : `Delete/archive ${ids.length} service types (types with records are archived and the records stay)? Sure?`) : (ar ? `هترجّع ${num(ids.length, lang)} نوع خدمة. متأكد؟` : `Restore ${ids.length} service types? Sure?`))) return;
-        setSvcBusy(true); setSvcErr('');
-        let failed = 0;
-        for (const id of ids) {
-            if (session) {
-                const r = mode === 'archive' ? await apiCall('deleteServiceType', { token: session.token, id }).catch(() => null) : await apiCall('editServiceType', { token: session.token, id, archived: false }).catch(() => null);
-                if (!r || !r.ok) { failed++; continue; }
-                if (mode === 'archive') { if (r.archived) setSvcTypes(ts2 => ts2.map(x => x.id === id ? { ...x, archived: true } : x)); else setSvcTypes(ts2 => ts2.filter(x => x.id !== id)); }
-                else setSvcTypes(ts2 => ts2.map(x => x.id === id ? { ...x, archived: false } : x));
-            } else if (mode === 'archive') setSvcTypes(ts2 => ts2.filter(x => x.id !== id));
-            else setSvcTypes(ts2 => ts2.map(x => x.id === id ? { ...x, archived: false } : x));
-        }
-        setSvcBusy(false);
-        if (failed) setSvcErr(t('delErr', lang) + ` (${num(failed, lang)})`); else { setSvcSel(false); setSvcSelIds([]); }
-    };
+    const svcBulk = makeSvcBulk({ lang, session, setSvcBusy, setSvcErr, setSvcSel, setSvcSelIds, setSvcTypes, svcBusy, svcSelIds, svcTypes });
     const svcTypesScreen = ServiceTypesScreen({ aqBox, attRows, chainMut, hymnAtt, kindOfRow, lang, runMut, session, setAdminView, setConfirmDel, setSvcAddOpen, setSvcDraft, setSvcEdit, setSvcForm, setSvcSel, setSvcSelIds, setSvcTypes, svcAddOpen, svcBulk, svcBusy, svcDraft, svcEdit, svcErr, svcForm, svcSel, svcSelIds, svcShown, svcTypes });
 
     const saveNameEn = async (kind: string, key: string, en: string): Promise<boolean> => {
@@ -2805,71 +2115,7 @@ export function App() {
         if (bad) { setAsDraft(left); refresh(true); window.alert(lang === 'ar' ? `${num(bad, lang)} تغيير ماتحفظش، جرب تاني` : `${bad} change(s) were not saved, try again`); }
     };
     React.useEffect(() => { if (!asCount) return; const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; }; window.addEventListener('beforeunload', h); return () => window.removeEventListener('beforeunload', h); }, [asCount]);
-    const assignScreen = (() => {
-        const ar = lang === 'ar';
-        const teachers = users.filter(u => u.role === 'servant' && !u.blocked);
-        const famPermKeys: (keyof Perms)[] = ['viewAtt', 'recAtt', 'guardian', 'notes', 'coins'];
-        const multiOk = !session || session.role === 'admin' || !!session.leader;
-        const list = clsList.filter(c => aqm(c.name[lang], c.name.ar + ' ' + c.name.en, famTeachers.filter(x => x.cls === c.id).map(x => { const u = users.find(z => z.id === x.teacher); return (u ? u.name.ar + ' ' + u.name.en : '') + ' ' + x.teacher; }).join(' ')));
-        return <AdminScreen lang={lang} onBack={() => { if (asCount && !window.confirm(ar ? 'فيه تغييرات لسه ما اتحفظتش. تخرج من غير حفظ؟' : 'You have unsaved changes. Leave without saving?')) return; setAdminView('home'); }} titleKey="tileAssign" subKey="assignSub">
-            {aqBox}
-            {list.map(c => {
-                const dirtyFam = Object.keys(asDraft).some(k => k.startsWith(c.id + '\u0001'));
-                return <div className="att-card" key={c.id} style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '10px 12px', ...(dirtyFam ? { border: '1.5px solid var(--orange)' } : {}) }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span className="att-dot" style={{ background: c.color, width: 15, height: 15 }} />
-                        <div style={{ fontWeight: 800, fontSize: 14.5, flex: 1, minWidth: 0 }}>{c.name[lang]}{dirtyFam && <span style={{ marginInlineStart: 6, fontSize: 11, fontWeight: 800, color: 'var(--orange)' }}>{ar ? '● غير محفوظ' : '● unsaved'}</span>}</div>
-                        <div style={{ fontSize: 11, color: 'var(--muted)' }}>{num(kids.filter(k => k.cls === c.id).length, lang)} {t('kidsCount2', lang)}</div>
-                    </div>
-                    {(['school', 'hymn'] as const).map(kind => {
-                        const sk = c.id + '|' + kind;
-                        const names = (id: string) => { const u = users.find(x => x.id === id); return u ? u.name[lang] : id; };
-                        const serverIds = famTeachers.filter(x => x.cls === c.id && x.kind === kind).map(x => x.teacher);
-                        const draftIds = Object.keys(asDraft).filter(k => k.startsWith(c.id + '\u0001' + kind + '\u0001')).map(k => k.split('\u0001')[2]);
-                        const ids = Array.from(new Set([...serverIds, ...draftIds]));
-                        const open = asOpen === sk; const pk = asPerm === sk;
-                        const q = asQ.trim().toLowerCase();
-                        const pickList = teachers.filter(u => !q || (u.name.ar + ' ' + u.name.en + ' ' + u.id).toLowerCase().includes(q));
-                        return <div key={kind} style={{ display: 'flex', flexDirection: 'column', gap: 4, paddingTop: 4, borderTop: '1px solid var(--line)' }}>
-                            <div className="att-sub" style={{ fontWeight: 800, margin: 0 }}>{kind === 'school' ? t('attKindSchool', lang) : t('attKindHymn', lang)}</div>
-                            <div className="att-chips" style={{ flexWrap: 'wrap', gap: 6 }}>
-                                {ids.length === 0 && <span className="att-sub" style={{ margin: 0 }}>{ar ? 'لسه مفيش أستاذ' : 'No teacher yet'}</span>}
-                                {ids.map(tc => { const st = asState(c.id, kind, tc); const dirty = asKey(c.id, kind, tc) in asDraft; return <button key={tc} type="button" className={dirty ? (st.on ? 'att-chip pend-on' : 'att-chip pend-off') : (st.on ? 'att-chip on' : 'att-chip')} onClick={() => asSet(c.id, kind, tc, !st.on, st.perms)}>{names(tc)}{st.on && st.perms !== 'all' ? ' ·' : ''}</button>; })}
-                            </div>
-                            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                                <button type="button" className="att-mini att-mini-ghost" onClick={() => { setAsOpen(open ? null : sk); setAsQ(''); setAsPerm(null); }}>{open ? (ar ? 'إخفاء القائمة' : 'Hide list') : (ar ? '+ إضافة / تغيير أساتذة' : '+ Add / change teachers')}</button>
-                                {ids.some(tc => asState(c.id, kind, tc).on) && <button type="button" className="att-mini att-mini-ghost" onClick={() => { setAsPerm(pk ? null : sk); setAsOpen(null); }}>{pk ? (ar ? 'إخفاء الصلاحيات' : 'Hide powers') : (ar ? 'الصلاحيات' : 'Powers')}</button>}
-                            </div>
-                            {open && <div style={{ display: 'flex', flexDirection: 'column', gap: 8, border: '1px solid var(--line)', borderRadius: 12, padding: 10 }}>
-                                <div className="att-search">{I.search}<input value={asQ} onChange={e => setAsQ(e.target.value)} placeholder={ar ? 'دوّر على أستاذ…' : 'Find a teacher…'} /></div>
-                                <div className="att-chips" style={{ flexWrap: 'wrap', gap: 10, maxHeight: 260, overflowY: 'auto' }}>
-                                    {pickList.map(u => { const st = asState(c.id, kind, u.id); const otherFam = !u.leader && famTeachers.some(x => x.teacher === u.id && x.cls !== c.id); const leaderOut = !!u.leader && !!u.leaderStage && !!u.leaderSex && !(u.leaderStage === (c as any).stage && (u.leaderStage === 'شباب' || u.leaderSex === (c as any).sex)); const blocked = !st.on && (leaderOut || (otherFam && !multiOk)); const dirty = asKey(c.id, kind, u.id) in asDraft;
-                                        return <button key={u.id} type="button" disabled={blocked} style={blocked ? { opacity: .4 } : undefined} className={dirty ? (st.on ? 'att-chip pend-on' : 'att-chip pend-off') : (st.on ? 'att-chip on' : 'att-chip')} onClick={() => asSet(c.id, kind, u.id, !st.on, st.perms)}>{u.name[lang]}{otherFam && multiOk && !st.on ? ' · ' + famTeachers.filter(x => x.teacher === u.id && x.cls !== c.id).map(x => clsOf(x.cls).name[lang]).join(' + ') : ''}{leaderOut && !st.on ? ' · ' + t('leaderScopeBusy', lang) : ''}</button>; })}
-                                </div>
-                            </div>}
-                            {pk && <div style={{ display: 'flex', flexDirection: 'column', gap: 10, border: '1px solid var(--line)', borderRadius: 12, padding: 10 }}>
-                                {ids.filter(tc => asState(c.id, kind, tc).on).map(tc => { const st = asState(c.id, kind, tc); const isAll = st.perms === 'all'; const pset = isAll ? [] : st.perms.split(',');
-                                    return <div key={tc} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                                        <b style={{ fontSize: 13 }}>{names(tc)}</b>
-                                        <div className="att-chips" style={{ flexWrap: 'wrap', gap: 8 }}>
-                                            <button type="button" className={isAll ? 'att-chip on' : 'att-chip'} onClick={() => asSet(c.id, kind, tc, true, 'all')}>{t('permAll', lang)}</button>
-                                            {famPermKeys.map(p => { const on = !isAll && pset.indexOf(p) !== -1; return <button key={p} type="button" className={on ? 'att-chip on' : 'att-chip'} onClick={() => { const base = isAll ? [] : pset.slice(); const next = on ? base.filter(x => x !== p) : [...base, p]; if (!next.length) return; asSet(c.id, kind, tc, true, next.join(',')); }}>{t(('perm_' + p) as any, lang)}</button>; })}
-                                        </div>
-                                    </div>; })}
-                            </div>}
-                        </div>;
-                    })}
-                </div>;
-            })}
-            {asCount > 0 && <div className="att-savebar">
-                <div className="att-savecount"><b>{num(asCount, lang)}</b> {ar ? 'تغيير غير محفوظ' : 'unsaved changes'}</div>
-                <div style={{ display: 'flex', gap: 8, flex: '0 0 auto' }}>
-                    <button type="button" className="att-mini att-mini-ghost" disabled={asSaving} onClick={() => setAsDraft({})}>{ar ? 'تجاهل' : 'Discard'}</button>
-                    <button type="button" className="att-btn att-btn-orange" disabled={asSaving} style={{ opacity: asSaving ? 0.6 : 1, flex: '0 0 auto', width: 'auto', padding: '10px 22px' }} onClick={asSave}>{asSaving ? (ar ? 'جاري الحفظ…' : 'Saving…') : (ar ? 'حفظ' : 'Save')}</button>
-                </div>
-            </div>}
-        </AdminScreen>;
-    })();
+    const assignScreen = AssignScreen({ aqBox, aqm, asCount, asDraft, asKey, asOpen, asPerm, asQ, asSave, asSaving, asSet, asState, clsList, famTeachers, kids, lang, session, setAdminView, setAsDraft, setAsOpen, setAsPerm, setAsQ, users });
 
     // ---- Admin: competition access (per-teacher extra families he can SEE in
     // the competition). Admin grants any family; an أمين خدمة only families
@@ -2900,66 +2146,7 @@ export function App() {
         const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
         window.addEventListener('beforeunload', h); return () => window.removeEventListener('beforeunload', h);
     }, [caCount]);
-    const compAccessScreen = (() => {
-        const ar = lang === 'ar';
-        const myScope: any[] = role === 'admin' ? clsList : visibleClasses;
-        const rows = users.filter(u => u.role === 'servant' && !u.blocked && !u.leader && aqm(u.name[lang], u.id)).map(u => {
-            const assigned = famTeachers.filter(x => x.teacher === u.id).map(x => x.cls);
-            const grantedHere = myScope.filter((v: any) => caOn(u.id, v.id)).map((v: any) => v.id);
-            const grantable = myScope.filter((c: any) => famComplete(c) && assigned.indexOf(c.id) === -1);
-            return { u, assigned, grantedHere, grantable };
-        }).filter(r => role === 'admin' || r.grantable.length || r.grantedHere.length);
-        const caPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-        const caPgC = Math.min(caPg, caPages);
-        const allIds = rows.map(r => r.u.id);
-        const setFor = (r: any, on: boolean) => caApply((on ? r.grantable.filter((c: any) => r.grantedHere.indexOf(c.id) === -1).map((c: any) => c.id) : r.grantedHere).map((cid: string) => ({ teacher: r.u.id, cls: cid, grant: on })));
-        const chosen = rows.filter(r => caSelT.includes(r.u.id));
-        const toggleT = (id: string) => setCaSelT(a => a.includes(id) ? a.filter(x => x !== id) : [...a, id]);
-        const stopSel = () => { setCaSel(false); setCaSelT([]); };
-        return <AdminScreen lang={lang} onBack={() => { if (caCount && !window.confirm(ar ? 'فيه تغييرات لسه ما اتحفظتش. تخرج من غير حفظ؟' : 'You have unsaved changes. Leave without saving?')) return; setAdminView('home'); }} titleKey="tileCompAccess" subKey="compAccessSub">
-        {aqBox}
-        {!caSel
-            ? (rows.length > 1 ? <button type="button" className="att-mini att-mini-ghost" style={{ width: '100%', padding: '10px' }} onClick={() => { setCaSel(true); setCaSelT([]); }}>{ar ? 'تحديد عدة أساتذة' : 'Select several teachers'}</button> : null)
-            : <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, border: '1.5px solid var(--orange)' }}>
-                <div style={{ fontWeight: 800, fontSize: 14 }}>{ar ? `اتحدد ${num(caSelT.length, lang)} من ${num(rows.length, lang)}` : `${caSelT.length} of ${rows.length} selected`}</div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <button type="button" className="att-mini att-mini-ghost" onClick={() => setCaSelT(caSelT.length === rows.length ? [] : allIds.slice())}>{caSelT.length === rows.length && rows.length > 0 ? (ar ? 'إلغاء تحديد الكل' : 'Clear all') : (ar ? `تحديد الكل (${num(rows.length, lang)})` : `Select all (${rows.length})`)}</button>
-                    <button type="button" className="att-mini att-mini-ghost" onClick={stopSel}>{t('cancel', lang)}</button>
-                </div>
-                <button type="button" className="att-btn" style={{ background: 'var(--orange)', color: '#fff', opacity: chosen.length ? 1 : .45 }} disabled={!chosen.length} onClick={() => { chosen.forEach(r => setFor(r, true)); }}>{ar ? `إعطاء كل الأسر للمحدد (${num(chosen.length, lang)})` : `Give all families to selected (${chosen.length})`}</button>
-                <button type="button" className="att-mini att-mini-red" style={{ padding: '10px', opacity: chosen.length ? 1 : .45 }} disabled={!chosen.length} onClick={() => { chosen.forEach(r => setFor(r, false)); }}>{ar ? 'إزالة كل الصلاحيات من المحدد' : 'Remove all access from selected'}</button>
-            </div>}
-        {rows.slice((caPgC - 1) * PAGE_SIZE, caPgC * PAGE_SIZE).map(r => {
-            const { u, assigned, grantable } = r;
-            const picked = caSelT.includes(u.id);
-            const allOn = grantable.length > 0 && grantable.every((c: any) => r.grantedHere.indexOf(c.id) !== -1);
-            const tDirty = Object.keys(caDraft).some(k => k.startsWith(u.id + '\u0001'));
-            return <div className="att-card" key={u.id} style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '10px 12px', ...((caSel && picked) || tDirty ? { border: '1.5px solid var(--orange)' } : {}) }}>
-                <div {...(caSel ? { onClick: () => toggleT(u.id), style: { display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' } } : { onClick: () => setSelectedUser(u), style: { display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' } })}>
-                    {caSel && <span aria-hidden="true" style={{ flexShrink: 0, width: 22, height: 22, borderRadius: 7, border: '2px solid ' + (picked ? 'var(--orange)' : 'var(--muted)'), background: picked ? 'var(--orange)' : 'transparent', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 900 }}>{picked ? '✓' : ''}</span>}
-                    <div style={{ fontWeight: 800, fontSize: 14.5, flex: 1, minWidth: 0 }}>{u.name[lang]} <span className="att-sub" dir="ltr" style={{ display: 'inline-block', maxWidth: '100%', overflowWrap: 'anywhere', verticalAlign: 'bottom' }}>@{u.id}</span>{tDirty && <span style={{ display: 'inline-block', marginInlineStart: 6, fontSize: 11, fontWeight: 800, color: 'var(--orange)' }}>{ar ? '● غير محفوظ' : '● Unsaved'}</span>}</div>
-                    {!caSel && grantable.length > 0 && <button type="button" className="att-mini att-mini-ghost" onClick={() => setFor(r, !allOn)}>{allOn ? (ar ? 'مسح الكل' : 'Clear all') : (ar ? 'كل الأسر' : 'All families')}</button>}
-                </div>
-                {assigned.length > 0 && <div>
-                    <div className="att-sub" style={{ fontWeight: 700, marginBottom: 2, fontSize: 12 }}>{t('compAccessAssigned', lang)}</div>
-                    <div className="att-chips" style={{ flexWrap: 'wrap', gap: 6 }}>{assigned.map(cid => { const fc = clsOf(cid); return <span key={cid} className="att-chip on" style={{ cursor: 'default' }}><span className="att-dot" style={{ background: fc.color }} />{fc.name[lang]}</span>; })}</div>
-                </div>}
-                {grantable.length > 0 && <div>
-                    <div className="att-sub" style={{ fontWeight: 700, marginBottom: 2, fontSize: 12 }}>{t('compAccessExtra', lang)}</div>
-                    <div className="att-chips" style={{ flexWrap: 'wrap', gap: 6 }}>{grantable.map((c: any) => { const on = caOn(u.id, c.id); const dirty = caKey(u.id, c.id) in caDraft; return <button key={c.id} type="button" className={dirty ? (on ? 'att-chip pend-on' : 'att-chip pend-off') : (on ? 'att-chip on' : 'att-chip')} onClick={() => caApply([{ teacher: u.id, cls: c.id, grant: !on }])}><span className="att-dot" style={{ background: c.color }} />{c.name[lang]}</button>; })}</div>
-                </div>}
-            </div>;
-        })}
-        {caCount > 0 && <div className="att-savebar">
-            <div className="att-savecount"><b>{num(caCount, lang)}</b> {ar ? 'تغيير غير محفوظ' : 'unsaved changes'}</div>
-            <div style={{ display: 'flex', gap: 8, flex: '0 0 auto' }}>
-                <button type="button" className="att-mini att-mini-ghost" disabled={caSaving} onClick={() => setCaDraft({})}>{ar ? 'تجاهل' : 'Discard'}</button>
-                <button type="button" className="att-btn att-btn-orange" disabled={caSaving} style={{ opacity: caSaving ? 0.6 : 1, flex: '0 0 auto', width: 'auto', padding: '10px 22px' }} onClick={() => { if (caSaving) return; const g = Object.keys(caDraft).filter(k => caDraft[k]).length; const rr = caCount - g; const tch = new Set(Object.keys(caDraft).filter(k => !caDraft[k]).map(k => k.split('\u0001')[0])); const wipe = Array.from(tch).filter(t => compAccess.filter(x => x.teacher === t).every(x => caDraft[caKey(t, x.cls)] === false)).length; const msg = ar ? `هتحفظ ${num(caCount, lang)} تغيير على ${num(new Set(Object.keys(caDraft).map(k => k.split('\u0001')[0])).size, lang)} أستاذ (${num(g, lang)} إضافة، ${num(rr, lang)} إزالة)${wipe ? ` · ${num(wipe, lang)} أستاذ هيتشال منه كل الصلاحيات` : ''}. متأكد؟` : `Save ${caCount} change(s) for ${new Set(Object.keys(caDraft).map(k => k.split('\u0001')[0])).size} teacher(s): ${g} grant(s), ${rr} removal(s)${wipe ? `, ${wipe} lose all access` : ''}.`; askConfirm('save', caSave, msg); }}>{caSaving ? (ar ? 'جاري الحفظ…' : 'Saving…') : (ar ? 'حفظ' : 'Save')}</button>
-            </div>
-        </div>}
-        <PageBar lang={lang} testid="ca-pager" page={caPgC} pages={caPages} total={rows.length} onPage={setCaPg} />
-    </AdminScreen>;
-    })();
+    const compAccessScreen = CompAccessScreen({ aqBox, aqm, caApply, caCount, caDraft, caKey, caOn, caPg, caSave, caSaving, caSel, caSelT, clsList, compAccess, famTeachers, lang, role, setAdminView, setCaDraft, setCaPg, setCaSel, setCaSelT, setSelectedUser, users, visibleClasses });
 
     const admin = adminView === 'home' ? adminHome
         : adminView === 'users' ? usersScreen

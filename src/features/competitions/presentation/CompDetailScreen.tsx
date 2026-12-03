@@ -1,10 +1,11 @@
+import { competitionsData } from '../data/competitionsData';
 import React from 'react';
 import { nm, pn } from '../../../core/i18n/names';
 import { t } from '../../../core/i18n/strings';
 import { I } from '../../../core/i18n/icons';
 import { ROUNDS_SERVER, askConfirm } from '../../../core/ui/ConfirmHost';
 import { num } from '../../../core/ui/pager';
-import { apiCall, netBump } from '../../../core/api/client';
+import { netBump } from '../../../core/api/client';
 import { REQ, rbF, reqCheck } from '../../../core/form/requirements';
 import { famComplete } from '../../kids/domain/people';
 import { clsOf } from '../../families/domain/families';
@@ -154,14 +155,14 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                     {!restartArm && <button type="button" className="att-mini att-mini-ghost" onClick={() => { setRestartArm(true); setRoundsInfo(null); setRoundExp(null); setRoundRes(null); }}>{t('compRestartBtn', lang)}</button>}
                     {restartArm && <button type="button" className="att-mini att-mini-red" style={{ whiteSpace: 'normal', lineHeight: 1.5, maxWidth: '100%' }} onClick={async () => {
                         setRestartArm(false);
-                        const r = await apiCall('compRestart', { token: session.token, id: c.id });
+                        const r = await competitionsData.compRestart({ token: session.token, id: c.id });
                         if (r && r.ok) { setQuizCur(null); setQuizQueue([]); setQuizDiff(0); setQuizShown(0); setQuizTotal(0); setQuizRevealed(false); setQuizFailed(false); setQuizServed({}); setQuizAwards({}); setRoundsInfo(null); setRoundExp(null); setRoundRes(null); refresh(true); }
                         else flashErr('connErr');
                     }}>{t('compRestartArm', lang)}</button>}
                     <button type="button" className="att-mini att-mini-ghost" onClick={async () => {
                         setRestartArm(false);
                         if (roundsInfo) { setRoundsInfo(null); setRoundExp(null); setRoundRes(null); return; }
-                        const r = await apiCall('compRoundList', { token: session.token, id: c.id });
+                        const r = await competitionsData.compRoundList({ token: session.token, id: c.id });
                         if (r && r.ok) { setRoundsInfo({ current: r.current, rounds: r.rounds }); setRoundExp(null); setRoundRes(null); }
                     }}>{t('roundsHistBtn', lang)}</button>
                 </>}
@@ -171,14 +172,14 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                         <button type="button" className="att-chip" onClick={async () => {
                             if (roundExp === r0) { setRoundExp(null); return; }
-                            const rr = await apiCall('compRoundResults', { token: session!.token, id: c.id, run: r0 });
+                            const rr = await competitionsData.compRoundResults({ token: session!.token, id: c.id, run: r0 });
                             if (rr && rr.ok) { setRoundRes({ scores: rr.scores, answered: rr.answered, used: rr.used }); setRoundExp(r0); setDelRoundArm(null); }
                         }}>{t('roundLbl', lang)}{num(r0, lang)}</button>
                         {delRoundArm !== r0 && <button type="button" className="att-mini att-mini-ghost" style={{ color: 'var(--red)' }} onClick={() => setDelRoundArm(r0)}>{I.trash}{t('delRoundBtn', lang)}</button>}
                         {delRoundArm === r0 && <button type="button" className="att-mini att-mini-red" style={{ whiteSpace: 'normal', lineHeight: 1.5, maxWidth: '100%' }} onClick={async () => {
                             setDelRoundArm(null);
-                            const dr = await apiCall('compRunDelete', { token: session!.token, id: c.id, run: r0 });
-                            if (dr && dr.ok) { setRoundExp(null); setRoundRes(null); const r2 = await apiCall('compRoundList', { token: session!.token, id: c.id }); if (r2 && r2.ok) setRoundsInfo({ current: r2.current, rounds: r2.rounds }); refresh(true); }
+                            const dr = await competitionsData.compRunDelete({ token: session!.token, id: c.id, run: r0 });
+                            if (dr && dr.ok) { setRoundExp(null); setRoundRes(null); const r2 = await competitionsData.compRoundList({ token: session!.token, id: c.id }); if (r2 && r2.ok) setRoundsInfo({ current: r2.current, rounds: r2.rounds }); refresh(true); }
                             else flashErr('connErr');
                         }}>{t('delRoundArmLbl', lang)}</button>}
                     </div>
@@ -309,8 +310,8 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                             if (!session) { setComps(cs => cs.map(x => x.id === c.id ? { ...x, subs: cur } : x)); setSubDraft(null); return; }
                             netBump(1, true); let failed = false;
                             try {
-                                for (const id of dels) { const r = await apiCall('compUnsubscribe', { token: session.token, id: c.id, code: id, _bg: true }); if (!r || !r.ok) { failed = true; break; } setComps(cs => cs.map(x => x.id === c.id ? { ...x, subs: x.subs.filter(z => z !== id) } : x)); }
-                                if (!failed) for (const id of adds) { const r = await apiCall('compSubscribe', { token: session.token, id: c.id, code: id, _bg: true }); if (!r || !r.ok) { failed = true; break; } setComps(cs => cs.map(x => x.id === c.id ? { ...x, subs: x.subs.includes(id) ? x.subs : [...x.subs, id] } : x)); }
+                                for (const id of dels) { const r = await competitionsData.compUnsubscribe({ token: session.token, id: c.id, code: id, _bg: true }); if (!r || !r.ok) { failed = true; break; } setComps(cs => cs.map(x => x.id === c.id ? { ...x, subs: x.subs.filter(z => z !== id) } : x)); }
+                                if (!failed) for (const id of adds) { const r = await competitionsData.compSubscribe({ token: session.token, id: c.id, code: id, _bg: true }); if (!r || !r.ok) { failed = true; break; } setComps(cs => cs.map(x => x.id === c.id ? { ...x, subs: x.subs.includes(id) ? x.subs : [...x.subs, id] } : x)); }
                             } catch { failed = true; }
                             netBump(-1, true);
                             if (failed) { setSubSaveErr(lang === 'ar' ? 'مش قادر يحفظ. اختياراتك لسه موجودة، جرّب تاني.' : 'Could not save. Your selection is kept, try again.'); refresh(true); }
@@ -435,7 +436,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                         return nq;
                     }
                     try {
-                        const r = await apiCall('quizClaim', { token: session.token, comp: compId, qids: queue.map(x => x.id), _bg: true });
+                        const r = await competitionsData.quizClaim({ token: session.token, comp: compId, qids: queue.map(x => x.id), _bg: true });
                         if (r && r.ok && r.qid) {
                             const nq = queue.find(x => String(x.id) === String(r.qid)) || null;
                             if (nq) setQuizServed(m => m[servedKey(nq.id)] ? m : { ...m, [servedKey(nq.id)]: '1' });
@@ -558,7 +559,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                                     try {
                                         for (const kid of pending) {
                                             if (session) {
-                                                const r = await apiCall('quizAnswer', { token: session.token, comp: c.id, round: q.round || 0, qid: q.id, code: kid, _bg: true });
+                                                const r = await competitionsData.quizAnswer({ token: session.token, comp: c.id, round: q.round || 0, qid: q.id, code: kid, _bg: true });
                                                 if (r && r.ok) { /* saved */ }
                                                 else if (r && r.error === 'already_answered') { /* already saved earlier */ }
                                                 else { fail = r && r.error ? String(r.error) : 'conn'; if (r && (r.error === 'time_up' || r.error === 'not_revealed')) setQuizFailed(true); break; }

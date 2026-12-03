@@ -1,3 +1,4 @@
+import { attendanceData } from '../data/attendanceData';
 import React from 'react';
 import { t } from '../../../core/i18n/strings';
 import { fmtFull } from '../../../core/format/dates';
@@ -168,10 +169,10 @@ export function AttendanceScreen(s: AttendanceScreenProps) {
                             const was = cur ? (cur.status === 'غائب' ? 'a' : 'p') : null;
                             const now2 = marks[k.id] || null;
                             if (was === now2) continue;
-                            const rr = await apiCall('setHymnAtt', now2 ? { token: session.token, code: k.id, date: todayIso, group: k.cls || currentCls, present: now2 === 'p', lesson: '' } : { token: session.token, code: k.id, date: todayIso, group: k.cls || currentCls, clear: true });
+                            const rr = await attendanceData.setHymnAtt(now2 ? { token: session.token, code: k.id, date: todayIso, group: k.cls || currentCls, present: now2 === 'p', lesson: '' } : { token: session.token, code: k.id, date: todayIso, group: k.cls || currentCls, clear: true });
                             if (!rr || !rr.ok) { r = rr || { ok: false }; break; }
                         }
-                    } else r = await apiCall('saveAttendance', { token: session.token, date: todayIso, marks: m, kind: currentCls === YOUTH_MIXED ? 'school' : effKind });
+                    } else r = await attendanceData.saveAttendance({ token: session.token, date: todayIso, marks: m, kind: currentCls === YOUTH_MIXED ? 'school' : effKind });
                     if (r && r.ok) {
                         setSaved(true); setQueued(false); setOffline(false);
                         refresh(true);

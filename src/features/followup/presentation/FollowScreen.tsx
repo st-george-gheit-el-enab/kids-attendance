@@ -1,0 +1,159 @@
+import React from 'react';
+import type { Location, NavigateFunction } from 'react-router-dom';
+import { todayLocalIso } from '../../../core/format/dates';
+import { PAGE_SIZE, PageBar, num } from '../../../core/ui/pager';
+import { gndSec, yearOk, yearSec } from '../../attendance/domain/attendance';
+import { t } from '../../../core/i18n/strings';
+import { fuWhen, isoAdd } from '../domain/followup';
+import { I } from '../../../core/i18n/icons';
+import { clsOf } from '../../families/domain/families';
+import { AdminScreen } from '../../../core/ui/AdminScreen';
+import { MonthCal } from './MonthCal';
+import { AttFilter } from '../../attendance/presentation/AttFilter';
+import { DateInput } from '../../../core/ui/DateInput';
+import { Empty } from '../../../core/ui/Empty';
+import { FollowLogSheet } from './FollowLogSheet';
+import type { AddrRow, FuRow } from '../domain/followup';
+import type { Kid } from '../../kids/domain/kid';
+import type { FSec } from '../../attendance/domain/attendance';
+
+/** Screen markup for "followScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
+export interface FollowScreenProps {
+    addrSave: (kid: string, text: string, lat: number | "", lng: number | "") => Promise<boolean>;
+    addrs: AddrRow[];
+    alertThreshold: number;
+    aq: string;
+    aqBox: React.JSX.Element;
+    aqm: (...parts: string[]) => boolean;
+    clsList: { id: string; color: string; name: { ar: string; en: string; }; stage: string; year: number; sex: string; }[];
+    followKids: Kid[];
+    fuAdd: (p: { kid: string; kind: string; status: string; date: string; time: string; result: string; note: string; }) => Promise<boolean>;
+    fuBD: string;
+    fuBK: "visit" | "call";
+    fuBase: Kid[];
+    fuBusy: boolean;
+    fuDay: string;
+    fuDel: (id: string) => Promise<boolean>;
+    fuEdit: (id: string, patch: Record<string, string>) => Promise<boolean>;
+    fuFams: string[];
+    fuGnd: "all" | "m" | "f";
+    fuKid: Kid | null;
+    fuKind: "visit" | "call";
+    fuLastDone: (kid: string) => FuRow;
+    fuList: Kid[];
+    fuNextPlan: (kid: string) => FuRow;
+    fuPages: number;
+    fuPgC: number;
+    fuRows: FuRow[];
+    fuSel: string[] | null;
+    fuStages: string[];
+    fuTabInit: "log" | "hist" | "addr";
+    fuTabV: "need" | "all" | "cal";
+    fuYears: string[];
+    fuYm: string;
+    kids: Kid[];
+    lang: "ar" | "en";
+    loc: Location<any>;
+    navigate: NavigateFunction;
+    scopeSecs: (secs: FSec[], keys: string[]) => FSec[];
+    setAdminView: (value: React.SetStateAction<"home" | "names" | "users" | "kids" | "families" | "assign" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+    setFuBD: (value: React.SetStateAction<string>) => void;
+    setFuBK: (value: React.SetStateAction<"visit" | "call">) => void;
+    setFuBusy: (value: React.SetStateAction<boolean>) => void;
+    setFuDay: (value: React.SetStateAction<string>) => void;
+    setFuFams: (value: React.SetStateAction<string[]>) => void;
+    setFuGnd: (value: React.SetStateAction<"all" | "m" | "f">) => void;
+    setFuKid: (value: React.SetStateAction<Kid | null>) => void;
+    setFuKind: (value: React.SetStateAction<"visit" | "call">) => void;
+    setFuPg: (value: React.SetStateAction<number>) => void;
+    setFuSel: (value: React.SetStateAction<string[] | null>) => void;
+    setFuStages: (value: React.SetStateAction<string[]>) => void;
+    setFuTab: (value: React.SetStateAction<"need" | "all" | "cal">) => void;
+    setFuTabInit: (value: React.SetStateAction<"log" | "hist" | "addr">) => void;
+    setFuYears: (value: React.SetStateAction<string[]>) => void;
+    setFuYm: (value: React.SetStateAction<string>) => void;
+    setSelectedKid: (value: React.SetStateAction<Kid | null>) => void;
+}
+
+export function FollowScreen(s: FollowScreenProps) {
+    const { addrSave, addrs, alertThreshold, aq, aqBox, aqm, clsList, followKids, fuAdd, fuBD, fuBK, fuBase, fuBusy, fuDay, fuDel, fuEdit, fuFams, fuGnd, fuKid, fuKind, fuLastDone, fuList, fuNextPlan, fuPages, fuPgC, fuRows, fuSel, fuStages, fuTabInit, fuTabV, fuYears, fuYm, kids, lang, loc, navigate, scopeSecs, setAdminView, setFuBD, setFuBK, setFuBusy, setFuDay, setFuFams, setFuGnd, setFuKid, setFuKind, setFuPg, setFuSel, setFuStages, setFuTab, setFuTabInit, setFuYears, setFuYm, setSelectedKid } = s;
+    return (() => { const ar = lang === 'ar'; const tdy = todayLocalIso(); const mStart = tdy.slice(0, 8) + '01';
+        const nMonth = fuRows.filter(r => r.status === 'done' && r.date >= mStart && r.date <= tdy).length;
+        const nPlan = fuRows.filter(r => r.status === 'planned' && r.date >= tdy).length;
+        return <AdminScreen lang={lang} onBack={() => { if (loc.pathname === '/follow') navigate('/'); else setAdminView('home'); }} titleKey="tileFollow" subKey="followSub">
+        <div className="att-stats3">
+            <div className="att-stat"><div className="att-stat-v" style={{ color: 'var(--red)' }}>{num(followKids.length, lang)}</div><div className="att-stat-l">{ar ? 'محتاجين افتقاد' : 'Need follow-up'}</div></div>
+            <div className="att-stat"><div className="att-stat-v" style={{ color: 'var(--green)' }}>{num(nMonth, lang)}</div><div className="att-stat-l">{ar ? 'تمت الشهر ده' : 'Done this month'}</div></div>
+            <div className="att-stat"><div className="att-stat-v" style={{ color: 'var(--title)' }}>{num(nPlan, lang)}</div><div className="att-stat-l">{ar ? 'مخططة جاية' : 'Planned'}</div></div>
+        </div>
+        <div className="att-chips" style={{ gap: 8 }}>
+            <button type="button" className={fuTabV === 'need' ? 'att-chip on' : 'att-chip'} onClick={() => setFuTab('need')}>{ar ? 'محتاجين افتقاد' : 'Need follow-up'}</button>
+            <button type="button" className={fuTabV === 'all' ? 'att-chip on' : 'att-chip'} onClick={() => setFuTab('all')}>{ar ? 'كل الأطفال' : 'All kids'}</button>
+            <button type="button" className={fuTabV === 'cal' ? 'att-chip on' : 'att-chip'} onClick={() => setFuTab('cal')}>{ar ? 'التقويم' : 'Calendar'}</button>
+        </div>
+        {fuTabV === 'cal' && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="att-sub" style={{ margin: 0 }}>{ar ? 'الأيام اللي فيها زيارة أو اتصال متعلّمة. دوس على يوم تشوف مين.' : 'Days with a visit or call are marked. Tap a day to see who.'}</div>
+            <MonthCal ym={fuYm} lang={lang} sel={fuDay} marks={fuRows.filter(r => r.status === 'done' || r.status === 'planned').reduce((m: Record<string, number>, r) => { m[r.date] = (m[r.date] || 0) + 1; return m; }, {})}
+                onNav={d => { const [y, mo] = fuYm.split('-').map(Number); const dt = new Date(y, mo - 1 + d, 1); setFuYm(dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0')); setFuDay(''); }}
+                onPick={iso => setFuDay(fuDay === iso ? '' : iso)} />
+            {fuDay && <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {fuRows.filter(r => r.date === fuDay).length === 0 && <div className="att-sub">{ar ? 'مفيش في اليوم ده' : 'Nothing on this day'}</div>}
+                {fuRows.filter(r => r.date === fuDay).map(r => { const k = kids.find(x => x.id === r.kid); return <div key={r.id} className="att-rowline" style={{ gap: 8, flexWrap: 'wrap' }}><b style={{ fontSize: 13 }}>{k ? k.name[lang] : r.kid}</b><span className="att-sub">{(r.kind === 'visit' ? (ar ? 'زيارة' : 'Visit') : (ar ? 'اتصال' : 'Call')) + (r.status === 'planned' ? (ar ? ' (مخططة)' : ' (planned)') : '')}{r.time ? ' ' + num(r.time, lang) : ''}</span></div>; })}
+            </div>}
+        </div>}
+        {fuTabV !== 'cal' && <>
+        <div className="att-sub" style={{ margin: 0 }}>{fuTabV === 'need' ? (ar ? `الأطفال اللي غابوا ${num(alertThreshold, lang)} مرات ورا بعض أو أكتر. دوس اتصال أو زيارة وسجّل اللي حصل.` : `Kids who missed ${alertThreshold} or more in a row. Tap Call or Visit and record what happened.`) : (ar ? 'كل الأطفال. دوس اتصال أو زيارة لأي طفل.' : 'All kids. Tap Call or Visit for any kid.')}</div>
+        <AttFilter lang={lang} testid="fu-filter" secs={scopeSecs([
+            gndSec(lang, fuGnd, setFuGnd),
+            { key: 'stage', label: ar ? 'المرحلة' : 'Stage', allLabel: ar ? 'كل المراحل' : 'All stages', allOn: fuStages.length === 0, onAll: () => { setFuStages([]); setFuYears([]); setFuFams([]); }, opts: Array.from(new Set((clsList as any[]).map(c => String(c.stage || '')).filter(Boolean))).map(st => ({ id: st, label: st })), sel: fuStages, onToggle: id => setFuStages(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
+            yearSec(lang, clsList as any[], fuStages, fuYears, setFuYears, setFuFams),
+            { key: 'fam', label: ar ? 'الأسرة' : 'Family', allLabel: ar ? 'كل الأسر' : 'All families', allOn: fuFams.length === 0, onAll: () => setFuFams([]), opts: (clsList as any[]).filter(c => yearOk(c, fuStages, fuYears) && fuBase.some(k => k.cls === c.id)).map((c: any) => ({ id: c.id, label: c.name[lang], color: c.color, count: fuBase.filter(k => k.cls === c.id).length })), sel: fuFams, onToggle: id => setFuFams(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
+        ], ['gnd','stage','year','fam'])} />
+        <div className="att-sub" style={{ margin: 0 }} data-testid="fu-count">{ar ? `${num(fuList.length, lang)} من ${num(fuBase.length, lang)}` : `${fuList.length} of ${fuBase.length}`}</div>
+        {aqBox}
+        {fuList.length === 0 && <div className="att-sub">{fuTabV === 'need' ? (ar ? 'مفيش أطفال محتاجين افتقاد دلوقتي 👍' : 'No kids need a follow-up right now') : t('noAlerts', lang)}</div>}
+        {(() => { const ar = lang === 'ar'; const vis = fuList.filter(k => aqm(k.name[lang], k.id)).map(k => k.id);
+            if (fuSel === null) return vis.length > 0 && <div className="att-chips"><button type="button" className="att-chip" onClick={() => { setFuSel([]); if (!fuBD) setFuBD(isoAdd(todayLocalIso(), 1)); }}>{ar ? 'تحديد أكتر من طفل' : 'Select several'}</button></div>;
+            const date = fuBD || isoAdd(todayLocalIso(), 1);
+            return <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ fontWeight: 800, fontSize: 14 }}>{ar ? `اتحدد ${num(fuSel.length, lang)} من ${num(vis.length, lang)}` : `${fuSel.length} of ${vis.length} selected`}</div>
+                <div className="att-chips" style={{ gap: 8 }}>
+                    <button type="button" className="att-chip" onClick={() => setFuSel(fuSel.length === vis.length ? [] : vis)}>{fuSel.length === vis.length && vis.length > 0 ? (ar ? 'إلغاء الكل' : 'Clear all') : (ar ? 'تحديد الكل' : 'Select all')}</button>
+                    <button type="button" className="att-chip" onClick={() => setFuSel(null)}>{ar ? 'إلغاء' : 'Cancel'}</button>
+                </div>
+                <div className="att-chips" style={{ gap: 8 }}>
+                    <button type="button" className={fuBK === 'visit' ? 'att-chip on' : 'att-chip'} onClick={() => setFuBK('visit')}>{ar ? 'زيارة' : 'Visit'}</button>
+                    <button type="button" className={fuBK === 'call' ? 'att-chip on' : 'att-chip'} onClick={() => setFuBK('call')}>{ar ? 'اتصال' : 'Call'}</button>
+                </div>
+                <div style={{ minWidth: 0 }}><DateInput value={date} onChange={e => setFuBD(e.target.value)} /></div>
+                <button type="button" className="att-btn att-btn-orange" disabled={!fuSel.length || fuBusy} style={{ opacity: fuSel.length ? 1 : .45 }} onClick={async () => {
+                    const pick = fuSel.slice(); if (!window.confirm(ar ? `تخطّط ${fuBK === 'visit' ? 'زيارة' : 'اتصال'} لـ ${num(pick.length, lang)} طفل يوم ${date}؟` : `Plan a ${fuBK} for ${pick.length} kids on ${date}?`)) return;
+                    setFuBusy(true); let bad = 0;
+                    for (const id of pick) { const ok = await fuAdd({ kid: id, kind: fuBK, status: 'planned', date, time: '', result: '', note: '' }); if (!ok) bad++; }
+                    setFuBusy(false); setFuSel(null); if (bad) window.alert(ar ? `${num(bad, lang)} ماتحفظوش` : `${bad} not saved`);
+                }}>{ar ? 'خطّط للمحددين' : 'Plan for selected'}</button>
+            </div>; })()}
+        {aq.trim() && fuList.length > 0 && fuList.filter(k => aqm(k.name[lang], k.id)).length === 0 && <Empty ic={I.search} text={t('noSearchResults', lang)} />}
+        {fuList.slice((fuPgC - 1) * PAGE_SIZE, fuPgC * PAGE_SIZE).map(k => {
+            const last = fuLastDone(k.id); const nxt = fuNextPlan(k.id);
+            return <div className="att-card att-fu-card" key={k.id} onClick={fuSel !== null ? () => setFuSel(v => (v || []).includes(k.id) ? (v || []).filter(x => x !== k.id) : [...(v || []), k.id]) : () => setSelectedKid(k)} style={{ display: 'flex', flexDirection: 'column', gap: 8, cursor: 'pointer', ...(fuSel !== null ? { outline: fuSel.includes(k.id) ? '2px solid var(--orange)' : 'none' } : {}) }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div className="att-avatar" style={{ background: clsOf(k.cls).color, width: 34, height: 34, fontSize: 14 }}>{k.name[lang][0]}</div>
+                    <div className="att-kidname" style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontWeight: 800, fontSize: 14.5 }}>{k.name[lang]}</div>
+                        <div className="att-kidclass"><span className="att-dot" style={{ background: clsOf(k.cls).color, width: 7, height: 7 }} />{clsOf(k.cls).name[lang]}{k.streak >= alertThreshold ? (ar ? ` · غايب ${num(k.streak, lang)} مرات ورا بعض` : ` · missed ${k.streak} in a row`) : ''}</div>
+                    </div>
+                </div>
+                <div className={last ? 'att-sub' : 'att-sub att-fu-never'} style={{ margin: 0, ...(last ? { color: 'var(--green)', fontWeight: 700 } : {}) }}>{last ? (ar ? 'آخر تواصل: ' : 'Last contact: ') + (last.kind === 'visit' ? (ar ? 'زيارة ' : 'visit ') : (ar ? 'اتصال ' : 'call ')) + fuWhen(last, lang) : (ar ? 'لسه ماتواصلناش' : 'Not contacted yet')}{nxt ? (ar ? ` · مخطط: ${nxt.kind === 'visit' ? 'زيارة' : 'اتصال'} ${fuWhen(nxt, lang)}` : ` · planned: ${nxt.kind} ${fuWhen(nxt, lang)}`) : ''}</div>
+                {fuSel === null && <div className="att-fu-btns" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button type="button" className="att-btn att-btn-orange" style={{ flex: '1 1 110px', width: 'auto' }} data-testid="fu-call" onClick={() => { setFuKind('call'); setFuTabInit('log'); setFuKid(k); }}>{ar ? 'اتصال' : 'Call'}</button>
+                    <button type="button" className="att-btn att-btn-orange" style={{ flex: '1 1 110px', width: 'auto' }} data-testid="fu-visit" onClick={() => { setFuKind('visit'); setFuTabInit('log'); setFuKid(k); }}>{ar ? 'زيارة' : 'Visit'}</button>
+                    <button type="button" className="att-btn att-btn-ghost" style={{ flex: '1 1 110px', width: 'auto' }} data-testid="fu-open" onClick={() => { setFuTabInit('hist'); setFuKid(k); }}>{ar ? 'السجل والعنوان' : 'History & address'}</button>
+                </div>}
+            </div>;
+        })}
+        <PageBar lang={lang} testid="fu-pager" page={fuPgC} pages={fuPages} total={fuList.length} onPage={setFuPg} />
+        </>}
+        {fuKid && <FollowLogSheet key={fuKid.id + fuKind + fuTabInit} kid={fuKid} lang={lang} rows={fuRows} addr={addrs.find(a => a.kid === fuKid.id) || null} canEdit={true} initKind={fuKind} initTab={fuTabInit} onClose={() => setFuKid(null)} onAdd={fuAdd} onEdit={fuEdit} onDel={fuDel} onAddr={addrSave} />}
+    </AdminScreen>; })();
+}
