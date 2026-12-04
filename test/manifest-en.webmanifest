@@ -1,0 +1,30 @@
+{
+  "name": "St. George Gheit El-Enab",
+  "short_name": "St. George",
+  "description": "Kids attendance for St. George church, Gheit El-Enab",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/kids-attendance/",
+  "scope": "/kids-attendance/",
+  "display": "standalone",
+  "background_color": "#FFF8EC",
+  "theme_color": "#0b1a3a",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
