@@ -10,6 +10,8 @@ import { Perms } from '../features/staff/domain/permissions';
 import { clsOf } from '../features/families/domain/families';
 import { fmtDay } from '../core/format/dates';
 import { nm } from '../core/i18n/names';
+import { copyBtnProps } from '../core/ui/clipboard';
+import { displayEmail } from '../features/auth/domain/validation';
 import { API_URL, apiCall } from '../core/api/client';
 import { FileCard } from '../core/ui/FileCard';
 import { NetBar } from '../core/ui/NetBar';
@@ -232,6 +234,10 @@ export function AppView(s: AppViewProps) {
                             <div style={{ fontWeight: 800, fontSize: 17, color: 'var(--title)' }}>{su.name[lang]}</div>
                             <div style={{ marginTop: 4 }}><span className={roleChipCls(su)} style={roleChipStyle(su)}>{roleChipLbl(su)}</span>{su.blocked ? <span className="att-perm" style={{ background: 'var(--red-bg)', color: 'var(--red-t)', marginInlineStart: 6 }}>{t('blockedTag', lang)}</span> : null}</div>
                             {!!su.leader && !!su.leaderStage && <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 3 }}>{t(su.leaderSex === 'بنات' ? 'leaderScopeF' : 'leaderScope', lang)} {stageLbl(su.leaderStage)}{su.leaderStage === 'شباب' ? '' : ' ' + sexLbl(su.leaderSex || '')}</div>}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, minWidth: 0 }}>
+                                <span dir="ltr" style={{ fontSize: 12.5, color: 'var(--muted)', overflowWrap: 'anywhere', textAlign: 'start' }}>{displayEmail(su)}</span>
+                                <button {...copyBtnProps(() => String(displayEmail(su) || ''), lang, 'user-sheet-email-copy', 'نسخ الإيميل')}>{t('copy', lang)}</button>
+                            </div>
                         </div>
                     </div>
                     {su.role === 'parent'
