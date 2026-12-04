@@ -221,10 +221,10 @@ export function UsersScreen(s: UsersScreenProps) {
                 {selChk('user', u.id, userBulkOk(u))}<div className="att-avatar" style={{ flexShrink: 0, width: 38, height: 38, fontSize: 14, background: u.blocked ? 'var(--muted)' : (u.cls ? clsOf(u.cls).color : 'var(--navy)') }}>{u.name[lang][0]}</div>
                 <div style={{ flex: 1, minWidth: 0, textAlign: 'start', overflowWrap: 'anywhere' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                        <div style={{ fontWeight: 700, fontSize: 14, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.name[lang]}</div>
+                        <div style={{ fontWeight: 700, fontSize: 14, minWidth: 0 }}>{u.name[lang]}</div>
                         <span style={{ flexShrink: 0, display: 'inline-flex' }}><IdTag id={u.staffId || u.id} /></span>
                     </div>
-                    <div dir="ltr" className="att-sub" style={{ marginTop: 5, fontSize: 11, textAlign: 'start', overflowWrap: 'anywhere' }}>{displayEmail(u)}</div>
+                    <div dir="ltr" className="att-sub" style={{ fontWeight: 700, fontSize: 11, marginTop: 1, textAlign: 'start', maxWidth: '100%', overflowWrap: 'anywhere' }}>{displayEmail(u)}</div>
                     <div style={{ fontSize: 11, color: 'var(--muted)' }}>{u.role === 'parent' ? t('roleParent', lang) + (u.kid && kids.find(k => k.id === u.kid) ? ' · ' + kids.find(k => k.id === u.kid)!.name[lang] : '') : (() => { const eff = (k: string) => u.perms[k as keyof Perms] || (u.leader && LEADER_EFF.indexOf(k) !== -1); const fam = [...new Set(famTeachers.filter(x => x.teacher === u.id).map(x => x.cls))]; const scope = u.leader ? (u.leaderStage ? `${t(u.leaderSex === 'بنات' ? 'leaderScopeF' : 'leaderScope', lang)} ${stageLbl(u.leaderStage)}${u.leaderStage === 'شباب' ? '' : ' ' + sexLbl(u.leaderSex || '')}` : t('allClasses', lang)) : (fam.length ? fam.map(cid => clsOf(cid).name[lang]).join(' + ') : (u.cls ? clsOf(u.cls).name[lang] : t('allClasses', lang))); return `${scope} · ${num(permKeys.filter(eff).length, lang)}/${num(permKeys.length, lang)}`; })()}</div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 3 }}>
                         {u.blocked ? <span className="att-perm" style={{ background: 'var(--red-bg)', color: 'var(--red-t)', whiteSpace: 'normal', maxWidth: '100%' }}>{t('blockedTag', lang)}</span>
