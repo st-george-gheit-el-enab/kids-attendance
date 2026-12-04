@@ -188,10 +188,11 @@ export function AppView(s: AppViewProps) {
                 {topbar}
                 {conflictN > 0 && <div className="att-banner" data-testid="conflict-banner">{I.warn}<div style={{ flex: 1 }}>{t('conflictMsg', lang)} · {num(conflictN, lang)}</div><button type="button" className="att-mini att-mini-ghost" onClick={() => { writeConflicts([]); setConflictN(0); }}>{t('conflictOk', lang)}</button></div>}
                 {offline && <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{t('offlineMsg', lang)}</div></div>}
+                {syncMsg && (['sendFailedRetry', 'connErr', 'connErrOld', 'noPermGen', 'noPerms', 'oneFamilyErr', 'coinsNoFunds', 'delErr', 'errKidSexReq', 'errStaffSexReq', 'errMismatch', 'errClassIncomplete', 'errBadDob', 'errNameArMissing', 'errNameArLang', 'errNameEnMissing', 'errNameEnLang'].some(k => syncMsg.startsWith(t(k as any, lang))) ? <div className="att-banner" role="alert" style={{ position: 'sticky', top: 8, zIndex: 60 }}>{I.warn}<div style={{ flex: 1 }}>{syncMsg}</div>{syncMsg.startsWith(t('connErr' as any, lang)) ? <button type="button" className="att-mini" onClick={() => { setSyncMsg(null); refresh(true); }}>{lang === 'ar' ? 'حاول تاني' : 'Retry'}</button> : null}</div> : <div className="att-saved">{I.check}{syncMsg}</div>)}
                 {<div style={{ display: 'flex', justifyContent: 'center', margin: '0 0 10px' }}>
                     <button type="button" data-testid="mykids-add" className="att-btn att-btn-ghost" style={{ width: 'auto' }} onClick={() => setClaimOpen(true)}>{t('myKidsAdd' as any, lang)}</button>
                 </div>}
-                {claimOpen && <Sheet onClose={() => setClaimOpen(false)}><KidClaimSheet lang={lang as any} onClose={() => setClaimOpen(false)} onAsk={async text => {
+                {claimOpen && <Sheet onClose={() => setClaimOpen(false)}>{syncMsg && syncMsg.startsWith(t('sendFailedRetry' as any, lang)) && <div className="att-banner" role="alert" data-testid="send-failed">{I.warn}<div style={{ flex: 1 }}>{syncMsg}</div></div>}<KidClaimSheet lang={lang as any} onClose={() => setClaimOpen(false)} onAsk={async text => {
                     if (API_URL && session) {
                         const res = await greqCall('greqCreate', { kind: 'missing', text }).catch(() => null);
                         if (!(res && res.ok)) { flashErr('sendFailedRetry'); return false; }
@@ -321,7 +322,7 @@ export function AppView(s: AppViewProps) {
                 }}>{k.name}</button>)}
                 <button type="button" className="att-mini att-mini-ghost" onClick={() => setNotMineAsk(false)}>{t('cancel', lang)}</button>
             </div></Sheet>; })()}
-            {missingOpen && <Sheet onClose={() => setMissingOpen(false)}><div data-testid="missing-sheet" style={{ display: 'flex', flexDirection: 'column', gap: 10, color: 'var(--title)' }}>
+            {missingOpen && <Sheet onClose={() => setMissingOpen(false)}><div data-testid="missing-sheet" style={{ display: 'flex', flexDirection: 'column', gap: 10, color: 'var(--title)' }}>{syncMsg && syncMsg.startsWith(t('sendFailedRetry' as any, lang)) && <div className="att-banner" role="alert" data-testid="send-failed">{I.warn}<div style={{ flex: 1 }}>{syncMsg}</div></div>}
                 <div style={{ fontWeight: 800, fontSize: 16 }}>{t('myKidMissing', lang)}</div>
                 <div className="att-sub" style={{ margin: 0 }}>{t('myKidMissingHint', lang)}</div>
                 {/* one box: the example is pinned inside the frame and stays visible while typing */}
