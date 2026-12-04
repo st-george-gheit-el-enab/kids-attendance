@@ -161,7 +161,7 @@ export const T = {
     tileSettings: { ar: 'الإعدادات والنسخ', en: 'Settings & backup' },
     tileReports: { ar: 'التقارير', en: 'Reports' },
     tilePerms: { ar: 'الصلاحيات', en: 'Permissions' },
-    permsSub: { ar: 'مين يقدر يعمل إيه (للاطلاع فقط)', en: 'Who can do what (view only)' },
+    permsSub: { ar: 'الثابت والمتاح والممنوع لكل دور', en: 'Fixed, optional and never, per role' },
     tileFiles: { ar: 'مدة حفظ الملفات', en: 'How long files are kept' },
     filesSub: { ar: 'حدد المدة اللي كل ملفات التطبيق بتفضل فيها قبل ما تتمسح', en: 'Choose how long all files in the app stay before they are deleted' },
     tileSched: { ar: 'خدمة النهاردة ومواعيد الأسر', en: "Today's service & family times" },
