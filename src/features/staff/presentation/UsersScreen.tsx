@@ -118,7 +118,7 @@ export interface UsersScreenProps {
     setUsers: (value: React.SetStateAction<SrvUser[]>) => void;
     setUsersPg: (value: React.SetStateAction<number>) => void;
     setUsersQ: (value: React.SetStateAction<string>) => void;
-    setUsersRole: (value: React.SetStateAction<"servant" | "admin" | "parent" | "leader" | "all" | "blocked">) => void;
+    setUsersRole: (value: React.SetStateAction<"servant" | "admin" | "parent" | "leader" | "all" | "blocked" | "nophone">) => void;
     sexEdits: { [x: string]: string; };
     sexLbl: (sx: string) => string;
     srvErrKey: (r: any) => string;
@@ -137,7 +137,7 @@ export interface UsersScreenProps {
     usersPages: number;
     usersPgC: number;
     usersQ: string;
-    usersRole: "servant" | "admin" | "parent" | "leader" | "all" | "blocked";
+    usersRole: "servant" | "admin" | "parent" | "leader" | "all" | "blocked" | "nophone";
 }
 
 export function UsersScreen(s: UsersScreenProps) {
@@ -258,7 +258,7 @@ export function UsersScreen(s: UsersScreenProps) {
             </div>}
             </>}
         </div>}
-        <div className="att-chips" data-testid="users-filter">{([['all', lang === 'ar' ? 'الكل' : 'All'], ['admin', lang === 'ar' ? 'أدمن' : 'Admin'], ['leader', t('leaderChip', lang)], ['servant', lang === 'ar' ? 'أستاذ' : 'Teacher'], ['parent', t('roleParent', lang)], ['blocked', lang === 'ar' ? 'المحظورين' : 'Blocked']] as const).map(([v, l]) => <button key={v} type="button" className={usersRole === v ? 'att-chip on' : 'att-chip'} onClick={() => setUsersRole(v)}>{l}{v !== 'all' ? ` (${num(users.filter(u => uroleOk(u, v)).length, lang)})` : ''}</button>)}</div>
+        <div className="att-chips" data-testid="users-filter">{([['all', lang === 'ar' ? 'الكل' : 'All'], ['admin', lang === 'ar' ? 'أدمن' : 'Admin'], ['leader', t('leaderChip', lang)], ['servant', lang === 'ar' ? 'أستاذ' : 'Teacher'], ['parent', t('roleParent', lang)], ['blocked', lang === 'ar' ? 'المحظورين' : 'Blocked'], ['nophone', lang === 'ar' ? 'حسابات من غير موبايل' : 'No phone']] as const).map(([v, l]) => <button key={v} type="button" className={usersRole === v ? 'att-chip on' : 'att-chip'} onClick={() => setUsersRole(v)}>{l}{v !== 'all' ? ` (${num(users.filter(u => uroleOk(u, v)).length, lang)})` : ''}</button>)}</div>
         <div className="att-search">{I.search}<input value={usersQ} onChange={e => setUsersQ(e.target.value)} placeholder={t('searchStaffPh', lang)} /></div>
         {session && selBar('user', users.filter(u => userBulkOk(u) && umatch(u)).map(u => u.id))}
         {users.filter(u => umatch(u)).length === 0 && <Empty ic={I.search} text={usersQ.trim() ? (lang === 'ar' ? 'مفيش مستخدمين بالاسم ده هنا' : 'No users with this name here') : (lang === 'ar' ? 'مفيش مستخدمين لسه' : 'No users yet')} />}
@@ -359,7 +359,7 @@ export function UsersScreen(s: UsersScreenProps) {
                 </div> : (u.role !== 'parent' && u.leader) ? <div>
                     <div className="att-sub" style={{ marginBottom: 6, fontWeight: 700 }}>{t('leaderStageLbl', lang)}</div>
                     <div className="att-chips">
-                        {[...STAGE_NAMES, ...(u.leaderStage && !STAGE_NAMES.some(x => x.ar === u.leaderStage) ? [{ ar: u.leaderStage, en: u.leaderStage }] : [])].map(st => <button key={st.ar} type="button" className={u.leaderStage === st.ar ? 'att-chip on' : 'att-chip'} disabled={!(!session || session.role === 'admin')} onClick={() => { if (u.leaderStage === st.ar) return; askConfirm('save', async () => { const sx = u.leaderSex || (genderKey(u.sex) === genderKey('أنثى') ? 'بنات' : 'ولاد'); if (session) { if (uBusy) return; setUBusy(u.id + ':leader'); setUsers(us => us.map(x => x.id === u.id ? { ...x, leaderStage: st.ar, leaderSex: sx } : x)); const r = await chainMut(() => runMut('setLeader', { target: u.id, on: true, stage: st.ar, sex: sx }, false)); setUBusy(null); refresh(true); return; } setUsers(us => us.map(x => x.id === u.id ? { ...x, leaderStage: st.ar } : x)); }, lang === 'ar' ? `هتغيّر مرحلة «${u.name.ar}» إلى ${st.ar}. متأكد؟` : `Change the stage of '${u.name.en}' to ${st.en}?`); }}>{st[lang]}</button>)}
+                        {[...STAGE_NAMES, ...(u.leaderStage && !STAGE_NAMES.some(x => x.ar === u.leaderStage) ? [{ ar: u.leaderStage, en: u.leaderStage }] : [])].map(st => <button key={st.ar} type="button" className={u.leaderStage === st.ar ? 'att-chip on' : 'att-chip'} onClick={() => { if (u.leaderStage === st.ar) return; flashErr('errLeaderLocked'); return; askConfirm('save', async () => { const sx = u.leaderSex || (genderKey(u.sex) === genderKey('أنثى') ? 'بنات' : 'ولاد'); if (session) { if (uBusy) return; setUBusy(u.id + ':leader'); setUsers(us => us.map(x => x.id === u.id ? { ...x, leaderStage: st.ar, leaderSex: sx } : x)); const r = await chainMut(() => runMut('setLeader', { target: u.id, on: true, stage: st.ar, sex: sx }, false)); setUBusy(null); refresh(true); return; } setUsers(us => us.map(x => x.id === u.id ? { ...x, leaderStage: st.ar } : x)); }, lang === 'ar' ? `هتغيّر مرحلة «${u.name.ar}» إلى ${st.ar}. متأكد؟` : `Change the stage of '${u.name.en}' to ${st.en}?`); }}>{st[lang]}</button>)}
                     </div>
                     <div className="att-sub" style={{ marginTop: 6 }}>{t('leaderStageOnly', lang)}</div>
                 </div> : (u.role !== 'parent') ? (() => {

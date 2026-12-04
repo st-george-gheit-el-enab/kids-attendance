@@ -6,5 +6,5 @@ export interface makeUroleOkDeps {
 }
 
 export function makeUroleOk(s: makeUroleOkDeps) {
-    return (u: any, v: string) => v === 'all' ? true : v === 'blocked' ? !!u.blocked : v === 'admin' ? u.role === 'admin' : v === 'leader' ? !!u.leader : v === 'parent' ? u.role === 'parent' : (u.role === 'servant' && !u.leader);
+    return (u: any, v: string) => v === 'all' ? true : v === 'blocked' ? !!u.blocked : v === 'nophone' ? !String(u.phone || '').trim() : v === 'admin' ? u.role === 'admin' : v === 'leader' ? !!u.leader : v === 'parent' ? u.role === 'parent' : (u.role === 'servant' && !u.leader);
 }

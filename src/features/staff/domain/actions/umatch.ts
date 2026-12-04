@@ -5,7 +5,7 @@ export interface makeUmatchDeps {
     lang: "ar" | "en";
     uroleOk: (u: any, v: string) => boolean;
     usersQ: string;
-    usersRole: "servant" | "admin" | "parent" | "leader" | "all" | "blocked";
+    usersRole: "servant" | "admin" | "parent" | "leader" | "all" | "blocked" | "nophone";
 }
 
 export function makeUmatch(s: makeUmatchDeps) {

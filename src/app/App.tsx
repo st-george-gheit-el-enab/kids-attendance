@@ -656,7 +656,7 @@ export function App() {
     const [usersQ, setUsersQ] = useState('');
     const [statsPeriod, setStatsPeriod] = useState<'all' | 'month' | '3m' | 'year' | 'custom'>('all');
     const [stFrom, setStFrom] = useState(''); const [stTo, setStTo] = useState('');
-    const [usersRole, setUsersRole] = useState<'all' | 'admin' | 'leader' | 'servant' | 'parent' | 'blocked'>('all');
+    const [usersRole, setUsersRole] = useState<'all' | 'admin' | 'leader' | 'servant' | 'parent' | 'blocked' | 'nophone'>('all');
     // One search box shared by the admin list screens; cleared when the screen changes.
     const [aq, setAq] = useState('');
     useEffect(() => { setAq(''); }, [adminView]);
