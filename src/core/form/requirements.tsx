@@ -22,7 +22,9 @@ export function reqCheck(items: ReqItem[], lang: Lang, inline = false): boolean 
     const msg = reqText(items, lang);
     clearTimeout(reqStore.tm);
     if (!msg) { reqClear(); return true; }
-    reqStore.bad = items.filter(x => !x[3]).map(x => x[0]); reqStore.msg = inline ? null : msg; reqStore.inline = inline; reqStore.lang = lang; reqEmit();
+    // Always name the missing fields in the banner, inline or not: a form that refuses to submit
+    // with only a red field gives no reason. The inline flag still marks the fields themselves.
+    reqStore.bad = items.filter(x => !x[3]).map(x => x[0]); reqStore.msg = msg; reqStore.inline = inline; reqStore.lang = lang; reqEmit();
     reqStore.tm = setTimeout(reqClear, 10000);
     setTimeout(() => { const el: any = document.querySelector('[data-bad="1"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (inline && el) { const f: any = el.querySelector('input,select,textarea,button'); if (f && f.focus) f.focus({ preventScroll: true }); } }, 60);
     return false;
