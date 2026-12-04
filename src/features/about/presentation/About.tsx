@@ -4,6 +4,7 @@ import { ModeButtons } from '../../../core/ui/ModeButtons';
 import type { Lang } from '../../auth/domain/session';
 import { EMAIL_RE } from '../../auth/domain/validation';
 import { OWNER_IMG } from '../../../core/assets/ownerImg';
+import { I, TI } from '../../../core/i18n/icons';
 
 const PORTFOLIO = 'https://beshoyadel1.github.io/';
 const GITHUB = 'https://github.com/Beshoyadel1';
@@ -89,29 +90,85 @@ export function ContactForm({ lang }: { lang: Lang }) {
     </div>;
 }
 
-function Page({ lang, dark, setDark, setLang, title, onBack, center, children }: { lang: Lang; dark: boolean; setDark: (v: boolean) => void; setLang: (l: Lang) => void; title: string; onBack: () => void; center?: boolean; children: React.ReactNode }) {
+function Page({ lang, dark, setDark, setLang, title, onBack, center, maxW, children }: { lang: Lang; dark: boolean; setDark: (v: boolean) => void; setLang: (l: Lang) => void; title: string; onBack: () => void; center?: boolean; maxW?: number; children: React.ReactNode }) {
     return <div data-testid="info-page" dir={lang === 'ar' ? 'rtl' : 'ltr'} style={{ position: 'fixed', inset: 0, zIndex: 200000, background: 'var(--bg)', color: 'var(--ink)', overflowY: 'auto', padding: '14px 14px 28px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, maxWidth: 680, margin: '0 auto 12px', width: '100%' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, maxWidth: maxW ?? (center ? 560 : 680), margin: '0 auto 12px', width: '100%' }}>
             <button type="button" className="att-iconbtn" data-testid="info-back" aria-label={lang === 'ar' ? 'رجوع' : 'Back'} onClick={onBack} style={{ fontSize: 18, fontWeight: 800 }}>‹</button>
             <div className="att-title" style={{ fontSize: 18, flex: 1 }}>{title}</div>
             <ModeButtons dark={dark} setDark={setDark} lang={lang} setLang={setLang} />
         </div>
-        <div className="att-shell" style={{ gap: 12, padding: 0, maxWidth: center ? 560 : 680, margin: '0 auto', width: '100%', justifyContent: center ? 'center' : undefined, minHeight: center ? 'calc(100vh - 96px)' : undefined }}>{children}</div>
+        <div className="att-shell" style={{ gap: 12, padding: 0, maxWidth: maxW ?? (center ? 560 : 680), margin: '0 auto', width: '100%', justifyContent: center ? 'center' : undefined, minHeight: center ? 'calc(100vh - 96px)' : undefined }}>{children}</div>
     </div>;
 }
 
+const ABOUT_SECTIONS: { ic: React.ReactNode; h: string; p?: string; li?: string[] }[] = [
+    {
+        ic: I.book, h: 'التطبيق ده إيه؟',
+        p: 'تطبيق خدمة أطفال مارجرجس غيط العنب هو مكان واحد بيجمع كل اللي بيتعلق بأطفال الخدمة: الحضور، الأسر، أعياد الميلاد، الافتقاد، المسابقات، النقط، والإحصائيات. اتعمل علشان يوفّر وقت ومجهود المسؤولين والأساتذة، ويخلي كل حاجة متسجلة وواضحة بدل الدفاتر والورق، وعلشان أي حد يفتح التطبيق يلاقي اللي هو محتاجه في ثانية.',
+    },
+    {
+        ic: I.check, h: 'بيعمل إيه؟',
+        li: [
+            'بيسجل حضور الأطفال كل جمعة، ويتابع الغياب.',
+            'بيربط كل طفل بأسرته وبمسؤول الأسرة.',
+            'بيفكّرك بأعياد ميلاد الأطفال.',
+            'بيسجل حضور الأساتذة.',
+            'بيدير المسابقة والنقط والجوائز.',
+            'بيطلّع إحصائيات وسجل يوم بيوم.',
+            'بيدير الفعاليات وأنواع الخدمة.',
+            'كل حد بيشوف اللي يخصه بس، حسب صلاحياته.',
+        ],
+    },
+    {
+        ic: TI.users, h: 'مين بيستخدمه؟',
+        li: [
+            'المسؤول: بيدير الخدمة كلها من لوحة واحدة، الأطفال والأسر والأساتذة والصلاحيات والمسابقة والإحصائيات.',
+            'الأستاذ: بيسجل حضور أسرته، ويتابع أطفاله، ويشوف بياناتهم.',
+            'ولي الأمر: بيطلب ربط ابنه بأسرته، والمسؤول بيراجع الطلب ويوافق عليه.',
+        ],
+    },
+    {
+        ic: I.sheet, h: 'القواعد',
+        li: [
+            'كل طفل بيتسجل في أسرة واحدة بس.',
+            'الحضور بيتسجل كل جمعة في يومها.',
+            'كل حساب بيتفتح بدعوة من مسؤول الخدمة، ومفيش تسجيل مفتوح.',
+            'ولي الأمر مش بيشوف غير أسرته.',
+            'أي تعديل في بيانات طفل بيراجعه المسؤول.',
+            'البيانات ملك الخدمة، ومش بتتشارك مع أي جهة بره الخدمة.',
+        ],
+    },
+    {
+        ic: I.eyeOff, h: 'الخصوصية',
+        p: 'بيانات الأطفال والأسر محفوظة لخدمة أطفال مارجرجس غيط العنب بس. مفيش إعلانات، مفيش تتبع، ومفيش مشاركة مع أي حد بره الخدمة.',
+    },
+    {
+        ic: I.person, h: 'مين عمله؟',
+        p: 'التطبيق اتبنى بواسطة بيشوي عادل، من أبناء الكنيسة ومطور تطبيقات Flutter، علشان خدمة أطفال الكنيسة تلاقي كل حاجة في مكان واحد.',
+    },
+];
+
 export function AboutScreen({ lang, dark, setDark, setLang, onBack }: { lang: Lang; dark: boolean; setDark: (v: boolean) => void; setLang: (l: Lang) => void; onBack: () => void }) {
     const ar = lang === 'ar';
-    return <Page lang={lang} dark={dark} setDark={setDark} setLang={setLang} title={ar ? 'عن التطبيق' : 'About the app'} onBack={onBack} center>
-        <div className="att-card" data-testid="about-screen" style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div className="att-title" style={{ fontSize: 17 }}>{ar ? 'تطبيق خدمة أطفال كنيسة مارجرجس غيط العنب' : 'Kids service app, St George Church, Gheit El Enab'}</div>
-            <div style={{ fontSize: 14.5, lineHeight: 1.9 }}>
-                {ar
-                    ? 'تطبيق خدمة أطفال كنيسة مارجرجس غيط العنب. بيسجّل حضور الأطفال كل جمعة، وبيتابع الافتقاد وأعياد الميلاد، والأسر والمسابقات والنقط، وكل مسؤول أو أستاذ بيشوف اللي يخصه هو بس.'
-                    : "Installable mobile web app for a church kids' service: attendance, follow-up visits, a daily log, statistics, contests, and a parent view. Arabic and English, light and dark, works offline."}
+    return <Page lang={lang} dark={dark} setDark={setDark} setLang={setLang} title={ar ? 'عن التطبيق' : 'About the app'} onBack={onBack} maxW={560}>
+        {ar
+            ? <div className="att-card" data-testid="about-screen" style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 24 }}>
+                {ABOUT_SECTIONS.map((sec, i) => <section key={sec.h} data-testid={'about-sec-' + (i + 1)} style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                        <span className="about-sec-ic">{sec.ic}</span>
+                        <div className="att-title" style={{ fontSize: 16 }}>{sec.h}</div>
+                    </div>
+                    {sec.p && <div style={{ fontSize: 14.5, lineHeight: 1.95 }}>{sec.p}</div>}
+                    {sec.li && <ul style={{ margin: 0, paddingInlineStart: 20, display: 'flex', flexDirection: 'column', gap: 7, fontSize: 14.5, lineHeight: 1.85 }}>
+                        {sec.li.map(t => <li key={t}>{t}</li>)}
+                    </ul>}
+                </section>)}
             </div>
-            {!ar && <div className="att-sub" style={{ fontSize: 12.5 }}>Every leader and teacher sees only what belongs to them.</div>}
-        </div>
+            : <div className="att-card" data-testid="about-screen" style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div className="att-title" style={{ fontSize: 17 }}>Kids service app, St George Church, Gheit El Enab</div>
+                <div style={{ fontSize: 14.5, lineHeight: 1.9 }}>Installable mobile web app for a church kids' service: attendance, follow-up visits, a daily log, statistics, contests, and a parent view. Arabic and English, light and dark, works offline.</div>
+                <div className="att-sub" style={{ fontSize: 12.5 }}>Every leader and teacher sees only what belongs to them.</div>
+            </div>}
     </Page>;
 }
 
