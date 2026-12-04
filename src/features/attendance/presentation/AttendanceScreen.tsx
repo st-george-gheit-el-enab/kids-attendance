@@ -96,7 +96,6 @@ export function AttendanceScreen(s: AttendanceScreenProps) {
                 </div>
                 {mixedActive && <div className="att-sub" style={{ marginTop: 2, overflowWrap: 'break-word', lineHeight: 1.6 }}>{youthRecFams.map((c: any) => c.name[lang] + (Number(c.year) > 0 ? (lang === 'ar' ? ` (دفعة ${num(c.year, lang)})` : ` (cohort ${c.year})`) : '')).join(' + ')}</div>}
             </div>
-            <button type="button" className="att-iconbtn" onClick={() => setQrOpen(true)} aria-label="QR" style={{ color: 'var(--orange)', background: 'var(--surface)', border: '1.5px solid var(--line)' }}>{I.qr}</button>
         </div>
         {schedD && session && role !== 'parent' && <TodayBanner lang={lang} d={schedD} classes={clsList as any} role={role || ''} kind={effKind} svcName={(svcTypes.find(s2 => s2.id === effKind) || { name: '' }).name} kids={kids as any} attRows={attRows as any} onOpen={() => setSchedOpen(0)} />}
         <div>

@@ -420,11 +420,6 @@ export function AppView(s: AppViewProps) {
                 </div>
             </Sheet>}
             {schedOpen !== null && schedD && session && <Sheet onClose={() => setSchedOpen(null)}><SchedPanel renderDate={(v: string, on: (x: string) => void, min?: string) => <DateInput value={v} min={min} onChange={e => on(e.target.value)} />} lang={lang} d={schedD} setD={setSchedD} classes={clsList as any} svcTypes={svcTypes} call={(a2, p2) => apiCall(a2, { token: session.token, ...(p2 || {}) })} role={role || ''} leader={!!session.leader} kids={kids as any} attRows={attRows as any} initTab={schedOpen} /></Sheet>}
-            {qrOpen && <QrOverlay lang={lang} onClose={() => setQrOpen(false)} onScan={() => {
-                const target = allInClass.find(k => marks[k.id] !== 'p') || allInClass[0];
-                if (target) { setMarks(m => ({ ...m, [target.id]: 'p' })); setSaved(false); }
-                setQrOpen(false);
-            }} />}
             {loc.pathname === '/about' && <AboutScreen lang={lang} dark={dark} setDark={setDark} setLang={setLang} onBack={() => navigate('/')} />}
             {loc.pathname === '/owner' && <OwnerScreen lang={lang} dark={dark} setDark={setDark} setLang={setLang} onBack={() => navigate('/')} />}
             {loc.pathname === '/contact' && <ContactScreen lang={lang} dark={dark} setDark={setDark} setLang={setLang} onBack={() => navigate('/')} />}
