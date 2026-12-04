@@ -218,7 +218,7 @@ export function AppView(s: AppViewProps) {
                     <NavLink to="/daylog" className="att-tab">{T.tabs.daylog[lang]}</NavLink>
                     <NavLink to="/stats" className="att-tab">{T.tabs.stats[lang]}</NavLink>
                     {role === 'servant' && <NavLink to="/follow" className="att-tab">{t('tileFollow', lang)}</NavLink>}
-                    {(role === 'admin' || (role === 'servant' && (!!session?.leader || !!session?.perms?.['users'] || !!session?.perms?.['nurseryFam']))) && <NavLink to="/admin" className="att-tab">{T.tabs.admin[lang]}</NavLink>}
+                    {<NavLink to="/admin" className="att-tab">{T.tabs.admin[lang]}</NavLink>}
                 </nav>
                 <Routes>
                     <Route path="/" element={attendance} />
@@ -226,7 +226,7 @@ export function AppView(s: AppViewProps) {
                     <Route path="/daylog" element={dayLogScreen} />
                     <Route path="/stats" element={stats} />
                     <Route path="/follow" element={role === 'servant' ? followScreen : attendance} />
-                    <Route path="/admin" element={(role === 'admin' || (role === 'servant' && (!!session?.leader || !!session?.perms?.['users'] || !!session?.perms?.['nurseryFam']))) ? admin : attendance} />
+                    <Route path="/admin" element={admin} />
                 </Routes>
             </div>}
             {selectedKid && <KidOverlay addrCard={role !== 'parent' ? <AddrEditor kid={selectedKid} lang={lang} addr={addrs.find(a => a.kid === selectedKid.id) || null} canEdit={true} onAddr={addrSave} /> : undefined} alertThreshold={alertThreshold} acked={isAcked(selectedKid)} onAck={() => setAckConfirmId(selectedKid.id)} kid={selectedKid} lang={lang} dates={allDates} onClose={() => setSelectedKid(null)} onOpenKid={(code2) => { const k2 = kids.find(x => x.id === code2); if (k2) setSelectedKid(k2); }} sibCtl={session && role !== 'parent' && (role === 'admin' || !!session?.perms?.['siblings']) ? { canEdit: true, busy: moveBusy, guardians: guardianAccts.filter(g => g.email !== (selectedKid.guardianEmail || '').trim().toLowerCase()), currentEmail: (selectedKid.guardianEmail || '').trim().toLowerCase(), onMove: (email2: string) => moveKidGuardian(selectedKid, email2), onUnlink: (code2: string) => unlinkKid(selectedKid, code2), onAddKid: () => { const k0 = selectedKid; if (!k0) return; setSelectedKid(null); setKidForm({ sex: '', name: '', nameEn: '', cls: '', birthday: '', guardianName: '', guardianPhone: '', motherName: k0.guardian?.ar || k0.motherName || '', motherNameEn: k0.guardianNameEn || '', motherDob: k0.motherDob || '', motherEmail: k0.guardianEmail || '', motherPhone: k0.phone || k0.motherPhone || '', kidPhone: '', momName: '', momNameEn: '' }); setKidGuardPick(guardianAccts.find(g => g.email === (k0.guardianEmail || '').trim().toLowerCase()) || null); setKidAddOpen(true); setAdminView('kids'); navigate('/admin'); } } : undefined} coinsCtl={canManageCoins(selectedKid) ? { busy: coinBusy, onSubmit: (d, r2) => awardCoins(selectedKid, d, r2), onClearAll: (r2) => clearCoins(selectedKid, r2) } : undefined} evalCtl={canEvalKid(selectedKid) ? { kind: attKindRef.current, level: (todayEvals[selectedKid.id] || {})[attKindRef.current] || '', busy: evalBusy, onSave: (lv, note) => saveEval(selectedKid, lv, note) } : undefined} />}

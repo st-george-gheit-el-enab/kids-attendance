@@ -75,6 +75,7 @@ import { makeMark } from '../features/attendance/domain/actions/mark';
 import { makeAssignClass } from '../features/staff/domain/actions/assignClass';
 import { makeSaveUserName } from '../features/staff/domain/actions/saveUserName';
 import { makeTogglePerm } from '../features/staff/domain/actions/togglePerm';
+import { buildPerms, role4Of } from '../features/staff/domain/rolePerms';
 import { makeToggleBlock } from '../features/staff/domain/actions/toggleBlock';
 import { makeToggleFull } from '../features/staff/domain/actions/toggleFull';
 import { makeUserPermList } from '../features/staff/domain/actions/userPermList';
@@ -1100,6 +1101,28 @@ export function App() {
     const toggleFull = makeToggleFull({ chainMut, nowLine, refresh, runMut, session, setAudit, setUBusy, setUsers, get permKeys() { return permKeys; } });
     const toggleBlock = makeToggleBlock({ chainMut, nowLine, refresh, runMut, session, setAudit, setUBusy, setUsers });
     const togglePerm = makeTogglePerm({ chainMut, nowLine, refresh, runMut, session, setAudit, setUBusy, setUsers, userPermList });
+    // One save for a person's whole permission set: no write and no reload per tap.
+    const savePerms = async (u: any, on: Record<string, boolean>): Promise<boolean> => {
+        const list = buildPerms(role4Of(u), on);
+        setUBusy(u.id + ':perms');
+        const r = await chainMut(() => runMut('setPerms', { target: u.id, perms: list }, false));
+        setUBusy(null);
+        refresh(true);
+        return !!(r && r.ok);
+    };
+    // Role-wide optional permissions: one save applies them to every active account of that role.
+    const [rolePolicy, setRolePolicy] = React.useState<Record<string, string[]> | undefined>(undefined);
+    React.useEffect(() => {
+        if (!session || session.role !== 'admin') return;
+        apiCall('getRolePerms', { token: session.token }).then((r: any) => { if (r && r.ok && r.policy) setRolePolicy(r.policy); }).catch(() => {});
+    }, [session?.token]);
+    const saveRolePerms = async (r4: string, on: string[]): Promise<boolean> => {
+        if (!session) return false;
+        const r = await apiCall('setRolePerms', { token: session.token, role: r4, perms: on }).catch(() => null);
+        if (r && r.ok) { refresh(true); return true; }
+        flashErr(r && r.error === 'no_permission' ? 'noPermGen' : 'connErr');
+        return false;
+    };
     const [nameEnEdits, setNameEnEdits] = useState<Record<string, string>>({});
     const saveUserName = makeSaveUserName({ chainMut, flashErr, nameEdits, nameEnEdits, nameKey, refresh, runMut, session, setUBusy, setUsers });
     const assignClass = makeAssignClass({ chainMut, nowLine, refresh, runMut, session, setAudit, setUBusy, setUsers });
@@ -1241,7 +1264,7 @@ export function App() {
     const usersMatched = users.filter(u => umatch(u));
     const usersPages = Math.max(1, Math.ceil(usersMatched.length / PAGE_SIZE));
     const usersPgC = Math.min(usersPg, usersPages);
-    const usersScreen = UsersScreen({ LEADER_EFF, STAGE_NAMES, assignClass, assignIssues, canManageU, chainMut, clsList, demoMsg, dobEdits, emEdit, expandedUser, famOf, famTeachers, famsForSex, flashErr, kids, lang, leaderPick, leaderRoleLbl, nameEdits, nameEnEdits, nameKey, nuBusy, nuCls, nuDob, nuDone, nuEmail, nuItems, nuPhone, phoneEdits, nuKid, nuLStage, nuLead, nuName, nuNameEn, nuOpen, nuPerms, nuPicked, nuRole, nuSex, parentOnlyCreator, permKeys, probKey, refresh, resetTemp, roleChipCls, roleChipLbl, roleChipStyle, runMut, saveUserName, selBar, selChk, selKind, selToggle, session, setAdminView, setConfirmDel, setDemoMsg, setDobEdits, setEmEdit, setExpandedUser, setLeaderPick, setNameEdits, setNameEnEdits, setNuBusy, setNuCls, setNuDob, setNuDone, setNuEmail, setNuKid, setNuLSex, setNuLStage, setNuLead, setNuName, setNuNameEn, setNuOpen, setNuPerms, setNuPhone, setNuPicked, setNuRole, setNuSex, setPhoneEdits, setResetTemp, setSelectedUser, setSexEdits, setSyncMsg, setTempShown, setUBusy, setUFamEd, setUsers, setUsersPg, setUsersQ, setUsersRole, sexEdits, sexLbl, srvErrKey, stageLbl, tempShown, toggleFull, togglePerm, uBusy, uFamEd, umatch, uroleOk, userBulkOk, users, usersMatched, usersPages, usersPgC, usersQ, usersRole });
+    const usersScreen = UsersScreen({ LEADER_EFF, STAGE_NAMES, assignClass, assignIssues, canManageU, chainMut, clsList, demoMsg, dobEdits, emEdit, expandedUser, famOf, famTeachers, famsForSex, flashErr, kids, lang, leaderPick, leaderRoleLbl, nameEdits, nameEnEdits, nameKey, nuBusy, nuCls, nuDob, nuDone, nuEmail, nuItems, nuPhone, phoneEdits, nuKid, nuLStage, nuLead, nuName, nuNameEn, nuOpen, nuPerms, nuPicked, nuRole, nuSex, parentOnlyCreator, permKeys, probKey, refresh, resetTemp, savePerms, roleChipCls, roleChipLbl, roleChipStyle, runMut, saveUserName, selBar, selChk, selKind, selToggle, session, setAdminView, setConfirmDel, setDemoMsg, setDobEdits, setEmEdit, setExpandedUser, setLeaderPick, setNameEdits, setNameEnEdits, setNuBusy, setNuCls, setNuDob, setNuDone, setNuEmail, setNuKid, setNuLSex, setNuLStage, setNuLead, setNuName, setNuNameEn, setNuOpen, setNuPerms, setNuPhone, setNuPicked, setNuRole, setNuSex, setPhoneEdits, setResetTemp, setSelectedUser, setSexEdits, setSyncMsg, setTempShown, setUBusy, setUFamEd, setUsers, setUsersPg, setUsersQ, setUsersRole, sexEdits, sexLbl, srvErrKey, stageLbl, tempShown, toggleFull, togglePerm, uBusy, uFamEd, umatch, uroleOk, userBulkOk, users, usersMatched, usersPages, usersPgC, usersQ, usersRole });
 
     const srvRoleOf = makeSrvRoleOf({  });
     const srvStageOf = makeSrvStageOf({ clsList });
@@ -1434,7 +1457,7 @@ export function App() {
         </div>}
     </div>;
     const filesCall = makeFilesCall({ session });
-    const permsScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tilePerms" subKey="permsSub"><PermView lang={lang} /></AdminScreen>;
+    const permsScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tilePerms" subKey="permsSub"><PermView lang={lang} policy={rolePolicy} onSave={saveRolePerms} /></AdminScreen>;
     const filesScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileFiles" subKey="filesSub">
         <FilesAdmin lang={lang} call={filesCall} />
     </AdminScreen>;

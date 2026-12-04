@@ -4,6 +4,7 @@ import { I } from '../../../core/i18n/icons';
 import { num } from '../../../core/ui/pager';
 import type { Role, Session } from '../../auth/domain/session';
 import { useNavigate } from 'react-router-dom';
+import { canDo, role4Of } from '../../staff/domain/rolePerms';
 
 /** Screen markup for "adminHome". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface AdminHomeProps {
@@ -42,7 +43,32 @@ export function AdminHome(s: AdminHomeProps) {
             </div>
         </div>
         {(() => {
-            const shown = adminTiles.filter(tile => role === 'admin' || ((tile.id === 'users' || tile.id === 'compaccess') && (!!session?.leader || !!session?.perms?.['users'] || !session)) || (tile.id === 'families' && !!session?.perms?.['nurseryFam']) || (tile.id === 'events' && !!session?.leader));
+            // Every role gets this page; each tile shows only if that role may do it (domain/rolePerms.ts).
+            const r4 = role4Of(session);
+            const pm: Record<string, boolean | undefined> = session?.perms || {};
+            const may = (k: any) => canDo(r4, pm, k);
+            const tileOk: Record<string, boolean> = {
+                users: may('team') || may('users'),
+                kids: may('kidscls'),
+                families: may('fams'),
+                compaccess: may('compaccess'),
+                svcs: may('svcs'),
+                names: may('names'),
+                srvatt: may('svcs') || may('reports'),
+                follow: may('follow'),
+                dcheck: may('dcheck'),
+                archive: may('svcs'),
+                events: may('events'),
+                bdays: may('kidscls'),
+                broadcast: may('bcast') || may('msgs'),
+                points: may('bcast') || may('coins'),
+                reports: may('reports'),
+                perms: may('grant'),
+                files: may('kidscls'),
+                sched: may('svcs') || may('famtimes'),
+                settings: may('svcs'),
+            };
+            const shown = adminTiles.filter(tile => !!tileOk[tile.id as string]);
             const groups: { k: string; ar: string; en: string; ids: string[] }[] = [
                 { k: 'p', ar: 'الأطفال والأسر', en: 'Kids and families', ids: ['kids', 'families', 'bdays'] },
                 { k: 's', ar: 'الخدمة', en: 'Service', ids: ['svcs', 'follow', 'dcheck', 'events', 'srvatt', 'points'] },

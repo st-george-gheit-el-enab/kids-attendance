@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { askConfirm } from '../../../core/ui/ConfirmHost';
+import { GROUPS as GROUPS_SRC } from '../domain/rolePerms';
 
 // Map of who can do what. Lines come from the rules he settled on 2026-12-04.
 // y = fixed for the role (nobody can change it), g = optional (an admin decides; the pending
@@ -8,49 +9,13 @@ type Lang = 'ar' | 'en';
 type St = 'y' | 'g' | 'x';
 type Role = 'admin' | 'leader' | 'teacher' | 'parent';
 type Item = { k: string; ar: string; en: string; s: Record<Role, St> };
-const A = (a: St, l: St, t: St, p: St): Record<Role, St> => ({ admin: a, leader: l, teacher: t, parent: p });
-const GROUPS: { ar: string; en: string; items: Item[] }[] = [
-    { ar: 'الحضور', en: 'Attendance', items: [
-        { k: 'viewAtt', ar: 'مشاهدة الحضور', en: 'View attendance', s: A('y', 'y', 'y', 'x') },
-        { k: 'recAtt', ar: 'تسجيل الحضور', en: 'Record attendance', s: A('y', 'y', 'y', 'x') },
-    ] },
-    { ar: 'بيانات الأطفال والأسر', en: 'Kids and families data', items: [
-        { k: 'guardian', ar: 'بيانات الأهالي', en: 'Guardian contacts', s: A('y', 'y', 'g', 'x') },
-        { k: 'notes', ar: 'الملاحظات الخاصة', en: 'Private notes', s: A('y', 'y', 'g', 'x') },
-        { k: 'coins', ar: 'إضافة الكوينز', en: 'Give coins', s: A('y', 'y', 'g', 'x') },
-        { k: 'kids', ar: 'إضافة وحذف الأطفال', en: 'Add and delete kids', s: A('y', 'y', 'g', 'x') },
-        { k: 'siblings', ar: 'ربط الإخوة بولي الأمر', en: 'Link siblings to the guardian', s: A('y', 'y', 'x', 'x') },
-        { k: 'fams', ar: 'إضافة وتعديل وحذف الأسر', en: 'Add, edit and delete families', s: A('y', 'y', 'x', 'x') },
-        { k: 'assign', ar: 'تكليف الأسر', en: 'Assign families', s: A('y', 'y', 'g', 'x') },
-    ] },
-    { ar: 'التقارير والرسائل', en: 'Reports and messages', items: [
-        { k: 'export', ar: 'تصدير التقارير', en: 'Export reports', s: A('y', 'g', 'g', 'x') },
-        { k: 'reports', ar: 'التقارير والإحصائيات', en: 'Reports and stats', s: A('y', 'g', 'x', 'x') },
-        { k: 'follow', ar: 'الافتقاد', en: 'Absence follow-up', s: A('y', 'g', 'x', 'x') },
-        { k: 'dcheck', ar: 'مراجعة البيانات', en: 'Data review', s: A('y', 'g', 'x', 'x') },
-        { k: 'msgs', ar: 'إرسال رسائل', en: 'Send messages', s: A('y', 'g', 'g', 'x') },
-    ] },
-    { ar: 'الحسابات والصلاحيات', en: 'Accounts and permissions', items: [
-        { k: 'team', ar: 'إدارة أساتذة مرحلته', en: 'Manage his stage teachers', s: A('y', 'y', 'x', 'x') },
-        { k: 'users', ar: 'إدارة المستخدمين', en: 'Manage users', s: A('y', 'x', 'x', 'x') },
-        { k: 'compaccess', ar: 'صلاحيات المسابقة', en: 'Contest access', s: A('y', 'y', 'g', 'x') },
-        { k: 'grant', ar: 'منح الصلاحيات', en: 'Grant permissions', s: A('y', 'x', 'x', 'x') },
-        { k: 'admins', ar: 'إدارة المسؤولين', en: 'Manage admins', s: A('x', 'x', 'x', 'x') },
-    ] },
-    { ar: 'الخدمة', en: 'Service', items: [
-        { k: 'comps', ar: 'المسابقات', en: 'Contests', s: A('y', 'y', 'y', 'x') },
-        { k: 'famtimes', ar: 'تغيير مواعيد الأسر وإلغاء الخدمة', en: 'Change family times and cancel services', s: A('y', 'y', 'x', 'x') },
-        { k: 'events', ar: 'إدارة الفعاليات', en: 'Manage events', s: A('y', 'y', 'x', 'x') },
-        { k: 'famevents', ar: 'عرض فعاليات أسرته (قراءة فقط)', en: 'See his families\' events (read only)', s: A('y', 'y', 'y', 'x') },
-        { k: 'ownkid', ar: 'مشاهدة بيانات ابنه وملفاته', en: 'See own child and files', s: A('x', 'x', 'x', 'y') },
-    ] },
-    { ar: 'النظام (للأدمن فقط)', en: 'System (admin only)', items: [
-        { k: 'kidscls', ar: 'الأطفال والفصول', en: 'Kids and classes', s: A('y', 'x', 'x', 'x') },
-        { k: 'svcs', ar: 'أنواع الخدمات والإعدادات', en: 'Service types and settings', s: A('y', 'x', 'x', 'x') },
-        { k: 'bcast', ar: 'الرسائل الجماعية والنقاط', en: 'Broadcast and points', s: A('y', 'x', 'x', 'x') },
-        { k: 'names', ar: 'الأسماء والتقارير العامة', en: 'Names and overall reports', s: A('y', 'x', 'x', 'x') },
-    ] },
-];
+// The matrix itself lives in domain/rolePerms.ts, so this screen, the add-user form, the edit
+// panel and the tile gates all read the same rules and cannot drift apart.
+const L: Record<string, St> = { lock: 'y', opt: 'g', never: 'x' };
+const GROUPS: { ar: string; en: string; items: Item[] }[] = GROUPS_SRC.map(g => ({
+    ar: g.ar, en: g.en,
+    items: g.rows.map(r => ({ k: r.key, ar: r.ar, en: r.en, s: { admin: L[r.s.admin], leader: L[r.s.leader], teacher: L[r.s.teacher], parent: L[r.s.parent] } as Record<Role, St> })),
+}));
 const ROLES: { k: Role; ar: string; en: string; c: string; c2: string; sar: string; sen: string; ic: string }[] = [
     { k: 'admin', ar: 'أدمن', en: 'Admin', c: '#1e3a5f', c2: '#2c5282', ic: 'shield', sar: 'كل الفصول وكل الإعدادات، وصلاحياته كلها ثابتة', sen: 'All classes and all settings; his permissions are all fixed' },
     { k: 'leader', ar: 'أمين خدمة', en: 'Service lead', c: '#F28C28', c2: '#f5a553', ic: '★', sar: 'مرحلته ونوعه (ولاد/بنات) فقط، وشوية حاجات بيقررها الأدمن', sen: 'Only his stage and branch (boys/girls), plus a few the admin decides' },
@@ -60,12 +25,19 @@ const ROLES: { k: Role; ar: string; en: string; c: string; c2: string; sar: stri
 const nd = (n: number, lang: Lang) => (lang === 'ar' ? String(n).replace(/\d/g, x => '٠١٢٣٤٥٦٧٨٩'[+x]) : String(n));
 const blank = (): Record<string, boolean> => ({});
 
-export const PermView: React.FC<{ lang: Lang }> = ({ lang }) => {
+export const PermView: React.FC<{ lang: Lang; policy?: Record<string, string[]>; onSave?: (role: Role, on: string[]) => Promise<boolean> }> = ({ lang, policy, onSave }) => {
     const [role, setRole] = useState<Role>('leader');
     const [q, setQ] = useState('');
     const [draft, setDraft] = useState<Record<Role, Record<string, boolean>>>({ admin: blank(), leader: blank(), teacher: blank(), parent: blank() });
     const [saved, setSaved] = useState<Record<Role, Record<string, boolean>>>({ admin: blank(), leader: blank(), teacher: blank(), parent: blank() });
     const [savedMsg, setSavedMsg] = useState('');
+    React.useEffect(() => {
+        if (!policy) return;
+        const seed: Record<Role, Record<string, boolean>> = { admin: {}, leader: {}, teacher: {}, parent: {} };
+        (Object.keys(policy) as Role[]).forEach(rr => { (policy[rr] || []).forEach(k => { seed[rr][k] = true; }); });
+        setSaved(seed);
+        setDraft({ admin: { ...seed.admin }, leader: { ...seed.leader }, teacher: { ...seed.teacher }, parent: { ...seed.parent } });
+    }, [policy]);
     const ar = lang === 'ar';
     const r = ROLES.find(x => x.k === role)!;
     const ql = q.trim().toLowerCase();
@@ -85,7 +57,12 @@ export const PermView: React.FC<{ lang: Lang }> = ({ lang }) => {
     const summary = changed.map(i => (on(i.k) ? (ar ? 'تفعيل ' : 'on ') : (ar ? 'إلغاء ' : 'off ')) + (ar ? i.ar : i.en)).join(' · ');
     const save = () => {
         if (!dirty) return;
-        askConfirm('save', () => {
+        askConfirm('save', async () => {
+            const onList = opts.filter(i => on(i.k)).map(i => i.k);
+            if (onSave) {
+                const ok = await onSave(role, onList);
+                if (!ok) { setSavedMsg(ar ? 'ما اتحفظتش. جرّب تاني.' : 'Not saved. Try again.'); return; }
+            }
             setSaved(s => ({ ...s, [role]: { ...draft[role] } }));
             setSavedMsg(ar ? 'اتحفظت صلاحيات ' + r.ar : 'Saved for ' + r.en);
         }, (ar ? 'هتحفظ صلاحيات «' + r.ar + '» الاختيارية: ' : 'Save the optional permissions of "' + r.en + '": ') + (summary || (ar ? 'مفيش تغيير' : 'no change')) + (ar ? '. متأكد؟' : '. Sure?'));

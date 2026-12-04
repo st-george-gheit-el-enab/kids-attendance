@@ -1207,6 +1207,50 @@ function parentsOfKid(code) {
 function adminNames(exclude) {
   return usersActive().filter(u => u.role === 'admin' && u.username !== exclude).map(u => u.username);
 }
+// Optional permissions per role (everything else is either fixed for the role or refused).
+// Same table as the app's src/features/staff/domain/rolePerms.ts.
+const ROLE_OPT = {
+  admin: [],
+  leader: ['export', 'reports', 'follow', 'dcheck', 'msgs'],
+  teacher: ['guardian', 'notes', 'coins', 'kids', 'assign', 'export', 'msgs', 'comp'],
+  parent: [],
+};
+function roleKeyOfUser(u) {
+  if (!u) return 'teacher';
+  if (u.role === 'admin') return 'admin';
+  if (u.role === 'parent') return 'parent';
+  return u.leader ? 'leader' : 'teacher';
+}
+// The role policy is read back from the accounts themselves: an optional permission counts as
+// on for a role when every active account of that role has it.
+function rolePolicy_() {
+  const out = { admin: [], leader: [], teacher: [], parent: [] };
+  Object.keys(ROLE_OPT).forEach(rk => {
+    const group = usersActive().filter(u => roleKeyOfUser(u) === rk);
+    if (!group.length) return;
+    out[rk] = ROLE_OPT[rk].filter(k => group.every(u => (u.perms || []).indexOf(k) !== -1));
+  });
+  return out;
+}
+function setRolePermsAction(b, sess) {
+  const rk = String(b.role || '');
+  if (!ROLE_OPT.hasOwnProperty(rk)) return { ok: false, error: 'bad_role' };
+  if (rk === 'parent' || rk === 'admin') return { ok: false, error: 'no_permission' };
+  const want = (Array.isArray(b.perms) ? b.perms : []).filter(p => ROLE_OPT[rk].indexOf(p) !== -1);
+  const owner = String(OWNER_USERNAME).trim().toLowerCase();
+  let changed = 0;
+  usersActive().filter(u => roleKeyOfUser(u) === rk && String(u.username).trim().toLowerCase() !== owner).forEach(u => {
+    const row = findUserRow(u.username);
+    if (!row) return;
+    const cur = (u.perms || []).filter(p => ALL_PERMS.indexOf(p) !== -1 && ROLE_OPT[rk].indexOf(p) === -1);
+    want.forEach(k => { if (cur.indexOf(k) === -1) cur.push(k); });
+    const next = cur.join(',');
+    if (next !== String(row.v[8] || '')) { sheet(TAB.users).getRange(row.row, 9).setValue(next); changed++; }
+  });
+  try { delete _memo['users']; } catch (e) {}
+  auditLog(sess.username, 'صلاحيات الدور', rk + ': ' + (want.join(',') || 'بدون اختياري') + ' (' + changed + ' حساب)');
+  return { ok: true, changed: changed };
+}
 function sendPush(users, title, body) {
   try {
     const props = PropertiesService.getScriptProperties();
@@ -1998,6 +2042,16 @@ function handleCore(b) {
     return true;
   };
 
+  if (a === 'getRolePerms') {
+    if (!sess || sess.role === 'parent') return { ok: false, error: 'no_permission' };
+    return { ok: true, policy: rolePolicy_() };
+  }
+
+  if (a === 'setRolePerms') {
+    if (!sess || sess.role !== 'admin') return { ok: false, error: 'no_permission' };
+    return setRolePermsAction(b, sess);
+  }
+
   if (a === 'setPerms') {
     if (!need(sess, 'users')) return { ok: false, error: 'no_permission' };
     const row = findUserRow(b.target || b.username);
@@ -2005,6 +2059,8 @@ function handleCore(b) {
     // No self-service: you can never edit your own permissions.
     if (String(row.v[0]) === sess.username && sess.username !== OWNER_USERNAME) return { ok: false, error: 'cannot_edit_self' };
     if (!canManageUser(row)) return { ok: false, error: 'no_permission' };
+    // A parent never carries a permission: he only sees his own child.
+    if (String(row.v[2]).trim() === 'ولي أمر') return { ok: false, error: 'no_permission' };
     const targetIsAdmin = String(row.v[2]).trim() === 'مسؤول';
     // Only an admin may touch another admin's permissions.
     if (targetIsAdmin && sess.role !== 'admin') return { ok: false, error: 'no_permission' };
@@ -3660,49 +3716,24 @@ function handleCore(b) {
   }
 
   if (a === 'selfDelete') {
-    // Guardian with NO linked kids closes his own account: password-typed confirm,
-    // same throttle budget as changePassword. Guardians with kids use delreq instead.
-    if (sess.role !== 'parent') return { ok: false, error: 'no_permission' };
+    // Every role deletes his OWN account: one password confirm, no admin review, no waiting.
+    // Kids, families, attendance and coins are never touched; only this login goes.
+    const meSD = String(sess.username).trim().toLowerCase();
     const rowSD = findUserRow(sess.username);
     if (!rowSD) return { ok: false, error: 'no_user' };
-    // Full linkage check at delete time (server-side, Muse review point 3):
-    // account kid list + guardian emails + guardian phone + siblings sharing
-    // a family. Any hit auto-converts to an admin-reviewed delreq instead of
-    // refusing, so a parent linked by phone only is never told "no kids".
-    const meSD = String(sess.username).trim().toLowerCase();
+    // The owner account can never be deleted from inside the app, not even by the owner himself.
+    if (meSD === String(OWNER_USERNAME).trim().toLowerCase()) { try { auditLog(meSD, 'محاولة حذف حساب المالك', 'تم منعها'); } catch (e) {} return { ok: false, error: 'owner_protected' }; }
+    // The app must never be left with no admin at all.
+    if (String(rowSD.v[2]).trim() === 'مسؤول') {
+      const adminsSD = table(TAB.users).data.filter(r => String(r[2]).trim() === 'مسؤول' && String(r[5]).trim() === 'نشط').length;
+      if (adminsSD <= 1) return { ok: false, error: 'last_admin' };
+    }
+    // Kids linked to this account, read before the row goes, so we can alert whoever follows them.
     const accSD = guardianAccountOfEmail(sess.username);
     const codesSD = accSD ? String(accSD.v[3] || '').split(',').map(s => s.trim()).filter(Boolean) : [];
-    const ktSD = table(TAB.kids).data;
-    const linkedSD = ktSD.filter(r =>
+    const linkedSD = table(TAB.kids).data.filter(r =>
       codesSD.indexOf(String(r[0])) >= 0 ||
       normGuardianEmail(r[16]) === meSD || normGuardianEmail(r[17]) === meSD);
-    const myPhonesSD = {}, myFamsSD = {};
-    linkedSD.forEach(r => {
-      const p = (typeof greqPhoneNat_ === 'function') ? greqPhoneNat_(r[5]) : String(r[5] || '').trim();
-      if (p) myPhonesSD[p] = 1;
-      const f = String(r[2] || '').trim();
-      if (f) myFamsSD[f] = 1;
-    });
-    const hasKidsSD = linkedSD.length > 0 || ktSD.some(r => {
-      const p = (typeof greqPhoneNat_ === 'function') ? greqPhoneNat_(r[5]) : String(r[5] || '').trim();
-      if (p && myPhonesSD[p]) return true;
-      const f = String(r[2] || '').trim();
-      if (f && myFamsSD[f]) return true;
-      return false;
-    });
-    if (hasKidsSD) {
-      // Auto-convert to a delreq (open-deduped), same shape as greqCreate's.
-      const gRSD = greqRead_();
-      const dupSD = gRSD.rows.filter(x => x.parent === meSD && x.kind === 'delreq' && x.status === 'open')[0];
-      if (!dupSD) {
-        const idSD = 'G' + Date.now().toString(36) + String(Math.floor(Math.random() * 900) + 100);
-        const nowSD = greqNow_();
-        const rgSD = gRSD.sh.getRange(gRSD.sh.getLastRow() + 1, 1, 1, 10); rgSD.setNumberFormat('@'); rgSD.setValues([[idSD, 'delreq', meSD, '', '', 'open', '', nowSD, nowSD, '']]);
-        auditLog(meSD, 'طلب حذف حساب', idSD + ' (تحويل تلقائي: فيه أطفال مرتبطين)');
-        notify(adminNames(''), 'delreq', 'طلب حذف حساب', String(rowSD.v[1] || meSD) + ' طلب حذف حسابه', 'delreq:' + idSD);
-      }
-      return { ok: true, converted: 'delreq' };
-    }
     const propsSD = PropertiesService.getScriptProperties();
     const ckSD = 'selfdel_' + sess.username;
     let crSD = null;
@@ -3716,7 +3747,21 @@ function handleCore(b) {
       return { ok: false, error: 'wrong_credentials' };
     }
     if (crSD) propsSD.deleteProperty(ckSD);
-    return closeAccount_(sess.username, sess.username);
+    const nameSD = String(rowSD.v[1] || rowSD.v[0]);
+    const resSD = closeAccount_(sess.username, sess.username);
+    if (!resSD || !resSD.ok) return resSD || { ok: false, error: 'failed' };
+    // Whoever followed those kids and now has no parent account left is told, so they can link a new one:
+    // the family teacher(s), the أمين of that stage/branch, and the admins.
+    try {
+      linkedSD.forEach(r => {
+        const codeSD = String(r[0]);
+        const still = parentsOfKid(codeSD).filter(u => String(u).trim().toLowerCase() !== meSD);
+        if (still.length) return;
+        const clsSD = clsIdFromName(r[2]) || String(r[2]);
+        notify(familyRecipients(clsSD, meSD), 'noparent', 'طفل من غير ولي أمر', String(r[1]) + ' مبقى لوش ولي أمر في التطبيق: ' + nameSD + ' حذف حسابه', 'nop:' + codeSD + ':' + Utilities.getUuid().slice(0, 6));
+      });
+    } catch (eNP) {}
+    return { ok: true };
   }
 
   if (a === 'editUser') {
