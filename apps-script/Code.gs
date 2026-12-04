@@ -920,8 +920,8 @@ function repairAssignments_(dry, only) {
     const fl = perms.filter(x => FAM_PS3.indexOf(x) !== -1);
     const rowPerms = fl.length === FAM_PS3.length ? 'all' : (fl.length ? fl.join(',') : 'viewAtt');
     if (!dry) {
-      ensureTab('تكليف الأسر', ['الأسرة', 'النوع', 'الاستاذ', 'الصلاحيات']).appendRow([cid, 'school', uname, rowPerms]);
-      auditLog('system', 'تكليف أسرة', cid + ' school → ' + uname + ' (إصلاح تلقائي)');
+      ['school', 'hymn'].forEach(k0 => ensureTab('تكليف الأسر', ['الأسرة', 'النوع', 'الاستاذ', 'الصلاحيات']).appendRow([cid, k0, uname, rowPerms]));
+      auditLog('system', 'تكليف أسرة', cid + ' school+hymn → ' + uname + ' (إصلاح تلقائي)');
     }
     added.push(uname + ' → ' + cid + ' (' + clsNameFromId(cid) + ') perms=' + rowPerms);
   });
@@ -2041,23 +2041,27 @@ function handleCore(b) {
       const newCid = String(b.cls);
       const oldCid = clsIdFromName(row.v[3]) || '';
       const shA = ensureTab('تكليف الأسر', ['الأسرة', 'النوع', 'الاستاذ', 'الصلاحيات']);
-      const tA = table('تكليف الأسر');
-      const idxOf = (cid) => { for (let i = 0; i < tA.data.length; i++) if (String(tA.data[i][0]) === cid && String(tA.data[i][1] || 'school') === 'school' && String(tA.data[i][2]) === uname) return i; return -1; };
-      const iNew = idxOf(newCid);
-      const iOld = oldCid && oldCid !== newCid ? idxOf(oldCid) : -1;
-      const oldMovable = iOld >= 0 && (sess.role === 'admin' || fullAccess(sess, oldCid));
-      if (iNew >= 0) {
-        if (oldMovable) { shA.deleteRow(iOld + 2); moved = oldCid + ' → ' + newCid; }
-      } else if (oldMovable) {
-        shA.getRange(iOld + 2, 1).setValue(newCid); moved = oldCid + ' → ' + newCid;
-      } else {
-        const FAM_PS4 = ['viewAtt', 'recAtt', 'guardian', 'notes', 'coins'];
-        const pl = String(row.v[8] || '').split(',').map(x => x.trim()).filter(x => FAM_PS4.indexOf(x) !== -1);
-        shA.appendRow([newCid, 'school', uname, pl.length === FAM_PS4.length ? 'all' : (pl.length ? pl.join(',') : 'viewAtt')]);
-        moved = '+ ' + newCid;
-      }
+      // One family assignment covers BOTH services: school and hymns rows are moved/added together.
+      ['school', 'hymn'].forEach(kd => {
+        const tA = table('تكليف الأسر');
+        const idxOf = (cid) => { for (let i = 0; i < tA.data.length; i++) if (String(tA.data[i][0]) === cid && String(tA.data[i][1] || 'school') === kd && String(tA.data[i][2]) === uname) return i; return -1; };
+        const iNew = idxOf(newCid);
+        const iOld = oldCid && oldCid !== newCid ? idxOf(oldCid) : -1;
+        const oldMovable = iOld >= 0 && (sess.role === 'admin' || fullAccess(sess, oldCid));
+        if (iNew >= 0) {
+          if (oldMovable) { shA.deleteRow(iOld + 2); moved = oldCid + ' → ' + newCid; }
+        } else if (oldMovable) {
+          shA.getRange(iOld + 2, 1).setValue(newCid); moved = oldCid + ' → ' + newCid;
+        } else {
+          const FAM_PS4 = ['viewAtt', 'recAtt', 'guardian', 'notes', 'coins'];
+          const pl = String(row.v[8] || '').split(',').map(x => x.trim()).filter(x => FAM_PS4.indexOf(x) !== -1);
+          shA.appendRow([newCid, kd, uname, pl.length === FAM_PS4.length ? 'all' : (pl.length ? pl.join(',') : 'viewAtt')]);
+          moved = moved || ('+ ' + newCid);
+        }
+        try { delete _memo['famTeachersList']; } catch (eM0) {}
+      });
       try { delete _memo['famTeachersList']; } catch (eM) {}
-      if (moved) auditLog(sess.username, 'تكليف أسرة', String(moved).replace(/^\+ /, 'إضافة ') + ' school − ' + uname + ' (من شاشة المستخدمين)');
+      if (moved) auditLog(sess.username, 'تكليف أسرة', String(moved).replace(/^\+ /, 'إضافة ') + ' school+hymn − ' + uname + ' (من شاشة المستخدمين)');
     }
     sheet(TAB.users).getRange(row.row, 4).setValue(name || 'كل الفصول');
     auditLog(sess.username, 'تعيين فصل', row.v[1] + ' → ' + (name || 'كل الفصول'));
@@ -2165,9 +2169,11 @@ function handleCore(b) {
       const FAM_PS2 = ['viewAtt', 'recAtt', 'guardian', 'notes', 'coins'];
       const fl = perms.filter(p => FAM_PS2.indexOf(p) !== -1);
       const rowPerms = fl.length === FAM_PS2.length ? 'all' : (fl.length ? fl.join(',') : 'viewAtt');
-      ensureTab('تكليف الأسر', ['الأسرة', 'النوع', 'الاستاذ', 'الصلاحيات']).appendRow([String(b.cls), 'school', uname, rowPerms]);
+      // One family assignment covers BOTH services (school + hymns): the hymns teacher of a family is the same person.
+      const shNew = ensureTab('تكليف الأسر', ['الأسرة', 'النوع', 'الاستاذ', 'الصلاحيات']);
+      ['school', 'hymn'].forEach(k0 => shNew.appendRow([String(b.cls), k0, uname, rowPerms]));
       try { delete _memo['famTeachersList']; } catch (eM) {}
-      auditLog(sess.username, 'تكليف أسرة', String(b.cls) + ' school → ' + uname + ' (عند الإنشاء)');
+      auditLog(sess.username, 'تكليف أسرة', String(b.cls) + ' school+hymn → ' + uname + ' (عند الإنشاء)');
     }
     ensureStaffIds();
     auditLog(sess.username, 'إضافة مستخدم', b.name + ' (' + uname + ')');
@@ -4027,7 +4033,7 @@ function handleCore(b) {
       orph.forEach(u => {
         const ur = findUserRow(u.username);
         if (ur && u.cls === id) sheet(TAB.users).getRange(ur.row, 4).setValue(clsNameFromId(mv2));
-        if (ur && !Object.keys(have).some(k => k.split('|')[1] === u.username)) shT.appendRow([mv2, 'school', u.username, 'all']);
+        if (ur && !Object.keys(have).some(k => k.split('|')[1] === u.username)) { shT.appendRow([mv2, 'school', u.username, 'all']); shT.appendRow([mv2, 'hymn', u.username, 'all']); }
       });
       try { delete _memo['famTeachersList']; } catch (eM) {}
       try { auditLog(sess.username, 'نقل أساتذة قبل حذف أسرة', orph.map(u => u.username).join(',') + ' → ' + mv2); } catch (eA) {}
@@ -4225,4 +4231,24 @@ function cascadeKidsBatch47(codes, parentMode, kidSrc) {
   if (archRows.length) arch.getRange(arch.getLastRow() + 1, 1, archRows.length, 4).setValues(archRows);
   if (krows.length) removeRows47(ksh, kv, krows);
   return { removed: removed, removedParents: removedParents, removedKids: krows.length };
+}
+
+
+/** One-time backfill: every servant 'school' row in تكليف الأسر gets a matching 'hymn' row (same perms) when missing.
+ *  Run once from the editor after deploying "one family assignment covers school + hymns". Idempotent. */
+function backfillHymnRows() {
+  const sh = ensureTab('تكليف الأسر', ['الأسرة', 'النوع', 'الاستاذ', 'الصلاحيات']);
+  const v = sh.getDataRange().getValues();
+  const have = {};
+  v.forEach((r, i) => { if (i > 0 && r[0]) have[String(r[0]) + '|' + String(r[1] || 'school') + '|' + String(r[2])] = true; });
+  let n = 0;
+  v.forEach((r, i) => {
+    if (i === 0 || !r[0] || String(r[1] || 'school') !== 'school') return;
+    const k = String(r[0]) + '|hymn|' + String(r[2]);
+    if (have[k]) return;
+    sh.appendRow([String(r[0]), 'hymn', String(r[2]), String(r[3] || 'all') || 'all']); have[k] = true; n++;
+  });
+  try { delete _memo['famTeachersList']; } catch (e) {}
+  Logger.log('hymn rows added: ' + n);
+  return { added: n };
 }
