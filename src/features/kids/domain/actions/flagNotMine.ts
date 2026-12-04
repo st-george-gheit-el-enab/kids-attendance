@@ -21,7 +21,7 @@ export function makeFlagNotMine(s: makeFlagNotMineDeps) {
         askConfirm('save', async () => {
             if (API_URL) {
                 const res = await greqCall('greqCreate', { kind: 'notmine', kidCode: code }).catch(() => null);
-                if (!(res && res.ok)) { flashErr(t('sendFailedRetry', lang)); return; }
+                if (!(res && res.ok)) { flashErr('sendFailedRetry'); return; }
             }
             setHiddenKids(hs => hs.indexOf(code) === -1 ? [...hs, code] : hs);
             setGuardReqs(rs => [...rs, { id: 'r' + Date.now(), kind: 'notmine', parent: (session && ((session as any).guardianEmail || session.username)) || '', kidCode: code, kidName: nm, done: false }]);

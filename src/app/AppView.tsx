@@ -194,7 +194,7 @@ export function AppView(s: AppViewProps) {
                 {claimOpen && <Sheet onClose={() => setClaimOpen(false)}><KidClaimSheet lang={lang as any} onClose={() => setClaimOpen(false)} onAsk={async text => {
                     if (API_URL && session) {
                         const res = await greqCall('greqCreate', { kind: 'missing', text }).catch(() => null);
-                        if (!(res && res.ok)) { flashErr(t('sendFailedRetry' as any, lang)); return false; }
+                        if (!(res && res.ok)) { flashErr('sendFailedRetry'); return false; }
                     }
                     setGuardReqs(rs => [...rs, { id: 'r' + Date.now(), kind: 'missing', parent: (session && ((session as any).guardianEmail || session.username)) || '', kidName: text, done: false }]);
                     flashMsg(t('myKidMissingDone' as any, lang));
@@ -210,7 +210,7 @@ export function AppView(s: AppViewProps) {
                 {conflictN > 0 && <div className="att-banner" data-testid="conflict-banner">{I.warn}<div style={{ flex: 1 }}>{t('conflictMsg', lang)} · {num(conflictN, lang)}</div><button type="button" className="att-mini att-mini-ghost" onClick={() => { writeConflicts([]); setConflictN(0); }}>{t('conflictOk', lang)}</button></div>}
                 {offline && <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{t('offlineMsg', lang)}{lsQueue.length ? ` · ${num(lsQueue.length, lang)}` : ''}</div></div>}
                 {rq.msg && <div className="att-banner" role="alert" data-testid="req-banner" style={{ position: 'sticky', top: 8, zIndex: 60 }}>{I.warn}<div style={{ flex: 1 }}>{rq.msg}</div></div>}
-                {syncMsg && (['connErr', 'connErrOld', 'noPermGen', 'noPerms', 'oneFamilyErr', 'coinsNoFunds', 'delErr', 'errKidSexReq', 'errStaffSexReq', 'errMismatch', 'errClassIncomplete', 'errBadDob', 'errNameArMissing', 'errNameArLang', 'errNameEnMissing', 'errNameEnLang'].some(k => syncMsg.startsWith(t(k as any, lang))) ? <div className="att-banner" role="alert" style={{ position: 'sticky', top: 8, zIndex: 60 }}>{I.warn}<div style={{ flex: 1 }}>{syncMsg}</div>{syncMsg.startsWith(t('connErr' as any, lang)) ? <button type="button" className="att-mini" onClick={() => { setSyncMsg(null); refresh(true); }}>{lang === 'ar' ? 'حاول تاني' : 'Retry'}</button> : null}</div> : <div className="att-saved">{I.check}{syncMsg}</div>)}
+                {syncMsg && (['sendFailedRetry', 'connErr', 'connErrOld', 'noPermGen', 'noPerms', 'oneFamilyErr', 'coinsNoFunds', 'delErr', 'errKidSexReq', 'errStaffSexReq', 'errMismatch', 'errClassIncomplete', 'errBadDob', 'errNameArMissing', 'errNameArLang', 'errNameEnMissing', 'errNameEnLang'].some(k => syncMsg.startsWith(t(k as any, lang))) ? <div className="att-banner" role="alert" style={{ position: 'sticky', top: 8, zIndex: 60 }}>{I.warn}<div style={{ flex: 1 }}>{syncMsg}</div>{syncMsg.startsWith(t('connErr' as any, lang)) ? <button type="button" className="att-mini" onClick={() => { setSyncMsg(null); refresh(true); }}>{lang === 'ar' ? 'حاول تاني' : 'Retry'}</button> : null}</div> : <div className="att-saved">{I.check}{syncMsg}</div>)}
                 <nav className="att-tabs" aria-label="app">
                     <NavLink to="/" end className="att-tab">{T.tabs.attendance[lang]}</NavLink>
                     <NavLink to="/comp" className="att-tab">{T.tabs.comp[lang]}</NavLink>
@@ -313,7 +313,7 @@ export function AppView(s: AppViewProps) {
                 {list2.map(k => <button key={k.code} type="button" data-testid={'notmine-pick-' + k.code} className="att-btn att-btn-orange" style={{ width: 'auto' }} onClick={async () => {
                     if (API_URL && session) {
                         const res = await greqCall('greqCreate', { kind: 'notmine', kidCode: k.code }).catch(() => null);
-                        if (!(res && res.ok)) { setNotMineAsk(false); flashErr(t('sendFailedRetry', lang)); return; }
+                        if (!(res && res.ok)) { setNotMineAsk(false); flashErr('sendFailedRetry'); return; }
                     }
                     setHiddenKids(hs => hs.indexOf(k.code) === -1 ? [...hs, k.code] : hs);
                     setGuardReqs(rs => [...rs, { id: 'r' + Date.now(), kind: 'notmine', parent: (session && ((session as any).guardianEmail || session.username)) || '', kidCode: k.code, kidName: k.name, done: false }]);
@@ -329,7 +329,7 @@ export function AppView(s: AppViewProps) {
                     <textarea data-testid="missing-name" rows={4} maxLength={400} value={missingName} onChange={e => setMissingName(e.target.value)} placeholder={t('myKidMissingPh', lang)} style={{ width: '100%', border: 'none', background: 'transparent', padding: '10px 12px 4px', fontFamily: 'inherit', fontSize: 14, color: 'var(--ink)', outline: 'none', resize: 'none', minHeight: 96 }} />
                     <div data-testid="missing-example" style={{ fontSize: 12, color: 'var(--muted)', borderTop: '1px dashed var(--line)', margin: '0 10px', padding: '6px 2px 8px' }}>{t('missingExample', lang)}</div>
                 </div>
-                {missingSent ? <div className="att-sub" data-testid="missing-sent" style={{ margin: 0 }}>{t('missingSent', lang)}</div> : <button type="button" data-testid="missing-send" className="att-btn att-btn-orange" disabled={missingName.trim().length < 3} onClick={async () => { const text = missingName.trim(); if (API_URL && session) { const res = await greqCall('greqCreate', { kind: 'missing', text }).catch(() => null); if (!(res && res.ok)) { flashErr(t('sendFailedRetry', lang)); return; } } setGuardReqs(rs => [...rs, { id: 'r' + Date.now(), kind: 'missing', parent: (session && ((session as any).guardianEmail || session.username)) || '', kidName: text, done: false }]); setMissingSent(true); flashMsg(t('myKidMissingDone', lang)); }}>{t('myKidMissingSend', lang)}</button>}
+                {missingSent ? <div className="att-sub" data-testid="missing-sent" style={{ margin: 0 }}>{t('missingSent', lang)}</div> : <button type="button" data-testid="missing-send" className="att-btn att-btn-orange" disabled={missingName.trim().length < 3} onClick={async () => { const text = missingName.trim(); if (API_URL && session) { const res = await greqCall('greqCreate', { kind: 'missing', text }).catch(() => null); if (!(res && res.ok)) { flashErr('sendFailedRetry'); return; } } setGuardReqs(rs => [...rs, { id: 'r' + Date.now(), kind: 'missing', parent: (session && ((session as any).guardianEmail || session.username)) || '', kidName: text, done: false }]); setMissingSent(true); flashMsg(t('myKidMissingDone', lang)); }}>{t('myKidMissingSend', lang)}</button>}
                 <button type="button" className="att-mini att-mini-ghost" onClick={() => setMissingOpen(false)}>{t('cancel', lang)}</button>
             </div></Sheet>}
             {saveAskId && (() => { const sk = kids.find(x => x.id === saveAskId); if (!sk) return null; return <Sheet onClose={() => { setSaveAskId(null); setEditKidId(null); setKidDraft(null); flashMsg(t('noChangesSaved', lang)); }}>
