@@ -7,6 +7,7 @@ import { I } from '../core/i18n/icons';
 import { num } from '../core/ui/pager';
 import { readConflicts, writeConflicts } from '../core/offline/offline';
 import { Perms } from '../features/staff/domain/permissions';
+import { canDo, role4Of } from '../features/staff/domain/rolePerms';
 import { clsOf } from '../features/families/domain/families';
 import { fmtDay } from '../core/format/dates';
 import { nm } from '../core/i18n/names';
@@ -176,6 +177,11 @@ export function AppView(s: AppViewProps) {
     const { LEADER_EFF, flashErr, ackBusy, ackConfirmId, ackContact, addrSave, addrs, admin, alertThreshold, allDates, allInClass, attKindRef, attRows, attendance, awardCoins, bdel, bdelTxt, bulkProg, bulkRun, canEvalKid, canManageCoins, changePw, clearCoins, clsList, coinBusy, compScreen, confirmDel, conflictN, dark, dayLogScreen, dir, doAddKid, doDelete, doSaveKid, evalBusy, famPlace, famTeachers, flashMsg, followScreen, greqCall, guardianAccts, hiddenKids, hymnKid, hymnProg, hymns, isAcked, kidDraft, kidForm, kids, lang, liveLogin, lsQueue, marks, missingName, missingOpen, missingSent, moveBusy, moveKidGuardian, mustChange, navigate, normDigits, notMineAsk, offline, parentMyKids, parentView, permKeys, phoneClash, pv, qcats, qrOpen, refresh, role, roleChipCls, roleChipLbl, roleChipStyle, rq, runBdel, saveAskId, saveEval, schedD, schedOpen, selectedKid, selectedUser, session, setAckConfirmId, setAdminView, setBdel, setBdelTxt, setConfirmDel, setConflictN, setDark, setEditKidId, setGuardReqs, setHiddenKids, setHymnKid, setKidAddOpen, setKidDraft, setKidForm, setKidGuardPick, setLang, setMarks, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setNotifOpen, setPhoneClash, setQrOpen, setRole, setSaveAskId, setSaved, setSchedD, setSchedOpen, setSelectedKid, setSelectedUser, setSyncMsg, setUpdToast, setWaDraft, sexLbl, stageLbl, stats, svcTypes, syncMsg, todayEvals, toggleHymn, topbar, unlinkKid, updToast, users, waDraft } = s;
     const [claimOpen, setClaimOpen] = React.useState(false);
     const loc = useLocation();
+    // «لوحة تحكم المسؤول» is the service dashboard: admins and أمناء open it because it is
+    // their job; an ordinary خادم sees the tab only if he was actually granted a tile inside it.
+    const r4nav = role4Of(session);
+    const pmNav = ((session && (session as any).perms) || {}) as Record<string, boolean | undefined>;
+    const adminTabOk = !!session && (r4nav !== 'teacher' || canDo(r4nav, pmNav, 'compaccess') || canDo(r4nav, pmNav, 'msgs') || canDo(r4nav, pmNav, 'coins'));
     return <FileCard dir={dir} lang={lang}>
         <EB>
         <div className={dark ? 'att-app att-dark' : 'att-app'}>
@@ -218,7 +224,7 @@ export function AppView(s: AppViewProps) {
                     <NavLink to="/daylog" className="att-tab">{T.tabs.daylog[lang]}</NavLink>
                     <NavLink to="/stats" className="att-tab">{T.tabs.stats[lang]}</NavLink>
                     {role === 'servant' && <NavLink to="/follow" className="att-tab">{t('tileFollow', lang)}</NavLink>}
-                    {<NavLink to="/admin" className="att-tab">{T.tabs.admin[lang]}</NavLink>}
+                    {adminTabOk && <NavLink to="/admin" className="att-tab">{T.tabs.admin[lang]}</NavLink>}
                 </nav>
                 <Routes>
                     <Route path="/" element={attendance} />

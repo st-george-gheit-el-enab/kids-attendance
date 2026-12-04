@@ -25,8 +25,8 @@ export function AdminHome(s: AdminHomeProps) {
     const nav = useNavigate();
     return <div className="att-shell">
         <div>
-            <div className="att-title" style={{ fontSize: 20 }}>{t('adminPanel', lang)}</div>
-            <div className="att-sub">{t('adminSub', lang)}</div>
+            <div className="att-title" style={{ fontSize: 20 }}>{role4Of(session) === 'leader' ? (lang === 'ar' ? 'إدارة مرحلتي' : 'My stage') : t('adminPanel', lang)}</div>
+            <div className="att-sub">{role4Of(session) === 'leader' ? (lang === 'ar' ? 'أساتذة وأسر مرحلتك من مكان واحد' : 'Your stage teachers and families in one place') : t('adminSub', lang)}</div>
             <div className="att-tiles att-tiles-9 adm-grid adm-grid-3" style={{ marginTop: 12 }}>
                 <button type="button" data-testid="admin-about" className="att-tile att-tile-btn adm-big" onClick={() => nav('/about')}>
                     <div className="att-tile-ic">{I.book}</div>
@@ -83,7 +83,7 @@ export function AdminHome(s: AdminHomeProps) {
             const search = <div className="adm-search"><span className="adm-search-ic">{I.search}</span><input data-testid="adm-search" value={admQ} onChange={e => setAdmQ(e.target.value)} placeholder={lang === 'ar' ? 'دوّر في الإعدادات...' : 'Search...'} />{admQ && <button type="button" className="adm-search-x" onClick={() => setAdmQ('')}>×</button>}</div>;
             const tileBtn = (tile: typeof shown[number], big?: boolean) => <button key={tile.id} type="button" className={big ? 'att-tile att-tile-btn adm-big' : 'att-tile att-tile-btn'} onClick={() => go(tile.id)}>
                 <div className="att-tile-ic" style={{ background: tile.bg }}>{tile.icon}</div>
-                <div className="att-tile-t">{t(tile.key, lang)}</div>
+                <div className="att-tile-t">{tile.id === 'users' && r4 === 'leader' ? (lang === 'ar' ? 'أساتذة مرحلتي' : 'My stage teachers') : t(tile.key, lang)}</div>
             </button>;
             const chips = [{ k: 'all', ar: 'الكل', en: 'All', n: shown.length }, ...gs.map(g => ({ k: g.k, ar: g.ar, en: g.en, n: shown.filter(x => g.ids.includes(x.id as string)).length }))];
             const gi = (x: typeof shown[number]) => { const n = gs.findIndex(g => g.ids.includes(x.id as string)); return n < 0 ? 99 : n; };

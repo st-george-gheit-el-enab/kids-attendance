@@ -154,6 +154,10 @@ export function UsersScreen(s: UsersScreenProps) {
         return '';
     };
     const phOf = (u: any) => String(u.phone || (u.role === 'parent' ? parentPhone(u) : '') || '');
+    // Managing an admin account (delete, block, reset, promote/demote) belongs to the owner alone.
+    // The server refuses it for anyone else; here the controls are hidden so it is never offered.
+    const amOwner = !!session && String(session.username || '').trim().toLowerCase() === String(OWNER_USERNAME).trim().toLowerCase();
+    const adminLocked = (u: any) => u.role === 'admin' && !amOwner;
     // Permissions are a local draft per person: ticking never saves and never reloads.
     // One "حفظ الصلاحيات" writes the whole set. Locked (fixed) and never (refused) come from rolePerms.
     const [pDraft, setPDraft] = React.useState<{ id: string; on: Record<string, boolean> } | null>(null);
@@ -171,7 +175,7 @@ export function UsersScreen(s: UsersScreenProps) {
         const ok = await (savePerms as any)(u, cur);
         setPMsg(ok ? (lang === 'ar' ? 'اتحفظت' : 'Saved') : (lang === 'ar' ? 'ما اتحفظتش. جرّب تاني.' : 'Not saved. Try again.'));
     };
-    return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileUsers" subKey="tapToEdit">
+    return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileUsers" subKey="tapToEdit" title={!!session && session.role !== 'admin' && !!session.leader && !session.perms['users'] ? (lang === 'ar' ? 'أساتذة مرحلتي' : 'My stage teachers') : undefined}>
         {session && session.role === 'admin' ? null : <div className="att-sub" style={{ fontSize: 12 }}>{parentOnlyCreator ? t('parentScopeNote', lang) : session && session.leader && !session.perms['users'] ? t('leaderManageNote', lang) : t('ownCreatedNote', lang)}</div>}
         {!session && <button type="button" className="att-btn att-btn-orange" onClick={() => setDemoMsg(t('demoNote', lang))}>{I.plus}{t('addServant', lang)}</button>}
         {session && !parentOnlyCreator && <div className="att-card" data-nu="1" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -181,7 +185,7 @@ export function UsersScreen(s: UsersScreenProps) {
             {!(nuRole === 'parent' || parentOnlyCreator) && <div {...rbF('nu.sex')} style={{ margin: 0 }}><label>{t('sexPerson', lang)}{REQ}</label><div className="att-chips">{(['ذكر', 'أنثى'] as const).map(x => <button key={x} type="button" className={genderKey(nuSex) === genderKey(x) ? 'att-chip on' : 'att-chip'} onClick={() => { setNuSex(x); const cur = famOf(nuCls); if (cur && assignProblem(x, cur)) setNuCls(null); }}>{t(x === 'ذكر' ? 'sexStaffM' : 'sexStaffF', lang)}</button>)}</div></div>}
             <div className="att-field" style={{ margin: 0 }}><label style={{ fontWeight: 800 }}>{lang === 'ar' ? 'اختار الدور الأول' : 'Choose the role first'}</label>
             <div className="att-chips">
-                {(session.role === 'admin' || (!parentOnlyCreator && session.perms['users'])) && <button type="button" className={nuPicked && nuRole === 'admin' ? 'att-chip on' : 'att-chip'} onClick={() => { setNuRole('admin'); setNuLead(false); setNuPicked(true); setNuPerms({ ...ALL_PERMS }); }}>{t('admin', lang)}</button>}
+                {amOwner && <button type="button" className={nuPicked && nuRole === 'admin' ? 'att-chip on' : 'att-chip'} onClick={() => { setNuRole('admin'); setNuLead(false); setNuPicked(true); setNuPerms({ ...ALL_PERMS }); }}>{t('admin', lang)}</button>}
                 {session.role === 'admin' && <button type="button" className={nuPicked && nuRole === 'servant' && nuLead ? 'att-chip on' : 'att-chip'} onClick={() => { setNuRole('servant'); setNuLead(true); setNuPicked(true); setNuCls(null); setNuPerms({ viewAtt: true, recAtt: true }); }}>{t('leaderChip', lang)}</button>}
                 {!parentOnlyCreator && <button type="button" className={nuPicked && nuRole === 'servant' && !nuLead ? 'att-chip on' : 'att-chip'} onClick={() => { setNuRole('servant'); setNuLead(false); setNuPicked(true); setNuPerms({ viewAtt: true, recAtt: true }); }}>{lang === 'ar' ? 'أستاذ (أستاذ عادي)' : 'Teacher'}</button>}
             </div></div>
@@ -284,7 +288,7 @@ export function UsersScreen(s: UsersScreenProps) {
                     </div>
                 </div>
                 {selKind !== 'user' && <span className="att-mini att-mini-ghost" style={{ flexShrink: 0 }} onClick={e => { e.stopPropagation(); setExpandedUser(expandedUser === u.id ? null : u.id); setResetTemp(null); }}>{I.pencil}</span>}
-                {selKind !== 'user' && canManageU(u) && !(session && u.id === session.username) && <span className="att-mini att-mini-red" role="button" aria-label={t('delUser', lang)} data-testid={'user-del-' + u.id} style={{ flexShrink: 0 }} onClick={e => { e.stopPropagation(); setConfirmDel({ kind: 'user', id: u.id, name: u.name[lang] }); }}>{I.trash}</span>}
+                {selKind !== 'user' && canManageU(u) && !adminLocked(u) && !(session && u.id === session.username) && <span className="att-mini att-mini-red" role="button" aria-label={t('delUser', lang)} data-testid={'user-del-' + u.id} style={{ flexShrink: 0 }} onClick={e => { e.stopPropagation(); setConfirmDel({ kind: 'user', id: u.id, name: u.name[lang] }); }}>{I.trash}</span>}
             </button>
             {expandedUser === u.id && <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 10, borderTop: '1px solid var(--line)' }}>
                 <div className="att-sub" style={{ paddingTop: 10, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>{lang === 'ar' ? 'الإيميل' : 'Email'}: <span dir="ltr" style={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{displayEmail(u)}</span><button {...copyBtnProps(() => String(displayEmail(u) || ''), lang, 'user-email-copy', 'نسخ الإيميل')}>{t('copy', lang)}</button></div>
@@ -401,7 +405,7 @@ export function UsersScreen(s: UsersScreenProps) {
                     }}>{u.leader ? leaderRoleLbl(u) : t('leaderChip', lang)}</button>}
                 </div>}
                 {(!session || session.role === 'admin' || session.perms['users']) && u.role !== 'parent' && pOpt(u).length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <button type="button" data-testid={'perm-save-' + u.id} className="att-btn att-btn-orange" disabled={!pDirty(u) || uBusy === u.id + ':perms'} style={!pDirty(u) ? { opacity: .5 } : {}} onClick={() => void pSave(u)}>{uBusy === u.id + ':perms' ? t('saving', lang) : (lang === 'ar' ? 'حفظ الصلاحيات' : 'Save permissions')}</button>
+                    <button type="button" data-testid={'perm-save-' + u.id} className="att-btn att-btn-orange" disabled={!pDirty(u) || uBusy === u.id + ':perms'} onClick={() => void pSave(u)}>{uBusy === u.id + ':perms' ? t('saving', lang) : (lang === 'ar' ? 'حفظ الصلاحيات' : 'Save permissions')}</button>
                     {pMsg && <div data-testid={'perm-msg-' + u.id} style={{ fontSize: 12, fontWeight: 700, color: pMsg === (lang === 'ar' ? 'اتحفظت' : 'Saved') ? 'var(--green, #2E7D5B)' : '#FF8A80' }}>{pMsg}</div>}
                 </div>}
                 {leaderPick && leaderPick.id === u.id && <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -421,7 +425,7 @@ export function UsersScreen(s: UsersScreenProps) {
                     </div>
                 </div>}
                 {u.leader && <div className="att-sub" style={{ margin: 0 }}>{t(u.leaderSex === 'بنات' ? 'leaderInheritedNoteF' : 'leaderInheritedNote', lang)}</div>}
-                {(!session || session.role === 'admin' || session.perms['users'] || canManageU(u)) && !(session && ownerLockedFor(u.id, session.username)) && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {(!session || session.role === 'admin' || session.perms['users'] || canManageU(u)) && !adminLocked(u) && !(session && ownerLockedFor(u.id, session.username)) && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     {(!session || session.role === 'admin' || session.perms['users']) && <button type="button" className="att-mini att-mini-ghost" onClick={() => toggleFull(u)}>{u.full ? t('makeAtt', lang) : t('makeFull', lang)}</button>}
                     {(!session || session.role === 'admin' || session.perms['users']) && <button type="button" className="att-mini att-mini-ghost" onClick={() => askConfirm('save', async () => {
                         setTempShown(false);
