@@ -920,7 +920,7 @@ function repairAssignments_(dry, only) {
     const fl = perms.filter(x => FAM_PS3.indexOf(x) !== -1);
     const rowPerms = fl.length === FAM_PS3.length ? 'all' : (fl.length ? fl.join(',') : 'viewAtt');
     if (!dry) {
-      ['school', 'hymn'].forEach(k0 => ensureTab('تكليف الأسر', ['الأسرة', 'النوع', 'الاستاذ', 'الصلاحيات']).appendRow([cid, k0, uname, rowPerms]));
+      svcKindsAll().forEach(k0 => ensureTab('تكليف الأسر', ['الأسرة', 'النوع', 'الاستاذ', 'الصلاحيات']).appendRow([cid, k0, uname, rowPerms])); ensureHymnGroup(cid);
       auditLog('system', 'تكليف أسرة', cid + ' school+hymn → ' + uname + ' (إصلاح تلقائي)');
     }
     added.push(uname + ' → ' + cid + ' (' + clsNameFromId(cid) + ') perms=' + rowPerms);
@@ -2042,7 +2042,7 @@ function handleCore(b) {
       const oldCid = clsIdFromName(row.v[3]) || '';
       const shA = ensureTab('تكليف الأسر', ['الأسرة', 'النوع', 'الاستاذ', 'الصلاحيات']);
       // One family assignment covers BOTH services: school and hymns rows are moved/added together.
-      ['school', 'hymn'].forEach(kd => {
+      svcKindsAll().forEach(kd => {
         const tA = table('تكليف الأسر');
         const idxOf = (cid) => { for (let i = 0; i < tA.data.length; i++) if (String(tA.data[i][0]) === cid && String(tA.data[i][1] || 'school') === kd && String(tA.data[i][2]) === uname) return i; return -1; };
         const iNew = idxOf(newCid);
@@ -2061,6 +2061,7 @@ function handleCore(b) {
         try { delete _memo['famTeachersList']; } catch (eM0) {}
       });
       try { delete _memo['famTeachersList']; } catch (eM) {}
+      ensureHymnGroup(newCid);
       if (moved) auditLog(sess.username, 'تكليف أسرة', String(moved).replace(/^\+ /, 'إضافة ') + ' school+hymn − ' + uname + ' (من شاشة المستخدمين)');
     }
     sheet(TAB.users).getRange(row.row, 4).setValue(name || 'كل الفصول');
@@ -2171,7 +2172,7 @@ function handleCore(b) {
       const rowPerms = fl.length === FAM_PS2.length ? 'all' : (fl.length ? fl.join(',') : 'viewAtt');
       // One family assignment covers BOTH services (school + hymns): the hymns teacher of a family is the same person.
       const shNew = ensureTab('تكليف الأسر', ['الأسرة', 'النوع', 'الاستاذ', 'الصلاحيات']);
-      ['school', 'hymn'].forEach(k0 => shNew.appendRow([String(b.cls), k0, uname, rowPerms]));
+      svcKindsAll().forEach(k0 => shNew.appendRow([String(b.cls), k0, uname, rowPerms])); ensureHymnGroup(String(b.cls));
       try { delete _memo['famTeachersList']; } catch (eM) {}
       auditLog(sess.username, 'تكليف أسرة', String(b.cls) + ' school+hymn → ' + uname + ' (عند الإنشاء)');
     }
@@ -4033,7 +4034,7 @@ function handleCore(b) {
       orph.forEach(u => {
         const ur = findUserRow(u.username);
         if (ur && u.cls === id) sheet(TAB.users).getRange(ur.row, 4).setValue(clsNameFromId(mv2));
-        if (ur && !Object.keys(have).some(k => k.split('|')[1] === u.username)) { shT.appendRow([mv2, 'school', u.username, 'all']); shT.appendRow([mv2, 'hymn', u.username, 'all']); }
+        if (ur && !Object.keys(have).some(k => k.split('|')[1] === u.username)) { svcKindsAll().forEach(k0 => shT.appendRow([mv2, k0, u.username, 'all'])); ensureHymnGroup(mv2); }
       });
       try { delete _memo['famTeachersList']; } catch (eM) {}
       try { auditLog(sess.username, 'نقل أساتذة قبل حذف أسرة', orph.map(u => u.username).join(',') + ' → ' + mv2); } catch (eA) {}
@@ -4101,6 +4102,8 @@ function handleCore(b) {
     t.data.forEach(r => { const m = /^st(\d+)$/.exec(String(r[0])); if (m) mx = Math.max(mx, Number(m[1])); });
     const id = 'st' + (mx + 1);
     sh.appendRow([id, nm, 'نشط']);
+    try { delete _memo['serviceTypesList']; } catch (eS) {}
+    try { backfillHymnRows(); } catch (eB) {}
     auditLog(sess.username, 'إضافة نوع خدمة', nm);
     return { ok: true, id: id };
   }
@@ -4234,21 +4237,42 @@ function cascadeKidsBatch47(codes, parentMode, kidSrc) {
 }
 
 
-/** One-time backfill: every servant 'school' row in تكليف الأسر gets a matching 'hymn' row (same perms) when missing.
- *  Run once from the editor after deploying "one family assignment covers school + hymns". Idempotent. */
+/** One-time (and idempotent) backfill: every servant 'school' row in تكليف الأسر gets a matching row (same perms) for EVERY active service
+ *  (school, hymn, and any added later), and every family that has a teacher gets a hymn group row so hymns marking works.
+ *  Also called after a new service type is added. */
 function backfillHymnRows() {
   const sh = ensureTab('تكليف الأسر', ['الأسرة', 'النوع', 'الاستاذ', 'الصلاحيات']);
   const v = sh.getDataRange().getValues();
   const have = {};
   v.forEach((r, i) => { if (i > 0 && r[0]) have[String(r[0]) + '|' + String(r[1] || 'school') + '|' + String(r[2])] = true; });
-  let n = 0;
+  const kinds = svcKindsAll();
+  let n = 0, g = 0;
   v.forEach((r, i) => {
     if (i === 0 || !r[0] || String(r[1] || 'school') !== 'school') return;
-    const k = String(r[0]) + '|hymn|' + String(r[2]);
-    if (have[k]) return;
-    sh.appendRow([String(r[0]), 'hymn', String(r[2]), String(r[3] || 'all') || 'all']); have[k] = true; n++;
+    kinds.forEach(kd => {
+      const k = String(r[0]) + '|' + kd + '|' + String(r[2]);
+      if (have[k]) return;
+      sh.appendRow([String(r[0]), kd, String(r[2]), String(r[3] || 'all') || 'all']); have[k] = true; n++;
+    });
+    if (ensureHymnGroup(String(r[0]))) g++;
   });
   try { delete _memo['famTeachersList']; } catch (e) {}
-  Logger.log('hymn rows added: ' + n);
-  return { added: n };
+  Logger.log('service rows added: ' + n + ', hymn groups created: ' + g);
+  return { added: n, groups: g };
+}
+/** Every active service id: school and hymn always, plus every non-archived service type added later. */
+function svcKindsAll() {
+  const out = ['school', 'hymn'];
+  try { serviceTypesList().forEach(s => { if (!s.archived && out.indexOf(s.id) === -1) out.push(s.id); }); } catch (e) {}
+  return out;
+}
+/** Make sure the family has a hymn group row (hymns marking needs one). Returns true when it created it. */
+function ensureHymnGroup(cid) {
+  if (!cid) return false;
+  const sh = ensureTab('مجموعات الألحان', ['الأسرة', 'الخادم', 'الأطفال']);
+  const t = table('مجموعات الألحان');
+  if (t.data.some(r => String(r[0]) === String(cid))) return false;
+  sh.appendRow([String(cid), '', '']);
+  try { delete _memo['hymnGroupsList']; } catch (e) {}
+  return true;
 }
