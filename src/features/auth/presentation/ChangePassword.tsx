@@ -4,6 +4,7 @@ import { REQ, rbF, reqCheck, reqText, useReq } from '../../../core/form/requirem
 import type { ReqItem } from '../../../core/form/requirements';
 import { t } from '../../../core/i18n/strings';
 import { pwProblem } from '../domain/validation';
+import { PwField } from '../../../core/ui/PwField';
 
 export function ChangePassword({ lang, onSubmit }: { lang: Lang; onSubmit: (p1: string, p2: string) => Promise<string | null> }) {
     const [p1, setP1] = useState('');
@@ -14,8 +15,8 @@ export function ChangePassword({ lang, onSubmit }: { lang: Lang; onSubmit: (p1: 
     return <div className="att-shell" style={{ justifyContent: 'center', minHeight: 520 }}>
         <div style={{ textAlign: 'center' }}><div className="att-title" style={{ fontSize: 22 }}>{t('changePass', lang)}</div><div className="att-sub">{t('mustChange', lang)}</div></div>
         <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div {...rbF('cp.1')}><label>{t('newPass', lang)}{REQ}</label><input dir="ltr" style={{ textAlign: 'left' }} type="password" value={p1} onChange={e => setP1(e.target.value)} autoComplete="new-password" /></div>
-            <div {...rbF('cp.2')}><label>{t('newPass2', lang)}{REQ}</label><input dir="ltr" style={{ textAlign: 'left' }} type="password" value={p2} onChange={e => setP2(e.target.value)} autoComplete="new-password" /></div>
+            <div {...rbF('cp.1')}><label>{t('newPass', lang)}{REQ}</label><PwField lang={lang} testid="cp-pw1" value={p1} onChange={setP1} autoComplete="new-password" /></div>
+            <div {...rbF('cp.2')}><label>{t('newPass2', lang)}{REQ}</label><PwField lang={lang} testid="cp-pw2" value={p2} onChange={setP2} autoComplete="new-password" /></div>
             {err && <div style={{ color: 'var(--red)', fontSize: 13, fontWeight: 700, textAlign: 'center' }}>{err}</div>}
             <button type="button" className="att-btn att-btn-orange" disabled={busy} onClick={async () => {
                 { const its: ReqItem[] = [['cp.1', 'كلمة السر الجديدة', 'New password', !!p1], ['cp.2', 'تأكيد كلمة السر', 'Confirm password', !!p2]]; const m = reqText(its, lang); if (m) { reqCheck(its, lang); setErr(m); return; } }

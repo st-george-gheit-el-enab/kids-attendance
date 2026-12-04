@@ -20,6 +20,7 @@ import { ModeButtons } from '../core/ui/ModeButtons';
 import type { T } from '../core/i18n/strings';
 import type { Kid } from '../features/kids/domain/kid';
 import type { Lang, Role, Session } from '../features/auth/domain/session';
+import { PwField } from '../core/ui/PwField';
 
 /** Screen markup for "topbar". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface TopbarProps {
@@ -186,7 +187,7 @@ export function Topbar(s: TopbarProps) {
                     })()}
                     <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                         <div style={{ fontWeight: 800, color: 'var(--title)' }}>{lang === 'ar' ? 'تغيير كلمة السر' : 'Change password'}</div>
-                        {([['o', lang === 'ar' ? 'كلمة السر الحالية' : 'Current password'], ['n', lang === 'ar' ? 'كلمة السر الجديدة' : 'New password'], ['n2', lang === 'ar' ? 'تأكيد كلمة السر الجديدة' : 'Confirm new password']] as [string, string][]).map(([k, lb]) => <div key={k} className="att-field"><label>{lb}</label><input type="password" dir="ltr" data-testid={'profile-pw-' + k} autoComplete={k === 'o' ? 'current-password' : 'new-password'} value={(profPw as any)[k]} onChange={e => setProfPw({ ...profPw, [k]: e.target.value, msg: '', ok: false })} /></div>)}
+                        {([['o', lang === 'ar' ? 'كلمة السر الحالية' : 'Current password'], ['n', lang === 'ar' ? 'كلمة السر الجديدة' : 'New password'], ['n2', lang === 'ar' ? 'تأكيد كلمة السر الجديدة' : 'Confirm new password']] as [string, string][]).map(([k, lb]) => <div key={k} className="att-field"><label>{lb}</label><PwField lang={lang} testid={'profile-pw-' + k} autoComplete={k === 'o' ? 'current-password' : 'new-password'} value={(profPw as any)[k]} onChange={v => setProfPw({ ...profPw, [k]: v, msg: '', ok: false })} /></div>)}
                         {profPw.msg && <div data-testid="profile-pw-msg" style={{ fontSize: 13, fontWeight: 700, color: profPw.ok ? 'var(--green, #2e7d32)' : '#FF8A80' }}>{profPw.msg}</div>}
                         <button type="button" data-testid="profile-pw-save" className="att-btn att-btn-orange" disabled={profPw.busy} onClick={async () => {
                             const E2 = (m: string) => setProfPw({ ...profPw, busy: false, msg: m, ok: false });
@@ -235,7 +236,7 @@ export function Topbar(s: TopbarProps) {
                                 <button type="button" data-testid="delreq-send" className="att-btn att-btn-orange" disabled={delReq.busy} onClick={() => void sendDelReq()}>{delReq.busy ? '…' : (ar ? 'طلب حذف الحساب' : 'Request account deletion')}</button>
                             </> : <>
                                 <div className="att-sub" style={{ margin: 0, fontSize: 12 }}>{ar ? 'حذف حسابك نهائي ومش هينفع يرجع. اكتب كلمة السر للتأكيد.' : 'Deleting your account is permanent and cannot be undone. Type your password to confirm.'}</div>
-                                <input type="password" dir="ltr" data-testid="selfdel-pw" autoComplete="current-password" placeholder={ar ? 'كلمة السر' : 'Password'} value={delReq.pw} onChange={e => setDelReq({ ...delReq, pw: e.target.value, msg: '' })} style={{ background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: 12, padding: '11px 12px', fontSize: 14, color: 'var(--title)' }} />
+                                <PwField lang={lang} testid="selfdel-pw" autoComplete="current-password" placeholder={ar ? 'كلمة السر' : 'Password'} value={delReq.pw} onChange={v => setDelReq({ ...delReq, pw: v, msg: '' })} inputStyle={{ background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: 12, padding: '11px 12px', fontSize: 14, color: 'var(--title)' }} />
                                 {delReq.msg && <div data-testid="selfdel-msg" style={{ fontSize: 12, fontWeight: 700, color: '#FF8A80' }}>{delReq.msg}</div>}
                                 <button type="button" data-testid="selfdel-send" className="att-btn" style={{ background: 'var(--red)', color: '#fff' }} disabled={delReq.busy} onClick={() => void doSelfDelete()}>{delReq.busy ? '…' : (ar ? 'حذف حسابي نهائيًا' : 'Delete my account permanently')}</button>
                             </>}

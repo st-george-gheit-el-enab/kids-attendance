@@ -4,6 +4,7 @@ import type { Lang } from '../domain/session';
 import { AR_DIG, EMAIL_RE, pwProblem } from '../domain/validation';
 import { t } from '../../../core/i18n/strings';
 import { apiCall } from '../../../core/api/client';
+import { PwField } from '../../../core/ui/PwField';
 
 export function ForgotPassword({ lang, onBack }: { lang: Lang; onBack: (done: boolean) => void }) {
     const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -76,8 +77,8 @@ export function ForgotPassword({ lang, onBack }: { lang: Lang; onBack: (done: bo
                 </div>
             </>}
             {step === 3 && <>
-                <div className="att-field"><label>{t('newPass', lang)}</label><input data-testid="fg-p1" dir="ltr" style={{ textAlign: 'left' }} type="password" maxLength={80} value={p1} onChange={e => setP1(e.target.value)} autoComplete="new-password" /></div>
-                <div className="att-field"><label>{t('newPass2', lang)}</label><input data-testid="fg-p2" dir="ltr" style={{ textAlign: 'left' }} type="password" maxLength={80} value={p2} onChange={e => setP2(e.target.value)} autoComplete="new-password" onKeyDown={e => { if (e.key === 'Enter') reset(); }} /></div>
+                <div className="att-field"><label>{t('newPass', lang)}</label><PwField lang={lang} testid="fg-p1" maxLength={80} value={p1} onChange={setP1} autoComplete="new-password" /></div>
+                <div className="att-field"><label>{t('newPass2', lang)}</label><PwField lang={lang} testid="fg-p2" maxLength={80} value={p2} onChange={setP2} autoComplete="new-password" onKeyDown={e => { if (e.key === 'Enter') reset(); }} /></div>
             </>}
             {note && <div data-testid="fg-note" style={{ color: 'var(--title)', fontSize: 13, fontWeight: 700, textAlign: 'center' }}>{note}</div>}
             {err && <div data-testid="fg-err" style={{ color: 'var(--red)', fontSize: 13, fontWeight: 700, textAlign: 'center' }}>{err}</div>}

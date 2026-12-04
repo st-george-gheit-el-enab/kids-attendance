@@ -8,6 +8,7 @@ import { ForgotPassword } from './ForgotPassword';
 import { ModeButtons } from '../../../core/ui/ModeButtons';
 import { CHURCH_IMG } from '../../../core/assets/churchImg';
 import { I } from '../../../core/i18n/icons';
+import { PwField } from '../../../core/ui/PwField';
 
 export function Login({ lang, onPick, onLiveLogin, dark, setDark, setLang }: { lang: Lang; onPick: (r: Role) => void; onLiveLogin: (u: string, p: string, remember: boolean) => Promise<string | null>; dark: boolean; setDark: (v: boolean) => void; setLang: (l: Lang) => void }) {
     const [role, setRole] = useState<Role>('servant');
@@ -50,7 +51,7 @@ export function Login({ lang, onPick, onLiveLogin, dark, setDark, setLang }: { l
             </div>
             <div {...rbF('lg.p')}>
                 <label>{t('password', lang)}{REQ}</label>
-                <div style={{ position: 'relative' }}><input dir="ltr" style={{ textAlign: 'left', paddingInlineEnd: 48 }} type={showPw ? 'text' : 'password'} value={live ? p : 'admin'} readOnly={!live} onChange={e => setP(e.target.value)} autoComplete="current-password" onKeyDown={e => { if (e.key === 'Enter') submit(); }} /><button type="button" data-testid="pw-eye" aria-label={lang === 'ar' ? (showPw ? 'إخفاء كلمة السر' : 'إظهار كلمة السر') : (showPw ? 'Hide password' : 'Show password')} onClick={() => setShowPw(v => !v)} style={{ position: 'absolute', insetInlineStart: 6, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, cursor: 'pointer', color: 'var(--title)', padding: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 0 }}>{showPw ? I.eyeOff : I.eye}</button></div>
+                <PwField lang={lang} testid="lg-p" eyeTestid="pw-eye" readOnly={!live} value={live ? p : 'admin'} onChange={setP} autoComplete="current-password" onKeyDown={e => { if (e.key === 'Enter') submit(); }} inputStyle={{ textAlign: 'left' }} />
             </div>
                         {err && <div style={{ color: 'var(--red)', fontSize: 13, fontWeight: 700, textAlign: 'center' }}>{err.split('\n')[0]}{err.includes('\n') && <div dir="ltr" style={{ fontSize: 10, fontWeight: 400, opacity: .75, marginTop: 4, wordBreak: 'break-all' }}>{err.split('\n').slice(1).join(' ')}</div>}</div>}
             {resetOk && <div data-testid="fg-done" style={{ color: 'var(--green, #2e7d32)', fontSize: 13, fontWeight: 700, textAlign: 'center' }}>{t('resetDone', lang)}</div>}
