@@ -97,7 +97,7 @@ export const PermView: React.FC<{ lang: Lang }> = ({ lang }) => {
             : s === 'g' ? { background: sel ? 'rgba(242,140,40,.30)' : 'rgba(242,140,40,.14)', border: '1.5px solid var(--orange, #F28C28)', color: 'var(--orange, #F28C28)' }
                 : { background: 'transparent', border: '1.5px dashed var(--line, #ccc)', color: 'var(--muted, #6B7280)', textDecoration: 'line-through', opacity: .8 };
         const body = (s === 'y' ? '✓ ' : s === 'g' ? (sel ? '✓ ' : '+ ') : '') + (ar ? i.ar : i.en);
-        const box: React.CSSProperties = { ...st, borderRadius: 999, padding: '7px 12px', fontSize: 12.5, fontWeight: 800, fontFamily: 'inherit', maxWidth: '100%', textAlign: 'start' };
+        const box: React.CSSProperties = { ...st, borderRadius: 999, padding: '7px 12px', fontSize: 12.5, fontWeight: 800, fontFamily: 'inherit', maxWidth: '100%', textAlign: 'start', flexShrink: 0 };
         if (s !== 'g') return <span key={i.k} data-state={s} style={box}>{body}</span>;
         return <button key={i.k} type="button" data-testid={'perm-chip-' + role + '-' + i.k} data-state={sel ? 'on' : 'off'} aria-pressed={sel} onClick={() => toggle(i.k)} style={{ ...box, cursor: 'pointer' }}>{body}</button>;
     };
