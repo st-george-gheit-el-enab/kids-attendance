@@ -7,7 +7,7 @@
 // - light rate limit per client fingerprint, and MailApp's own daily quota is
 //   the outer limit, so a failure must be reported to the sender, never hidden
 // The destination lives in ONE constant. Set it before deploying.
-const CONTACT_TO = 'OWNER_EMAIL_CONTACT';
+const CONTACT_TO = 'beshoy.atwan@gmail.com';
 const CONTACT_ACTIONS = ['contactSend'];
 const CONTACT_MAX_NAME = 80;
 const CONTACT_MAX_MSG = 1200;

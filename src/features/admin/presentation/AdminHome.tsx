@@ -3,6 +3,7 @@ import { T, t } from '../../../core/i18n/strings';
 import { I } from '../../../core/i18n/icons';
 import { num } from '../../../core/ui/pager';
 import type { Role, Session } from '../../auth/domain/session';
+import { useNavigate } from 'react-router-dom';
 
 /** Screen markup for "adminHome". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface AdminHomeProps {
@@ -20,10 +21,15 @@ export interface AdminHomeProps {
 
 export function AdminHome(s: AdminHomeProps) {
     const { admChip, admQ, adminTiles, ar, lang, role, session, setAdmChip, setAdmQ, setAdminView } = s;
+    const nav = useNavigate();
     return <div className="att-shell">
         <div>
             <div className="att-title" style={{ fontSize: 20 }}>{t('adminPanel', lang)}</div>
             <div className="att-sub">{t('adminSub', lang)}</div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <button type="button" data-testid="admin-about" className="att-mini" onClick={() => nav('/about')}>{lang === 'ar' ? 'عن التطبيق' : 'About the app'}</button>
+                <button type="button" data-testid="admin-credits" className="att-mini" onClick={() => nav('/credits')}>{lang === 'ar' ? 'من عمل التطبيق' : 'Credits'}</button>
+            </div>
         </div>
         {(() => {
             const shown = adminTiles.filter(tile => role === 'admin' || ((tile.id === 'users' || tile.id === 'assign' || tile.id === 'compaccess') && (!!session?.leader || !!session?.perms?.['users'] || !session)) || (tile.id === 'families' && !!session?.perms?.['nurseryFam']) || (tile.id === 'events' && !!session?.leader));
