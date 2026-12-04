@@ -367,7 +367,7 @@ export const T = {
     permFull: { ar: 'صلاحية كاملة', en: 'Full access' },
     allClasses: { ar: 'كل الفصول', en: 'All classes' },
     demoNote: { ar: 'دي نسخة تجريبية، الزرار ده هيشتغل في النسخة الحقيقية', en: 'Demo only, this action works in the real build' },
-    tabs: { attendance: { ar: 'الحضور', en: 'Attendance' }, stats: { ar: 'الإحصائيات', en: 'Stats' }, admin: { ar: 'المسؤول', en: 'Admin' }, comp: { ar: 'المسابقة', en: 'Contest' }, daylog: { ar: 'سجل اليوم', en: 'Day log' } },
+    tabs: { attendance: { ar: 'الحضور', en: 'Attendance' }, stats: { ar: 'الإحصائيات', en: 'Stats' }, admin: { ar: 'الإعدادات', en: 'Settings' }, comp: { ar: 'المسابقة', en: 'Contest' }, daylog: { ar: 'سجل اليوم', en: 'Day log' } },
     compSub: { ar: 'النقاط بتتجمع من الحضور والتسميع', en: 'Points from attendance and hymns' },
     compRename: { ar: 'تغيير اسم المسابقة', en: 'Rename contest' },
     compTypeLbl: { ar: 'نوع المسابقة', en: 'Contest type' },
