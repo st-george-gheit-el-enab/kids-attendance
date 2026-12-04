@@ -46,6 +46,11 @@ export const LOAD_LABEL = new Set(['evGet', 'evMine', 'schedGet', 'compRoundList
 
 // A call that never comes back must not hold the screen: every request has a deadline.
 export const CALL_TIMEOUT_MS = 20000;
+// Account creation and leader assignment touch many sheet rows and can outrun the normal timeout on a
+// cold Apps Script start. When the client gives up first the account is created anyway and the user is
+// told the connection failed, so these few slow writes get a longer wait.
+export const SLOW_CALL_MS = 45000;
+const SLOW_ACTIONS = new Set(['addUser', 'setLeader', 'changeLoginEmail', 'resetPassword']);
 
 export async function apiCall(action: string, payload: Record<string, unknown> = {}): Promise<any> {
     // _bg marks background refreshes: no loading overlay for those.
@@ -80,7 +85,8 @@ export async function apiCall(action: string, payload: Record<string, unknown> =
 // JSONP fallback removed (2026-12-02, security review #5): plain POST only.
 export async function apiCallRaw(action: string, payload: Record<string, unknown> = {}): Promise<any> {
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const tid = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch { /* noop */ } }, CALL_TIMEOUT_MS) : null;
+    const ms = SLOW_ACTIONS.has(action) ? SLOW_CALL_MS : CALL_TIMEOUT_MS;
+    const tid = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch { /* noop */ } }, ms) : null;
     try {
         const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...payload }), signal: ctrl ? ctrl.signal : undefined });
         if (!res.ok) throw new Error('http_' + res.status);
