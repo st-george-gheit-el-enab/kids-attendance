@@ -19,7 +19,7 @@ export interface ServiceTypesScreenProps {
     lang: "ar" | "en";
     runMut: (action: string, payload: Record<string, unknown>, resyncOnFail?: boolean) => Promise<any | null>;
     session: Session | null;
-    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "assign" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
     setConfirmDel: (value: React.SetStateAction<{ kind: "kid" | "user" | "hymn" | "cls" | "comp" | "question" | "svc" | "qcat"; id: string; name: string; count?: number; withKids?: boolean; typed?: string; mode?: string; moveTo?: string; tTeachers?: { username: string; name: string; }[]; tMove?: string; } | null>) => void;
     setSvcAddOpen: (value: React.SetStateAction<boolean>) => void;
     setSvcDraft: (value: React.SetStateAction<string>) => void;

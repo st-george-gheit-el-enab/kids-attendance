@@ -9,14 +9,14 @@ import { useNavigate } from 'react-router-dom';
 export interface AdminHomeProps {
     admChip: string;
     admQ: string;
-    adminTiles: { id: "users" | "home" | "names" | "kids" | "families" | "assign" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive"; key: keyof typeof T; icon: React.ReactNode; bg: string; }[];
+    adminTiles: { id: "users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive"; key: keyof typeof T; icon: React.ReactNode; bg: string; }[];
     ar: boolean;
     lang: "ar" | "en";
     role: Role | null;
     session: Session | null;
     setAdmChip: (value: React.SetStateAction<string>) => void;
     setAdmQ: (value: React.SetStateAction<string>) => void;
-    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "assign" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
 }
 
 export function AdminHome(s: AdminHomeProps) {
@@ -42,9 +42,9 @@ export function AdminHome(s: AdminHomeProps) {
             </div>
         </div>
         {(() => {
-            const shown = adminTiles.filter(tile => role === 'admin' || ((tile.id === 'users' || tile.id === 'assign' || tile.id === 'compaccess') && (!!session?.leader || !!session?.perms?.['users'] || !session)) || (tile.id === 'families' && !!session?.perms?.['nurseryFam']) || (tile.id === 'events' && !!session?.leader));
+            const shown = adminTiles.filter(tile => role === 'admin' || ((tile.id === 'users' || tile.id === 'compaccess') && (!!session?.leader || !!session?.perms?.['users'] || !session)) || (tile.id === 'families' && !!session?.perms?.['nurseryFam']) || (tile.id === 'events' && !!session?.leader));
             const groups: { k: string; ar: string; en: string; ids: string[] }[] = [
-                { k: 'p', ar: 'الأطفال والأسر', en: 'Kids and families', ids: ['kids', 'families', 'assign', 'bdays'] },
+                { k: 'p', ar: 'الأطفال والأسر', en: 'Kids and families', ids: ['kids', 'families', 'bdays'] },
                 { k: 's', ar: 'الخدمة', en: 'Service', ids: ['svcs', 'follow', 'dcheck', 'events', 'srvatt', 'points'] },
                 { k: 'a', ar: 'الحسابات', en: 'Accounts', ids: ['users', 'compaccess', 'perms'] },
                 { k: 'y', ar: 'النظام', en: 'System', ids: ['reports', 'broadcast', 'names', 'settings'] },

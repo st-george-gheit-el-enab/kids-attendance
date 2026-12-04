@@ -114,7 +114,6 @@ export const T = {
     pushOn: { ar: 'إشعارات الموبايل شغالة على الجهاز ده ✅', en: 'Phone notifications are on for this device ✅' },
     pushBlocked: { ar: 'الإشعارات متقفولة من إعدادات المتصفح. افتحها من هناك.', en: 'Notifications are blocked in browser settings.' },
     pushIos: { ar: 'على الآيفون: افتح الموقع في المتصفح، اضغط مشاركة ثم «إضافة للشاشة الرئيسية»، وافتحه من الأيقونة، وبعدين فعّل الإشعارات.', en: 'On iPhone: open the site in your browser, tap Share, Add to Home Screen, open it from the icon, then turn notifications on.' },
-    tileAssign: { ar: 'تكليف الأسر', en: 'Family assignments' },
     tileCompAccess: { ar: 'صلاحيات المسابقة', en: 'Contest access' },
     compAccessSub: { ar: 'حدد لكل أستاذ الأسر الإضافية اللي يشوفها في المسابقة', en: 'Pick the extra families each teacher can see in the contest' },
     compAccessAssigned: { ar: 'أسر مكلف بها', en: 'Assigned families' },

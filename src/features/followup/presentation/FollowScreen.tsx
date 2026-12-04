@@ -56,7 +56,7 @@ export interface FollowScreenProps {
     loc: Location<any>;
     navigate: NavigateFunction;
     scopeSecs: (secs: FSec[], keys: string[]) => FSec[];
-    setAdminView: (value: React.SetStateAction<"home" | "names" | "users" | "kids" | "families" | "assign" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+    setAdminView: (value: React.SetStateAction<"home" | "names" | "users" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
     setFuBD: (value: React.SetStateAction<string>) => void;
     setFuBK: (value: React.SetStateAction<"visit" | "call">) => void;
     setFuBusy: (value: React.SetStateAction<boolean>) => void;

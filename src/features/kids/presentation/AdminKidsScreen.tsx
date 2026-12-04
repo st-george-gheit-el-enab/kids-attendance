@@ -70,7 +70,7 @@ export interface AdminKidsScreenProps {
     selKind: "cls" | "user" | "kid" | null;
     selToggle: (id: string) => void;
     session: Session | null;
-    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "assign" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
     setBulkOpen: (value: React.SetStateAction<boolean>) => void;
     setBulkProg: (value: React.SetStateAction<{ done: number; total: number; failed: boolean; }>) => void;
     setBulkTxt: (value: React.SetStateAction<string>) => void;

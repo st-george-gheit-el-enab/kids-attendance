@@ -6,11 +6,6 @@ import { makeCaSave } from '../features/competitions/domain/actions/caSave';
 import { makeCaApply } from '../features/competitions/domain/actions/caApply';
 import { makeCaOn } from '../features/competitions/domain/actions/caOn';
 import { makeCaKey } from '../features/competitions/domain/actions/caKey';
-import { makeAsSave } from '../features/admin/domain/actions/asSave';
-import { makeAsSet } from '../features/admin/domain/actions/asSet';
-import { makeAsState } from '../features/admin/domain/actions/asState';
-import { makeAsServer } from '../features/admin/domain/actions/asServer';
-import { makeAsKey } from '../features/admin/domain/actions/asKey';
 import { makeNmSaveAll } from '../features/admin/domain/actions/nmSaveAll';
 import { makeNmDraft } from '../features/admin/domain/actions/nmDraft';
 import { makeSaveNameEn } from '../features/admin/domain/actions/saveNameEn';
@@ -116,7 +111,6 @@ import { makeNameKey } from '../features/kids/domain/actions/nameKey';
 import { makeSrvErrKey } from '../core/api/actions/srvErrKey';
 import { makeReadUpd } from '../core/pwa/actions/readUpd';
 import { CompAccessScreen } from '../features/competitions/presentation/CompAccessScreen';
-import { AssignScreen } from '../features/staff/presentation/AssignScreen';
 import { computeDataAlerts } from '../features/followup/domain/computeDataAlerts';
 import { BirthdaysScreen } from '../features/followup/presentation/BirthdaysScreen';
 import { FollowScreen } from '../features/followup/presentation/FollowScreen';
@@ -328,7 +322,7 @@ export function App() {
     const [audit, setAudit] = useState(INIT_AUDIT);
     const [, setNamesV] = useState(0);
     const [hymnLessons, setHymnLessons] = useState<string[]>([]);
-    const [adminView, setAdminView] = useState<'home' | 'names' | 'users' | 'kids' | 'families' | 'assign' | 'compaccess' | 'svcs' | 'srvatt' | 'lessons' | 'follow' | 'dcheck' | 'events' | 'bdays' | 'broadcast' | 'points' | 'settings' | 'reports' | 'sched' | 'files' | 'perms' | 'archive'>('home');
+    const [adminView, setAdminView] = useState<'home' | 'names' | 'users' | 'kids' | 'families' | 'compaccess' | 'svcs' | 'srvatt' | 'lessons' | 'follow' | 'dcheck' | 'events' | 'bdays' | 'broadcast' | 'points' | 'settings' | 'reports' | 'sched' | 'files' | 'perms' | 'archive'>('home');
     const [expandedUser, setExpandedUser] = useState<string | null>(null);
     const [nuName, setNuName] = useState('');
     const [nuEmail, setNuEmail] = useState('');
@@ -637,11 +631,6 @@ export function App() {
     const [fuBK, setFuBK] = useState<'visit' | 'call'>('visit');
     const [fuBD, setFuBD] = useState('');
     const [fuBusy, setFuBusy] = useState(false);
-    const [asDraft, setAsDraft] = useState<Record<string, { on: boolean; perms: string }>>({});
-    const [asOpen, setAsOpen] = useState<string | null>(null);
-    const [asPerm, setAsPerm] = useState<string | null>(null);
-    const [asQ, setAsQ] = useState('');
-    const [asSaving, setAsSaving] = useState(false);
     const [ptsSel, setPtsSel] = useState<string[] | null>(null);
     const [bdel, setBdel] = useState<null | { kind: 'cls' | 'user' | 'kid'; ids: string[] }>(null);
     const [bdelTxt, setBdelTxt] = useState('');
@@ -1136,7 +1125,6 @@ export function App() {
     const adminTiles: { id: typeof adminView; key: keyof typeof T; icon: React.ReactNode; bg: string }[] = [
         { id: 'users', key: 'tileUsers', icon: TI.users, bg: '#F6EBDD' },
         { id: 'kids', key: 'tileKidsFams', icon: TI.kidsFams, bg: '#FFF3E2' },
-        { id: 'assign', key: 'tileAssign', icon: TI.assign, bg: '#F1ECFA' },
         { id: 'compaccess', key: 'tileCompAccess', icon: TI.compaccess, bg: '#FFF3E2' },
         { id: 'svcs', key: 'tileSvcTypes', icon: TI.svcs, bg: '#E8F5EE' },
         { id: 'names', key: 'tileNamesEn', icon: TI.names, bg: '#F6EBDD' },
@@ -1202,7 +1190,7 @@ export function App() {
     const parentOnlyCreator = !!session && session.role !== 'admin' && !session.leader && !!session.perms['users'];
 
     // ---- Multi-select + bulk delete (families / users / kids) ----
-    React.useEffect(() => { setSelKind(null); setSelIds([]); setCaSel(false); setCaSelT([]); setCaDraft({}); setAsDraft({}); setAsOpen(null); setAsPerm(null); setSvcSel(false); setSvcSelIds([]); }, [adminView]);
+    React.useEffect(() => { setSelKind(null); setSelIds([]); setCaSel(false); setCaSelT([]); setCaDraft({}); setSvcSel(false); setSvcSelIds([]); }, [adminView]);
     const selToggle = makeSelToggle({ setSelIds });
     const selStop = makeSelStop({ setSelIds, setSelKind });
     const selChk = makeSelChk({ selIds, selKind });
@@ -1662,16 +1650,6 @@ export function App() {
         <div style={{ position: 'sticky', bottom: 8, zIndex: 5 }}><button type="button" className="att-btn att-btn-orange" disabled={!nmCount || nmBusy} style={{ width: '100%', opacity: nmCount ? 1 : .55 }} onClick={nmSaveAll}>{nmBusy ? t('saving', lang) : (lang === 'ar' ? (nmCount ? `حفظ (${num(nmCount, lang)})` : 'حفظ') : (nmCount ? `Save (${nmCount})` : 'Save'))}</button></div>
     </AdminScreen>;
 
-    // ---- Admin: family teacher assignments (one teacher per family per meeting type) ----
-    // v51: draft-and-Save like competition access. Chips change a local draft; one «حفظ» sends every change.
-    const asKey = makeAsKey({  });
-    const asServer = makeAsServer({ famTeachers });
-    const asState = makeAsState({ asDraft, asKey, asServer });
-    const asSet = makeAsSet({ asKey, asServer, setAsDraft });
-    const asCount = Object.keys(asDraft).length;
-    const asSave = makeAsSave({ asCount, asDraft, asSaving, chainMut, lang, refresh, runMut, session, setAsDraft, setAsSaving, setFamTeachers });
-    React.useEffect(() => { if (!asCount) return; const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; }; window.addEventListener('beforeunload', h); return () => window.removeEventListener('beforeunload', h); }, [asCount]);
-    const assignScreen = AssignScreen({ aqBox, aqm, asCount, asDraft, asKey, asOpen, asPerm, asQ, asSave, asSaving, asSet, asState, clsList, famTeachers, kids, lang, session, setAdminView, setAsDraft, setAsOpen, setAsPerm, setAsQ, users });
 
     // ---- Admin: competition access (per-teacher extra families he can SEE in
     // the competition). Admin grants any family; an أمين خدمة only families
@@ -1694,7 +1672,6 @@ export function App() {
         : adminView === 'users' ? usersScreen
         : adminView === 'kids' ? adminKidsScreen
         : adminView === 'families' ? familiesScreen
-        : adminView === 'assign' ? assignScreen
         : adminView === 'compaccess' ? compAccessScreen
         : adminView === 'svcs' ? svcTypesScreen
         : adminView === 'names' ? namesScreen

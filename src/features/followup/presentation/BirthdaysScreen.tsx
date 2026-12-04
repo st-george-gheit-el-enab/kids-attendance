@@ -31,7 +31,7 @@ export interface BirthdaysScreenProps {
     lang: "ar" | "en";
     scopeSecs: (secs: FSec[], keys: string[]) => FSec[];
     session: Session | null;
-    setAdminView: (value: React.SetStateAction<"home" | "names" | "users" | "kids" | "families" | "assign" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+    setAdminView: (value: React.SetStateAction<"home" | "names" | "users" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
     setBdFams: (value: React.SetStateAction<string[]>) => void;
     setBdFrom: (value: React.SetStateAction<string>) => void;
     setBdGnd: (value: React.SetStateAction<"all" | "m" | "f">) => void;

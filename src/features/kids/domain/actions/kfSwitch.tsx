@@ -3,7 +3,7 @@ import React from 'react';
 /** Handler "kfSwitch". It uses the feature's data calls; everything else it needs is passed in by the shell (app/App.tsx). */
 export interface makeKfSwitchDeps {
     lang: "ar" | "en";
-    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "assign" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
 }
 
 export function makeKfSwitch(s: makeKfSwitchDeps) {
