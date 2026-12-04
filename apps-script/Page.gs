@@ -5,6 +5,14 @@
 // kind=users: reuses usersListFor_ (extracted verbatim from bootstrap).
 const PAGE_PER = 15;
 
+// A mobile cell read back from the sheet: a number cell loses its leading +, so it is put back.
+function phoneCellText_(v) {
+  const s = String(v === undefined || v === null ? '' : v).trim();
+  const d = s.replace(/[^0-9]/g, '');
+  if (!d) return '';
+  return '+' + d;
+}
+
 function pageHandle(b) {
   const a = b && b.action;
   if (a !== 'pageList') return null;
@@ -121,6 +129,8 @@ function usersListFor_(sess) {
   }).map(r => ({
     act: actBy[String(r[1])] || { marks: 0, last: '' },
     username: String(r[0]), name: String(r[1]), nameEn: String(r[18] || ''), staffId: String(r[14] || ''), sex: String(r[15] || ''), dob: String(r[16] instanceof Date ? Utilities.formatDate(r[16], 'Africa/Cairo', 'yyyy-MM-dd') : (r[16] || '')),
+    // Mobile (users column T): the list was built without it, so every account read as «بدون موبايل».
+    phone: phoneCellText_(r[19]),
     role: String(r[2]).trim() === 'مسؤول' ? 'admin' : (String(r[2]).trim() === 'ولي أمر' ? 'parent' : 'servant'),
     cls: String(r[2]).trim() === 'ولي أمر' ? null : clsIdFromName(r[3]),
     kid: String(r[2]).trim() === 'ولي أمر' ? String(r[3]).trim() : undefined,

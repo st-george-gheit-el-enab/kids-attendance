@@ -3850,7 +3850,7 @@ function handleCore(b) {
           ksh.getRange(i + 1, 10).setValue(phNew);
         }
       } else {
-        ensureUserPhoneHeader(); sheet(TAB.users).getRange(row.row, 20).setValue(phNew);
+        ensureUserPhoneHeader(); const pr20 = sheet(TAB.users).getRange(row.row, 20); pr20.setNumberFormat('@'); pr20.setValue(phNew);
       }
     }
     auditLog(sess.username, 'تعديل بيانات مستخدم', String(row.v[0]) + ': الاسم → ' + nm);
