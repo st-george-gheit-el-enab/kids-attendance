@@ -885,7 +885,7 @@ export function App() {
         if (API_URL) return;
         if (shot === 'parent') { setRole('parent'); return; }
         setRole('admin');
-        if (shot === 'alertdetail' || shot === 'notif' || shot === 'kidguard' || shot === 'addkid' || shot === 'phoneclash') setSession({ token: 'shot', username: 'u5', name: 'أبونا / المسؤول', nameEn: 'Fr. / Admin', role: 'admin', cls: null, perms: { ...ALL_PERMS }, mustChange: false });
+        if (shot === 'alertdetail' || shot === 'notif' || shot === 'kidguard' || shot === 'addkid' || shot === 'phoneclash' || shot === 'adduser' || shot === 'permchips') setSession({ token: 'shot', username: 'u5', name: 'أبونا / المسؤول', nameEn: 'Fr. / Admin', role: 'admin', cls: null, perms: { ...ALL_PERMS }, mustChange: false });
         if (shot === 'adminkids') setAdminView('kids');
         if (shot === 'families') setAdminView('families');
         if (shot === 'adminusers') setAdminView('users');
@@ -899,6 +899,7 @@ export function App() {
         if (shot === 'notif') { setTimeout(() => setNotifOpen(true), 400); }
         if (shot === 'kidpage') { setTimeout(() => setSelectedKid(KIDS[0]), 400); }
         if (shot === 'addkid') { window.location.hash = '#/admin'; setAdminView('kids'); setKidAddOpen(true); }
+        if (shot === 'adduser' || shot === 'permchips') { window.location.hash = '#/admin'; setAdminView('users'); setNuOpen(true); }
         // Guardian-model shots (his 2026-12-01 redesign): seed demo guardian accounts so the
         // picker, the move panel, the phone clash and the parent flows have data to show.
         const GSEED = ['addkid', 'kidguard', 'phoneclash', 'parentkids', 'parentflag'];

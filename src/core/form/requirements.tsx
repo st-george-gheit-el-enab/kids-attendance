@@ -5,11 +5,11 @@ import { cleanName, validArName, validEnName } from '../../features/kids/domain/
 // ---- required-field feedback: lists ALL missing fields at once, marks them, polite AR/EN ----
 export type ReqItem = [string, string, string, boolean];
 
-export const reqStore: { bad: string[]; msg: string | null; subs: Set<() => void>; tm: any } = { bad: [], msg: null, subs: new Set(), tm: null };
+export const reqStore: { bad: string[]; msg: string | null; subs: Set<() => void>; tm: any; inline: boolean; lang: Lang } = { bad: [], msg: null, subs: new Set(), tm: null, inline: false, lang: 'ar' };
 
 export function reqEmit() { reqStore.subs.forEach(f => f()); }
 
-export function reqClear() { if (reqStore.bad.length || reqStore.msg) { reqStore.bad = []; reqStore.msg = null; reqEmit(); } }
+export function reqClear() { if (reqStore.bad.length || reqStore.msg) { reqStore.bad = []; reqStore.msg = null; reqStore.inline = false; reqEmit(); } }
 
 export function reqText(items: ReqItem[], lang: Lang): string | null {
     const bad = items.filter(x => !x[3]);
@@ -18,19 +18,20 @@ export function reqText(items: ReqItem[], lang: Lang): string | null {
     return lang === 'ar' ? `برجاء استكمال البيانات المطلوبة: ${names}.` : `Please complete the required fields: ${names}.`;
 }
 
-export function reqCheck(items: ReqItem[], lang: Lang): boolean {
+export function reqCheck(items: ReqItem[], lang: Lang, inline = false): boolean {
     const msg = reqText(items, lang);
     clearTimeout(reqStore.tm);
     if (!msg) { reqClear(); return true; }
-    reqStore.bad = items.filter(x => !x[3]).map(x => x[0]); reqStore.msg = msg; reqEmit();
+    reqStore.bad = items.filter(x => !x[3]).map(x => x[0]); reqStore.msg = inline ? null : msg; reqStore.inline = inline; reqStore.lang = lang; reqEmit();
     reqStore.tm = setTimeout(reqClear, 10000);
-    setTimeout(() => { const el: any = document.querySelector('[data-bad="1"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);
+    setTimeout(() => { const el: any = document.querySelector('[data-bad="1"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (inline && el) { const f: any = el.querySelector('input,select,textarea,button'); if (f && f.focus) f.focus({ preventScroll: true }); } }, 60);
     return false;
 }
 
 export function useReq() { const [, f] = useState(0); React.useEffect(() => { const sb = () => f(x => x + 1); reqStore.subs.add(sb); return () => { reqStore.subs.delete(sb); }; }, []); return reqStore; }
 
-export const rbF = (k: string): any => reqStore.bad.indexOf(k) > -1 ? { className: 'att-field att-bad', 'data-bad': '1' } : { className: 'att-field' };
+const reqInl = (): any => reqStore.inline ? { 'data-hint': reqStore.lang === 'ar' ? 'الخانة دي مطلوبة' : 'This field is required' } : {};
+export const rbF = (k: string): any => reqStore.bad.indexOf(k) > -1 ? { className: 'att-field att-bad', 'data-bad': '1', ...reqInl() } : { className: 'att-field' };
 
 export const rbP = (k: string): any => reqStore.bad.some(x => x.indexOf(k) === 0) ? { className: 'att-field att-bad', 'data-bad': '1' } : { className: 'att-field' };
 

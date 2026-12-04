@@ -169,7 +169,7 @@ export function UsersScreen(s: UsersScreenProps) {
             {nuRole !== 'parent' && !parentOnlyCreator && (session.role === 'admin' || session.perms['users'] || !!session.leader) && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
                 {(session.role === 'admin' ? permKeys : (!!session.leader && !session.perms['users'] ? permKeys.filter(k => LEADER_EFF.indexOf(k) !== -1) : permKeys.filter(k => session.perms[k]))).map(k => <button key={k} type="button" className={nuPerms[k] ? 'att-permt on' : 'att-permt'} onClick={() => setNuPerms(p => ({ ...p, [k]: !p[k] }))}>{(T as any)['perm_' + k][lang]}</button>)}
             </div>}
-            <button type="button" data-testid="nu-add-btn" className="att-btn att-btn-orange" disabled={nuBusy} style={nuBusy ? { opacity: 0.6 } : {}} onClick={() => { if (!reqCheck(nuItems(), lang)) return; askConfirm('add', async () => {
+            <button type="button" data-testid="nu-add-btn" className="att-btn att-btn-orange" disabled={nuBusy} style={nuBusy ? { opacity: 0.6 } : {}} onClick={() => { if (!reqCheck(nuItems(), lang, true)) return; askConfirm('add', async () => {
                 if (nuBusy) return;
                 { const em = nuEmail.trim().toLowerCase(); if (!gmailOk(em)) { flashErr('errGmailBad'); return; } if (users.some(u => String(u.id).toLowerCase() === em || String(u.email || '').toLowerCase() === em)) { flashErr('errEmailDup'); return; } }
                 if (!(nuRole === 'parent' || parentOnlyCreator) && !genderKey(nuSex)) { flashErr('errStaffSexReq'); return; }

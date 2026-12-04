@@ -746,3 +746,5 @@ body{margin:0;background:#FFF8EC;}
 /* filter preview: chip look, selected chip orange */
 [data-testid$="-filter"] .att-chip.on{background:var(--orange);color:#fff;border-color:var(--orange)}
 .att-dark [data-testid$="-filter"] .att-chip.on{background:var(--orange);color:#141B26;border-color:#F6A93B}
+.att-field.att-bad[data-hint]::after{content:attr(data-hint);display:block;margin-top:4px;font-size:12px;font-weight:700;color:var(--red,#C0392B);}
+.att-dark .att-field.att-bad[data-hint]::after{color:#ff9a8a;}
