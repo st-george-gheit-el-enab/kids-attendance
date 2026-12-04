@@ -28,7 +28,7 @@ const addDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:0
 
 export function useSched(call: Call, enabled: boolean) {
     const [d, setD] = useState<SD | null>(null);
-    const load = React.useCallback(() => { if (!enabled) return Promise.resolve(); return call('schedGet', {}).then((r: any) => { if (r && r.ok && r.fam) setD(r as SD); }).catch(() => {}); }, [enabled]);
+    const load = React.useCallback(() => { if (!enabled) return Promise.resolve(); return call('schedGet', { _bg: true }).then((r: any) => { if (r && r.ok && r.fam) setD(r as SD); }).catch(() => {}); }, [enabled]);
     useEffect(() => { if (!enabled) { setD(null); return; } load(); const vis = () => { if (document.visibilityState === 'visible') load(); }; document.addEventListener('visibilitychange', vis); const iv = window.setInterval(vis, 300000); return () => { document.removeEventListener('visibilitychange', vis); window.clearInterval(iv); }; }, [enabled]);
     return { d, setD, load };
 }

@@ -186,7 +186,7 @@ import type { Lang, Role, Session } from '../features/auth/domain/session';
 import { PUSH_APP_ID, pushUnlink } from '../core/push';
 import { KIDS, evalLevelColor, evalLevelEn, kidWho, waDefaultMsg } from '../features/kids/domain/kid';
 import type { GuardAcct, Kid } from '../features/kids/domain/kid';
-import { API_URL, DL_CACHE, apiCall, netBump, netPending } from '../core/api/client';
+import { API_URL, DL_CACHE, apiCall, netBump, netHeal, netPending } from '../core/api/client';
 import { WEEK, WEEK_LABELS, buildReport, gndSec, yearOk, yearSec } from '../features/attendance/domain/attendance';
 import type { FSec, Mark } from '../features/attendance/domain/attendance';
 import { FOLLOW_STATUS, fuWhen, isoAdd } from '../features/followup/domain/followup';
@@ -581,11 +581,12 @@ export function App() {
             if (alive && r && r.ok) setGuardReqs((r.reqs || []).map((x: any) => ({ id: x.id, kind: x.kind, parent: x.parent, kidCode: x.kidCode || undefined, kidName: x.kind === 'notmine' ? (x.kidCode || '') : x.text, done: false, status: x.status === 'open' ? undefined : x.status, propKid: x.propKid || undefined, prop: x.prop, parentName: x.parentName || undefined, kidsCount: x.kidsCount || undefined, created: x.created || undefined })));
         };
         greqSyncRef.current = pull;
-        pull();
+        // Let the first bootstrap have the server to itself; this one is background work.
+        const boot = window.setTimeout(pull, 1500);
         const iv = window.setInterval(pull, 60000);
         const vis = () => { if (document.visibilityState === 'visible') pull(); };
         document.addEventListener('visibilitychange', vis);
-        return () => { alive = false; window.clearInterval(iv); document.removeEventListener('visibilitychange', vis); };
+        return () => { alive = false; window.clearTimeout(boot); window.clearInterval(iv); document.removeEventListener('visibilitychange', vis); };
     }, [session?.token, role]);
     useEffect(() => { if (!API_URL || role !== 'parent') return; setHiddenKids(guardReqs.filter(r => r.kind === 'notmine' && !r.done && r.kidCode).map(r => String(r.kidCode))); }, [guardReqs, role]);
     const srvErrKey = makeSrvErrKey({  });
@@ -798,10 +799,11 @@ export function App() {
         if (!session) return;
         const tok = session.token;
         const pull = async () => { if (document.visibilityState !== 'visible' || netPending > 0) return; try { const r = await notificationsData.notifList({ token: tok, _bg: true }); if (r && r.ok) setNotifLoaded(true); if (r && r.ok) setNotifs(prev => { const first: any[] = r.items || []; const ids: Record<string, boolean> = {}; first.forEach(x => { ids[x.id] = true; }); const extra = prev.items.slice(first.length).filter(x => !ids[x.id]); return { items: sortNotes([...first, ...extra]), unread: r.unread || 0, more: extra.length ? prev.more : !!r.more }; }); } catch { /* offline */ } };
+        const boot = window.setTimeout(pull, 2200);
         const iv = window.setInterval(pull, 120000);
         const vis = () => { const now = Date.now(); if (now - lastPull.current < 45000) return; lastPull.current = now; pull(); };
         document.addEventListener('visibilitychange', vis);
-        return () => { window.clearInterval(iv); document.removeEventListener('visibilitychange', vis); };
+        return () => { window.clearTimeout(boot); window.clearInterval(iv); document.removeEventListener('visibilitychange', vis); };
     }, [session?.token]);
     useEffect(() => {
         if (!session || !PUSH_APP_ID) return;
@@ -1024,7 +1026,12 @@ export function App() {
         const tok = session.token;
         const check = () => { authData.session({ token: tok, _bg: true }).then(async r => { if (r && r.error === 'not_logged_in' && (await confirmKick(tok))) doKick(); }).catch(() => {}); };
         const iv = setInterval(check, 90000);
-        const vis = () => { if (document.visibilityState === 'visible' && Date.now() - lastSessChk.current > 45000) { lastSessChk.current = Date.now(); check(); } };
+        const vis = () => {
+            if (document.visibilityState !== 'visible') return;
+            // Calls that died while the app was in the background must not hold the screen.
+            netHeal();
+            if (Date.now() - lastSessChk.current > 45000) { lastSessChk.current = Date.now(); check(); }
+        };
         document.addEventListener('visibilitychange', vis);
         return () => { clearInterval(iv); document.removeEventListener('visibilitychange', vis); };
     }, [session?.token]);

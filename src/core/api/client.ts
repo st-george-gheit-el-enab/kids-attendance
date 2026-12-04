@@ -1,5 +1,3 @@
-
-
 export const API_URL = 'https://script.google.com/macros/s/AKfycbxPScek2Y-m_NC8_IWnJ1sin39LsHpOzq12v3LDXteakq9KxYDb-5T0h1p6T8AbtU7XWA/exec';
 
 // Reads are never de-duplicated; every other action is a write. An identical
@@ -16,10 +14,38 @@ export let netWrites = 0;
 
 export const netSubs = new Set<(n: number, w: number) => void>();
 
-export function netBump(d: number, write: boolean) { netPending += d; if (write) netWrites += d; netSubs.forEach(f => f(netPending, netWrites)); }
+// When the last in-flight call settled. Used to spot calls that died with the
+// app (iOS suspends a PWA mid-request): their promise never settles, so without
+// this the blocking loader would stay up for the rest of the session.
+export let netLastSettle = Date.now();
+
+// Bumped whenever the counters are reset, so a call that was already counted in
+// an older generation cannot pull the fresh count below zero when it settles late.
+export let netGen = 0;
+
+export function netBump(d: number, write: boolean, gen?: number) {
+    if (gen !== undefined && gen !== netGen) return;
+    netPending = Math.max(0, netPending + d);
+    if (write) netWrites = Math.max(0, netWrites + d);
+    if (d < 0) netLastSettle = Date.now();
+    netSubs.forEach(f => f(netPending, netWrites));
+}
+
+/** Drop counters that were left behind by calls suspended with the app, so the loader can never stick. */
+export function netHeal() {
+    if (netPending > 0 && Date.now() - netLastSettle > 12000) {
+        netGen++;
+        netPending = 0;
+        netWrites = 0;
+        netSubs.forEach(f => f(0, 0));
+    }
+}
 
 // Fetch-only actions that are not in READ_ACTIONS (they stay queued like before) but must say "loading", never "saving".
 export const LOAD_LABEL = new Set(['evGet', 'evMine', 'schedGet', 'compRoundList', 'followLoad', 'greqList', 'notifList', 'archList', 'srvAttList', 'addrStatus', 'guardianKidSearch', 'guardianEmailCheck', 'guardianSibMatch']);
+
+// A call that never comes back must not hold the screen: every request has a deadline.
+export const CALL_TIMEOUT_MS = 20000;
 
 export async function apiCall(action: string, payload: Record<string, unknown> = {}): Promise<any> {
     // _bg marks background refreshes: no loading overlay for those.
@@ -30,15 +56,17 @@ export async function apiCall(action: string, payload: Record<string, unknown> =
         const call = async () => {
             if (isWrite || action === 'login') return apiCallRaw(action, clean);
             let last: any;
-            for (let i = 0; i < 3; i++) {
-                try { return await apiCallRaw(action, clean); } catch (e) { last = e; if (i < 2) await new Promise(r => setTimeout(r, i === 0 ? 1200 : 2500)); }
+            const tries = (typeof navigator !== 'undefined' && navigator.onLine === false) ? 1 : 3;
+            for (let i = 0; i < tries; i++) {
+                try { return await apiCallRaw(action, clean); } catch (e) { last = e; if (i < tries - 1) await new Promise(r => setTimeout(r, i === 0 ? 1200 : 2500)); }
             }
             throw last;
         };
         if (_bg) return call();
         const lblWrite = isWrite && !LOAD_LABEL.has(action);
-        netBump(1, lblWrite);
-        try { return await call(); } finally { netBump(-1, lblWrite); }
+        const gen = netGen;
+        netBump(1, lblWrite, gen);
+        try { return await call(); } finally { netBump(-1, lblWrite, gen); }
     };
     if (READ_ACTIONS.has(action)) return run();
     const key = action + '|' + JSON.stringify(clean);
@@ -51,7 +79,14 @@ export async function apiCall(action: string, payload: Record<string, unknown> =
 
 // JSONP fallback removed (2026-12-02, security review #5): plain POST only.
 export async function apiCallRaw(action: string, payload: Record<string, unknown> = {}): Promise<any> {
-    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...payload }) });
-    if (!res.ok) throw new Error('http_' + res.status);
-    return await res.json();
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const tid = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch { /* noop */ } }, CALL_TIMEOUT_MS) : null;
+    try {
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...payload }), signal: ctrl ? ctrl.signal : undefined });
+        if (!res.ok) throw new Error('http_' + res.status);
+        return await res.json();
+    } finally {
+        if (tid) clearTimeout(tid);
+        netLastSettle = Date.now();
+    }
 }
