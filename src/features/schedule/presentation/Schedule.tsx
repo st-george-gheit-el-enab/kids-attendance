@@ -270,7 +270,7 @@ export const TodayBanner: React.FC<{ lang: Lang; d: SD; classes: Cls[]; role: st
     const recSet = new Set<string>(); const kc: Record<string, string> = {}; kids.forEach(k => { kc[k.id] = k.cls; });
     attRows.forEach(r => { if (r[0] === d.today && (r[3] || 'school') === kind && kc[r[1]]) recSet.add(kc[r[1]]); });
     const nm = (id: string) => (classes.find(c => c.id === id) || { name: { ar: id, en: id } }).name[lang];
-    const svcLabel = svcName || (kind === 'hymn' ? L(lang, 'الألحان', 'Hymns') : L(lang, 'مدارس أحد', 'Sunday school'));
+    const svcLabel = kind === 'hymn' ? L(lang, 'الألحان', 'Hymns') : kind === 'school' ? L(lang, 'مدارس أحد', 'Sunday school') : (svcName || kind);
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {active.length > 0 && <div className="att-card" style={{ borderColor: 'var(--orange)', background: 'rgba(242,140,40,.10)', display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}>{role === 'admin' ? L(lang, 'النهاردة فيه خدمة', 'Service today') : L(lang, 'النهاردة بتاخد حضور', 'Today you take attendance')}</div>
