@@ -1,25 +1,34 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { netPending, netSubs, netWrites } from '../api/client';
+import { CHURCH_IMG } from '../assets/churchImg';
 
-// Full-screen blocking overlay: covers the whole app (and any open sheet) and
-// swallows all taps until every in-flight operation finishes. Writes get the
-// saving wording, reads get the loading wording.
+// Full-screen blocking gate: while anything is loading it covers the whole app
+// (header, tabs, content and any open sheet) so nothing can be tapped until the
+// screen is ready, and then everything appears together. Writes keep the small
+// "saving" card; reads get the loading page.
 export function NetBar() {
     const [st, setSt] = React.useState({ n: netPending, w: netWrites });
+    const [on, setOn] = React.useState(netPending > 0);
     React.useEffect(() => { const f = (n: number, w: number) => setSt({ n, w }); netSubs.add(f); return () => { netSubs.delete(f); }; }, []);
-    if (st.n <= 0) return null;
+    // A call that answers in a blink should not flash the gate.
+    React.useEffect(() => {
+        if (st.n <= 0) { setOn(false); return; }
+        const tid = setTimeout(() => setOn(true), 180);
+        return () => clearTimeout(tid);
+    }, [st.n]);
+    if (st.n <= 0 || !on) return null;
     const en = (() => { try { return String(localStorage.getItem('att.lang.v1') || '').indexOf('en') > -1; } catch { return false; } })();
     const msg = st.w > 0
         ? (en ? 'Saving changes' : 'جاري حفظ التغييرات')
         : (en ? 'Loading data' : 'جاري تحميل البيانات');
-    const tabsEl = document.querySelector('.att-tabs') as HTMLElement | null;
-    if (st.w <= 0 && tabsEl) {
-        const all = Array.from(tabsEl.querySelectorAll('.att-tab'));
+    if (st.w <= 0) {
+        const tabsEl = document.querySelector('.att-tabs') as HTMLElement | null;
+        const all = tabsEl ? Array.from(tabsEl.querySelectorAll('.att-tab')) : [];
         const ix = Math.max(0, all.findIndex(e => e.classList.contains('active')));
-        const top = Math.round(tabsEl.getBoundingClientRect().bottom + 6);
         const kind = ['list', 'cards', 'cards', 'tiles', 'rows'][ix] || 'rows';
         const bar = (w: string, h = 13) => <div className="sk-l sh" style={{ width: w, height: h }} />;
-        return <div className="att-block att-skelpage" role="status" aria-busy="true" style={{ top: Math.max(0, top) }}><div className="sk-wrap">
+        return <div className="att-block att-skelpage att-gate" role="status" aria-busy="true"><div className="sk-wrap">
+            <div className="sk-brand"><img src={CHURCH_IMG} alt="" /><div className="sk-brand-t">{en ? 'St. George · Gheit El-Enab' : 'مارجرجس غيط العنب'}</div></div>
             <div className="sk-top"><span className="sk-ic"><i /></span><span className="sk-txt">{en ? 'Loading' : 'بيحمّل'}</span><span className="att-dots" aria-hidden="true"><i /><i /><i /></span></div>
             {kind === 'tiles' && <div className="sk-tiles">{[0, 1, 2, 3].map(i => <div key={i} className="sk-card sk-tile" style={{ animationDelay: (i * 0.08) + 's' }}>{bar('45%')}{bar('70%', 22)}</div>)}</div>}
             {kind === 'list' && <><div className="sk-chips">{[0, 1, 2, 3].map(i => <div key={i} className="sk-chip sh" />)}</div>{[0, 1, 2, 3, 4].map(i => <div key={i} className="sk-card sk-row" style={{ animationDelay: (i * 0.08) + 's' }}><div className="sk-av sh" /><div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>{bar((72 - i * 6) + '%')}{bar('38%', 9)}</div><div className="sk-pill sh" /></div>)}</>}
