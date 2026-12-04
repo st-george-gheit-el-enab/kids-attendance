@@ -75,7 +75,7 @@ import { makeMark } from '../features/attendance/domain/actions/mark';
 import { makeAssignClass } from '../features/staff/domain/actions/assignClass';
 import { makeSaveUserName } from '../features/staff/domain/actions/saveUserName';
 import { makeTogglePerm } from '../features/staff/domain/actions/togglePerm';
-import { buildPerms, role4Of } from '../features/staff/domain/rolePerms';
+import { buildPerms, canDo, role4Of } from '../features/staff/domain/rolePerms';
 import { makeToggleBlock } from '../features/staff/domain/actions/toggleBlock';
 import { makeToggleFull } from '../features/staff/domain/actions/toggleFull';
 import { makeUserPermList } from '../features/staff/domain/actions/userPermList';
@@ -1739,7 +1739,13 @@ export function App() {
     }, [caCount]);
     const compAccessScreen = CompAccessScreen({ aqBox, aqm, caApply, caCount, caDraft, caKey, caOn, caPg, caSave, caSaving, caSel, caSelT, clsList, compAccess, famTeachers, lang, role, setAdminView, setCaDraft, setCaPg, setCaSel, setCaSelT, setSelectedUser, users, visibleClasses });
 
-    const admin = adminView === 'home' ? adminHome
+    // «الإعدادات» is the way into this area for every role, but a خادم must not land on an admin
+    // dashboard: for him the same tab opens the settings page (about/owner/contact + his account),
+    // unless he was actually granted a tile that lives in the dashboard.
+    const r4Me = role4Of(session);
+    const pmMe = ((session && (session as any).perms) || {}) as Record<string, boolean | undefined>;
+    const adminHomeOk = r4Me !== 'teacher' || canDo(r4Me, pmMe, 'compaccess') || canDo(r4Me, pmMe, 'msgs') || canDo(r4Me, pmMe, 'coins');
+    const admin = adminView === 'home' ? (adminHomeOk ? adminHome : settingsScreen)
         : adminView === 'users' ? usersScreen
         : adminView === 'kids' ? adminKidsScreen
         : adminView === 'families' ? familiesScreen
