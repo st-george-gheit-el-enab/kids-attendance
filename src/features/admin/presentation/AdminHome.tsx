@@ -26,9 +26,19 @@ export function AdminHome(s: AdminHomeProps) {
         <div>
             <div className="att-title" style={{ fontSize: 20 }}>{t('adminPanel', lang)}</div>
             <div className="att-sub">{t('adminSub', lang)}</div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                <button type="button" data-testid="admin-about" className="att-mini" onClick={() => nav('/about')}>{lang === 'ar' ? 'عن التطبيق' : 'About the app'}</button>
-                <button type="button" data-testid="admin-credits" className="att-mini" onClick={() => nav('/credits')}>{lang === 'ar' ? 'من عمل التطبيق' : 'Credits'}</button>
+            <div className="att-tiles" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginTop: 12 }}>
+                <button type="button" data-testid="admin-about" className="att-tile att-tile-btn" onClick={() => nav('/about')}>
+                    <div className="att-tile-ic" style={{ background: '#E8EEF6' }}>{I.book}</div>
+                    <div className="att-tile-t">{lang === 'ar' ? 'عن التطبيق' : 'About the app'}</div>
+                </button>
+                <button type="button" data-testid="admin-owner" className="att-tile att-tile-btn" onClick={() => nav('/owner')}>
+                    <div className="att-tile-ic" style={{ background: '#FDEBDC' }}>{I.person}</div>
+                    <div className="att-tile-t">{lang === 'ar' ? 'المالك' : 'Owner'}</div>
+                </button>
+                <button type="button" data-testid="admin-contact" className="att-tile att-tile-btn" onClick={() => nav('/contact')}>
+                    <div className="att-tile-ic" style={{ background: '#E7F0E9' }}>{I.phone}</div>
+                    <div className="att-tile-t">{lang === 'ar' ? 'تواصل معانا' : 'Contact us'}</div>
+                </button>
             </div>
         </div>
         {(() => {

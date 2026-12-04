@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { apiCall } from '../../../core/api/client';
 import { ModeButtons } from '../../../core/ui/ModeButtons';
 import type { Lang } from '../../auth/domain/session';
+import { EMAIL_RE } from '../../auth/domain/validation';
+import { OWNER_IMG } from '../../../core/assets/ownerImg';
 
 const PORTFOLIO = 'https://beshoyadel1.github.io/';
 const GITHUB = 'https://github.com/Beshoyadel1';
@@ -16,24 +18,31 @@ function fp(): string {
     } catch { return 'anon'; }
 }
 
-/** Contact form: name + message go to the service mailbox through the server's contactSend action. */
+/** Contact form: name, email, age, phone and message go to the service mailbox through contactSend. */
 export function ContactForm({ lang }: { lang: Lang }) {
     const ar = lang === 'ar';
     const [name, setName] = useState('');
+    const [email, setEmail] = useState('');
+    const [age, setAge] = useState('');
+    const [phone, setPhone] = useState('');
     const [msg, setMsg] = useState('');
     const [busy, setBusy] = useState(false);
     const [state, setState] = useState<'idle' | 'ok' | 'err'>('idle');
     const [errTxt, setErrTxt] = useState('');
+    const fail = (m: string) => { setState('err'); setErrTxt(m); };
     const send = async () => {
         if (busy) return;
-        if (name.trim().length < 2 || msg.trim().length < 5) {
-            setState('err');
-            setErrTxt(ar ? 'اكتب اسمك والرسالة الأول.' : 'Write your name and message first.');
-            return;
-        }
+        const em = email.trim();
+        const ag = age.trim();
+        const ph = phone.trim();
+        if (name.trim().length < 2) return fail(ar ? 'اكتب اسمك الأول.' : 'Write your name first.');
+        if (!EMAIL_RE.test(em)) return fail(ar ? 'الإيميل شكله مش صح. راجعه.' : 'That email does not look right. Check it.');
+        if (!/^\d{1,3}$/.test(ag) || Number(ag) < 1 || Number(ag) > 120) return fail(ar ? 'اكتب السن بالأرقام.' : 'Write the age in numbers.');
+        if (ph.replace(/[^0-9]/g, '').length < 7) return fail(ar ? 'رقم التليفون ناقص. راجعه.' : 'The phone number looks short. Check it.');
+        if (msg.trim().length < 5) return fail(ar ? 'اكتب رسالتك.' : 'Write your message.');
         setBusy(true); setState('idle'); setErrTxt('');
         try {
-            const r = await apiCall('contactSend', { name: name.trim(), message: msg.trim(), fp: fp() });
+            const r = await apiCall('contactSend', { name: name.trim(), email: em, age: ag, phone: ph, message: msg.trim(), fp: fp() });
             if (r && r.ok) { setState('ok'); setMsg(''); }
             else {
                 setState('err');
@@ -42,26 +51,39 @@ export function ContactForm({ lang }: { lang: Lang }) {
                     ? (ar ? 'بعته كتير في وقت قصير. حاول بعد شوية.' : 'Too many messages in a short time. Try again later.')
                     : e === 'no_address'
                         ? (ar ? 'الإرسال مش متاح دلوقتي. كلم مسؤول الخدمة.' : 'Sending is not set up yet. Contact a service leader.')
-                        : (ar ? 'الرسالة ماوصلتش. حاول تاني.' : 'Your message did not send. Please try again.'));
+                        : e === 'bad_email'
+                            ? (ar ? 'الإيميل شكله مش صح. راجعه.' : 'That email does not look right. Check it.')
+                            : (ar ? 'الرسالة ماوصلتش. حاول تاني.' : 'Your message did not send. Please try again.'));
             }
         } catch (e) {
-            setState('err');
-            setErrTxt(ar ? 'الرسالة ماوصلتش. حاول تاني.' : 'Your message did not send. Please try again.');
+            fail(ar ? 'الرسالة ماوصلتش. حاول تاني.' : 'Your message did not send. Please try again.');
         }
         setBusy(false);
     };
+    const box: React.CSSProperties = { width: '100%', boxSizing: 'border-box', background: 'var(--bg)', border: '1.5px solid var(--line)', borderRadius: 12, padding: '12px 14px', fontFamily: 'inherit', fontSize: 15, color: 'var(--ink)', outline: 'none' };
     return <div className="att-card" data-testid="contact-form" style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: 0 }}>
-        <div className="att-title" style={{ fontSize: 16 }}>{ar ? 'تواصل معانا' : 'Contact us'}</div>
         <div className="att-field" style={{ margin: 0 }}>
             <label>{ar ? 'الاسم' : 'Name'}</label>
             <input data-testid="contact-name" value={name} onChange={e => setName(e.target.value)} maxLength={80} placeholder={ar ? 'اسمك' : 'Your name'} />
         </div>
         <div className="att-field" style={{ margin: 0 }}>
+            <label>{ar ? 'الإيميل' : 'Email'}</label>
+            <input data-testid="contact-email" dir="ltr" inputMode="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} maxLength={120} placeholder="you@example.com" />
+        </div>
+        <div className="att-field" style={{ margin: 0 }}>
+            <label>{ar ? 'السن' : 'Age'}</label>
+            <input data-testid="contact-age" dir="ltr" inputMode="numeric" value={age} onChange={e => setAge(e.target.value.replace(/[^0-9]/g, ''))} maxLength={3} placeholder="34" />
+        </div>
+        <div className="att-field" style={{ margin: 0 }}>
+            <label>{ar ? 'رقم التليفون' : 'Phone number'}</label>
+            <input data-testid="contact-phone" dir="ltr" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={25} placeholder="01xxxxxxxxx" />
+        </div>
+        <div className="att-field" style={{ margin: 0 }}>
             <label>{ar ? 'رسالتك' : 'Message'}</label>
-            <textarea data-testid="contact-message" value={msg} onChange={e => setMsg(e.target.value)} maxLength={1200} rows={4} style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', background: 'var(--bg)', border: '1.5px solid var(--line)', borderRadius: 12, padding: '12px 14px', fontFamily: 'inherit', fontSize: 15, color: 'var(--ink)', outline: 'none' }} placeholder={ar ? 'اكتب رسالتك هنا' : 'Write your message here'} />
+            <textarea data-testid="contact-message" value={msg} onChange={e => setMsg(e.target.value)} maxLength={1200} rows={4} style={{ ...box, resize: 'vertical' }} placeholder={ar ? 'اكتب رسالتك هنا' : 'Write your message here'} />
         </div>
         <button type="button" data-testid="contact-send" className="att-btn att-btn-orange" disabled={busy} onClick={send}>{busy ? (ar ? 'بنرسل...' : 'Sending...') : (ar ? 'إرسال' : 'Send')}</button>
-        {state === 'ok' && <div data-testid="contact-ok" style={{ color: 'var(--green, #2e7d32)', fontWeight: 700, fontSize: 13 }}>{ar ? 'وصلتنا رسالتك. شكرًا لك.' : 'We got your message. Thank you.'}</div>}
+        {state === 'ok' && <div data-testid="contact-ok" style={{ color: 'var(--green, #2e7d32)', fontWeight: 700, fontSize: 13 }}>{ar ? 'وصلتنا رسالتك. اسمك وإيميلك وصلوا معاها، وهنرد عليك على الإيميل ده.' : 'We got your message, with your name and email. We will reply to that address.'}</div>}
         {state === 'err' && <div data-testid="contact-err" style={{ color: 'var(--red)', fontWeight: 700, fontSize: 13 }}>{errTxt}</div>}
         <div className="att-sub" style={{ fontSize: 12 }}>{ar ? 'الرسالة بتروح لمسؤولي الخدمة على بريدهم، ومش بتتحفظ في التطبيق.' : 'Your message is emailed to the service leaders; nothing is stored in the app.'}</div>
     </div>;
@@ -78,9 +100,9 @@ function Page({ lang, dark, setDark, setLang, title, onBack, children }: { lang:
     </div>;
 }
 
-export function AboutScreen({ lang, dark, setDark, setLang, onBack, onCredits }: { lang: Lang; dark: boolean; setDark: (v: boolean) => void; setLang: (l: Lang) => void; onBack: () => void; onCredits: () => void }) {
+export function AboutScreen({ lang, dark, setDark, setLang, onBack }: { lang: Lang; dark: boolean; setDark: (v: boolean) => void; setLang: (l: Lang) => void; onBack: () => void }) {
     const ar = lang === 'ar';
-    return <Page lang={lang} dark={dark} setDark={setDark} setLang={setLang} title={ar ? 'عن التطبيق' : 'About'} onBack={onBack}>
+    return <Page lang={lang} dark={dark} setDark={setDark} setLang={setLang} title={ar ? 'عن التطبيق' : 'About the app'} onBack={onBack}>
         <div className="att-card" data-testid="about-screen" style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div className="att-title" style={{ fontSize: 17 }}>{ar ? 'تطبيق خدمة أطفال كنيسة مارجرجس غيط العنب' : 'Kids service app, St George Church, Gheit El Enab'}</div>
             <div style={{ fontSize: 14.5, lineHeight: 1.9 }}>
@@ -90,27 +112,46 @@ export function AboutScreen({ lang, dark, setDark, setLang, onBack, onCredits }:
             </div>
             {!ar && <div className="att-sub" style={{ fontSize: 12.5 }}>Every leader and teacher sees only what belongs to them.</div>}
         </div>
-        <ContactForm lang={lang} />
-        <button type="button" data-testid="about-credits-link" className="att-btn" style={{ background: 'var(--chip)', color: 'var(--title)' }} onClick={onCredits}>{ar ? 'مين عمل التطبيق؟' : 'Who made this app?'}</button>
     </Page>;
 }
 
-export function CreditsScreen({ lang, dark, setDark, setLang, onBack, onAbout }: { lang: Lang; dark: boolean; setDark: (v: boolean) => void; setLang: (l: Lang) => void; onBack: () => void; onAbout: () => void }) {
+/** Owners page: photo, name, a short warm blurb and his links. */
+export function OwnerScreen({ lang, dark, setDark, setLang, onBack }: { lang: Lang; dark: boolean; setDark: (v: boolean) => void; setLang: (l: Lang) => void; onBack: () => void }) {
     const ar = lang === 'ar';
     const link = (href: string, label: string, testid: string) => <a key={testid} data-testid={testid} href={href} target="_blank" rel="noopener noreferrer" className="att-btn" style={{ background: 'var(--chip)', color: 'var(--title)', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44 }}>{label}</a>;
-    return <Page lang={lang} dark={dark} setDark={setDark} setLang={setLang} title={ar ? 'من عمل التطبيق' : 'Credits'} onBack={onBack}>
-        <div className="att-card" data-testid="credits-screen" style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div className="att-title" style={{ fontSize: 22 }}>{ar ? 'بيشوي عادل' : 'Beshoy Adel'}</div>
-            <div style={{ color: 'var(--orange)', fontWeight: 800, fontSize: 14 }}>Flutter Developer</div>
-            <div style={{ fontSize: 14, lineHeight: 1.8 }}>{ar ? 'شغّال بـ Flutter و Dart، وخبرة أكتر من ٣ سنين في تطبيقات بتتنزل فعلاً.' : 'Flutter and Dart, 3+ years of production experience.'}</div>
-            <div style={{ fontSize: 14, lineHeight: 1.8 }}>{ar ? 'بيدرس ماجستير علوم الحاسب في الأكاديمية العربية للعلوم والتكنولوجيا (AASTMT).' : 'MSc in Computer Science at AASTMT.'}</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 6 }}>
-                {link(PORTFOLIO, ar ? 'الموقع الشخصي' : 'Portfolio', 'credit-portfolio')}
-                {link(GITHUB, 'GitHub', 'credit-github')}
-                {link(LINKEDIN, 'LinkedIn', 'credit-linkedin')}
+    return <Page lang={lang} dark={dark} setDark={setDark} setLang={setLang} title={ar ? 'المالك' : 'Owner'} onBack={onBack}>
+        <div className="att-card" data-testid="owner-screen" style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', textAlign: 'center' }}>
+            <img data-testid="owner-photo" src={OWNER_IMG} alt={ar ? 'بيشوي عادل' : 'Beshoy Adel'} style={{ width: 112, height: 112, borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--orange)', boxShadow: '0 8px 20px rgba(31,58,95,.22)' }} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <div className="att-title" style={{ fontSize: 22 }}>{ar ? 'بيشوي عادل' : 'Beshoy Adel'}</div>
+                <div style={{ color: 'var(--orange)', fontWeight: 800, fontSize: 14 }}>Flutter Developer</div>
+            </div>
+            <div dir={ar ? 'rtl' : 'ltr'} style={{ fontSize: 14, lineHeight: 1.9, textAlign: ar ? 'right' : 'left', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {ar
+                    ? <>
+                        <div>بيشوي عادل مطور تطبيقات Flutter، ومن أبناء الكنيسة. بيشتغل على تطبيقات الموبايل والويب من أكتر من ٣ سنين، وبيحب يبني حاجات بسيطة وسريعة الناس تستخدمها كل يوم من غير تعقيد.</div>
+                        <div>التطبيق ده هو اللي بناه بنفسه، من أول شاشة لحد السيرفر، عشان خدمة أطفال الكنيسة تلاقي كل حاجة في مكان واحد، ويوفّر على المسؤولين والأساتذة وقت ومجهود كل جمعة.</div>
+                        <div>وبيدرس ماجستير علوم الحاسب في الأكاديمية العربية للعلوم والتكنولوجيا.</div>
+                    </>
+                    : <>
+                        <div>Beshoy Adel is a Flutter developer and a member of the church. He has been building mobile and web apps for more than three years, and he likes making simple, fast things people can use every day without fuss.</div>
+                        <div>He built this app himself, from the first screen to the server, so the kids' service has everything in one place and the leaders and teachers save time and effort every Friday.</div>
+                        <div>He is studying for an MSc in Computer Science at the Arab Academy for Science, Technology and Maritime Transport.</div>
+                    </>}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%', marginTop: 4 }}>
+                {link(PORTFOLIO, ar ? 'الموقع الشخصي' : 'Portfolio', 'owner-portfolio')}
+                {link(GITHUB, 'GitHub', 'owner-github')}
+                {link(LINKEDIN, 'LinkedIn', 'owner-linkedin')}
             </div>
         </div>
+    </Page>;
+}
+
+/** Contact page: the five-field form on its own screen. */
+export function ContactScreen({ lang, dark, setDark, setLang, onBack }: { lang: Lang; dark: boolean; setDark: (v: boolean) => void; setLang: (l: Lang) => void; onBack: () => void }) {
+    const ar = lang === 'ar';
+    return <Page lang={lang} dark={dark} setDark={setDark} setLang={setLang} title={ar ? 'تواصل معانا' : 'Contact us'} onBack={onBack}>
         <ContactForm lang={lang} />
-        <button type="button" data-testid="credits-about-link" className="att-btn" style={{ background: 'var(--chip)', color: 'var(--title)' }} onClick={onAbout}>{ar ? 'عن التطبيق' : 'About the app'}</button>
     </Page>;
 }

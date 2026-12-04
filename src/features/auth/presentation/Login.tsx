@@ -9,7 +9,7 @@ import { ModeButtons } from '../../../core/ui/ModeButtons';
 import { CHURCH_IMG } from '../../../core/assets/churchImg';
 import { I } from '../../../core/i18n/icons';
 
-export function Login({ lang, onPick, onLiveLogin, dark, setDark, setLang, onAbout }: { lang: Lang; onPick: (r: Role) => void; onLiveLogin: (u: string, p: string, remember: boolean) => Promise<string | null>; dark: boolean; setDark: (v: boolean) => void; setLang: (l: Lang) => void; onAbout?: () => void }) {
+export function Login({ lang, onPick, onLiveLogin, dark, setDark, setLang }: { lang: Lang; onPick: (r: Role) => void; onLiveLogin: (u: string, p: string, remember: boolean) => Promise<string | null>; dark: boolean; setDark: (v: boolean) => void; setLang: (l: Lang) => void }) {
     const [role, setRole] = useState<Role>('servant');
     const [u, setU] = useState('');
     const [p, setP] = useState('');
@@ -59,6 +59,5 @@ export function Login({ lang, onPick, onLiveLogin, dark, setDark, setLang, onAbo
         </div>
         <div className="att-sub" style={{ textAlign: 'center' }}>{t('loginHint', lang)}</div>
         {!live && <div className="att-sub" style={{ textAlign: 'center', fontWeight: 700, color: 'var(--orange)' }}>{t('demoCreds', lang)}</div>}
-        {onAbout && <button type="button" data-testid="about-open" style={{ background: 'none', border: 'none', color: 'var(--title)', fontWeight: 700, fontSize: 13, cursor: 'pointer', padding: 6 }} onClick={onAbout}>{lang === 'ar' ? 'عن التطبيق' : 'About the app'}</button>}
     </div>;
 }
