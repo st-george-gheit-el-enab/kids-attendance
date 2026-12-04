@@ -5,7 +5,7 @@ import { T, t } from '../../../core/i18n/strings';
 import { I } from '../../../core/i18n/icons';
 import { REQ, ReqItem, rbF, rbP, reqCheck, reqHint, reqNames } from '../../../core/form/requirements';
 import { ageLabel, assignProblem, cairoTodayIso, cleanName, fmtDmy, genderKey } from '../../kids/domain/people';
-import { ALL_PERMS, PARENT_DEFAULT, Perms } from '../domain/permissions';
+import { ALL_PERMS, Perms } from '../domain/permissions';
 import { clsOf } from '../../families/domain/families';
 import { askConfirm } from '../../../core/ui/ConfirmHost';
 import { EMAIL_RE, displayEmail, gmailOk } from '../../auth/domain/validation';
@@ -139,7 +139,7 @@ export function UsersScreen(s: UsersScreenProps) {
         {session && session.role === 'admin' ? null : <div className="att-sub" style={{ fontSize: 12 }}>{parentOnlyCreator ? t('parentScopeNote', lang) : session && session.leader && !session.perms['users'] ? t('leaderManageNote', lang) : t('ownCreatedNote', lang)}</div>}
         {!session && <button type="button" className="att-btn att-btn-orange" onClick={() => setDemoMsg(t('demoNote', lang))}>{I.plus}{t('addServant', lang)}</button>}
         {session && !parentOnlyCreator && <div className="att-card" data-nu="1" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <button type="button" className="att-btn att-btn-orange" style={{ padding: '10px 14px', fontSize: 14 }} onClick={() => { if (!nuOpen) setNuPerms(parentOnlyCreator ? { viewAtt: true, guardian: true } : { viewAtt: true, recAtt: true }); setNuOpen(!nuOpen); }}>{I.plus}{t(parentOnlyCreator ? 'addParent' : 'addServant', lang)}<span style={{ marginInlineStart: 8 }}>{nuOpen ? '▲' : '▼'}</span></button>
+            <button type="button" className="att-btn att-btn-orange" style={{ padding: '10px 14px', fontSize: 14 }} onClick={() => setNuOpen(o => !o)}>{I.plus}{t(parentOnlyCreator ? 'addParent' : 'addServant', lang)}<span style={{ marginInlineStart: 8 }}>{nuOpen ? '▲' : '▼'}</span></button>
             {nuOpen && <>
             {!!session.leader && session.role !== 'admin' && !session.perms['users'] && <div className="att-sub" style={{ margin: 0 }}>{session.leaderStage === 'شباب' ? (lang === 'ar' ? 'أمين الشباب ينشئ حساب أستاذ لكل أسر الشباب (ولاد وبنات)' : 'The youth lead creates teacher accounts for all youth families (boys and girls)') : t('addScopedHint', lang) + ': ' + stageLbl(session.leaderStage || '') + ' ' + sexLbl(session.leaderSex || '')}</div>}
             {!(nuRole === 'parent' || parentOnlyCreator) && <div {...rbF('nu.sex')} style={{ margin: 0 }}><label>{t('sexPerson', lang)}{REQ}</label><div className="att-chips">{(['ذكر', 'أنثى'] as const).map(x => <button key={x} type="button" className={genderKey(nuSex) === genderKey(x) ? 'att-chip on' : 'att-chip'} onClick={() => { setNuSex(x); const cur = famOf(nuCls); if (cur && assignProblem(x, cur)) setNuCls(null); }}>{t(x === 'ذكر' ? 'sexStaffM' : 'sexStaffF', lang)}</button>)}</div></div>}
@@ -150,10 +150,9 @@ export function UsersScreen(s: UsersScreenProps) {
                 {!parentOnlyCreator && <button type="button" className={nuPicked && nuRole === 'servant' && !nuLead ? 'att-chip on' : 'att-chip'} onClick={() => { setNuRole('servant'); setNuLead(false); setNuPicked(true); setNuPerms({ viewAtt: true, recAtt: true }); }}>{lang === 'ar' ? 'أستاذ (أستاذ عادي)' : 'Teacher'}</button>}
             </div></div>
             {(nuPicked || parentOnlyCreator) && <>
-            {(session.role === 'admin' || session.perms['users'] || !!session.leader) && (() => {
-                const isPar = nuRole === 'parent' || parentOnlyCreator;
-                const allowed: string[] = isPar ? permKeys : session.role === 'admin' ? permKeys : (!!session.leader && !session.perms['users'] ? permKeys.filter((k: string) => LEADER_EFF.indexOf(k) !== -1) : permKeys.filter((k: string) => (session.perms as any)[k]));
-                const dflt: string[] = (isPar ? PARENT_DEFAULT : nuRole === 'admin' ? permKeys : nuLead ? LEADER_EFF.concat(['viewAtt', 'recAtt']) : ['viewAtt', 'recAtt']).filter((k: string, i: number, a: string[]) => a.indexOf(k) === i && (permKeys as string[]).indexOf(k) !== -1);
+            {nuRole !== 'parent' && !parentOnlyCreator && (session.role === 'admin' || session.perms['users'] || !!session.leader) && (() => {
+                const allowed: string[] = session.role === 'admin' ? permKeys : (!!session.leader && !session.perms['users'] ? permKeys.filter((k: string) => LEADER_EFF.indexOf(k) !== -1) : permKeys.filter((k: string) => (session.perms as any)[k]));
+                const dflt: string[] = (nuRole === 'admin' ? permKeys : nuLead ? LEADER_EFF.concat(['viewAtt', 'recAtt']) : ['viewAtt', 'recAtt']).filter((k: string, i: number, a: string[]) => a.indexOf(k) === i && (permKeys as string[]).indexOf(k) !== -1);
                 const lockedOf = (k: string) => dflt.indexOf(k) !== -1;
                 return <div data-testid="nu-perms" className="att-field" style={{ margin: 0 }}>
                     <label style={{ fontWeight: 800 }}>{lang === 'ar' ? 'الصلاحيات' : 'Permissions'}</label>
@@ -202,7 +201,7 @@ export function UsersScreen(s: UsersScreenProps) {
                 setNuBusy(true);
                 try {
                     const effNuRole = parentOnlyCreator ? 'parent' : nuRole;
-                    const r = await staffData.addUser({ token: session.token, name: cleanName(nuName), ...(effNuRole !== 'parent' ? { nameEn: cleanName(nuNameEn) } : {}), cls: effNuRole === 'servant' ? nuCls : null, leader: effNuRole === 'servant' && !!nuLead, email: nuEmail.trim().toLowerCase(), role: effNuRole, sex: effNuRole === 'parent' ? '' : nuSex, dob: nuDobIso, kid: effNuRole === 'parent' ? nuKid : null, perms: Array.from(new Set(Object.keys(nuPerms).filter(k => nuPerms[k]).concat(effNuRole === 'admin' ? permKeys : effNuRole === 'parent' ? PARENT_DEFAULT : nuLead ? LEADER_EFF.concat(['viewAtt', 'recAtt']) : ['viewAtt', 'recAtt']))).filter((k: string) => (permKeys as string[]).indexOf(k) !== -1) });
+                    const r = await staffData.addUser({ token: session.token, name: cleanName(nuName), ...(effNuRole !== 'parent' ? { nameEn: cleanName(nuNameEn) } : {}), cls: effNuRole === 'servant' ? nuCls : null, leader: effNuRole === 'servant' && !!nuLead, email: nuEmail.trim().toLowerCase(), role: effNuRole, sex: effNuRole === 'parent' ? '' : nuSex, dob: nuDobIso, kid: effNuRole === 'parent' ? nuKid : null, perms: Array.from(new Set(Object.keys(nuPerms).filter(k => nuPerms[k]).concat(effNuRole === 'admin' ? permKeys : nuLead ? LEADER_EFF.concat(['viewAtt', 'recAtt']) : ['viewAtt', 'recAtt']))).filter((k: string) => (permKeys as string[]).indexOf(k) !== -1) });
                     if (r && r.ok && effNuRole === 'servant' && nuLead) { const lr = await staffData.setLeader({ token: session.token, target: r.username, on: true, stage: nuLStage, sex: genderKey(nuSex) === genderKey('ذكر') ? 'ولاد' : 'بنات' }); if (!(lr && lr.ok)) flashErr(srvErrKey(lr)); }
                     if (r && r.ok) { setNuLead(false); setNuLStage(''); setNuLSex(''); setNuPicked(false); setNuDone({ username: r.username, password: r.password || '123456' }); setNuName(''); setNuEmail(''); setNuNameEn('');  setNuSex(''); setNuDob(''); setNuCls(null); setNuKid(null); setNuRole('servant'); setNuPerms({ viewAtt: true, recAtt: true }); refresh(true); }
                     else flashErr(srvErrKey(r));
@@ -328,8 +327,8 @@ export function UsersScreen(s: UsersScreenProps) {
                             {famsForSex(session && session.leader && session.role !== 'admin' && !session.perms['users'] ? clsList.filter((c: any) => c.stage === session.leaderStage && (session.leaderStage === 'شباب' || c.sex === session.leaderSex)) : clsList, sexEdits[u.id] !== undefined ? sexEdits[u.id] : u.sex, !!u.leader && u.leaderStage === 'شباب', u.cls).map(c => <button key={c.id} type="button" className={u.cls === c.id ? 'att-chip on' : 'att-chip'} onClick={() => assignClass(u, c.id)}><span className="att-dot" style={{ background: c.color }} />{c.name[lang]}</button>)}
                         </div>}
                     </div>}
-                {(!session || session.role === 'admin' || session.perms['users']) && (() => {
-                    const dfl: string[] = u.role === 'admin' ? permKeys : u.role === 'parent' ? PARENT_DEFAULT : (u.leader ? LEADER_EFF.concat(['viewAtt', 'recAtt']) : ['viewAtt', 'recAtt']);
+                {(!session || session.role === 'admin' || session.perms['users']) && u.role !== 'parent' && (() => {
+                    const dfl: string[] = u.role === 'admin' ? permKeys : (u.leader ? LEADER_EFF.concat(['viewAtt', 'recAtt']) : ['viewAtt', 'recAtt']);
                     const run = async (want: (k: string) => boolean) => { for (const k of permKeys) { const inh = dfl.indexOf(k) !== -1; const on = !!u.perms[k] || inh; if (!inh && on !== want(k)) await (togglePerm as any)(u, k); } };
                     // one toggle: all optional perms on -> clear them; anything off -> turn everything on.
                     // run() skips inherited/locked defaults, so they are never cleared.
@@ -339,7 +338,7 @@ export function UsersScreen(s: UsersScreenProps) {
                     </div>;
                 })()}
                 {(!session || session.role === 'admin' || session.perms['users']) && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
-                    {permKeys.map(k => { const inherited = u.role === 'admin' || (u.role === 'parent' ? PARENT_DEFAULT.indexOf(k) !== -1 : (['viewAtt', 'recAtt'].indexOf(k) !== -1 || (!!u.leader && LEADER_EFF.indexOf(k) !== -1))); const on = u.perms[k] || inherited; return <button key={k} type="button" disabled={inherited} title={inherited ? t('leaderInherited', lang) : undefined} className={on ? 'att-permt on' : 'att-permt'} style={inherited ? { opacity: .8, cursor: 'default' } : undefined} onClick={() => togglePerm(u, k)}>{(T as any)['perm_' + k][lang]}</button>; })}
+                    {permKeys.map(k => { const inherited = u.role === 'admin' || (u.role !== 'parent' && (['viewAtt', 'recAtt'].indexOf(k) !== -1 || (!!u.leader && LEADER_EFF.indexOf(k) !== -1))); const on = u.perms[k] || inherited; return <button key={k} type="button" disabled={inherited} title={inherited ? t('leaderInherited', lang) : undefined} className={on ? 'att-permt on' : 'att-permt'} style={inherited ? { opacity: .8, cursor: 'default' } : undefined} onClick={() => togglePerm(u, k)}>{(T as any)['perm_' + k][lang]}</button>; })}
                     {u.role !== 'parent' && session?.role === 'admin' && <button type="button" className={u.leader ? 'att-permt on' : 'att-permt'} title={t('leaderNote', lang)} onClick={async () => {
                         if (u.leader) { if (session) { setUBusy(u.id + ':leader'); setUsers(us => us.map(x => x.id === u.id ? { ...x, leader: false, leaderStage: '', leaderSex: '' } : x)); const r = await chainMut(() => runMut('setLeader', { target: u.id, on: false }, false)); setUBusy(null); refresh(true); return; } setUsers(us => us.map(x => x.id === u.id ? { ...x, leader: false, leaderStage: '', leaderSex: '' } : x)); return; }
                         setLeaderPick(leaderPick && leaderPick.id === u.id ? null : { id: u.id, stage: '', sex: '' });

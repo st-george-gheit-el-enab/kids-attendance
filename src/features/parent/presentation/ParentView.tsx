@@ -78,11 +78,9 @@ export function ParentView(s: ParentViewProps) {
         {session && role === 'parent' && <FilesParent lang={lang} call={filesCall} kidName={pv.name} />}
         {role === 'parent' && guardReqs.filter(r => r.kind === 'missing' && r.status && !r.done && (!API_URL || String(r.parent || '').toLowerCase() === String((session as any)?.guardianEmail || session?.username || '').toLowerCase())).map(r => { const pi = propInfo(r); if (!pi) return null; const by = pi.by; return <div key={r.id} data-testid={'conf-card-' + r.id} className="att-sibbox" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
             <div style={{ fontWeight: 800, fontSize: 15 }}>{t('confCardT', lang)}</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="att-dot" style={{ background: pi.color }} /><div style={{ fontSize: 14 }}><b>{(pi as any).masked ? '•••' : pi.name}</b>
-                {(pi as any).masked
-                    ? <div data-testid={'conf-masked-' + r.id} style={{ color: 'var(--muted)', fontSize: 12.5 }}>{t('confMasked', lang)}</div>
-                    : <><div style={{ color: 'var(--muted)', fontSize: 12.5 }}>{lang === 'ar' ? 'السن' : 'Age'}: {isNaN(by) ? '—' : num(new Date().getFullYear() - by, lang)} · {lang === 'ar' ? 'المرحلة' : 'Stage'}: {pi.stage || '—'}{pi.year && pi.stage !== 'حضانة' ? ' ' + num(pi.year, lang) : pi.stage === 'حضانة' ? ' ١' : ''}</div>
-                <div style={{ color: 'var(--muted)', fontSize: 12.5 }}>{t('reqFamL', lang)}: {pi.fam || '—'}</div></>}</div></div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="att-dot" style={{ background: pi.color }} /><div style={{ fontSize: 14 }}><b>{pi.name}</b>
+                <div style={{ color: 'var(--muted)', fontSize: 12.5 }}>{lang === 'ar' ? 'السن' : 'Age'}: {isNaN(by) ? '—' : num(new Date().getFullYear() - by, lang)} · {lang === 'ar' ? 'المرحلة' : 'Stage'}: {pi.stage || '—'}{pi.year && pi.stage !== 'حضانة' ? ' ' + num(pi.year, lang) : pi.stage === 'حضانة' ? ' ١' : ''}</div>
+                <div style={{ color: 'var(--muted)', fontSize: 12.5 }}>{t('reqFamL', lang)}: {pi.fam || '—'}</div></div></div>
             {r.status === 'waiting' ? <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" data-testid={'conf-yes-' + r.id} className="att-btn att-btn-orange" style={{ flex: 1, width: 'auto' }} onClick={() => answerProposal(r.id, true)}>{t('confYes', lang)}</button>
                 <button type="button" data-testid={'conf-no-' + r.id} className="att-btn att-btn-ghost" style={{ flex: 1, width: 'auto' }} onClick={() => answerProposal(r.id, false)}>{t('confNo', lang)}</button>

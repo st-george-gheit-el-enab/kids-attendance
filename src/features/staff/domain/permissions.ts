@@ -8,9 +8,6 @@ export const ALL_PERMS: Perms = { viewAtt: true, recAtt: true, guardian: true, n
 
 export const SERVANT_PERMS: Perms = { ...NO_PERMS, viewAtt: true, recAtt: true };
 
-/** Locked defaults for a guardian (ولي أمر) account: seeing his own children and their attendance. */
-export const PARENT_DEFAULT: string[] = ['viewAtt', 'guardian'];
-
 export interface SrvUser { nameEnMissing?: boolean; id: string; staffId?: string; sex?: string; dob?: string; name: { ar: string; en: string }; cls: string | null; full: boolean; blocked: boolean; perms: Perms; role?: string; kid?: string; email?: string; leader?: boolean; leaderStage?: string; leaderSex?: string; act?: { marks: number; last: string } }
 
 export const INIT_USERS: SrvUser[] = [
