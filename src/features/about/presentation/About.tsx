@@ -9,6 +9,7 @@ import { I, TI } from '../../../core/i18n/icons';
 const PORTFOLIO = 'https://beshoyadel1.github.io/';
 const GITHUB = 'https://github.com/Beshoyadel1';
 const LINKEDIN = 'https://www.linkedin.com/in/beshoy-adel311';
+const WHATSAPP = 'https://wa.me/201210209613';
 
 function fp(): string {
     try {
@@ -201,6 +202,7 @@ export function OwnerScreen({ lang, dark, setDark, setLang, onBack }: { lang: La
                 {link(PORTFOLIO, ar ? 'الموقع الشخصي' : 'Portfolio', 'owner-portfolio')}
                 {link(GITHUB, 'GitHub', 'owner-github')}
                 {link(LINKEDIN, 'LinkedIn', 'owner-linkedin')}
+                {link(WHATSAPP, ar ? 'واتساب' : 'WhatsApp', 'owner-whatsapp')}
             </div>
         </div>
     </Page>;
