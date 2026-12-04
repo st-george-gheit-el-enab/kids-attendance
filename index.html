@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF8EC">
+<script>(function(){try{var dk=null;var sd=localStorage.getItem('att.dark.v1');if(sd==='true')dk=true;else if(sd==='false')dk=false;if(dk===null)dk=!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var bg=dk?'#1D2B47':'#FFF8EC';var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute('content',bg);document.documentElement.style.background=bg;document.documentElement.setAttribute('data-dk',dk?'1':'0');}catch(e){}})();</script>
 <title>مارجرجس غيط العنب</title>
 <link rel="manifest" href="manifest.webmanifest" id="att-manifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -42,11 +43,14 @@ OneSignalDeferred.push(async function (OneSignal) {
  if(dk===null)dk=!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
  if(!dk)document.documentElement.className+=' landlight';
  if(force||!skip)document.documentElement.className+=' showland';
+ // while the landing is up, the status-bar colour must be the landing's own top colour
+ try{var tcL=document.querySelector('meta[name="theme-color"]');if(tcL&&/showland/.test(document.documentElement.className))tcL.setAttribute('content',dk?'#091531':'#FDF1DF')}catch(e){}
 }catch(e){}})();
-window.attEnter=function(){try{sessionStorage.setItem('att.entered','1')}catch(e){}document.documentElement.className=document.documentElement.className.replace(/\bshowland\b/,'');window.scrollTo(0,0);return false};
+window.attEnter=function(){try{sessionStorage.setItem('att.entered','1')}catch(e){}var light=document.documentElement.className.indexOf('landlight')>-1;document.documentElement.className=document.documentElement.className.replace(/\bshowland\b/,'');try{var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute('content',light?'#FFF8EC':'#1D2B47')}catch(e){}window.scrollTo(0,0);return false};
 </script>
 <style>#landing{display:none}.showland #landing{display:block}.showland #root{display:none}
-#landing{position:fixed;inset:0;z-index:99999;overflow:hidden;direction:rtl;color:#fff;font-family:'Noto Sans Arabic','Cairo',Tahoma,sans-serif;background:radial-gradient(ellipse at 50% 38%,#1d3c80 0%,#0b1a3a 60%,#070f26 100%)}
+#landing{position:fixed;inset:0;z-index:99999;overflow:hidden;direction:rtl;color:#fff;font-family:'Noto Sans Arabic','Cairo',Tahoma,sans-serif;background:radial-gradient(ellipse at 50% 38%,#1d3c80 0%,#0b1a3a 60%,#070f26 100%);--land-top:#091531}
+#landing::after{content:'';position:absolute;left:0;right:0;top:0;height:110px;pointer-events:none;background:linear-gradient(180deg,var(--land-top) 0%,rgba(0,0,0,0) 100%)}
 #landing{-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent;height:100vh;height:100dvh}
 #landing *{box-sizing:border-box;margin:0}
 #landing .bg i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.0;animation:lfloat 6s ease-in-out infinite,lfade 1.2s .1s forwards}
@@ -71,7 +75,7 @@ window.attEnter=function(){try{sessionStorage.setItem('att.entered','1')}catch(e
 #landing:not([dir=ltr]) h1{transform:translateX(90vw);animation-name:lR}#landing:not([dir=ltr]) .ch{transform:translateX(-90vw);animation-name:lL}
 #landing .chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:20px}
 #landing .chips b{font-size:13px;font-weight:700;padding:7px 14px;border-radius:30px;background:rgba(255,255,255,.08);border:1px solid rgba(242,140,40,.45);color:#ffe2bd;opacity:0;animation:lB .8s ease forwards}
-#landing .chips b:nth-child(1){animation-name:lR;animation-delay:2.2s}#landing .chips b:nth-child(2){animation-name:lT;animation-delay:2.4s}#landing .chips b:nth-child(3){animation-name:lL;animation-delay:2.6s}
+#landing .chips b:nth-child(1){animation-name:lR;animation-delay:.55s}#landing .chips b:nth-child(2){animation-name:lT;animation-delay:.7s}#landing .chips b:nth-child(3){animation-name:lL;animation-delay:.85s}
 #landing .go{margin-top:30px;display:inline-block;background:#F28C28;color:#0b1a3a;font-weight:900;font-size:19px;padding:15px 44px;border-radius:50px;text-decoration:none;box-shadow:0 12px 30px rgba(242,140,40,.4);opacity:0;transform:translateY(60vh);animation:lB 1s 2.9s cubic-bezier(.2,1,.3,1) forwards,lpulse 1.6s 4s ease-in-out infinite}
 @keyframes lpulse{50%{box-shadow:0 12px 40px rgba(242,140,40,.75);transform:scale(1.04)}}
 #landing .bar{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.08)}
@@ -80,9 +84,9 @@ window.attEnter=function(){try{sessionStorage.setItem('att.entered','1')}catch(e
 #landing.out{animation:lout .45s ease forwards}
 @keyframes lout{to{opacity:0;transform:scale(1.04)}}
 @media(prefers-reduced-motion:reduce){#landing *{animation-duration:.01s!important;animation-delay:0s!important}}
-#landing .ent{position:absolute;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom,0px));text-align:center;font-weight:800;font-size:17px;color:#F2B36B;opacity:0;animation:lB .9s 2.7s ease forwards,lblink 1.6s 3.8s ease-in-out infinite}@keyframes lblink{50%{opacity:.55}}
+#landing .ent{position:absolute;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom,0px));text-align:center;font-weight:800;font-size:17px;color:#F2B36B;opacity:0;animation:lB .9s .95s ease forwards,lblink 1.6s 2.1s ease-in-out infinite}@keyframes lblink{50%{opacity:.55}}
 /* landing follows the app theme: saved choice first, else the phone's setting */
-.landlight #landing{color:#1F3A5F;background:radial-gradient(ellipse at 50% 38%,#FFF1DC 0%,#FFF8EC 58%,#FBE9CF 100%)}
+.landlight #landing{color:#1F3A5F;background:radial-gradient(ellipse at 50% 38%,#FFF1DC 0%,#FFF8EC 58%,#FBE9CF 100%);--land-top:#FDF1DF}
 .landlight #landing .bg i:nth-child(2){background:#FFD9A8}
 .landlight #landing .logo .im{box-shadow:0 18px 48px rgba(31,58,95,.28),0 0 0 0 rgba(242,140,40,.5)}
 .landlight #landing .ch{color:#B8620B}

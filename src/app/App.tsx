@@ -247,7 +247,15 @@ import { QrOverlay } from '../features/kids/presentation/QrOverlay';
 export function App() {
     const [lang, setLang] = useLocalState<Lang>('att.lang.v1', 'ar');
     const [dark, setDark] = useLocalState<boolean>('att.dark.v1', (() => { try { return !!window.matchMedia('(prefers-color-scheme: dark)').matches; } catch { return false; } })());
-    useEffect(() => { document.body.style.background = dark ? '#1D2B47' : '#FFF8EC'; document.documentElement.style.background = dark ? '#1D2B47' : '#FFF8EC'; const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', dark ? '#1D2B47' : '#FFF8EC'); }, [dark]);
+    useEffect(() => {
+        const bg = dark ? '#1D2B47' : '#FFF8EC';
+        // While the landing is on screen the status bar must match the landing's own top edge,
+        // not the app background, or a mismatched strip shows above the gradient.
+        const land = document.documentElement.className.indexOf('showland') > -1;
+        const top = land ? (dark ? '#091531' : '#FDF1DF') : bg;
+        document.body.style.background = bg; document.documentElement.style.background = bg;
+        const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', top);
+    }, [dark]);
     // No saved choice yet: follow the phone's light/dark setting live. A manual toggle is saved and wins from then on.
     useEffect(() => {
         let mq: MediaQueryList | null = null; try { mq = window.matchMedia('(prefers-color-scheme: dark)'); } catch { /* no matchMedia */ }

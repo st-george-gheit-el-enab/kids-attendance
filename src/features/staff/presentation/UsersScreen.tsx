@@ -157,8 +157,15 @@ export function UsersScreen(s: UsersScreenProps) {
                 return <div data-testid="nu-perms" className="att-field" style={{ margin: 0 }}>
                     <label style={{ fontWeight: 800 }}>{lang === 'ar' ? 'الصلاحيات' : 'Permissions'}</label>
                     <div className="att-chips" style={{ marginBottom: 7 }}>
-                        <button type="button" data-testid="nu-perm-all" className="att-chip" onClick={() => setNuPerms(() => { const n: Record<string, boolean> = {}; allowed.forEach((k: string) => { n[k] = true; }); dflt.forEach((k: string) => { n[k] = true; }); return n; })}>{lang === 'ar' ? 'تحديد الكل' : 'Select all'}</button>
-                        <button type="button" data-testid="nu-perm-reset" className="att-chip" onClick={() => setNuPerms(() => { const n: Record<string, boolean> = {}; dflt.forEach((k: string) => { n[k] = true; }); return n; })}>{lang === 'ar' ? 'رجّع للافتراضي' : 'Reset to role defaults'}</button>
+                        <button type="button" data-testid="nu-perm-all" aria-pressed={allowed.every((k: string) => lockedOf(k) || !!nuPerms[k])} className="att-chip" onClick={() => setNuPerms(p => {
+                            // one toggle: press selects every permission, press again clears the optional ones.
+                            // Locked role defaults are never cleared, so they stay on.
+                            const allOn = allowed.every((k: string) => lockedOf(k) || !!p[k]);
+                            const n: Record<string, boolean> = {};
+                            if (allOn) { dflt.forEach((k: string) => { n[k] = true; }); }
+                            else { allowed.forEach((k: string) => { n[k] = true; }); dflt.forEach((k: string) => { n[k] = true; }); }
+                            return n;
+                        })}>{lang === 'ar' ? 'تحديد الكل' : 'Select all'}</button>
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
                         {allowed.map((k: string) => lockedOf(k)
@@ -323,9 +330,11 @@ export function UsersScreen(s: UsersScreenProps) {
                 {(!session || session.role === 'admin' || session.perms['users']) && u.role !== 'parent' && (() => {
                     const dfl: string[] = u.role === 'admin' ? permKeys : (u.leader ? LEADER_EFF.concat(['viewAtt', 'recAtt']) : ['viewAtt', 'recAtt']);
                     const run = async (want: (k: string) => boolean) => { for (const k of permKeys) { const inh = dfl.indexOf(k) !== -1; const on = !!u.perms[k] || inh; if (!inh && on !== want(k)) await (togglePerm as any)(u, k); } };
+                    // one toggle: all optional perms on -> clear them; anything off -> turn everything on.
+                    // run() skips inherited/locked defaults, so they are never cleared.
+                    const allOn = permKeys.every((k: string) => dfl.indexOf(k) !== -1 || !!(u.perms as any)[k]);
                     return <div className="att-chips" data-testid={'perm-ctl-' + u.id}>
-                        <button type="button" className="att-chip" onClick={() => run(() => true)}>{lang === 'ar' ? 'تحديد الكل' : 'Select all'}</button>
-                        <button type="button" className="att-chip" onClick={() => run(() => false)}>{lang === 'ar' ? 'رجّع للافتراضي' : 'Reset to role defaults'}</button>
+                        <button type="button" className="att-chip" aria-pressed={allOn} onClick={() => run(() => !allOn)}>{lang === 'ar' ? 'تحديد الكل' : 'Select all'}</button>
                     </div>;
                 })()}
                 {(!session || session.role === 'admin' || session.perms['users']) && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
