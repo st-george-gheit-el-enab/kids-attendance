@@ -1380,11 +1380,17 @@ function notifyAfter(b, res, sess) {
   } else if (a === 'broadcast') {
     const txt = String(b.text || '');
     if (!txt) return;
-    const users = usersActive().filter(u => u.role === 'servant' || u.role === 'parent');
+    const users = usersActive().filter(u => u.username !== me);
     const cls = b.cls ? String(b.cls) : '';
     const kidsOf = new Set(table(TAB.kids).data.filter(r => r[0] && (!cls || (clsIdFromName(r[2]) || String(r[2])) === cls)).map(r => String(r[0])));
-    const to = users.filter(u => u.username !== me && (u.role === 'parent' ? (u.kids || [u.kid]).some(k2 => kidsOf.has(String(k2))) : (!cls || familyRecipients(cls, '').indexOf(u.username) !== -1))).map(u => u.username);
-    notify(to.concat(adminNames(me)), 'broadcast', 'رسالة من الخدمة', txt, '');
+    const aud = String(b.aud || 'parents');
+    const parentsBC = users.filter(u => u.role === 'parent' && (u.kids || [u.kid]).some(k2 => kidsOf.has(String(k2))));
+    const teachersBC = users.filter(u => u.role === 'servant' && (!cls || famTeachersList().some(x => x.cls === cls && x.teacher === u.username) || (u.leader && leaderCovers(u, cls))));
+    const leadersBC = users.filter(u => u.role === 'servant' && u.leader && (!cls || leaderCovers(u, cls)));
+    const adminsBC = users.filter(u => u.role === 'admin');
+    const listBC = aud === 'teachers' ? teachersBC : aud === 'leaders' ? leadersBC : aud === 'admins' ? adminsBC
+      : aud === 'all' ? parentsBC.concat(teachersBC, adminsBC) : parentsBC;
+    notify(Array.from(new Set(listBC.map(u => u.username))), 'broadcast', 'رسالة من الخدمة', txt, '');
   } else if (a === 'compSubscribe' || a === 'compUnsubscribe') {
     notify(familyRecipients(String(b.code), me), 'comp', 'المسابقة', 'أسرة ' + famName(b.code) + (a === 'compSubscribe' ? ' اتضافت للمسابقة' : ' اتشالت من المسابقة'), '');
   }
@@ -3827,7 +3833,8 @@ function handleCore(b) {
 
   if (a === 'broadcast') {
     if (!need(sess, 'msgs')) return { ok: false, error: 'no_permission' };
-    auditLog(sess.username, 'تجهيز رسالة', 'لأهالي ' + (b.cls ? (clsNameFromId(b.cls) || b.cls) : 'كل الفصول') + ' (إرسال يدوي)');
+    const audName = { parents: 'الأهالي', teachers: 'الأساتذة', leaders: 'أمناء الخدمة', admins: 'المسؤولين', all: 'الكل' }[String(b.aud || 'parents')] || 'الأهالي';
+    auditLog(sess.username, 'إرسال رسالة', audName + ' · ' + (b.cls ? (clsNameFromId(b.cls) || b.cls) : 'كل الفصول'));
     return { ok: true };
   }
 

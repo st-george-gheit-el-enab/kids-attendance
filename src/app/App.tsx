@@ -417,6 +417,8 @@ export function App() {
     const [settings, setSettings] = useState({ backup: true, offline: true });
     const [bcCls, setBcCls] = useState<string | null>(null);
     const [bcText, setBcText] = useState('');
+    // Who the message goes to (his rule: pick the audience, see it before sending).
+    const [bcAud, setBcAud] = useState<'all' | 'parents' | 'teachers' | 'leaders' | 'admins'>('parents');
     const [bcSent, setBcSent] = useState(false);
     const [exportView, setExportView] = useState<'excel' | 'pdf' | null>(null);
     const [lsSession, setLsSession, sessSaved] = useLocalState<Session | null>('att.session.v1', null);
@@ -1349,21 +1351,49 @@ export function App() {
             <div className="att-sub" style={{ marginBottom: 6, fontWeight: 700 }}>{t('bcTo', lang)}</div>
             <FamTree lang={lang} testid="bc-tree" value={bcCls === null ? 'all' : bcCls} onChange={v => setBcCls(v === 'all' ? null : v)} fams={clsList as any} allLabel={t('bcAll', lang)} />
         </div>
+        {(() => {
+            const AUD: { k: 'all' | 'parents' | 'teachers' | 'leaders' | 'admins'; ar: string; en: string }[] = [
+                { k: 'parents', ar: 'أهالي الأطفال', en: 'Parents' },
+                { k: 'teachers', ar: 'الأساتذة', en: 'Teachers' },
+                { k: 'leaders', ar: 'أمناء الخدمة', en: 'Service leads' },
+                { k: 'admins', ar: 'المسؤولين', en: 'Admins' },
+                { k: 'all', ar: 'الكل', en: 'Everyone' },
+            ];
+            const inCls = (c: string) => !bcCls || c === bcCls;
+            const kidsHere = kids.filter(k => inCls(k.cls));
+            const parentsHere = users.filter(u => u.role === 'parent' && String(u.kid || '').split(',').map(x => x.trim()).some(code => kidsHere.some(k => k.id === code)));
+            const teachersHere = users.filter(u => u.role !== 'parent' && u.role !== 'admin' && (famTeachers.some(x => x.teacher === u.id && inCls(x.cls)) || (!!u.leader && (!bcCls || u.leaderStage === ((clsOf(bcCls) as any).stage || '')))));
+            const leadersHere = users.filter(u => !!u.leader);
+            const adminsHere = users.filter(u => u.role === 'admin');
+            const picked = bcAud === 'parents' ? parentsHere : bcAud === 'teachers' ? teachersHere : bcAud === 'leaders' ? leadersHere : bcAud === 'admins' ? adminsHere : parentsHere.concat(teachersHere).concat(adminsHere);
+            const names = picked.map(u => u.name[lang]);
+            return <>
+                <div className="att-chips" data-testid="bc-aud">{AUD.map(a => <button key={a.k} type="button" data-testid={'bc-aud-' + a.k} className={bcAud === a.k ? 'att-chip on' : 'att-chip'} onClick={() => { setBcAud(a.k); setBcSent(false); }}>{lang === 'ar' ? a.ar : a.en}</button>)}</div>
+                <div className="att-card" data-testid="bc-preview" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div style={{ fontWeight: 800, color: 'var(--title)' }}>{lang === 'ar' ? 'هيوصل لـ ' + num(picked.length, lang) + ' حساب' : 'Goes to ' + picked.length + ' accounts'}</div>
+                    <div className="att-sub" style={{ margin: 0 }}>{bcCls ? clsOf(bcCls).name[lang] : (lang === 'ar' ? 'كل الأسر' : 'All families')}</div>
+                    {names.length > 0 && <div className="att-sub" style={{ margin: 0, fontSize: 12 }}>{names.slice(0, 6).join('، ')}{names.length > 6 ? (lang === 'ar' ? ' وغيرهم' : ' and others') : ''}</div>}
+                    {names.length === 0 && <div className="att-sub" style={{ margin: 0, fontSize: 12 }}>{lang === 'ar' ? 'مفيش حد في الاختيار ده.' : 'Nobody in this selection.'}</div>}
+                </div>
+            </>;
+        })()}
         <textarea {...rbC('bc.text', 'att-textarea')} rows={4} placeholder={t('bcPh', lang)} value={bcText} onChange={e => { setBcText(e.target.value); setBcSent(false); }} />
         <div className="att-sub">{t('bcNote', lang)}</div>
         {bcSent && <div className="att-saved">{I.check}{t('bcDone', lang)} · {bcCls ? clsOf(bcCls).name[lang] : t('bcAll', lang)}</div>}
         <button type="button" className="att-btn att-btn-orange" disabled={bcBusy} style={bcBusy ? { opacity: 0.6 } : {}} onClick={async () => {
             if (bcBusy) return;
             if (!reqCheck([['bc.text', 'نص الرسالة', 'Message text', !!bcText.trim()]], lang)) return;
+            askConfirm('save', async () => {
             setBcBusy(true);
             if (session) {
-                const r = await runMut('broadcast', { cls: bcCls, text: bcText }, false);
+                const r = await runMut('broadcast', { cls: bcCls, text: bcText, aud: bcAud }, false);
                 if (r) { setBcSent(true); refresh(true); }
             } else {
                 setBcSent(true);
                 setAudit(a => [{ ar: `المسؤول جهّز رسالة لأهالي ${bcCls ? clsOf(bcCls).name.ar : 'كل الفصول'}`, en: `Admin prepared a message for ${bcCls ? clsOf(bcCls).name.en : 'all classes'} parents`, when: nowLine }, ...a]);
             }
             setBcBusy(false);
+            }, (lang === 'ar' ? 'هتبعت الرسالة لـ ' : 'Send the message to ') + (bcAud === 'parents' ? (lang === 'ar' ? 'أهالي الأطفال' : 'parents') : bcAud === 'teachers' ? (lang === 'ar' ? 'الأساتذة' : 'teachers') : bcAud === 'leaders' ? (lang === 'ar' ? 'أمناء الخدمة' : 'service leads') : bcAud === 'admins' ? (lang === 'ar' ? 'المسؤولين' : 'admins') : (lang === 'ar' ? 'الكل' : 'everyone')) + (bcCls ? ' · ' + clsOf(bcCls).name[lang] : ' · ' + t('bcAll', lang)) + (lang === 'ar' ? '. متأكد؟' : '. Sure?'));
         }}>{I.mega}{bcBusy ? t('saving', lang) : t('bcSend', lang)}</button>
     </AdminScreen>;
 
