@@ -32,6 +32,7 @@ import type { Mark } from '../features/attendance/domain/attendance';
 import type { Lang, Role, Session } from '../features/auth/domain/session';
 import type { SD } from '../features/schedule/presentation/Schedule';
 import type { SrvUser } from '../features/staff/domain/permissions';
+import { KidClaimSheet } from '../features/kids/presentation/KidClaimSheet';
 
 /** The shell's page markup: routes, overlays, dialogs and banners. All state and handlers come from app/App.tsx through `s`. */
 export interface AppViewProps {
@@ -170,6 +171,7 @@ export interface AppViewProps {
 
 export function AppView(s: AppViewProps) {
     const { LEADER_EFF, ackBusy, ackConfirmId, ackContact, addrSave, addrs, admin, alertThreshold, allDates, allInClass, attKindRef, attRows, attendance, awardCoins, bdel, bdelTxt, bulkProg, bulkRun, canEvalKid, canManageCoins, changePw, clearCoins, clsList, coinBusy, compScreen, confirmDel, conflictN, dark, dayLogScreen, dir, doAddKid, doDelete, doSaveKid, evalBusy, famPlace, famTeachers, flashMsg, followScreen, greqCall, guardianAccts, hiddenKids, hymnKid, hymnProg, hymns, isAcked, kidDraft, kidForm, kids, lang, liveLogin, lsQueue, marks, missingName, missingOpen, missingSent, moveBusy, moveKidGuardian, mustChange, navigate, normDigits, notMineAsk, offline, parentMyKids, parentView, permKeys, phoneClash, pv, qcats, qrOpen, refresh, role, roleChipCls, roleChipLbl, roleChipStyle, rq, runBdel, saveAskId, saveEval, schedD, schedOpen, selectedKid, selectedUser, session, setAckConfirmId, setAdminView, setBdel, setBdelTxt, setConfirmDel, setConflictN, setDark, setEditKidId, setGuardReqs, setHiddenKids, setHymnKid, setKidAddOpen, setKidDraft, setKidForm, setKidGuardPick, setLang, setMarks, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setNotifOpen, setPhoneClash, setQrOpen, setRole, setSaveAskId, setSaved, setSchedD, setSchedOpen, setSelectedKid, setSelectedUser, setSyncMsg, setUpdToast, setWaDraft, sexLbl, stageLbl, stats, svcTypes, syncMsg, todayEvals, toggleHymn, topbar, unlinkKid, updToast, users, waDraft } = s;
+    const [claimOpen, setClaimOpen] = React.useState(false);
     const loc = useLocation();
     return <FileCard dir={dir} lang={lang}>
         <EB>
@@ -183,6 +185,14 @@ export function AppView(s: AppViewProps) {
                 {topbar}
                 {conflictN > 0 && <div className="att-banner" data-testid="conflict-banner">{I.warn}<div style={{ flex: 1 }}>{t('conflictMsg', lang)} · {num(conflictN, lang)}</div><button type="button" className="att-mini att-mini-ghost" onClick={() => { writeConflicts([]); setConflictN(0); }}>{t('conflictOk', lang)}</button></div>}
                 {offline && <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{t('offlineMsg', lang)}</div></div>}
+                {<div style={{ display: 'flex', justifyContent: 'center', margin: '0 0 10px' }}>
+                    <button type="button" data-testid="mykids-add" className="att-btn att-btn-ghost" style={{ width: 'auto' }} onClick={() => setClaimOpen(true)}>{t('myKidsAdd' as any, lang)}</button>
+                </div>}
+                {claimOpen && <Sheet onClose={() => setClaimOpen(false)}><KidClaimSheet lang={lang as any} kids={kids as any} mine={parentMyKids.map(x => x.code)} onClose={() => setClaimOpen(false)} onAsk={k => {
+                    setGuardReqs(rs => [...rs, { id: 'r' + Date.now(), kind: 'missing', parent: (session && ((session as any).guardianEmail || session.username)) || '', kidName: k.name[lang], done: false }]);
+                    if (API_URL && session) greqCall('greqCreate', { kind: 'missing', text: t('myKidsClaim' as any, lang) + ': ' + k.name[lang] + ' — ' + k.id + (k.bdayIso ? ' — ' + k.bdayIso : '') });
+                    flashMsg(t('myKidMissingDone' as any, lang));
+                }} /></Sheet>}
                 {parentView || (session ? <div className="att-card" data-testid="parent-nokid" style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', textAlign: 'center', padding: 22 }}>
                     <div className="att-title" style={{ fontSize: 18 }}>{lang === 'ar' ? 'ابنك لسه مش مربوط بحسابك' : 'Your child is not linked to your account yet'}</div>
                     <div className="att-sub">{lang === 'ar' ? 'لو ابنك مش ظاهر، ابعت لنا بياناته وأمين الخدمة هيراجعها ويربطه بحسابك.' : 'If your child is not shown, send us the details and a service leader will review and link them.'}</div>
