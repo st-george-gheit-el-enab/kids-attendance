@@ -1739,13 +1739,10 @@ export function App() {
     }, [caCount]);
     const compAccessScreen = CompAccessScreen({ aqBox, aqm, caApply, caCount, caDraft, caKey, caOn, caPg, caSave, caSaving, caSel, caSelT, clsList, compAccess, famTeachers, lang, role, setAdminView, setCaDraft, setCaPg, setCaSel, setCaSelT, setSelectedUser, users, visibleClasses });
 
-    // «الإعدادات» is the way into this area for every role, but a خادم must not land on an admin
-    // dashboard: for him the same tab opens the settings page (about/owner/contact + his account),
-    // unless he was actually granted a tile that lives in the dashboard.
-    const r4Me = role4Of(session);
-    const pmMe = ((session && (session as any).perms) || {}) as Record<string, boolean | undefined>;
-    const adminHomeOk = r4Me !== 'teacher' || canDo(r4Me, pmMe, 'compaccess') || canDo(r4Me, pmMe, 'msgs') || canDo(r4Me, pmMe, 'coins');
-    const admin = adminView === 'home' ? (adminHomeOk ? adminHome : settingsScreen)
+    // «الإعدادات» is the way into this area for every role. A خادم gets the same page without the
+    // admin dashboard: AdminHome hides every tile the role may not use and titles itself for him,
+    // so he still has the three always tiles and his own account, and never a service dashboard.
+    const admin = adminView === 'home' ? adminHome
         : adminView === 'users' ? usersScreen
         : adminView === 'kids' ? adminKidsScreen
         : adminView === 'families' ? familiesScreen
