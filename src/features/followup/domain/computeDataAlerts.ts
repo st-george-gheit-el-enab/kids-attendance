@@ -76,7 +76,9 @@ export function computeDataAlerts(s: computeDataAlertsProps) {
                 tags: [AL('محتاج مراجعة', 'Needs review'), AL('الأسر', 'Families')], recs: [famRec(), ...bad.map(k => kidRec(k, true))] });
         });
         const tCount: Record<string, string[]> = {};
-        famTeachers.forEach(x => { (tCount[x.teacher] = tCount[x.teacher] || []).push(x.cls); });
+        // One family can hold several service rows (Sunday school + hymns), so count
+        // distinct families per teacher, never assignment rows.
+        famTeachers.forEach(x => { const arr = (tCount[x.teacher] = tCount[x.teacher] || []); if (arr.indexOf(x.cls) === -1) arr.push(x.cls); });
         (users as SrvUser[]).forEach(u => {
             const uRec = (): DRec => ({ code: String(u.id), name: u.name[lang], color: '#7E6BC9',
                 rows: [[AL('الكود', 'Code'), String(u.id)], [AL('الاسم', 'Name'), u.name[lang]], [AL('الدور', 'Role'), String(u.role || '—')], [AL('الميلاد', 'Born'), dobTxt(u.dob)], [AL('الأسرة', 'Family'), famNameOf(u.cls) || '—']] });

@@ -220,7 +220,11 @@ export function UsersScreen(s: UsersScreenProps) {
                 style={{ all: 'unset', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 12px', cursor: 'pointer', opacity: u.blocked ? .55 : 1, width: '100%', boxSizing: 'border-box', minWidth: 0 }}>
                 {selChk('user', u.id, userBulkOk(u))}<div className="att-avatar" style={{ flexShrink: 0, width: 38, height: 38, fontSize: 14, background: u.blocked ? 'var(--muted)' : (u.cls ? clsOf(u.cls).color : 'var(--navy)') }}>{u.name[lang][0]}</div>
                 <div style={{ flex: 1, minWidth: 0, textAlign: 'start', overflowWrap: 'anywhere' }}>
-                    <div style={{ fontWeight: 700, fontSize: 14 }}>{u.name[lang]}<IdTag id={u.staffId || u.id} /><span dir="ltr" className="att-sub" style={{ marginInlineStart: 6, fontSize: 11, display: 'inline-block', maxWidth: '100%', overflowWrap: 'anywhere' }}>{displayEmail(u)}</span></div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, fontSize: 14, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.name[lang]}</div>
+                        <span style={{ flexShrink: 0, display: 'inline-flex' }}><IdTag id={u.staffId || u.id} /></span>
+                    </div>
+                    <div dir="ltr" className="att-sub" style={{ marginTop: 5, fontSize: 11, textAlign: 'start', overflowWrap: 'anywhere' }}>{displayEmail(u)}</div>
                     <div style={{ fontSize: 11, color: 'var(--muted)' }}>{u.role === 'parent' ? t('roleParent', lang) + (u.kid && kids.find(k => k.id === u.kid) ? ' · ' + kids.find(k => k.id === u.kid)!.name[lang] : '') : (() => { const eff = (k: string) => u.perms[k as keyof Perms] || (u.leader && LEADER_EFF.indexOf(k) !== -1); const fam = [...new Set(famTeachers.filter(x => x.teacher === u.id).map(x => x.cls))]; const scope = u.leader ? (u.leaderStage ? `${t(u.leaderSex === 'بنات' ? 'leaderScopeF' : 'leaderScope', lang)} ${stageLbl(u.leaderStage)}${u.leaderStage === 'شباب' ? '' : ' ' + sexLbl(u.leaderSex || '')}` : t('allClasses', lang)) : (fam.length ? fam.map(cid => clsOf(cid).name[lang]).join(' + ') : (u.cls ? clsOf(u.cls).name[lang] : t('allClasses', lang))); return `${scope} · ${num(permKeys.filter(eff).length, lang)}/${num(permKeys.length, lang)}`; })()}</div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 3 }}>
                         {u.blocked ? <span className="att-perm" style={{ background: 'var(--red-bg)', color: 'var(--red-t)', whiteSpace: 'normal', maxWidth: '100%' }}>{t('blockedTag', lang)}</span>
@@ -232,7 +236,7 @@ export function UsersScreen(s: UsersScreenProps) {
                 {selKind !== 'user' && canManageU(u) && !(session && u.id === session.username) && <span className="att-mini att-mini-red" role="button" aria-label={t('delUser', lang)} data-testid={'user-del-' + u.id} style={{ flexShrink: 0 }} onClick={e => { e.stopPropagation(); setConfirmDel({ kind: 'user', id: u.id, name: u.name[lang] }); }}>{I.trash}</span>}
             </button>
             {expandedUser === u.id && <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 10, borderTop: '1px solid var(--line)' }}>
-                <div className="att-sub" style={{ paddingTop: 10, display: 'flex', alignItems: 'center', gap: 6 }}>{lang === 'ar' ? 'الإيميل' : 'Email'}: <span dir="ltr" style={{ fontWeight: 700 }}>{displayEmail(u)}</span></div>
+                <div className="att-sub" style={{ paddingTop: 10, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>{lang === 'ar' ? 'الإيميل' : 'Email'}: <span dir="ltr" style={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{displayEmail(u)}</span><button {...copyBtnProps(() => String(displayEmail(u) || ''), lang, 'user-email-copy', 'نسخ الإيميل')}>{t('copy', lang)}</button></div>
                 {canManageU(u) && <div {...rbP('un.' + u.id + '.')} style={{ margin: 0 }}>
                     <label>{t('editName', lang)}{REQ}</label>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
