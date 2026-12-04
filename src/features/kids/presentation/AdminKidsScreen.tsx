@@ -160,9 +160,9 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
                     }}>{t('emailAskNo', lang)}</button>
                 </div>
             </div>}
-            <div {...rbF('kid.phone')}><label>{t('guardianPhoneOpt', lang)}</label><PhoneField lang={lang} value={kidForm.motherPhone} onChange={v => setKidForm({ ...kidForm, motherPhone: v })} /></div>
+            <div {...rbF('kid.phone')}><label>{t('guardianPhoneOpt', lang)}</label><PhoneField lang={lang} value={kidForm.motherPhone} onChange={v => setKidForm({ ...kidForm, motherPhone: v })} testId="kid-guardian" /></div>
             <div className="att-field"><label>{lang === 'ar' ? 'تاريخ ميلاد ولي الأمر (اختياري)' : 'Guardian birth date (optional)'}</label><DateInput value={kidForm.motherDob} max={cairoTodayIso()} onChange={e => setKidForm({ ...kidForm, motherDob: e.target.value })} />{kidForm.motherDob ? <div className="att-sub" data-testid="guardian-age-new">{t('ageLbl', lang)}: {ageLabel(kidForm.motherDob, cairoTodayIso(), lang, n => num(n, lang))}</div> : null}</div>
-            <div className="att-field"><label>{t('kidPh', lang)}</label><PhoneField lang={lang} value={kidForm.kidPhone} onChange={v => setKidForm({ ...kidForm, kidPhone: v })} /></div>
+            <div className="att-field"><label>{t('kidPh', lang)}</label><PhoneField lang={lang} value={kidForm.kidPhone} onChange={v => setKidForm({ ...kidForm, kidPhone: v })} testId="kid-self" /></div>
             {kidGuardPick && <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <span className="att-chip" data-testid="kid-guard-picked" style={{ whiteSpace: 'normal' }}>{lang === 'ar' ? 'ولي الأمر: ' : 'Guardian: '}{kidGuardPick.nameAr || kidGuardPick.nameEn}{kidGuardPick.phone ? ' · ' + kidGuardPick.phone : ''}</span>
                     <button type="button" className="att-mini att-mini-ghost" data-testid="kid-guard-clear" onClick={() => setKidGuardPick(null)}>{t('guardPickedClear', lang)}</button>
@@ -283,9 +283,9 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
                     })()}
                     <div className="att-sub" style={{ margin: 0 }}>{t('sibLinkNote', lang)}</div>
                 </div>}
-                <div className="att-field"><label>{t('guardianPhoneOpt', lang)}</label><PhoneField lang={lang} value={kidDraft.guardianPhone} onChange={v => setKidDraft({ ...kidDraft, guardianPhone: v })} /></div>
+                <div className="att-field"><label>{t('guardianPhoneOpt', lang)}</label><PhoneField lang={lang} value={kidDraft.guardianPhone} onChange={v => setKidDraft({ ...kidDraft, guardianPhone: v })} testId="draft-guardian" /></div>
                 <div className="att-field"><label>{lang === 'ar' ? 'تاريخ ميلاد ولي الأمر (اختياري)' : 'Guardian birth date (optional)'}</label><DateInput value={kidDraft.motherDob || ''} max={cairoTodayIso()} onChange={e => setKidDraft({ ...kidDraft, motherDob: e.target.value })} />{kidDraft.motherDob ? <div className="att-sub" data-testid="mother-age-edit">{t('ageLbl', lang)}: {ageLabel(kidDraft.motherDob, cairoTodayIso(), lang, n => num(n, lang))}</div> : null}</div>
-                <div className="att-field"><label>{t('kidPh', lang)}</label><PhoneField lang={lang} value={kidDraft.kidPhone} onChange={v => setKidDraft({ ...kidDraft, kidPhone: v })} /></div>
+                <div className="att-field"><label>{t('kidPh', lang)}</label><PhoneField lang={lang} value={kidDraft.kidPhone} onChange={v => setKidDraft({ ...kidDraft, kidPhone: v })} testId="draft-self" /></div>
                 <AddrEditor kid={k} lang={lang} addr={addrs.find(a => a.kid === k.id) || null} canEdit={true} onAddr={addrSave} />
                 {sibAskEdit && sibAskEdit.kid === k.id && <div className="att-note" data-testid="sib-ask-edit" style={{ display: 'flex', flexDirection: 'column', gap: 8, border: '1.5px dashed var(--orange)' }}>
                     <div style={{ fontWeight: 800 }}>{t('sibFoundT', lang)}</div>
