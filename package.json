@@ -5,7 +5,9 @@
   "description": "مارجرجس غيط العنب — kids service attendance PWA",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "esbuild src/main.tsx --bundle --minify --outfile=bundle.js --loader:.css=css --jsx=automatic --define:SHOT_HOOKS=false --define:process.env.NODE_ENV='\"production\"'"
+    "build": "esbuild src/main.tsx --bundle --minify --outfile=dist/bundle.js --loader:.css=css --jsx=automatic --define:SHOT_HOOKS=false --define:process.env.NODE_ENV='\"production\"'",
+    "build:test": "npm run build && cp dist/bundle.js dist/bundle.css test/ && echo 'now bump test/index.html version + test/sw.js cache'",
+    "build:root": "npm run build && cp dist/bundle.js dist/bundle.css . && echo 'now bump index.html version + sw.js cache'"
   },
   "dependencies": {
     "esbuild": "^0.28.2",
