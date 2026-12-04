@@ -548,6 +548,7 @@ export const T = {
     oneFamilyErr: { ar: 'الأستاذ العادي يتكلّف بأسرة واحدة بس — شيله من أسرته الحالية الأول', en: 'An ordinary ostaz is assigned one family only - remove him from his current family first' },
     ownerProt: { ar: 'حساب مالك النظام محمي ولا يمكن تعديله', en: 'The owner account is protected and cannot be changed' },
     noPermGen: { ar: 'مفيش صلاحية للحساب ده', en: 'This account has no permission' },
+    permChanged: { ar: 'صلاحياتك اتغيّرت من المسؤول. التطبيق اتحدّث على الأساس الجديد.', en: 'Your permissions were changed by the admin. The app is updated to the new set.' },
     ackStale: { ar: 'الغياب اتغيّر — القايمة اتحدّثت، راجع التنبيه تاني', en: 'Attendance changed — the list was refreshed, review the alert again' },
     noAlerts: { ar: 'مفيش غياب محتاج متابعة دلوقتي', en: 'No absence follow-ups right now' },
     absencesUnit: { ar: 'غياب', en: 'absent' },

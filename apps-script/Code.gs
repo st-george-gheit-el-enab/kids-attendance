@@ -1499,6 +1499,8 @@ function ownerResetEmailHtml(code) {
 }
 // Reset-by-email: the owner, plus any NON-admin active account whose username is an email. Same answer for every address.
 function fgIsOwner(email) { return email === String(OWNER_USERNAME).toLowerCase(); }
+// Managing admin accounts (add, block, reset, delete, promote/demote) belongs to the owner alone.
+function ownerOnly(sess) { return !!sess && String(sess.username || '').trim().toLowerCase() === String(OWNER_USERNAME).trim().toLowerCase(); }
 function fgKeys(email) { if (fgIsOwner(email)) return { code: 'ownerFgCode', rate: 'ownerFgRate' }; const h = sha256('fg:' + email).slice(0, 24); return { code: 'fgc_' + h, rate: 'fgr_' + h }; }
 function fgEligibleRow(email) {
   const row = findUserRow(email);
@@ -1665,7 +1667,9 @@ function handleCore(b) {
   if (sess.mustChange && a !== 'changePassword' && a !== 'logout') return { ok: false, error: 'must_change' };
 
   { const og = ownerGuard(a, b, sess); if (og) return og; }
-  if (a === 'session') return { ok: true };
+  // The live session check also returns the current permissions, so a permission change
+  // reaches the person on his next app start / return to the app, without a re-login.
+  if (a === 'session') return { ok: true, perms: (sess.perms || []), role: sess.role, leader: !!sess.leader, leaderStage: sess.leaderStage || '', leaderSex: sess.leaderSex || '' };
 
   if (a === 'logout') {
     revokeToken(b.token);
@@ -2081,6 +2085,8 @@ function handleCore(b) {
     const row = findUserRow(b.target || b.username);
     if (!row) return { ok: false, error: 'no_user' };
     if (!canManageUser(row)) return { ok: false, error: 'no_permission' };
+    // Only the owner promotes to admin or demotes an admin.
+    if ((String(row.v[2]).trim() === 'مسؤول' || String(b.role) === 'admin') && !ownerOnly(sess)) return { ok: false, error: 'owner_only' };
     if (String(row.v[2]).trim() === 'مسؤول' && String(b.role) !== 'admin') { const adminsSR = table(TAB.users).data.filter(r => String(r[2]).trim() === 'مسؤول' && String(r[5]).trim() === 'نشط').length; if (adminsSR <= 1) return { ok: false, error: 'last_admin' }; }
     const newRole = String(b.role) === 'admin' ? 'مسؤول' : 'خادم';
     sheet(TAB.users).getRange(row.row, 3).setValue(newRole);
@@ -2096,7 +2102,7 @@ function handleCore(b) {
   if (a === 'setBlocked') {
     const row = findUserRow(b.target || b.username);
     if (!row) return { ok: false, error: 'no_user' };
-    if (String(row.v[2]).trim() === 'مسؤول' && sess.role !== 'admin') return { ok: false, error: 'no_permission' };
+    if (String(row.v[2]).trim() === 'مسؤول' && !ownerOnly(sess)) return { ok: false, error: 'owner_only' };
     if (row.v[0] === sess.username) return { ok: false, error: 'cannot_block_self' };
     if (!canManageUser(row)) return { ok: false, error: 'no_permission' };
     sheet(TAB.users).getRange(row.row, 6).setValue(b.blocked ? 'موقوف مؤقتًا' : 'نشط');
@@ -2107,7 +2113,7 @@ function handleCore(b) {
   if (a === 'setClass') {
     const row = findUserRow(b.target || b.username);
     if (!row) return { ok: false, error: 'no_user' };
-    if (String(row.v[2]).trim() === 'مسؤول' && sess.role !== 'admin') return { ok: false, error: 'no_permission' };
+    if (String(row.v[2]).trim() === 'مسؤول' && !ownerOnly(sess)) return { ok: false, error: 'owner_only' };
     if (!canManageUser(row)) return { ok: false, error: 'no_permission' };
     // Data integrity: column 4 of a PARENT row stores the parent→kid linkage,
     // not a class binding. Never let a class assignment overwrite it.
@@ -2193,6 +2199,8 @@ function handleCore(b) {
     // stage+branch (his «لا مينفعش» rule).
     const leaderScopedCreate = sess.role === 'servant' && leaderScoped(sess);
     if (!need(sess, 'users') && !leaderScopedCreate) return { ok: false, error: 'no_permission' };
+    // Creating an admin account belongs to the owner alone.
+    if (String(b.role) === 'admin' && !ownerOnly(sess)) return { ok: false, error: 'owner_only' };
     // His 2026-11-26 rule: login = the typed English name (auto " 2" suffix on a clash); password 123456, forced change.
     // The server derives it; the client sends no username. The demo seed still passes its own.
     let uname = String(b.username || '').trim();
@@ -2433,7 +2441,7 @@ function handleCore(b) {
     if (!need(sess, 'users')) return { ok: false, error: 'no_permission' };
     const row = findUserRow(b.target || b.username);
     if (!row) return { ok: false, error: 'no_user' };
-    if (String(row.v[2]).trim() === 'مسؤول' && sess.role !== 'admin') return { ok: false, error: 'no_permission' };
+    if (String(row.v[2]).trim() === 'مسؤول' && !ownerOnly(sess)) return { ok: false, error: 'owner_only' };
     if (!canManageUser(row)) return { ok: false, error: 'no_permission' };
     const temp = (Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '')).slice(0, 16);
     sheet(TAB.users).getRange(row.row, 8).setValue(pwHash_(temp));
@@ -3698,7 +3706,7 @@ function handleCore(b) {
   if (a === 'deleteUser') {
     const row = findUserRow(b.target || b.username);
     if (!row) return { ok: false, error: 'no_user' };
-    if (String(row.v[2]).trim() === 'مسؤول' && sess.role !== 'admin') return { ok: false, error: 'no_permission' };
+    if (String(row.v[2]).trim() === 'مسؤول' && !ownerOnly(sess)) return { ok: false, error: 'owner_only' };
     if (nz47(row.v[0]) === nz47(sess.username)) return { ok: false, error: 'cannot_delete_self' };
     if (!canManageUser(row)) return { ok: false, error: 'no_permission' };
     if (String(row.v[2]).trim() === 'مسؤول') { const admins47 = table(TAB.users).data.filter(r => String(r[2]).trim() === 'مسؤول' && String(r[5]).trim() === 'نشط').length; if (admins47 <= 1) return { ok: false, error: 'last_admin' }; }

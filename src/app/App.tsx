@@ -1730,6 +1730,29 @@ export function App() {
         : adminView === 'perms' ? (role === 'admin' ? permsScreen : reportsScreen)
         : reportsScreen;
 
+    // A permission change must reach the person without a re-login: pull the live set on
+    // start and every time he comes back to the app, and say so when it changed.
+    React.useEffect(() => {
+        if (!session || !session.token || session.token === 'shot') return;
+        let stop = false;
+        const pull = async () => {
+            try {
+                const r: any = await authData.session({ token: session.token });
+                if (stop || !r || !r.ok || !Array.isArray(r.perms)) return;
+                const np: Record<string, boolean> = {};
+                r.perms.forEach((k: string) => { np[k] = true; });
+                if (JSON.stringify(np) === JSON.stringify(session.perms || {})) return;
+                const merged = { ...session, perms: np, leader: !!r.leader, leaderStage: r.leaderStage || '', leaderSex: r.leaderSex || '' };
+                setLsSession(merged);
+                setSession(merged);
+                flashErr('permChanged');
+            } catch { }
+        };
+        void pull();
+        const onVis = () => { if (document.visibilityState === 'visible') void pull(); };
+        document.addEventListener('visibilitychange', onVis);
+        return () => { stop = true; document.removeEventListener('visibilitychange', onVis); };
+    }, [session?.token]);
     const topbar = Topbar({ AL, alertCard, alertDetail, alertSheet, alertsSheet, chainMut, dark, dataAlerts, delReq, enablePush, greqCall, greqSyncRef, guardReqs, iosGuideN, kids, lang, loadMoreNotifs, localNotes, logoutAsk, lread, markNotifs, mustChange, nameKey, noteTarget, notifFresh, notifLoaded, notifMoreBusy, notifOpen, notifOpenedAt, notifs, parentMyKids, profE, profOpen, profPw, pushState, pv, readUpd, refresh, role, runMut, session, setAlertSheet, setDark, setDelReq, setGuardReqs, setIosGuideN, setLang, setLogoutAsk, setLread, setLsSession, setNotifOpen, setProfE, setProfOpen, setProfPw, setUsers, shownUnread, updNote, users });
 
     return AppView({ LEADER_EFF, flashErr, ackBusy, ackConfirmId, ackContact, addrSave, addrs, admin, alertThreshold, allDates, allInClass, attKindRef, attRows, attendance, awardCoins, bdel, bdelTxt, bulkProg, bulkRun, canEvalKid, canManageCoins, changePw, clearCoins, clsList, coinBusy, compScreen, confirmDel, conflictN, dark, dayLogScreen, dir, doAddKid, doDelete, doSaveKid, evalBusy, famPlace, famTeachers, flashMsg, followScreen, greqCall, guardianAccts, hiddenKids, hymnKid, hymnProg, hymns, isAcked, kidDraft, kidForm, kids, lang, liveLogin, lsQueue, marks, missingName, missingOpen, missingSent, moveBusy, moveKidGuardian, mustChange, navigate, normDigits, notMineAsk, offline, parentMyKids, parentView, permKeys, phoneClash, pv, qcats, qrOpen, refresh, role, roleChipCls, roleChipLbl, roleChipStyle, rq, runBdel, saveAskId, saveEval, schedD, schedOpen, selectedKid, selectedUser, session, setAckConfirmId, setAdminView, setBdel, setBdelTxt, setConfirmDel, setConflictN, setDark, setEditKidId, setGuardReqs, setHiddenKids, setHymnKid, setKidAddOpen, setKidDraft, setKidForm, setKidGuardPick, setLang, setMarks, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setNotifOpen, setPhoneClash, setQrOpen, setRole, setSaveAskId, setSaved, setSchedD, setSchedOpen, setSelectedKid, setSelectedUser, setSyncMsg, setUpdToast, setWaDraft, sexLbl, stageLbl, stats, svcTypes, syncMsg, todayEvals, toggleHymn, topbar, unlinkKid, updToast, users, waDraft });
