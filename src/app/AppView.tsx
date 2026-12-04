@@ -188,9 +188,9 @@ export function AppView(s: AppViewProps) {
                 {<div style={{ display: 'flex', justifyContent: 'center', margin: '0 0 10px' }}>
                     <button type="button" data-testid="mykids-add" className="att-btn att-btn-ghost" style={{ width: 'auto' }} onClick={() => setClaimOpen(true)}>{t('myKidsAdd' as any, lang)}</button>
                 </div>}
-                {claimOpen && <Sheet onClose={() => setClaimOpen(false)}><KidClaimSheet lang={lang as any} kids={kids as any} mine={parentMyKids.map(x => x.code)} onClose={() => setClaimOpen(false)} onAsk={k => {
-                    setGuardReqs(rs => [...rs, { id: 'r' + Date.now(), kind: 'missing', parent: (session && ((session as any).guardianEmail || session.username)) || '', kidName: k.name[lang], done: false }]);
-                    if (API_URL && session) greqCall('greqCreate', { kind: 'missing', text: t('myKidsClaim' as any, lang) + ': ' + k.name[lang] + ' — ' + k.id + (k.bdayIso ? ' — ' + k.bdayIso : '') });
+                {claimOpen && <Sheet onClose={() => setClaimOpen(false)}><KidClaimSheet lang={lang as any} onClose={() => setClaimOpen(false)} onAsk={text => {
+                    setGuardReqs(rs => [...rs, { id: 'r' + Date.now(), kind: 'missing', parent: (session && ((session as any).guardianEmail || session.username)) || '', kidName: text, done: false }]);
+                    if (API_URL && session) greqCall('greqCreate', { kind: 'missing', text });
                     flashMsg(t('myKidMissingDone' as any, lang));
                 }} /></Sheet>}
                 {parentView || (session ? <div className="att-card" data-testid="parent-nokid" style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', textAlign: 'center', padding: 22 }}>
