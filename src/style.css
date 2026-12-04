@@ -766,3 +766,7 @@ body{margin:0;background:#FFF8EC;}
 .eb-ic{width:54px;height:54px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;background:rgba(242,140,40,.14);color:#E07F10;font-size:26px;font-weight:900;}
 .eb-t{font-size:17px;font-weight:900;color:var(--title,#1F3A5F);}
 .eb-s{font-size:13.5px;color:var(--muted,#6B7A90);line-height:1.75;}
+
+/* Today's service card on the attendance screen (option C): lifted card with an orange top bar */
+.att-today-card{ background:#ffffff !important; border-color:rgba(29,43,71,.12) !important; box-shadow:inset 0 4px 0 #F28C28, 0 6px 16px rgba(29,43,71,.08); }
+.att-app.att-dark .att-today-card{ background:#2a4375 !important; border-color:rgba(255,255,255,.10) !important; box-shadow:inset 0 4px 0 #F28C28; }

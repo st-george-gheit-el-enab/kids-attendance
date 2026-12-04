@@ -201,7 +201,7 @@ const ReportTab: React.FC<{ lang: Lang; d: SD; classes: Cls[]; kids: any[]; attR
     const [from, setFrom] = useState(def); const [to, setTo] = useState(d.today);
     const okR = /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && from <= to;
     const isDef = from === def && to === d.today;
-    const list = useMemo(() => okR ? notRecorded(d, kids, attRows, from, nowMin, scope || undefined).filter(x => x.date <= to) : [], [d, kids, attRows, from, to]);
+    const list = useMemo(() => okR ? notRecorded(d, kids, attRows, from, nowMin, scope || undefined).filter(x => x.date <= to && classes.some(c => c.id === x.cls)) : [], [d, kids, attRows, from, to]);
     const dates = Array.from(new Set(list.map(x => x.date)));
     const [sel, setSel] = useState('');
     const cur = dates.indexOf(sel) !== -1 ? sel : dates[0] || '';
@@ -262,18 +262,25 @@ export const SchedPanel: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; cl
 };
 
 // ---------- Banner on the attendance screen ----------
-export const TodayBanner: React.FC<{ lang: Lang; d: SD; classes: Cls[]; role: string; kind: string; kids: any[]; attRows: any[]; onOpen: () => void }> = ({ lang, d, classes, role, kind, kids, attRows, onOpen }) => {
-    const ids = role === 'admin' ? Object.keys(d.fam) : d.mine;
+export const TodayBanner: React.FC<{ lang: Lang; d: SD; classes: Cls[]; role: string; kind: string; svcName?: string; kids: any[]; attRows: any[]; onOpen: () => void }> = ({ lang, d, classes, role, kind, svcName, kids, attRows, onOpen }) => {
+    const ids = (role === 'admin' ? Object.keys(d.fam) : d.mine).filter(id => classes.some(c => c.id === id)); // never list a schedule entry whose family no longer exists
     const rows = ids.map(id => { const it = (d.fam[id] || []).find(x => x.svc === kind && x.day === d.dow); return it ? { id, it, ex: excHas(d.exc, d.today, kind, id) } : null; }).filter(Boolean) as { id: string; it: SItem; ex?: Exc }[];
     const active = rows.filter(r => !r.ex); const canc = rows.filter(r => r.ex);
     if (!Object.keys(d.fam).length && !d.mine.length) return null;
     const recSet = new Set<string>(); const kc: Record<string, string> = {}; kids.forEach(k => { kc[k.id] = k.cls; });
     attRows.forEach(r => { if (r[0] === d.today && (r[3] || 'school') === kind && kc[r[1]]) recSet.add(kc[r[1]]); });
     const nm = (id: string) => (classes.find(c => c.id === id) || { name: { ar: id, en: id } }).name[lang];
+    const svcLabel = kind === 'hymn' ? L(lang, 'الألحان', 'Hymns') : kind === 'school' ? L(lang, 'مدارس أحد', 'Sunday school') : (svcName || kind);
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {active.length > 0 && <div className="att-card" style={{ borderColor: 'var(--orange)', background: 'rgba(242,140,40,.10)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {active.length > 0 && <div className="att-card att-today-card" style={{ borderColor: 'var(--orange)', background: 'rgba(242,140,40,.10)', display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}>{role === 'admin' ? L(lang, 'النهاردة فيه خدمة', 'Service today') : L(lang, 'النهاردة بتاخد حضور', 'Today you take attendance')}</div>
-            {active.slice(0, role === 'admin' ? 3 : 6).map(r => <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}><span style={{ fontSize: 14, fontWeight: 800, color: 'var(--title)' }}>{nm(r.id)} · {rng(r.it, lang)}</span><span style={chipS(recSet.has(r.id) ? '#16a34a' : '#9aa3b2', false)}>{recSet.has(r.id) ? L(lang, 'اتسجل', 'Recorded') : L(lang, 'لسه', 'Not yet')}</span></div>)}
+            {active.slice(0, role === 'admin' ? 3 : 6).map((r, ix) => <div key={r.id} style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: ix ? 10 : 0, borderTop: ix ? '1px solid var(--line)' : 'none' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+                    <span style={{ fontSize: 15.5, fontWeight: 800, color: 'var(--title)', minWidth: 0 }}>{nm(r.id)}</span>
+                    <span style={chipS(recSet.has(r.id) ? '#16a34a' : '#9aa3b2', false)}>{recSet.has(r.id) ? L(lang, 'اتسجل الحضور', 'Recorded') : L(lang, 'لسه مسجلش حضور', 'Not recorded yet')}</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}><span style={{ fontSize: 11.5, fontWeight: 800, padding: '2px 8px', borderRadius: 999, background: 'rgba(242,140,40,.18)', color: 'var(--orange)', whiteSpace: 'nowrap' }}>{svcLabel}</span><span style={{ whiteSpace: 'nowrap' }}>{L(lang, 'الساعة ', 'at ')}{rng(r.it, lang)}</span></div>
+            </div>)}
             {role === 'admin' && active.length > 3 && <div style={{ fontSize: 12, color: 'var(--muted)' }}>+{nd(active.length - 3, lang)}</div>}
         </div>}
         {active.length === 0 && canc.length > 0 && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><b style={{ fontSize: 13.5 }}>{L(lang, 'النهاردة مفيش خدمة', 'No service today')}{canc[0].ex?.reason ? ' · ' + canc[0].ex.reason : ''}</b><span style={{ fontSize: 12, color: 'var(--muted)' }}>{L(lang, 'لسه تقدر تسجل حضور لو عايز.', 'You can still take attendance if you want.')}</span></div>}
@@ -288,7 +295,7 @@ export const NotRecStats: React.FC<{ lang: Lang; d: SD; classes: Cls[]; kids: an
     let p = 0, a = 0;
     const perDay: Record<string, { p: number; a: number }> = {};
     attRows.forEach(r => { if ((r[3] || 'school') !== 'school' || (periodCut && r[0] < periodCut) || (periodEnd && r[0] > periodEnd)) return; const c = kc[r[1]]; if (!c || !inScope(c)) return; if (r[2] === 'p') p++; else if (r[2] === 'a') a++; const k = r[0] + '|' + c; perDay[k] = perDay[k] || { p: 0, a: 0 }; if (r[2] === 'p') perDay[k].p++; else if (r[2] === 'a') perDay[k].a++; });
-    const nr = useMemo(() => notRecorded(d, kids, attRows, periodCut || addDays(d.today, -180), hmN(d.now), scope || undefined).filter(x => x.svc === 'school' && (!periodEnd || x.date <= periodEnd)), [d, kids, attRows, periodCut, periodEnd]);
+    const nr = useMemo(() => notRecorded(d, kids, attRows, periodCut || addDays(d.today, -180), hmN(d.now), scope || undefined).filter(x => x.svc === 'school' && classes.some(c => c.id === x.cls) && (!periodEnd || x.date <= periodEnd)), [d, kids, attRows, periodCut, periodEnd]);
     const hasSched = Object.keys(d.fam).length > 0;
     if (!hasSched) return null;
     const rows: { date: string; cls: string; st: 'a' | 'nr' | 'p' }[] = [];
