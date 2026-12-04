@@ -2185,6 +2185,12 @@ function handleCore(b) {
       if (sx !== 'ولاد' && sx !== 'بنات') return { ok: false, error: 'bad_sex' };
       if (!genderKey(row.v[15])) return { ok: false, error: 'staff_sex_required' };
       if (genderKey(row.v[15]) !== genderKey(sx)) return { ok: false, error: 'gender_mismatch' };
+      const ush = sheet(TAB.users);
+      if (!String(ush.getRange(1, 21).getValue() || '').trim()) ush.getRange(1, 21).setValue('مرحلة وفرع الأمين الأصلي');
+      let orig = String(ush.getRange(row.row, 21).getValue() || '').trim();
+      if (!orig && String(row.v[11]).trim() === 'نعم' && String(row.v[12]).trim()) orig = String(row.v[12]).trim() + '|' + String(row.v[13]).trim();
+      if (orig && orig !== st + '|' + sx) return { ok: false, error: 'leader_locked' };
+      if (!orig) ush.getRange(row.row, 21).setValue(st + '|' + sx);
       sheet(TAB.users).getRange(row.row, 13).setValue(st);
       sheet(TAB.users).getRange(row.row, 14).setValue(sx);
     } else {
