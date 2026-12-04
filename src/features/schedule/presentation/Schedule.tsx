@@ -272,7 +272,7 @@ export const TodayBanner: React.FC<{ lang: Lang; d: SD; classes: Cls[]; role: st
     const nm = (id: string) => (classes.find(c => c.id === id) || { name: { ar: id, en: id } }).name[lang];
     const svcLabel = kind === 'hymn' ? L(lang, 'الألحان', 'Hymns') : kind === 'school' ? L(lang, 'مدارس أحد', 'Sunday school') : (svcName || kind);
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {active.length > 0 && <div className="att-card" style={{ borderColor: 'var(--orange)', background: 'rgba(242,140,40,.10)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {active.length > 0 && <div className="att-card att-today-card" style={{ borderColor: 'var(--orange)', background: 'rgba(242,140,40,.10)', display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}>{role === 'admin' ? L(lang, 'النهاردة فيه خدمة', 'Service today') : L(lang, 'النهاردة بتاخد حضور', 'Today you take attendance')}</div>
             {active.slice(0, role === 'admin' ? 3 : 6).map((r, ix) => <div key={r.id} style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: ix ? 10 : 0, borderTop: ix ? '1px solid var(--line)' : 'none' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
