@@ -6,7 +6,7 @@ import { I } from '../../../core/i18n/icons';
 import { REQ, ReqItem, rbF, rbP, reqCheck, reqHint, reqNames } from '../../../core/form/requirements';
 import { ageLabel, assignProblem, cairoTodayIso, cleanName, fmtDmy, genderKey } from '../../kids/domain/people';
 import { ALL_PERMS, Perms } from '../domain/permissions';
-import { lockedKeys, optionalKeys, role4Of } from '../domain/rolePerms';
+import { lockedKeys, optionalKeys, role4Of, lockedStore, optionalStore, STORE, buildPerms } from '../domain/rolePerms';
 import { clsOf } from '../../families/domain/families';
 import { askConfirm } from '../../../core/ui/ConfirmHost';
 import { EMAIL_RE, displayEmail, gmailOk } from '../../auth/domain/validation';
@@ -187,8 +187,11 @@ export function UsersScreen(s: UsersScreenProps) {
             </div></div>
             {(nuPicked || parentOnlyCreator) && <>
             {nuRole !== 'parent' && !parentOnlyCreator && (session.role === 'admin' || session.perms['users'] || !!session.leader) && (() => {
-                const allowed: string[] = session.role === 'admin' ? permKeys : (!!session.leader && !session.perms['users'] ? permKeys.filter((k: string) => LEADER_EFF.indexOf(k) !== -1) : permKeys.filter((k: string) => (session.perms as any)[k]));
-                const dflt: string[] = (nuRole === 'admin' ? permKeys : nuLead ? LEADER_EFF.concat(['viewAtt', 'recAtt']) : ['viewAtt', 'recAtt']).filter((k: string, i: number, a: string[]) => a.indexOf(k) === i && (permKeys as string[]).indexOf(k) !== -1);
+                const r4 = nuRole === 'admin' ? 'admin' : nuLead ? 'leader' : 'teacher';
+                const lockedSk: string[] = lockedStore(r4 as any).filter((k: string) => (permKeys as string[]).indexOf(k) !== -1);
+                const optSk: string[] = optionalStore(r4 as any).filter((k: string) => (permKeys as string[]).indexOf(k) !== -1 && (session.role === 'admin' || !!(session.perms as any)[k]));
+                const allowed: string[] = lockedSk.concat(optSk);
+                const dflt: string[] = lockedSk;
                 const lockedOf = (k: string) => dflt.indexOf(k) !== -1;
                 return <div data-testid="nu-perms" className="att-field" style={{ margin: 0 }}>
                     <label style={{ fontWeight: 800 }}>{lang === 'ar' ? 'الصلاحيات' : 'Permissions'}</label>
@@ -241,7 +244,7 @@ export function UsersScreen(s: UsersScreenProps) {
                 setNuBusy(true);
                 try {
                     const effNuRole = parentOnlyCreator ? 'parent' : nuRole;
-                    const r = await staffData.addUser({ token: session.token, name: cleanName(nuName), ...(effNuRole !== 'parent' ? { nameEn: cleanName(nuNameEn) } : {}), cls: effNuRole === 'servant' ? nuCls : null, leader: effNuRole === 'servant' && !!nuLead, email: nuEmail.trim().toLowerCase(), phone: effNuRole === 'parent' ? '' : nuPhone, role: effNuRole, sex: effNuRole === 'parent' ? '' : nuSex, dob: nuDobIso, kid: effNuRole === 'parent' ? nuKid : null, perms: Array.from(new Set(Object.keys(nuPerms).filter(k => nuPerms[k]).concat(effNuRole === 'admin' ? permKeys : nuLead ? LEADER_EFF.concat(['viewAtt', 'recAtt']) : ['viewAtt', 'recAtt']))).filter((k: string) => (permKeys as string[]).indexOf(k) !== -1) });
+                    const r = await staffData.addUser({ token: session.token, name: cleanName(nuName), ...(effNuRole !== 'parent' ? { nameEn: cleanName(nuNameEn) } : {}), cls: effNuRole === 'servant' ? nuCls : null, leader: effNuRole === 'servant' && !!nuLead, email: nuEmail.trim().toLowerCase(), phone: effNuRole === 'parent' ? '' : nuPhone, role: effNuRole, sex: effNuRole === 'parent' ? '' : nuSex, dob: nuDobIso, kid: effNuRole === 'parent' ? nuKid : null, perms: Array.from(new Set(buildPerms(effNuRole === 'admin' ? 'admin' : nuLead ? 'leader' : 'teacher', Object.fromEntries(Object.entries(STORE).map(([pk, sk]) => [pk, !!nuPerms[sk as string]]))).concat(effNuRole === 'admin' ? (permKeys as string[]) : []))).filter((k: string) => (permKeys as string[]).indexOf(k) !== -1) });
                     if (r && r.ok && effNuRole === 'servant' && nuLead) { const lr = await staffData.setLeader({ token: session.token, target: r.username, on: true, stage: nuLStage, sex: genderKey(nuSex) === genderKey('ذكر') ? 'ولاد' : 'بنات' }); if (!(lr && lr.ok)) flashErr(srvErrKey(lr)); }
                     if (r && r.ok) { setNuLead(false); setNuLStage(''); setNuLSex(''); setNuPicked(false); setNuDone({ username: r.username, password: r.password || '123456' }); setNuName(''); setNuEmail(''); setNuPhone(''); setNuNameEn('');  setNuSex(''); setNuDob(''); setNuCls(null); setNuKid(null); setNuRole('servant'); setNuPerms({ viewAtt: true, recAtt: true }); refresh(true); }
                     else flashErr(srvErrKey(r));
