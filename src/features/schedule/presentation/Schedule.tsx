@@ -274,12 +274,13 @@ export const TodayBanner: React.FC<{ lang: Lang; d: SD; classes: Cls[]; role: st
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {active.length > 0 && <div className="att-card" style={{ borderColor: 'var(--orange)', background: 'rgba(242,140,40,.10)', display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}>{role === 'admin' ? L(lang, 'النهاردة فيه خدمة', 'Service today') : L(lang, 'النهاردة بتاخد حضور', 'Today you take attendance')}</div>
-            {active.slice(0, role === 'admin' ? 3 : 6).map((r, ix) => <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center', paddingTop: ix ? 8 : 0, borderTop: ix ? '1px solid var(--line)' : 'none' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, flex: 1 }}>
-                    <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--title)' }}>{nm(r.id)}</span>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}><span style={{ fontSize: 11.5, fontWeight: 800, padding: '2px 8px', borderRadius: 999, background: 'rgba(242,140,40,.18)', color: 'var(--orange)' }}>{svcLabel}</span><span>{L(lang, 'الساعة ', 'at ')}{rng(r.it, lang)}</span></span>
+            {active.slice(0, role === 'admin' ? 3 : 6).map((r, ix) => <div key={r.id} style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: ix ? 10 : 0, borderTop: ix ? '1px solid var(--line)' : 'none' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+                    <span style={{ fontSize: 15.5, fontWeight: 800, color: 'var(--title)', minWidth: 0 }}>{nm(r.id)}</span>
+                    <span style={chipS(recSet.has(r.id) ? '#16a34a' : '#9aa3b2', false)}>{recSet.has(r.id) ? L(lang, 'اتسجل الحضور', 'Recorded') : L(lang, 'لسه مسجلش حضور', 'Not recorded yet')}</span>
                 </div>
-                <span style={chipS(recSet.has(r.id) ? '#16a34a' : '#9aa3b2', false)}>{recSet.has(r.id) ? L(lang, 'اتسجل الحضور', 'Recorded') : L(lang, 'لسه مسجلش حضور', 'Not recorded yet')}</span></div>)}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}><span style={{ fontSize: 11.5, fontWeight: 800, padding: '2px 8px', borderRadius: 999, background: 'rgba(242,140,40,.18)', color: 'var(--orange)', whiteSpace: 'nowrap' }}>{svcLabel}</span><span style={{ whiteSpace: 'nowrap' }}>{L(lang, 'الساعة ', 'at ')}{rng(r.it, lang)}</span></div>
+            </div>)}
             {role === 'admin' && active.length > 3 && <div style={{ fontSize: 12, color: 'var(--muted)' }}>+{nd(active.length - 3, lang)}</div>}
         </div>}
         {active.length === 0 && canc.length > 0 && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><b style={{ fontSize: 13.5 }}>{L(lang, 'النهاردة مفيش خدمة', 'No service today')}{canc[0].ex?.reason ? ' · ' + canc[0].ex.reason : ''}</b><span style={{ fontSize: 12, color: 'var(--muted)' }}>{L(lang, 'لسه تقدر تسجل حضور لو عايز.', 'You can still take attendance if you want.')}</span></div>}
