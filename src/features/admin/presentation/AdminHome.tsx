@@ -61,7 +61,8 @@ export function AdminHome(s: AdminHomeProps) {
             </button>;
             const chips = [{ k: 'all', ar: 'الكل', en: 'All', n: shown.length }, ...gs.map(g => ({ k: g.k, ar: g.ar, en: g.en, n: shown.filter(x => g.ids.includes(x.id as string)).length }))];
             const gi = (x: typeof shown[number]) => { const n = gs.findIndex(g => g.ids.includes(x.id as string)); return n < 0 ? 99 : n; };
-            const list = shown.filter(x => match(x) && (admChip === 'all' || (gs.find(g => g.k === admChip) || { ids: [] as string[] }).ids.includes(x.id as string))).sort((x, y) => gi(x) - gi(y));
+            const pin = (x: typeof shown[number]) => x.id === 'users' ? 0 : x.id === 'kids' ? 1 : 2;
+            const list = shown.filter(x => match(x) && (admChip === 'all' || (gs.find(g => g.k === admChip) || { ids: [] as string[] }).ids.includes(x.id as string))).sort((x, y) => pin(x) - pin(y) || gi(x) - gi(y));
             return <>
                 {search}
                 <div className="att-chips adm-chips" data-testid="adm-chips">{chips.map(c => <button key={c.k} type="button" className={admChip === c.k ? 'att-chip on' : 'att-chip'} onClick={() => setAdmChip(c.k)}>{lang === 'ar' ? c.ar : c.en} ({num(c.n, lang)})</button>)}</div>
