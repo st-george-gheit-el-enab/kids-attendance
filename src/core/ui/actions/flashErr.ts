@@ -8,5 +8,5 @@ export interface makeFlashErrDeps {
 
 export function makeFlashErr(s: makeFlashErrDeps) {
     const { lang, setSyncMsg } = s;
-    return (key: string) => { setSyncMsg(t(key as any, lang)); setTimeout(() => setSyncMsg(null), key === 'connErr' ? 15000 : 4000); };
+    return (key: string) => { const parts = key.split('|'); setSyncMsg(parts.length > 1 ? t(parts[0] as any, lang).replace('{s}', parts[1]) : t(key as any, lang)); setTimeout(() => setSyncMsg(null), key === 'connErr' ? 15000 : 4000); };
 }

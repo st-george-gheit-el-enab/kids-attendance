@@ -34,6 +34,7 @@ export const T = {
     delFamPick: { ar: '— اختار أسرة —', en: '— Pick a family —' },
     errStaffSexReq: { ar: 'لازم تحدد النوع (ذكر/أنثى) الأول', en: 'Set gender (male/female) first' },
     errLeaderLocked: { ar: 'مرحلة وفرع أمين الخدمة مبيتغيروش. لو عايز تنقله، امسح الحساب واعمل حساب جديد.', en: 'A lead\'s stage and branch never change. To move them, delete the account and create a new one.' },
+    errSiblingStage: { ar: 'أطفال ولي الأمر ده كلهم في مرحلة «{s}». مينفعش تضيف طفل من مرحلة تانية.', en: 'All of this guardian\'s kids are in the "{s}" stage. A kid from another stage cannot be added.' },
     errMismatch: { ar: 'النوع مش مطابق لنوع الأسرة (ولاد/بنات)', en: 'Gender does not match the family (boys/girls)' },
     errClassIncomplete: { ar: 'الأسرة دي ناقص تصنيفها (مرحلة وسنة وولاد/بنات). كمّلها الأول من الأسر', en: 'This family is incomplete (stage, year, boys/girls). Complete it under Families first' },
     showTemp: { ar: 'إظهار', en: 'Show' }, hideTemp: { ar: 'إخفاء', en: 'Hide' }, closeTemp: { ar: 'إغلاق', en: 'Close' },

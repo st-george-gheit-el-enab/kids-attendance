@@ -521,6 +521,23 @@ function moveKidToAccount(code, targetEmail) {
   }
   return acc;
 }
+// Same guardian = same stage for every kid under him. Returns the stage the
+// guardian's other kids already sit in when clsId's stage differs, else ''.
+function siblingStageClash_(email, exceptCodes, clsId) {
+  const want = clsStage(clsId);
+  if (!want || !email) return '';
+  const acc = guardianAccountOfEmail(email);
+  if (!acc) return '';
+  const codes = String(acc.v[3]).split(',').map(x => x.trim()).filter(Boolean);
+  const kt = table(TAB.kids);
+  for (let i = 0; i < kt.data.length; i++) {
+    const c = String(kt.data[i][0]);
+    if (codes.indexOf(c) === -1 || exceptCodes.indexOf(c) !== -1) continue;
+    const st = clsStage(clsIdFromName(kt.data[i][2]) || String(kt.data[i][2]));
+    if (st && st !== want) return st;
+  }
+  return '';
+}
 function findUserRow(username) {
   const t = table(TAB.users);
   for (let i = 0; i < t.data.length; i++) {
@@ -3334,6 +3351,7 @@ function handleCore(b) {
         linkAcc = guardianAccountOfEmail(email);
         if (linkAcc && b.confirmLink !== true) return { ok: false, error: 'email_exists', owner: guardianOwnerInfo(linkAcc) };
         if (!linkAcc && findUserRow(email)) return { ok: false, error: 'email_taken' };
+        if (linkAcc) { const sc = siblingStageClash_(email, [], b.cls); if (sc) return { ok: false, error: 'sibling_stage', stage: sc }; }
       } else {
         email = genGuardianEmail(mEn);
         if (!email) return { ok: false, error: 'mother_name_en_missing' };
@@ -3441,6 +3459,7 @@ function handleCore(b) {
               const acc2 = guardianAccountOfEmail(em);
               if (acc2 && b.confirmLink !== true) return { ok: false, error: 'email_exists', owner: guardianOwnerInfo(acc2) };
               if (!acc2 && findUserRow(em)) return { ok: false, error: 'email_taken' };
+              if (acc2) { const sc2 = siblingStageClash_(em, [String(kt.data[i][0])], b.cls || clsIdFromName(kt.data[i][2]) || String(kt.data[i][2])); if (sc2) return { ok: false, error: 'sibling_stage', stage: sc2 }; }
             } else {
               em = genGuardianEmail(guardianEnNew);
               if (!em) return { ok: false, error: 'mother_name_en_missing' };
@@ -3660,6 +3679,7 @@ function handleCore(b) {
     { const uv = sheet(TAB.users).getDataRange().getValues();
       for (let j = 1; j < uv.length; j++) { if (String(uv[j][2]).trim() !== 'ولي أمر') continue; if (String(uv[j][3]).split(',').map(x => x.trim()).indexOf(code) !== -1) { accEmail = String(uv[j][0]).trim().toLowerCase(); break; } } }
     if (!accEmail) return { ok: false, error: 'no_account' };
+    { const sc3 = siblingStageClash_(accEmail, [target], clsIdFromName(tgt.r[2]) || String(tgt.r[2])); if (sc3) return { ok: false, error: 'sibling_stage', stage: sc3 }; }
     moveKidToAccount(target, accEmail);
     // Guardian data follows the shared account.
     const ksh = sheet(TAB.kids);

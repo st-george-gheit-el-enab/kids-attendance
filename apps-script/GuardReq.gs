@@ -68,6 +68,7 @@ function greqMoveKid_(sess, code, me, k) {
   if (!acc) return { ok: false, error: 'no_account' };
   const codes = String(acc.v[3]).split(',').map(s => s.trim()).filter(Boolean);
   const srcCode = codes.filter(c => c !== code)[0] || '';
+  { const sc = siblingStageClash_(me, [code], k.info.cls); if (sc) return { ok: false, error: 'sibling_stage', stage: sc }; }
   const src = greqKid_(srcCode);
   moveKidToAccount(code, me);
   const ksh = sheet(TAB.kids);
@@ -287,6 +288,7 @@ function guardReqRun_(a, b, sess) {
     if (!acc) return { ok: false, error: 'no_account' };
     const codes = String(acc.v[3]).split(',').map(s => s.trim()).filter(Boolean);
     if (codes.indexOf(k.info.code) !== -1) return { ok: false, error: 'already_his' };
+    { const sc = siblingStageClash_(pemail, [k.info.code], k.info.cls); if (sc) return { ok: false, error: 'sibling_stage', stage: sc }; }
     const dup = R.rows.filter(x => x.kind === 'addoffer' && x.parent === pemail && x.propKid === k.info.code && x.status === 'waiting')[0];
     if (dup) return { ok: true, id: dup.id, dup: true };
     const id = 'G' + Date.now().toString(36) + String(Math.floor(Math.random() * 900) + 100);
