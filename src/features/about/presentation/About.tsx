@@ -42,6 +42,16 @@ export function phoneNational(raw: string, cc: string): string {
     if (d.startsWith('0')) d = d.replace(/^0+/, '');
     return d;
 }
+/** Clean what was typed or pasted: convert +20/0020/20 forms first, then cap at the country's maximum digits. */
+export function phoneCap(raw: string, cc: string): string {
+    const t = toEn(raw);
+    const c = CC.find(x => x.c === cc) || CC[0];
+    const d = t.replace(/[^0-9]/g, '');
+    const prefixed = /^\s*(\+|00)/.test(t) || (cc === '20' && d.startsWith('20') && d.length >= 12);
+    let out = prefixed ? phoneNational(t, cc) : d;
+    const z = out.startsWith('0') ? 1 : 0;
+    return out.slice(0, c.len[1] + z);
+}
 export function phoneProblem(raw: string, cc: string): boolean {
     const n = phoneNational(raw, cc);
     if (cc === '20') return !/^1[0125]\d{8}$/.test(n);
@@ -117,7 +127,7 @@ export function ContactForm({ lang }: { lang: Lang }) {
         }
         setBusy(false);
     };
-    const redBox = (k: string): React.CSSProperties | undefined => errs[k] ? { border: '2px solid var(--red)', background: 'color-mix(in srgb, var(--red) 10%, transparent)' } : undefined;
+    const redBox = (k: string): React.CSSProperties | undefined => errs[k] ? { border: '2px solid var(--red)', borderRadius: 12, background: 'color-mix(in srgb, var(--red) 10%, transparent)' } : undefined;
     const errLine = (k: string) => errs[k] ? <div data-testid={'contact-err-' + k} style={{ color: 'var(--red)', fontWeight: 700, fontSize: 12.5 }}>{errs[k]}</div> : null;
     const box: React.CSSProperties = { width: '100%', boxSizing: 'border-box', background: 'var(--bg)', border: '1.5px solid var(--line)', borderRadius: 12, padding: '12px 14px', fontFamily: 'inherit', fontSize: 15, color: 'var(--ink)', outline: 'none' };
     return <div className="att-card" data-testid="contact-form" style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: 0 }}>
@@ -139,10 +149,10 @@ export function ContactForm({ lang }: { lang: Lang }) {
         <div className="att-field" ref={el => { refs.current.phone = el; }} style={{ margin: 0 }}>
             <label>{ar ? 'رقم التليفون' : 'Phone number'}</label>
             <div style={{ display: 'flex', gap: 8, direction: 'ltr' }}>
-                <select data-testid="contact-cc" value={cc} onChange={e => { clr('phone'); setCc(e.target.value); }} style={{ flex: '0 0 auto', width: 'auto', maxWidth: 130, ...(redBox('phone') || {}) }}>
+                <select data-testid="contact-cc" value={cc} onChange={e => { clr('phone'); setCc(e.target.value); setPhone(p0 => phoneCap(p0, e.target.value)); }} style={{ flex: '0 0 auto', width: 'auto', maxWidth: 130, ...(redBox('phone') || {}) }}>
                     {CC.map(x => <option key={x.c} value={x.c}>{x.n} {ar ? x.ar : x.en}</option>)}
                 </select>
-                <input style={{ flex: 1, minWidth: 0, ...(redBox('phone') || {}) }} data-testid="contact-phone" dir="ltr" inputMode="tel" autoComplete="tel-national" value={phone} onChange={e => { clr('phone'); const v = toEn(e.target.value).replace(/[^0-9+ ]/g, ''); const n = phoneNational(v, cc); setPhone(/^\s*(\+|00)/.test(v) || (cc === '20' && v.replace(/\D/g, '').startsWith('20') && v.replace(/\D/g, '').length >= 12) ? n : v); }} maxLength={16} placeholder={cc === '20' ? '10xxxxxxxx' : ''} />
+                <input style={{ flex: 1, minWidth: 0, ...(redBox('phone') || {}) }} data-testid="contact-phone" dir="ltr" inputMode="tel" autoComplete="tel-national" value={phone} onChange={e => { clr('phone'); setPhone(phoneCap(e.target.value, cc)); }} maxLength={32} placeholder={cc === '20' ? '10xxxxxxxx' : ''} />
             </div>
             {(() => { const c = CC.find(x => x.c === cc) || CC[0]; const n = phoneNational(phone, cc); const left = Math.max(0, c.len[1] - n.length); return <div data-testid="contact-phone-count" className="att-sub" style={{ fontSize: 12, color: n.length > c.len[1] ? 'var(--red)' : undefined }}>{n.length > c.len[1] ? (ar ? 'زيادة ' + (n.length - c.len[1]) + ' رقم' : (n.length - c.len[1]) + ' digit(s) too many') : left === 0 ? (ar ? 'الرقم كامل ✓' : 'Number complete ✓') : (ar ? 'باقي ' + left + ' رقم' : left + ' digit' + (left === 1 ? '' : 's') + ' left')}{cc === '20' ? (ar ? ' (بعد +٢٠، من غير الصفر)' : ' (after +20, without the leading 0)') : ''}</div>; })()}
             {errLine('phone')}
