@@ -4,7 +4,7 @@ import { ATT_FILTER_VARIANT } from '../domain/attendance';
 import type { FSec } from '../domain/attendance';
 import { num } from '../../../core/ui/pager';
 
-export function AttFilter({ lang, secs, testid }: { lang: Lang; secs: FSec[]; testid: string }) {
+export function AttFilter({ lang, secs, testid, chips }: { lang: Lang; secs: FSec[]; testid: string; chips?: boolean }) {
     const ar = lang === 'ar';
     const [openKey, setOpenKey] = useState<string>('');
     const [more, setMore] = useState<Record<string, boolean>>({});
@@ -32,6 +32,8 @@ export function AttFilter({ lang, secs, testid }: { lang: Lang; secs: FSec[]; te
         </div>)}
     </div>;
     const fBtn = (onClick: () => void) => <button type="button" className="att-btn att-btn-ghost" data-testid={testid + '-open'} onClick={onClick} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>{ar ? 'فلتر' : 'Filter'}{activeN > 0 ? <span style={{ background: 'var(--orange)', color: '#1b1204', fontWeight: 900, borderRadius: 999, padding: '1px 8px', fontSize: 12 }}>{num(activeN, lang)}</span> : null}</button>;
+    // Chip layout (the approved attendance design): every section is a labelled row of chips, always visible.
+    if (chips) return <div data-testid={testid} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>{body}</div>;
     if (ATT_FILTER_VARIANT === 'd') return <div data-testid={testid}>
         {fBtn(() => setOpen(true))}
         {open && <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(4,12,24,.55)', zIndex: 70, display: 'flex', alignItems: 'flex-end' }}>
