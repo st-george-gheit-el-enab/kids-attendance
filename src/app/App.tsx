@@ -1210,7 +1210,22 @@ export function App() {
     const yearLbl = makeYearLbl({ lang });
     const famPlace = makeFamPlace({ sexLbl, stageLbl, yearLbl });
     const kidOrClsName = makeKidOrClsName({ kids, lang });
-    const uroleOk = makeUroleOk({  });
+    // The number the users list shows for an account: its own mobile, or for a parent the
+    // guardian mobile already on his kid row. The "no mobile" filter and its count use this
+    // so they match what the row shows.
+    const phoneOfUser = (u: any) => {
+        const own = String(u.phone || '').trim();
+        if (own) return own;
+        if (u.role !== 'parent') return '';
+        const codes = String(u.kid || '').split(',').map((x: string) => x.trim()).filter(Boolean);
+        for (const c of codes) {
+            const k: any = (kids as any[]).find((x: any) => x.id === c);
+            const ph = k ? String(k.motherPhone || k.phone || '') : '';
+            if (ph) return ph;
+        }
+        return '';
+    };
+    const uroleOk = makeUroleOk({ phoneOf: phoneOfUser });
     const umatch = makeUmatch({ lang, uroleOk, usersQ, usersRole });
     const leaderRoleLbl = makeLeaderRoleLbl({ lang, sexLbl, stageLbl });
     // Profile/row rank chip: أمين/أمينة for leaders; أستاذ for an ordinary ostaz of a
