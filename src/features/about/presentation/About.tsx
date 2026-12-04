@@ -89,20 +89,20 @@ export function ContactForm({ lang }: { lang: Lang }) {
     </div>;
 }
 
-function Page({ lang, dark, setDark, setLang, title, onBack, children }: { lang: Lang; dark: boolean; setDark: (v: boolean) => void; setLang: (l: Lang) => void; title: string; onBack: () => void; children: React.ReactNode }) {
+function Page({ lang, dark, setDark, setLang, title, onBack, center, children }: { lang: Lang; dark: boolean; setDark: (v: boolean) => void; setLang: (l: Lang) => void; title: string; onBack: () => void; center?: boolean; children: React.ReactNode }) {
     return <div data-testid="info-page" dir={lang === 'ar' ? 'rtl' : 'ltr'} style={{ position: 'fixed', inset: 0, zIndex: 200000, background: 'var(--bg)', color: 'var(--ink)', overflowY: 'auto', padding: '14px 14px 28px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, maxWidth: 680, margin: '0 auto 12px', width: '100%' }}>
             <button type="button" className="att-iconbtn" data-testid="info-back" aria-label={lang === 'ar' ? 'رجوع' : 'Back'} onClick={onBack} style={{ fontSize: 18, fontWeight: 800 }}>‹</button>
             <div className="att-title" style={{ fontSize: 18, flex: 1 }}>{title}</div>
             <ModeButtons dark={dark} setDark={setDark} lang={lang} setLang={setLang} />
         </div>
-        <div className="att-shell" style={{ gap: 12, padding: 0, maxWidth: 680, margin: '0 auto', width: '100%' }}>{children}</div>
+        <div className="att-shell" style={{ gap: 12, padding: 0, maxWidth: center ? 560 : 680, margin: '0 auto', width: '100%', justifyContent: center ? 'center' : undefined, minHeight: center ? 'calc(100vh - 96px)' : undefined }}>{children}</div>
     </div>;
 }
 
 export function AboutScreen({ lang, dark, setDark, setLang, onBack }: { lang: Lang; dark: boolean; setDark: (v: boolean) => void; setLang: (l: Lang) => void; onBack: () => void }) {
     const ar = lang === 'ar';
-    return <Page lang={lang} dark={dark} setDark={setDark} setLang={setLang} title={ar ? 'عن التطبيق' : 'About the app'} onBack={onBack}>
+    return <Page lang={lang} dark={dark} setDark={setDark} setLang={setLang} title={ar ? 'عن التطبيق' : 'About the app'} onBack={onBack} center>
         <div className="att-card" data-testid="about-screen" style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div className="att-title" style={{ fontSize: 17 }}>{ar ? 'تطبيق خدمة أطفال كنيسة مارجرجس غيط العنب' : 'Kids service app, St George Church, Gheit El Enab'}</div>
             <div style={{ fontSize: 14.5, lineHeight: 1.9 }}>

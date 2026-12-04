@@ -549,6 +549,9 @@ body{margin:0;background:#FFF8EC;}
 .adm-big .att-tile-ic{width:48px !important;height:48px !important;border-radius:15px}
 .adm-big .att-tile-ic svg{width:26px;height:26px}
 .adm-big .att-tile-t{font-size:14px;flex:none !important;line-height:1.35}
+/* three quick-link tiles above the admin search: one even row at every width */
+.att-tiles.adm-grid-3{grid-template-columns:repeat(3,1fr) !important}
+@media (max-width:480px){.att-tiles.adm-grid-3 .att-tile:last-child:nth-child(odd){grid-column:auto}}
 
 /* r70 best-day card: star box and count box same size, number + label on one line */
 .att-best{gap:12px;padding-block:2px}
