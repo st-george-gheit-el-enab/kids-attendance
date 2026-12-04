@@ -74,6 +74,7 @@ export interface AppViewProps {
     evalBusy: boolean;
     famPlace: (c: any) => string;
     famTeachers: { cls: string; kind: string; teacher: string; perms?: string; }[];
+    flashErr: (key: string) => void;
     flashMsg: (m: string) => void;
     followScreen: React.JSX.Element;
     greqCall: (action: string, p: Record<string, unknown>) => Promise<any>;
@@ -172,7 +173,7 @@ export interface AppViewProps {
 }
 
 export function AppView(s: AppViewProps) {
-    const { LEADER_EFF, ackBusy, ackConfirmId, ackContact, addrSave, addrs, admin, alertThreshold, allDates, allInClass, attKindRef, attRows, attendance, awardCoins, bdel, bdelTxt, bulkProg, bulkRun, canEvalKid, canManageCoins, changePw, clearCoins, clsList, coinBusy, compScreen, confirmDel, conflictN, dark, dayLogScreen, dir, doAddKid, doDelete, doSaveKid, evalBusy, famPlace, famTeachers, flashMsg, followScreen, greqCall, guardianAccts, hiddenKids, hymnKid, hymnProg, hymns, isAcked, kidDraft, kidForm, kids, lang, liveLogin, lsQueue, marks, missingName, missingOpen, missingSent, moveBusy, moveKidGuardian, mustChange, navigate, normDigits, notMineAsk, offline, parentMyKids, parentView, permKeys, phoneClash, pv, qcats, qrOpen, refresh, role, roleChipCls, roleChipLbl, roleChipStyle, rq, runBdel, saveAskId, saveEval, schedD, schedOpen, selectedKid, selectedUser, session, setAckConfirmId, setAdminView, setBdel, setBdelTxt, setConfirmDel, setConflictN, setDark, setEditKidId, setGuardReqs, setHiddenKids, setHymnKid, setKidAddOpen, setKidDraft, setKidForm, setKidGuardPick, setLang, setMarks, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setNotifOpen, setPhoneClash, setQrOpen, setRole, setSaveAskId, setSaved, setSchedD, setSchedOpen, setSelectedKid, setSelectedUser, setSyncMsg, setUpdToast, setWaDraft, sexLbl, stageLbl, stats, svcTypes, syncMsg, todayEvals, toggleHymn, topbar, unlinkKid, updToast, users, waDraft } = s;
+    const { LEADER_EFF, flashErr, ackBusy, ackConfirmId, ackContact, addrSave, addrs, admin, alertThreshold, allDates, allInClass, attKindRef, attRows, attendance, awardCoins, bdel, bdelTxt, bulkProg, bulkRun, canEvalKid, canManageCoins, changePw, clearCoins, clsList, coinBusy, compScreen, confirmDel, conflictN, dark, dayLogScreen, dir, doAddKid, doDelete, doSaveKid, evalBusy, famPlace, famTeachers, flashMsg, followScreen, greqCall, guardianAccts, hiddenKids, hymnKid, hymnProg, hymns, isAcked, kidDraft, kidForm, kids, lang, liveLogin, lsQueue, marks, missingName, missingOpen, missingSent, moveBusy, moveKidGuardian, mustChange, navigate, normDigits, notMineAsk, offline, parentMyKids, parentView, permKeys, phoneClash, pv, qcats, qrOpen, refresh, role, roleChipCls, roleChipLbl, roleChipStyle, rq, runBdel, saveAskId, saveEval, schedD, schedOpen, selectedKid, selectedUser, session, setAckConfirmId, setAdminView, setBdel, setBdelTxt, setConfirmDel, setConflictN, setDark, setEditKidId, setGuardReqs, setHiddenKids, setHymnKid, setKidAddOpen, setKidDraft, setKidForm, setKidGuardPick, setLang, setMarks, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setNotifOpen, setPhoneClash, setQrOpen, setRole, setSaveAskId, setSaved, setSchedD, setSchedOpen, setSelectedKid, setSelectedUser, setSyncMsg, setUpdToast, setWaDraft, sexLbl, stageLbl, stats, svcTypes, syncMsg, todayEvals, toggleHymn, topbar, unlinkKid, updToast, users, waDraft } = s;
     const [claimOpen, setClaimOpen] = React.useState(false);
     const loc = useLocation();
     return <FileCard dir={dir} lang={lang}>
@@ -190,10 +191,14 @@ export function AppView(s: AppViewProps) {
                 {<div style={{ display: 'flex', justifyContent: 'center', margin: '0 0 10px' }}>
                     <button type="button" data-testid="mykids-add" className="att-btn att-btn-ghost" style={{ width: 'auto' }} onClick={() => setClaimOpen(true)}>{t('myKidsAdd' as any, lang)}</button>
                 </div>}
-                {claimOpen && <Sheet onClose={() => setClaimOpen(false)}><KidClaimSheet lang={lang as any} onClose={() => setClaimOpen(false)} onAsk={text => {
+                {claimOpen && <Sheet onClose={() => setClaimOpen(false)}><KidClaimSheet lang={lang as any} onClose={() => setClaimOpen(false)} onAsk={async text => {
+                    if (API_URL && session) {
+                        const res = await greqCall('greqCreate', { kind: 'missing', text }).catch(() => null);
+                        if (!(res && res.ok)) { flashErr(t('sendFailedRetry' as any, lang)); return false; }
+                    }
                     setGuardReqs(rs => [...rs, { id: 'r' + Date.now(), kind: 'missing', parent: (session && ((session as any).guardianEmail || session.username)) || '', kidName: text, done: false }]);
-                    if (API_URL && session) greqCall('greqCreate', { kind: 'missing', text });
                     flashMsg(t('myKidMissingDone' as any, lang));
+                    return true;
                 }} /></Sheet>}
                 {parentView || (session ? <div className="att-card" data-testid="parent-nokid" style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', textAlign: 'center', padding: 22 }}>
                     <div className="att-title" style={{ fontSize: 18 }}>{lang === 'ar' ? 'ابنك لسه مش مربوط بحسابك' : 'Your child is not linked to your account yet'}</div>
@@ -305,10 +310,13 @@ export function AppView(s: AppViewProps) {
             {notMineAsk && (() => { const flagKids = parentMyKids.filter(mk0 => hiddenKids.indexOf(mk0.code) === -1); const list2 = flagKids.length ? flagKids : (pv && pv.code ? [{ code: String(pv.code), name: pv.name }] : []); return <Sheet onClose={() => setNotMineAsk(false)}><div data-testid="notmine-ask" style={{ display: 'flex', flexDirection: 'column', gap: 10, color: 'var(--title)' }}>
                 <div style={{ fontWeight: 800, fontSize: 16 }}>{t('notMyKid', lang)}</div>
                 <div className="att-sub" style={{ margin: 0 }}>{t('notMyKidAsk', lang)}</div>
-                {list2.map(k => <button key={k.code} type="button" data-testid={'notmine-pick-' + k.code} className="att-btn att-btn-orange" style={{ width: 'auto' }} onClick={() => {
+                {list2.map(k => <button key={k.code} type="button" data-testid={'notmine-pick-' + k.code} className="att-btn att-btn-orange" style={{ width: 'auto' }} onClick={async () => {
+                    if (API_URL && session) {
+                        const res = await greqCall('greqCreate', { kind: 'notmine', kidCode: k.code }).catch(() => null);
+                        if (!(res && res.ok)) { setNotMineAsk(false); flashErr(t('sendFailedRetry', lang)); return; }
+                    }
                     setHiddenKids(hs => hs.indexOf(k.code) === -1 ? [...hs, k.code] : hs);
                     setGuardReqs(rs => [...rs, { id: 'r' + Date.now(), kind: 'notmine', parent: (session && ((session as any).guardianEmail || session.username)) || '', kidCode: k.code, kidName: k.name, done: false }]);
-                    if (API_URL && session) greqCall('greqCreate', { kind: 'notmine', kidCode: k.code });
                     setNotMineAsk(false); flashMsg(t('notMyKidDone', lang));
                 }}>{k.name}</button>)}
                 <button type="button" className="att-mini att-mini-ghost" onClick={() => setNotMineAsk(false)}>{t('cancel', lang)}</button>
@@ -321,7 +329,7 @@ export function AppView(s: AppViewProps) {
                     <textarea data-testid="missing-name" rows={4} maxLength={400} value={missingName} onChange={e => setMissingName(e.target.value)} placeholder={t('myKidMissingPh', lang)} style={{ width: '100%', border: 'none', background: 'transparent', padding: '10px 12px 4px', fontFamily: 'inherit', fontSize: 14, color: 'var(--ink)', outline: 'none', resize: 'none', minHeight: 96 }} />
                     <div data-testid="missing-example" style={{ fontSize: 12, color: 'var(--muted)', borderTop: '1px dashed var(--line)', margin: '0 10px', padding: '6px 2px 8px' }}>{t('missingExample', lang)}</div>
                 </div>
-                {missingSent ? <div className="att-sub" data-testid="missing-sent" style={{ margin: 0 }}>{t('missingSent', lang)}</div> : <button type="button" data-testid="missing-send" className="att-btn att-btn-orange" disabled={missingName.trim().length < 3} onClick={() => { setGuardReqs(rs => [...rs, { id: 'r' + Date.now(), kind: 'missing', parent: (session && ((session as any).guardianEmail || session.username)) || '', kidName: missingName.trim(), done: false }]); if (API_URL && session) greqCall('greqCreate', { kind: 'missing', text: missingName.trim() }); setMissingSent(true); flashMsg(t('myKidMissingDone', lang)); }}>{t('myKidMissingSend', lang)}</button>}
+                {missingSent ? <div className="att-sub" data-testid="missing-sent" style={{ margin: 0 }}>{t('missingSent', lang)}</div> : <button type="button" data-testid="missing-send" className="att-btn att-btn-orange" disabled={missingName.trim().length < 3} onClick={async () => { const text = missingName.trim(); if (API_URL && session) { const res = await greqCall('greqCreate', { kind: 'missing', text }).catch(() => null); if (!(res && res.ok)) { flashErr(t('sendFailedRetry', lang)); return; } } setGuardReqs(rs => [...rs, { id: 'r' + Date.now(), kind: 'missing', parent: (session && ((session as any).guardianEmail || session.username)) || '', kidName: text, done: false }]); setMissingSent(true); flashMsg(t('myKidMissingDone', lang)); }}>{t('myKidMissingSend', lang)}</button>}
                 <button type="button" className="att-mini att-mini-ghost" onClick={() => setMissingOpen(false)}>{t('cancel', lang)}</button>
             </div></Sheet>}
             {saveAskId && (() => { const sk = kids.find(x => x.id === saveAskId); if (!sk) return null; return <Sheet onClose={() => { setSaveAskId(null); setEditKidId(null); setKidDraft(null); flashMsg(t('noChangesSaved', lang)); }}>

@@ -5,6 +5,7 @@ import type { Session } from '../../../auth/domain/session';
 
 /** Handler "flagNotMine". It uses the feature's data calls; everything else it needs is passed in by the shell (app/App.tsx). */
 export interface makeFlagNotMineDeps {
+    flashErr: (key: string) => void;
     flashMsg: (m: string) => void;
     greqCall: (action: string, p: Record<string, unknown>) => Promise<any>;
     lang: "ar" | "en";
@@ -14,13 +15,16 @@ export interface makeFlagNotMineDeps {
 }
 
 export function makeFlagNotMine(s: makeFlagNotMineDeps) {
-    const { flashMsg, greqCall, lang, session, setGuardReqs, setHiddenKids } = s;
+    const { flashErr, flashMsg, greqCall, lang, session, setGuardReqs, setHiddenKids } = s;
     return (code: string, nm: string) => {
         if (!session) return;
-        askConfirm('save', () => {
+        askConfirm('save', async () => {
+            if (API_URL) {
+                const res = await greqCall('greqCreate', { kind: 'notmine', kidCode: code }).catch(() => null);
+                if (!(res && res.ok)) { flashErr(t('sendFailedRetry', lang)); return; }
+            }
             setHiddenKids(hs => hs.indexOf(code) === -1 ? [...hs, code] : hs);
             setGuardReqs(rs => [...rs, { id: 'r' + Date.now(), kind: 'notmine', parent: (session && ((session as any).guardianEmail || session.username)) || '', kidCode: code, kidName: nm, done: false }]);
-            if (API_URL) greqCall('greqCreate', { kind: 'notmine', kidCode: code });
             flashMsg(t('notMyKidDone', lang));
         }, t('notMyKidAsk', lang));
     };

@@ -1,5 +1,5 @@
-import { Kid } from '../kid';
 import { askConfirm } from '../../../../core/ui/ConfirmHost';
+import { Kid } from '../kid';
 import { t } from '../../../../core/i18n/strings';
 import { API_URL } from '../../../../core/api/client';
 import type { Session } from '../../../auth/domain/session';
@@ -17,7 +17,7 @@ export interface makeProposeKidDeps {
 
 export function makeProposeKid(s: makeProposeKidDeps) {
     const { flashErr, flashMsg, greqCall, lang, session, setGuardReqs, srvErrKey } = s;
-    return (rid: string, kid: Kid) => {
-        askConfirm('save', async () => { setGuardReqs(rs => rs.map(y => y.id === rid ? { ...y, status: 'waiting', propKid: kid.id } : y)); flashMsg(t('reqWaitingFlash', lang)); if (API_URL && session) { const res = await greqCall('greqPropose', { id: rid, kid: kid.id }); if (!(res && res.ok)) flashErr(srvErrKey(res)); } }, t('reqProposeAsk', lang));
+    return (rid: string, kid: Kid, hasGuardian?: boolean) => {
+        askConfirm('save', async () => { setGuardReqs(rs => rs.map(y => y.id === rid ? { ...y, status: 'waiting', propKid: kid.id } : y)); flashMsg(t('reqWaitingFlash', lang)); if (API_URL && session) { const res = await greqCall('greqPropose', { id: rid, kid: kid.id, ...(hasGuardian ? { confirmGuardian: true } : {}) }); if (!(res && res.ok)) flashErr(srvErrKey(res)); } }, hasGuardian ? t('reqProposeGuardianAsk', lang) : t('reqProposeAsk', lang));
     };
 }

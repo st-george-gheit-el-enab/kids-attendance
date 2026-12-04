@@ -5,6 +5,7 @@ import { num } from '../../../core/ui/pager';
 import { I } from '../../../core/i18n/icons';
 import { noteWhen } from '../../notifications/domain/notes';
 import { KidLike, Match, matchKids } from '../../kids/domain/kidMatch';
+import { askConfirm } from '../../../core/ui/ConfirmHost';
 import { clsOf } from '../../families/domain/families';
 import { AdminScreen } from '../../../core/ui/AdminScreen';
 import { DataCheckPanel } from './Insights';
@@ -24,7 +25,7 @@ export interface DataCheckScreenProps {
     lang: "ar" | "en";
     navigate: NavigateFunction;
     propInfo: (r: any) => { name: string; by: number; stage: string; year: number; fam: string; color: any; } | null;
-    proposeKid: (rid: string, kid: Kid) => void;
+    proposeKid: (rid: string, kid: Kid, hasGuardian?: boolean) => void;
     reqAttachQ: { [x: string]: string; };
     resolveReq: (id: string, op: "close" | "again") => void;
     role: Role | null;
@@ -94,14 +95,14 @@ export function DataCheckScreen(s: DataCheckScreenProps) {
                         const q2 = (reqAttachQ[r.id] || '').trim();
                         const autoM = matchKids(r.kidName, pool, nowY, { max: 5 });
                         const manM = q2 ? matchKids(q2, pool, nowY, { max: 6, min: 0.6 }) : [];
-                        const row = (m: Match, pre = 'req-match-') => { const x = kids.find(k => k.id === m.id); if (!x) return null; const ci: any = clsOf(x.cls); const st = String(ci.stage || '—') + (ci.year && ci.stage !== 'حضانة' ? ' ' + num(ci.year, lang) : ci.stage === 'حضانة' ? ' ١' : '');
+                        const row = (m: Match, pre = 'req-match-') => { const x = kids.find(k => k.id === m.id); if (!x) return null; const ci: any = clsOf(x.cls); const hasG = !!(x.guardianEmail || '').trim(); const st = String(ci.stage || '—') + (ci.year && ci.stage !== 'حضانة' ? ' ' + num(ci.year, lang) : ci.stage === 'حضانة' ? ' ١' : '');
                             const mk = (s: string) => s === 'ok' ? ' ✓' : s === 'near' ? ' ~' : '';
                             return <div key={pre + m.id} data-testid={pre + r.id + '-' + m.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                 <span className="att-dot" style={{ background: ci.color }} />
                                 <div style={{ flex: 1, minWidth: 0, fontSize: 13.5 }}><b>{x.name[lang]}</b> <span style={{ color: 'var(--muted)', fontSize: 11.5 }}>{t('reqMatchPct', lang)} {num(m.pct, lang)}٪</span>
                                     <div style={{ color: 'var(--muted)', fontSize: 12 }}>{lang === 'ar' ? 'السن' : 'Age'}: {isNaN(m.age) ? '—' : num(m.age, lang)}{mk(m.ageState)} · {lang === 'ar' ? 'المرحلة' : 'Stage'}: {st}{mk(m.stageState)}</div>
-                                    <div style={{ color: 'var(--muted)', fontSize: 12 }}>{t('reqFamL', lang)}: {famNameOf(x.cls) || '—'}{mk(m.famState)}</div></div>
-                                <button type="button" className="att-mini att-mini-or" data-testid={'req-attach-' + r.id + '-' + x.id} onClick={() => proposeKid(r.id, x)}>{t('reqAttachBtn', lang)}</button>
+                                    <div style={{ color: 'var(--muted)', fontSize: 12 }}>{t('reqFamL', lang)}: {famNameOf(x.cls) || '—'}{mk(m.famState)}</div>{hasG ? <div data-testid={'req-hasguard-' + r.id + '-' + x.id} style={{ color: 'var(--red)', fontSize: 12, fontWeight: 800 }}>⚠ {t('reqHasGuardian', lang)}</div> : null}</div>
+                                <button type="button" className="att-mini att-mini-or" data-testid={'req-attach-' + r.id + '-' + x.id} onClick={() => { if (!hasG) { proposeKid(r.id, x); return; } askConfirm('save', () => proposeKid(r.id, x, true), t('reqProposeGuardianAsk', lang)); }}>{t(hasG ? 'reqAttachGuardianBtn' : 'reqAttachBtn', lang)}</button>
                             </div>; };
                         return <>
                             <div className="att-sub" style={{ margin: 0, fontWeight: 700 }}>{t('reqMatchesT', lang)}</div>

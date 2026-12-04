@@ -8,7 +8,7 @@ import { t } from '../../../core/i18n/strings';
 export function KidClaimSheet({ lang, onClose, onAsk }: {
     lang: 'ar' | 'en';
     onClose: () => void;
-    onAsk: (text: string) => void;
+    onAsk: (text: string) => Promise<boolean>;
 }) {
     const [text, setText] = useState('');
     const [sent, setSent] = useState(false);
@@ -21,7 +21,7 @@ export function KidClaimSheet({ lang, onClose, onAsk }: {
             <div data-testid="claim-example" style={{ fontSize: 12, color: 'var(--muted)', borderTop: '1px dashed var(--line)', margin: '0 10px', padding: '6px 2px 8px' }}>{t('missingExample' as any, lang)}</div>
         </div>
         {sent ? <div className="att-sub" data-testid="claim-sent" style={{ margin: 0 }}>{t('missingSent' as any, lang)}</div>
-            : <button type="button" data-testid="claim-send" className="att-btn att-btn-orange" disabled={!ok} onClick={() => { setSent(true); onAsk(text.trim()); }}>{t('myKidMissingSend' as any, lang)}</button>}
+            : <button type="button" data-testid="claim-send" className="att-btn att-btn-orange" disabled={!ok} onClick={async () => { const done = await onAsk(text.trim()); if (done) setSent(true); }}>{t('myKidMissingSend' as any, lang)}</button>}
         <button type="button" className="att-mini att-mini-ghost" onClick={onClose}>{t('cancel' as any, lang)}</button>
     </div>;
 }
