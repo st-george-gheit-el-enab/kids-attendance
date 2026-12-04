@@ -20,6 +20,35 @@ function fp(): string {
     } catch { return 'anon'; }
 }
 
+const CC: { c: string; n: string; ar: string; en: string; len: [number, number] }[] = [
+    { c: '20', n: '+20', ar: 'مصر', en: 'Egypt', len: [10, 10] },
+    { c: '966', n: '+966', ar: 'السعودية', en: 'Saudi Arabia', len: [9, 9] },
+    { c: '971', n: '+971', ar: 'الإمارات', en: 'UAE', len: [9, 9] },
+    { c: '965', n: '+965', ar: 'الكويت', en: 'Kuwait', len: [8, 8] },
+    { c: '218', n: '+218', ar: 'ليبيا', en: 'Libya', len: [9, 10] },
+    { c: '1', n: '+1', ar: 'أمريكا/كندا', en: 'USA/Canada', len: [10, 10] },
+    { c: '44', n: '+44', ar: 'بريطانيا', en: 'UK', len: [10, 10] },
+    { c: '39', n: '+39', ar: 'إيطاليا', en: 'Italy', len: [9, 10] },
+    { c: '49', n: '+49', ar: 'ألمانيا', en: 'Germany', len: [10, 11] },
+    { c: '61', n: '+61', ar: 'أستراليا', en: 'Australia', len: [9, 9] },
+];
+const toEn = (x: string) => x.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+/** Phone digits without the country code or leading 0. Accepts 010..., +2010..., 002010... and spaced/dashed forms. */
+export function phoneNational(raw: string, cc: string): string {
+    let d = toEn(raw).replace(/[^0-9]/g, '');
+    if (d.startsWith('00' + cc)) d = d.slice(2 + cc.length);
+    else if (/^\s*\+/.test(toEn(raw)) && d.startsWith(cc)) d = d.slice(cc.length);
+    else if (cc === '20' && d.startsWith('20') && d.length >= 12) d = d.slice(2);
+    if (d.startsWith('0')) d = d.replace(/^0+/, '');
+    return d;
+}
+export function phoneProblem(raw: string, cc: string): boolean {
+    const n = phoneNational(raw, cc);
+    if (cc === '20') return !/^1[0125]\d{8}$/.test(n);
+    const c = CC.find(x => x.c === cc) || CC[0];
+    return n.length < c.len[0] || n.length > c.len[1];
+}
+
 /** Contact form: name, email, age, phone and message go to the service mailbox through contactSend. */
 export function ContactForm({ lang }: { lang: Lang }) {
     const ar = lang === 'ar';
@@ -27,26 +56,51 @@ export function ContactForm({ lang }: { lang: Lang }) {
     const [email, setEmail] = useState('');
     const [age, setAge] = useState('');
     const [phone, setPhone] = useState('');
+    const [cc, setCc] = useState('20');
     const [msg, setMsg] = useState('');
     const [busy, setBusy] = useState(false);
     const [state, setState] = useState<'idle' | 'ok' | 'err'>('idle');
     const [errTxt, setErrTxt] = useState('');
+    const [errs, setErrs] = useState<Record<string, string>>({});
+    const [review, setReview] = useState(false);
+    const refs = React.useRef<Record<string, HTMLDivElement | null>>({});
     const fail = (m: string) => { setState('err'); setErrTxt(m); };
+    const validate = (): Record<string, string> => {
+        const e: Record<string, string> = {};
+        if (name.trim().length < 2) e.name = ar ? 'اكتب اسمك الأول.' : 'Write your name first.';
+        if (!EMAIL_RE.test(email.trim())) e.email = ar ? 'الإيميل شكله مش صح. راجعه.' : 'That email does not look right. Check it.';
+        const ag = age.trim();
+        if (!/^\d{1,3}$/.test(ag) || Number(ag) < 1 || Number(ag) > 120) e.age = ar ? 'اكتب السن بالأرقام.' : 'Write the age in numbers.';
+        if (phoneProblem(phone, cc)) e.phone = cc === '20' ? (ar ? 'رقم الموبايل لازم يبقى ١٠ أرقام بعد +٢٠ ويبدأ بـ ١٠ أو ١١ أو ١٢ أو ١٥. راجعه.' : 'Egyptian mobile must be 10 digits after +20, starting 10, 11, 12 or 15. Check it.') : (ar ? 'رقم التليفون مش صح. راجعه.' : 'The phone number does not look right. Check it.');
+        if (msg.trim().length < 5) e.msg = ar ? 'اكتب رسالتك.' : 'Write your message.';
+        return e;
+    };
+    const clr = (k: string) => setErrs(o => { if (!o[k]) return o; const n = { ...o }; delete n[k]; return n; });
+    /** Step 1: check every field. Bad ones turn red with a note and the page scrolls to the first; if all fine, show the review. */
+    const next = () => {
+        if (busy) return;
+        setState('idle'); setErrTxt('');
+        const e = validate();
+        setErrs(e);
+        const first = ['name', 'email', 'age', 'phone', 'msg'].find(k => e[k]);
+        if (first) {
+            const el = refs.current[first];
+            if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); const inp = el.querySelector('input,textarea') as HTMLElement | null; if (inp) setTimeout(() => inp.focus({ preventScroll: true }), 350); }
+            return;
+        }
+        setReview(true);
+    };
     const send = async () => {
         if (busy) return;
         const em = email.trim();
         const ag = age.trim();
-        const ph = phone.trim();
-        if (name.trim().length < 2) return fail(ar ? 'اكتب اسمك الأول.' : 'Write your name first.');
-        if (!EMAIL_RE.test(em)) return fail(ar ? 'الإيميل شكله مش صح. راجعه.' : 'That email does not look right. Check it.');
-        if (!/^\d{1,3}$/.test(ag) || Number(ag) < 1 || Number(ag) > 120) return fail(ar ? 'اكتب السن بالأرقام.' : 'Write the age in numbers.');
-        if (ph.replace(/[^0-9]/g, '').length < 7) return fail(ar ? 'رقم التليفون ناقص. راجعه.' : 'The phone number looks short. Check it.');
-        if (msg.trim().length < 5) return fail(ar ? 'اكتب رسالتك.' : 'Write your message.');
+        const ph = '+' + cc + phoneNational(phone, cc);
         setBusy(true); setState('idle'); setErrTxt('');
         try {
             const r = await apiCall('contactSend', { name: name.trim(), email: em, age: ag, phone: ph, message: msg.trim(), fp: fp() });
-            if (r && r.ok) { setState('ok'); setMsg(''); }
+            if (r && r.ok) { setState('ok'); setName(''); setEmail(''); setAge(''); setPhone(''); setCc('20'); setMsg(''); setErrs({}); setReview(false); }
             else {
+                setReview(false);
                 setState('err');
                 const e = String((r && r.error) || '');
                 setErrTxt(e === 'rate_limited'
@@ -58,33 +112,56 @@ export function ContactForm({ lang }: { lang: Lang }) {
                             : (ar ? 'الرسالة ماوصلتش. حاول تاني.' : 'Your message did not send. Please try again.'));
             }
         } catch (e) {
+            setReview(false);
             fail(ar ? 'الرسالة ماوصلتش. حاول تاني.' : 'Your message did not send. Please try again.');
         }
         setBusy(false);
     };
+    const redBox = (k: string): React.CSSProperties | undefined => errs[k] ? { border: '2px solid var(--red)', background: 'color-mix(in srgb, var(--red) 10%, transparent)' } : undefined;
+    const errLine = (k: string) => errs[k] ? <div data-testid={'contact-err-' + k} style={{ color: 'var(--red)', fontWeight: 700, fontSize: 12.5 }}>{errs[k]}</div> : null;
     const box: React.CSSProperties = { width: '100%', boxSizing: 'border-box', background: 'var(--bg)', border: '1.5px solid var(--line)', borderRadius: 12, padding: '12px 14px', fontFamily: 'inherit', fontSize: 15, color: 'var(--ink)', outline: 'none' };
     return <div className="att-card" data-testid="contact-form" style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: 0 }}>
-        <div className="att-field" style={{ margin: 0 }}>
+        <div className="att-field" ref={el => { refs.current.name = el; }} style={{ margin: 0 }}>
             <label>{ar ? 'الاسم' : 'Name'}</label>
-            <input data-testid="contact-name" value={name} onChange={e => setName(e.target.value)} maxLength={80} placeholder={ar ? 'اسمك' : 'Your name'} />
+            <input style={redBox('name')} data-testid="contact-name" value={name} onChange={e => { clr('name'); setName(e.target.value); }} maxLength={80} placeholder={ar ? 'اسمك' : 'Your name'} />
+            {errLine('name')}
         </div>
-        <div className="att-field" style={{ margin: 0 }}>
+        <div className="att-field" ref={el => { refs.current.email = el; }} style={{ margin: 0 }}>
             <label>{ar ? 'الإيميل' : 'Email'}</label>
-            <input data-testid="contact-email" dir="ltr" inputMode="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} maxLength={120} placeholder="you@example.com" />
+            <input style={redBox('email')} data-testid="contact-email" dir="ltr" inputMode="email" autoComplete="email" value={email} onChange={e => { clr('email'); setEmail(e.target.value); }} maxLength={120} placeholder="you@example.com" />
+            {errLine('email')}
         </div>
-        <div className="att-field" style={{ margin: 0 }}>
+        <div className="att-field" ref={el => { refs.current.age = el; }} style={{ margin: 0 }}>
             <label>{ar ? 'السن' : 'Age'}</label>
-            <input data-testid="contact-age" dir="ltr" inputMode="numeric" value={age} onChange={e => setAge(e.target.value.replace(/[^0-9]/g, ''))} maxLength={3} placeholder="34" />
+            <input style={redBox('age')} data-testid="contact-age" dir="ltr" inputMode="numeric" value={age} onChange={e => { clr('age'); setAge(e.target.value.replace(/[^0-9]/g, '')); }} maxLength={3} placeholder="34" />
+            {errLine('age')}
         </div>
-        <div className="att-field" style={{ margin: 0 }}>
+        <div className="att-field" ref={el => { refs.current.phone = el; }} style={{ margin: 0 }}>
             <label>{ar ? 'رقم التليفون' : 'Phone number'}</label>
-            <input data-testid="contact-phone" dir="ltr" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={25} placeholder="01xxxxxxxxx" />
+            <div style={{ display: 'flex', gap: 8, direction: 'ltr' }}>
+                <select data-testid="contact-cc" value={cc} onChange={e => { clr('phone'); setCc(e.target.value); }} style={{ flex: '0 0 auto', width: 'auto', maxWidth: 130, ...(redBox('phone') || {}) }}>
+                    {CC.map(x => <option key={x.c} value={x.c}>{x.n} {ar ? x.ar : x.en}</option>)}
+                </select>
+                <input style={{ flex: 1, minWidth: 0, ...(redBox('phone') || {}) }} data-testid="contact-phone" dir="ltr" inputMode="tel" autoComplete="tel-national" value={phone} onChange={e => { clr('phone'); const v = toEn(e.target.value).replace(/[^0-9+ ]/g, ''); const n = phoneNational(v, cc); setPhone(/^\s*(\+|00)/.test(v) || (cc === '20' && v.replace(/\D/g, '').startsWith('20') && v.replace(/\D/g, '').length >= 12) ? n : v); }} maxLength={16} placeholder={cc === '20' ? '10xxxxxxxx' : ''} />
+            </div>
+            {(() => { const c = CC.find(x => x.c === cc) || CC[0]; const n = phoneNational(phone, cc); const left = Math.max(0, c.len[1] - n.length); return <div data-testid="contact-phone-count" className="att-sub" style={{ fontSize: 12, color: n.length > c.len[1] ? 'var(--red)' : undefined }}>{n.length > c.len[1] ? (ar ? 'زيادة ' + (n.length - c.len[1]) + ' رقم' : (n.length - c.len[1]) + ' digit(s) too many') : left === 0 ? (ar ? 'الرقم كامل ✓' : 'Number complete ✓') : (ar ? 'باقي ' + left + ' رقم' : left + ' digit' + (left === 1 ? '' : 's') + ' left')}{cc === '20' ? (ar ? ' (بعد +٢٠، من غير الصفر)' : ' (after +20, without the leading 0)') : ''}</div>; })()}
+            {errLine('phone')}
         </div>
-        <div className="att-field" style={{ margin: 0 }}>
+        <div className="att-field" ref={el => { refs.current.msg = el; }} style={{ margin: 0 }}>
             <label>{ar ? 'رسالتك' : 'Message'}</label>
-            <textarea data-testid="contact-message" value={msg} onChange={e => setMsg(e.target.value)} maxLength={1200} rows={4} style={{ ...box, resize: 'vertical' }} placeholder={ar ? 'اكتب رسالتك هنا' : 'Write your message here'} />
+            <textarea data-testid="contact-message" value={msg} onChange={e => { clr('msg'); setMsg(e.target.value); }} maxLength={1200} rows={4} style={{ ...box, resize: 'vertical', ...(redBox('msg') || {}) }} placeholder={ar ? 'اكتب رسالتك هنا' : 'Write your message here'} />
+            {errLine('msg')}
         </div>
-        <button type="button" data-testid="contact-send" className="att-btn att-btn-orange" disabled={busy} onClick={send}>{busy ? (ar ? 'بنرسل...' : 'Sending...') : (ar ? 'إرسال' : 'Send')}</button>
+        {!review && <button type="button" data-testid="contact-send" className="att-btn att-btn-orange" disabled={busy} onClick={next}>{ar ? 'إرسال' : 'Send'}</button>}
+        {review && <div data-testid="contact-modal" onClick={() => { if (!busy) setReview(false); }} style={{ position: 'fixed', inset: 0, zIndex: 300000, background: 'rgba(8,14,28,.62)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}><div data-testid="contact-review" role="dialog" aria-modal="true" dir={ar ? 'rtl' : 'ltr'} onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 420, maxHeight: '86vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--surface)', color: 'var(--ink)', border: '1.5px solid var(--orange)', borderRadius: 18, padding: 16, boxShadow: '0 18px 50px rgba(0,0,0,.45)' }}>
+            <div style={{ fontWeight: 800, fontSize: 15, color: 'var(--title)' }}>{ar ? 'راجع بياناتك قبل الإرسال' : 'Review before sending'}</div>
+            {([[ar ? 'الاسم' : 'Name', name.trim()], [ar ? 'الإيميل' : 'Email', email.trim()], [ar ? 'السن' : 'Age', age.trim()], [ar ? 'رقم التليفون' : 'Phone number', '+' + cc + ' ' + phoneNational(phone, cc)], [ar ? 'رسالتك' : 'Message', msg.trim()]] as [string, string][]).map(([l, v]) => <div key={l}><div className="att-sub" style={{ fontSize: 12 }}>{l}</div><div style={{ fontWeight: 700, textAlign: 'start', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}><bdi dir={/^[\x00-\x7F]*$/.test(v) ? 'ltr' : 'auto'}>{v}</bdi></div></div>)}
+            <div style={{ fontWeight: 700 }}>{ar ? 'دي بياناتك صح؟ متأكد إنك عايز تبعت الرسالة؟' : 'Are these your details? Send this message?'}</div>
+            <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" data-testid="contact-confirm" className="att-btn att-btn-orange" style={{ flex: 1 }} disabled={busy} onClick={send}>{busy ? (ar ? 'بنرسل...' : 'Sending...') : (ar ? 'أيوه، ابعت' : 'Yes, send')}</button>
+                <button type="button" data-testid="contact-edit" className="att-btn att-btn-ghost" style={{ flex: "0 0 auto", whiteSpace: "nowrap", width: "auto", padding: "0 18px" }} disabled={busy} onClick={() => setReview(false)}>{ar ? 'تعديل' : 'Edit'}</button>
+            </div>
+        </div></div>}
         {state === 'ok' && <div data-testid="contact-ok" style={{ color: 'var(--green, #2e7d32)', fontWeight: 700, fontSize: 13 }}>{ar ? 'وصلتنا رسالتك. اسمك وإيميلك وصلوا معاها، وهنرد عليك على الإيميل ده.' : 'We got your message, with your name and email. We will reply to that address.'}</div>}
         {state === 'err' && <div data-testid="contact-err" style={{ color: 'var(--red)', fontWeight: 700, fontSize: 13 }}>{errTxt}</div>}
         <div className="att-sub" style={{ fontSize: 12 }}>{ar ? 'الرسالة بتروح لمسؤولي الخدمة على بريدهم، ومش بتتحفظ في التطبيق.' : 'Your message is emailed to the service leaders; nothing is stored in the app.'}</div>

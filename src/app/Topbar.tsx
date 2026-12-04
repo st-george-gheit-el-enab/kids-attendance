@@ -86,7 +86,7 @@ export interface TopbarProps {
 
 export function Topbar(s: TopbarProps) {
     const { AL, alertCard, alertDetail, alertSheet, alertsSheet, chainMut, dark, dataAlerts, delReq, enablePush, greqCall, greqSyncRef, guardReqs, iosGuideN, kids, lang, loadMoreNotifs, localNotes, logoutAsk, lread, markNotifs, mustChange, nameKey, noteTarget, notifFresh, notifLoaded, notifMoreBusy, notifOpen, notifOpenedAt, notifs, parentMyKids, profE, profOpen, profPw, pushState, pv, readUpd, refresh, role, runMut, session, setAlertSheet, setDark, setDelReq, setGuardReqs, setIosGuideN, setLang, setLogoutAsk, setLread, setLsSession, setNotifOpen, setProfE, setProfOpen, setProfPw, setUsers, shownUnread, updNote, users } = s;
-    return <div className="att-topbar">
+    return <><div className="att-apptop">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
             <img src={CHURCH_IMG} alt="" style={{ width: 42, height: 42, borderRadius: 13, objectFit: 'cover', border: '2px solid var(--orange)', flexShrink: 0 }} />
             <div style={{ minWidth: 0 }}>
@@ -94,6 +94,8 @@ export function Topbar(s: TopbarProps) {
                 <div className="att-sub" style={{ fontSize: 11 }}>{session ? (lang === 'en' ? (session.nameEn || STAFF_EN[session.name] || session.name) : session.name) : (role === 'admin' ? t('admin', lang) : role === 'parent' ? t('roleParent', lang) : t('servant', lang))} · {t(session ? 'live' : 'demo', lang)}</div>
             </div>
         </div>
+        </div>
+        <div className="att-topbar">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {session && <button type="button" data-testid="bell" aria-label={t('notifTitle', lang)} onClick={() => { notifOpenedAt.current = Date.now(); setNotifOpen(true); }} style={{ position: 'relative', background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 12, width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--navy)' }}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>
@@ -253,5 +255,5 @@ export function Topbar(s: TopbarProps) {
             </Sheet>}
             <ModeButtons dark={dark} setDark={setDark} lang={lang} setLang={setLang} />
         </div>
-    </div>;
+    </div></>;
 }
