@@ -16,6 +16,7 @@ import { OWNER_USERNAME, ownerLockedFor } from '../../auth/domain/session';
 import { AdminScreen } from '../../../core/ui/AdminScreen';
 import { FamTree } from '../../families/presentation/FamTree';
 import { DateInput } from '../../../core/ui/DateInput';
+import { PhoneField } from '../../../core/ui/PhoneField';
 import { Empty } from '../../../core/ui/Empty';
 import { FamilyPicker, IdTag } from '../../families/presentation/FamilyPicker';
 import type { SrvUser } from '../domain/permissions';
@@ -51,6 +52,8 @@ export interface UsersScreenProps {
     nuDob: string;
     nuDone: { username: string; password?: string; linked?: boolean; generated?: boolean; } | null;
     nuEmail: string;
+    nuPhone: string;
+    phoneEdits: { [x: string]: string; };
     nuItems: () => ReqItem[];
     nuKid: string | null;
     nuLStage: string;
@@ -91,6 +94,8 @@ export interface UsersScreenProps {
     setNuDob: (value: React.SetStateAction<string>) => void;
     setNuDone: (value: React.SetStateAction<{ username: string; password?: string; linked?: boolean; generated?: boolean; } | null>) => void;
     setNuEmail: (value: React.SetStateAction<string>) => void;
+    setNuPhone: (value: React.SetStateAction<string>) => void;
+    setPhoneEdits: (value: React.SetStateAction<{ [x: string]: string; }>) => void;
     setNuKid: (value: React.SetStateAction<string | null>) => void;
     setNuLSex: (value: React.SetStateAction<string>) => void;
     setNuLStage: (value: React.SetStateAction<string>) => void;
@@ -134,7 +139,19 @@ export interface UsersScreenProps {
 }
 
 export function UsersScreen(s: UsersScreenProps) {
-    const { LEADER_EFF, STAGE_NAMES, assignClass, assignIssues, canManageU, chainMut, clsList, demoMsg, dobEdits, emEdit, expandedUser, famOf, famTeachers, famsForSex, flashErr, kids, lang, leaderPick, leaderRoleLbl, nameEdits, nameEnEdits, nameKey, nuBusy, nuCls, nuDob, nuDone, nuEmail, nuItems, nuKid, nuLStage, nuLead, nuName, nuNameEn, nuOpen, nuPerms, nuPicked, nuRole, nuSex, parentOnlyCreator, permKeys, probKey, refresh, resetTemp, roleChipCls, roleChipLbl, roleChipStyle, runMut, saveUserName, selBar, selChk, selKind, selToggle, session, setAdminView, setConfirmDel, setDemoMsg, setDobEdits, setEmEdit, setExpandedUser, setLeaderPick, setNameEdits, setNameEnEdits, setNuBusy, setNuCls, setNuDob, setNuDone, setNuEmail, setNuKid, setNuLSex, setNuLStage, setNuLead, setNuName, setNuNameEn, setNuOpen, setNuPerms, setNuPicked, setNuRole, setNuSex, setResetTemp, setSelectedUser, setSexEdits, setSyncMsg, setTempShown, setUBusy, setUFamEd, setUsers, setUsersPg, setUsersQ, setUsersRole, sexEdits, sexLbl, srvErrKey, stageLbl, tempShown, toggleFull, togglePerm, uBusy, uFamEd, umatch, uroleOk, userBulkOk, users, usersMatched, usersPages, usersPgC, usersQ, usersRole } = s;
+    const { LEADER_EFF, STAGE_NAMES, assignClass, assignIssues, canManageU, chainMut, clsList, demoMsg, dobEdits, emEdit, expandedUser, famOf, famTeachers, famsForSex, flashErr, kids, lang, leaderPick, leaderRoleLbl, nameEdits, nameEnEdits, nameKey, nuBusy, nuCls, nuDob, nuDone, nuEmail, nuItems, nuKid, nuPhone, phoneEdits, nuLStage, nuLead, nuName, nuNameEn, nuOpen, nuPerms, nuPicked, nuRole, nuSex, parentOnlyCreator, permKeys, probKey, refresh, resetTemp, roleChipCls, roleChipLbl, roleChipStyle, runMut, saveUserName, selBar, selChk, selKind, selToggle, session, setAdminView, setConfirmDel, setDemoMsg, setDobEdits, setEmEdit, setExpandedUser, setLeaderPick, setNameEdits, setNameEnEdits, setNuBusy, setNuCls, setNuDob, setNuDone, setNuEmail, setNuKid, setNuLSex, setNuLStage, setNuLead, setNuName, setNuNameEn, setNuOpen, setNuPerms, setNuPhone, setNuPicked, setNuRole, setNuSex, setPhoneEdits, setResetTemp, setSelectedUser, setSexEdits, setSyncMsg, setTempShown, setUBusy, setUFamEd, setUsers, setUsersPg, setUsersQ, setUsersRole, sexEdits, sexLbl, srvErrKey, stageLbl, tempShown, toggleFull, togglePerm, uBusy, uFamEd, umatch, uroleOk, userBulkOk, users, usersMatched, usersPages, usersPgC, usersQ, usersRole } = s;
+    // A parent has no mobile of his own: it is the guardian mobile already on his
+    // kid row (the field the kid form writes). One number, no second entry.
+    const parentPhone = (u: any) => {
+        const codes = String(u.kid || '').split(',').map((x: string) => x.trim()).filter(Boolean);
+        for (const c of codes) {
+            const k: any = (kids as any[]).find((x: any) => x.id === c);
+            const ph = k ? String(k.motherPhone || k.phone || '') : '';
+            if (ph) return ph;
+        }
+        return '';
+    };
+    const phOf = (u: any) => String(u.phone || (u.role === 'parent' ? parentPhone(u) : '') || '');
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileUsers" subKey="tapToEdit">
         {session && session.role === 'admin' ? null : <div className="att-sub" style={{ fontSize: 12 }}>{parentOnlyCreator ? t('parentScopeNote', lang) : session && session.leader && !session.perms['users'] ? t('leaderManageNote', lang) : t('ownCreatedNote', lang)}</div>}
         {!session && <button type="button" className="att-btn att-btn-orange" onClick={() => setDemoMsg(t('demoNote', lang))}>{I.plus}{t('addServant', lang)}</button>}
@@ -184,6 +201,9 @@ export function UsersScreen(s: UsersScreenProps) {
              <div {...rbF('nu.ar')}><label>{t('nameArLbl', lang)}{REQ}</label><input data-testid="nu-name-ar" dir="rtl" value={nuName} onChange={e => setNuName(e.target.value)} /></div>
              <div {...rbF('nu.en')}><label>{t('nameEnLbl', lang)}{REQ}</label><input data-testid="nu-name-en" dir="ltr" style={{ textAlign: 'left' }} value={nuNameEn} onChange={e => setNuNameEn(e.target.value)} /></div>
              <div {...rbF('nu.email')}><label>{lang === 'ar' ? 'الإيميل' : 'Email'}{REQ}</label><input data-testid="nu-email" type="email" inputMode="email" dir="ltr" style={{ textAlign: 'left' }} placeholder="name@gmail.com" value={nuEmail} onChange={e => setNuEmail(e.target.value)} /><div className="att-sub" style={{ margin: '4px 0 0' }}>{lang === 'ar' ? 'لازم جيميل كامل، وعليه بتستعيد كلمة السر' : 'Must be a full Gmail address, used to reset the password'}</div></div>
+            {(nuRole === 'parent' || parentOnlyCreator)
+                ? <div className="att-sub" data-testid="nu-phone-hint" style={{ margin: 0 }}>{lang === 'ar' ? 'موبايل ولي الأمر بيتاخد من بيانات الطفل اللي هتربطه بيه، وتقدر تعدله من تعديل المستخدم.' : 'The guardian mobile comes from the linked child record; you can edit it from the user panel.'}</div>
+                : <div {...rbF('nu.phone')}><label>{t('staffPhone', lang)}{REQ}</label><PhoneField lang={lang} value={nuPhone} onChange={setNuPhone} testId="nu" /><div className="att-sub" style={{ margin: '4px 0 0' }}>{lang === 'ar' ? 'موبايل الخادم، بيتسجل مع الحساب ويظهر في قائمة المستخدمين.' : 'The servant mobile, saved with the account and shown in the users list.'}</div></div>}
             <div className="att-field"><label>{t('dobLbl', lang)}</label><DateInput value={nuDob} max={cairoTodayIso()} onChange={e => setNuDob(e.target.value)} /></div>
             {(nuRole === 'parent' || parentOnlyCreator) && <div {...rbF('nu.kid')}><label>{t('pickKid', lang)}{REQ}</label>
                 <select value={nuKid || ''} onChange={e => setNuKid(e.target.value || null)} style={{ width: '100%', padding: '10px 12px', borderRadius: 12, border: '1px solid var(--line)', background: 'var(--card)', fontFamily: 'inherit', fontSize: 14 }}>
@@ -195,15 +215,16 @@ export function UsersScreen(s: UsersScreenProps) {
                 { const em = nuEmail.trim().toLowerCase(); if (!gmailOk(em)) { flashErr('errGmailBad'); return; } if (users.some(u => String(u.id).toLowerCase() === em || String(u.email || '').toLowerCase() === em)) { flashErr('errEmailDup'); return; } }
                 if (!(nuRole === 'parent' || parentOnlyCreator) && !genderKey(nuSex)) { flashErr('errStaffSexReq'); return; }
                 const nuDobIso = nuDob || ''; if (!(nuRole === 'parent' || parentOnlyCreator)) { const nk = nameKey(nuName, nuNameEn); if (nk) { flashErr(nk); return; } }
+                if (!(nuRole === 'parent' || parentOnlyCreator) && !nuPhone) { flashErr('errPhoneReq'); return; }
                 if (nuRole === 'servant' && nuLead && (!nuLStage)) { flashErr('errStaffSexReq'); return; }
                 if (nuRole === 'servant' && !nuLead && !nuCls) { flashErr('errFamReq'); return; }
                 if (nuCls && nuRole === 'servant') { const pr = assignProblem(nuSex, famOf(nuCls)); if (pr) { flashErr(probKey(pr) || 'errStaffSexReq'); return; } }
                 setNuBusy(true);
                 try {
                     const effNuRole = parentOnlyCreator ? 'parent' : nuRole;
-                    const r = await staffData.addUser({ token: session.token, name: cleanName(nuName), ...(effNuRole !== 'parent' ? { nameEn: cleanName(nuNameEn) } : {}), cls: effNuRole === 'servant' ? nuCls : null, leader: effNuRole === 'servant' && !!nuLead, email: nuEmail.trim().toLowerCase(), role: effNuRole, sex: effNuRole === 'parent' ? '' : nuSex, dob: nuDobIso, kid: effNuRole === 'parent' ? nuKid : null, perms: Array.from(new Set(Object.keys(nuPerms).filter(k => nuPerms[k]).concat(effNuRole === 'admin' ? permKeys : nuLead ? LEADER_EFF.concat(['viewAtt', 'recAtt']) : ['viewAtt', 'recAtt']))).filter((k: string) => (permKeys as string[]).indexOf(k) !== -1) });
+                    const r = await staffData.addUser({ token: session.token, name: cleanName(nuName), ...(effNuRole !== 'parent' ? { nameEn: cleanName(nuNameEn) } : {}), cls: effNuRole === 'servant' ? nuCls : null, leader: effNuRole === 'servant' && !!nuLead, email: nuEmail.trim().toLowerCase(), phone: effNuRole === 'parent' ? '' : nuPhone, role: effNuRole, sex: effNuRole === 'parent' ? '' : nuSex, dob: nuDobIso, kid: effNuRole === 'parent' ? nuKid : null, perms: Array.from(new Set(Object.keys(nuPerms).filter(k => nuPerms[k]).concat(effNuRole === 'admin' ? permKeys : nuLead ? LEADER_EFF.concat(['viewAtt', 'recAtt']) : ['viewAtt', 'recAtt']))).filter((k: string) => (permKeys as string[]).indexOf(k) !== -1) });
                     if (r && r.ok && effNuRole === 'servant' && nuLead) { const lr = await staffData.setLeader({ token: session.token, target: r.username, on: true, stage: nuLStage, sex: genderKey(nuSex) === genderKey('ذكر') ? 'ولاد' : 'بنات' }); if (!(lr && lr.ok)) flashErr(srvErrKey(lr)); }
-                    if (r && r.ok) { setNuLead(false); setNuLStage(''); setNuLSex(''); setNuPicked(false); setNuDone({ username: r.username, password: r.password || '123456' }); setNuName(''); setNuEmail(''); setNuNameEn('');  setNuSex(''); setNuDob(''); setNuCls(null); setNuKid(null); setNuRole('servant'); setNuPerms({ viewAtt: true, recAtt: true }); refresh(true); }
+                    if (r && r.ok) { setNuLead(false); setNuLStage(''); setNuLSex(''); setNuPicked(false); setNuDone({ username: r.username, password: r.password || '123456' }); setNuName(''); setNuEmail(''); setNuPhone(''); setNuNameEn('');  setNuSex(''); setNuDob(''); setNuCls(null); setNuKid(null); setNuRole('servant'); setNuPerms({ viewAtt: true, recAtt: true }); refresh(true); }
                     else flashErr(srvErrKey(r));
                 } catch { flashErr('connErr'); }
                 setNuBusy(false);
@@ -232,6 +253,7 @@ export function UsersScreen(s: UsersScreenProps) {
                         <span style={{ flexShrink: 0, display: 'inline-flex' }}><IdTag id={u.staffId || u.id} /></span>
                     </div>
                     <div dir="ltr" className="att-sub" style={{ fontWeight: 700, fontSize: 11, marginTop: 1, textAlign: lang === 'ar' ? 'right' : 'left', maxWidth: '100%', overflowWrap: 'anywhere' }}>{displayEmail(u)}</div>
+                    <div dir="ltr" style={{ fontWeight: 700, fontSize: 11, marginTop: 1, textAlign: lang === 'ar' ? 'right' : 'left', color: phOf(u) ? 'var(--ink)' : 'var(--muted)' }} data-testid={'user-phone-' + u.id}>{phOf(u) || t('staffNoPhone', lang)}</div>
                     <div style={{ fontSize: 11, color: 'var(--muted)' }}>{u.role === 'parent' ? t('roleParent', lang) + (u.kid && kids.find(k => k.id === u.kid) ? ' · ' + kids.find(k => k.id === u.kid)!.name[lang] : '') : (() => { const eff = (k: string) => u.perms[k as keyof Perms] || (u.leader && LEADER_EFF.indexOf(k) !== -1); const fam = [...new Set(famTeachers.filter(x => x.teacher === u.id).map(x => x.cls))]; const scope = u.leader ? (u.leaderStage ? `${t(u.leaderSex === 'بنات' ? 'leaderScopeF' : 'leaderScope', lang)} ${stageLbl(u.leaderStage)}${u.leaderStage === 'شباب' ? '' : ' ' + sexLbl(u.leaderSex || '')}` : t('allClasses', lang)) : (fam.length ? fam.map(cid => clsOf(cid).name[lang]).join(' + ') : (u.cls ? clsOf(u.cls).name[lang] : t('allClasses', lang))); return `${scope} · ${num(permKeys.filter(eff).length, lang)}/${num(permKeys.length, lang)}`; })()}</div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 3 }}>
                         {u.blocked ? <span className="att-perm" style={{ background: 'var(--red-bg)', color: 'var(--red-t)', whiteSpace: 'normal', maxWidth: '100%' }}>{t('blockedTag', lang)}</span>
@@ -252,6 +274,23 @@ export function UsersScreen(s: UsersScreenProps) {
                             {u.role !== 'parent' && <input data-testid={'staff-name-en-' + u.id} dir="ltr" style={{ textAlign: 'left' }} aria-label={t('nameEnLbl', lang)} placeholder={t('nameEnLbl', lang)} value={nameEnEdits[u.id] !== undefined ? nameEnEdits[u.id] : (u.nameEnMissing ? '' : u.name.en)} onChange={e => setNameEnEdits(ne => ({ ...ne, [u.id]: e.target.value }))} />}
                         </div>
                         <button type="button" className="att-savebtn" disabled={uBusy === u.id + ':name' || !((nameEdits[u.id] !== undefined && cleanName(nameEdits[u.id]) !== cleanName(u.name.ar)) || (u.role !== 'parent' && nameEnEdits[u.id] !== undefined && cleanName(nameEnEdits[u.id]) !== cleanName(u.nameEnMissing ? '' : u.name.en)))} onClick={() => { const a0 = nameEdits[u.id] !== undefined ? nameEdits[u.id] : u.name.ar; const e0 = nameEnEdits[u.id] !== undefined ? nameEnEdits[u.id] : (u.nameEnMissing ? '' : u.name.en); const its: ReqItem[] = u.role === 'parent' ? [['un.' + u.id + '.ar', 'الاسم بالعربي', 'Arabic name', !!cleanName(a0)]] : reqNames('un.' + u.id, a0, e0, 'الاسم بالعربي', 'الاسم بالإنجليزي', 'Arabic name', 'English name'); if (!reqCheck(its, lang)) return; askConfirm('save', () => saveUserName(u), lang === 'ar' ? `هتحفظ اسم «${cleanName(nameEdits[u.id] !== undefined ? nameEdits[u.id] : u.name.ar)}». متأكد؟` : `Save the name '${cleanName(nameEnEdits[u.id] !== undefined ? nameEnEdits[u.id] : u.name.en)}'?`); }}>{t('alertSave', lang)}</button>
+                    </div>
+                </div>}
+                {canManageU(u) && <div className="att-field" style={{ margin: 0 }}>
+                    <label>{t('staffPhone', lang)}{u.role !== 'parent' ? REQ : ''}</label>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        <PhoneField lang={lang} value={phoneEdits[u.id] !== undefined ? phoneEdits[u.id] : phOf(u)} onChange={v => setPhoneEdits(pe => ({ ...pe, [u.id]: v }))} testId={'staff-phone-' + u.id} />
+                        {u.role === 'parent' && <div className="att-sub" style={{ margin: 0 }} data-testid={'parent-phone-note-' + u.id}>{lang === 'ar' ? 'نفس موبايل ولي الأمر اللي في بيانات الطفل، وأي تعديل هنا يظهر هناك.' : "The same guardian mobile as the child's record; an edit here shows there too."}</div>}
+                        <button type="button" className="att-savebtn" disabled={uBusy === u.id + ':ph' || !(phoneEdits[u.id] !== undefined && phoneEdits[u.id] !== phOf(u))} onClick={() => askConfirm('save', async () => {
+                            const pv = phoneEdits[u.id] !== undefined ? phoneEdits[u.id] : phOf(u);
+                            if (u.role !== 'parent' && !pv) { flashErr('errPhoneReq'); return; }
+                            if (!session) { setUsers(us => us.map(x => x.id === u.id ? { ...x, phone: pv } : x)); return; }
+                            if (uBusy) return;
+                            setUBusy(u.id + ':ph');
+                            const r = await chainMut(() => runMut('editUser', { target: u.id, phone: pv }, false));
+                            setUBusy(null);
+                            if (r && r.ok) { setUsers(us => us.map(x => x.id === u.id ? { ...x, phone: pv } : x)); refresh(true); } else flashErr(srvErrKey(r));
+                        }, lang === 'ar' ? `هتحفظ موبايل «${u.name.ar}». متأكد؟` : `Save the mobile of '${u.name.en}'?`)}>{t('alertSave', lang)}</button>
                     </div>
                 </div>}
                 <div className="att-sub" style={{ display: 'flex', gap: 6 }}>{t('ageLbl', lang)}: <b data-testid="staff-age">{ageLabel(u.dob, cairoTodayIso(), lang, n => num(n, lang))}</b>{u.dob ? <span dir="ltr">({fmtDmy(u.dob)})</span> : null}</div>

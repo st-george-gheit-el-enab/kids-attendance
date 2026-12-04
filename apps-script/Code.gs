@@ -530,6 +530,20 @@ function findUserRow(username) {
   }
   return null;
 }
+// Phone of a staff account (users tab column T / index 19). Optional for
+// parents, required for every staff account (ostaz, service lead, admin):
+// the app blocks it and this is the second line of defence.
+function normStaffPhone(x) {
+  const d = String(x === undefined || x === null ? '' : x).replace(/[^0-9]/g, '');
+  if (!d) return '';
+  if (d.length < 8 || d.length > 15) return null;
+  return '+' + d;
+}
+// The header cell for the new column, written once and only when empty.
+function ensureUserPhoneHeader() {
+  const sh = sheet(TAB.users); if (!sh) return;
+  if (!String(sh.getRange(1, 20).getValue() || '').trim()) sh.getRange(1, 20).setValue('الموبايل');
+}
 function sessOf(row) {
   const v = row.v;
   const roleAr = String(v[2]).trim();
@@ -538,6 +552,7 @@ function sessOf(row) {
     username: String(v[0]),
     name: String(v[1]),
     nameEn: String(v[18] || '').trim(),
+    phone: String(v[19] || '').trim(),
     role: role,
     cls: role === 'parent' ? null : clsIdFromName(v[3]),
     perms: role === 'parent' ? [] : String(v[8] || '').split(',').map(s => s.trim()).filter(Boolean),
@@ -1153,8 +1168,26 @@ const TAB_NOTIF = 'الإشعارات';
 const NOTIF_HEAD = ['id', 'المستخدم', 'النوع', 'العنوان', 'النص', 'مرجع', 'الوقت', 'مقروء'];
 const APP_URL = 'https://st-george-gheit-el-enab.github.io/kids-attendance/';
 function cairoNow(fmt) { return Utilities.formatDate(new Date(), 'Africa/Cairo', fmt || 'yyyy-MM-dd HH:mm'); }
+// A parent account has no phone of its own: his mobile is the GUARDIAN phone on
+// his kid row(s) (kids col J, falling back to col F), the same field the kid
+// form writes. One number, no second copy to drift.
+function parentPhoneFrom(codes) {
+  const want = (codes || []).map(x => String(x).trim()).filter(Boolean);
+  if (!want.length) return '';
+  const kt = table(TAB.kids).data;
+  for (let i = 0; i < kt.length; i++) {
+    if (want.indexOf(String(kt[i][0]).trim()) === -1) continue;
+    const ph = String(kt[i][9] || '').trim() || String(kt[i][5] || '').trim();
+    if (ph) return ph;
+  }
+  return '';
+}
 function usersActive() {
-  return table(TAB.users).data.filter(v => v[0] && String(v[5]).trim() === 'نشط').map(v => sessOf({ v: v }));
+  return table(TAB.users).data.filter(v => v[0] && String(v[5]).trim() === 'نشط').map(v => {
+    const u = sessOf({ v: v });
+    if (u.role === 'parent') u.phone = parentPhoneFrom(u.kids || [u.kid]);
+    return u;
+  });
 }
 function familyRecipients(cls, exclude) {
   const out = {};
@@ -2118,6 +2151,11 @@ function handleCore(b) {
     }
     if (!uname) return { ok: false, error: 'bad_username' };
     if (findUserRow(uname)) return { ok: false, error: 'username_taken' };
+    // Mobile (column T): required for every staff account, optional for a parent.
+    const ph0 = normStaffPhone(b.phone);
+    if (ph0 === null) return { ok: false, error: 'bad_phone' };
+    if (!DEMO_APPLYING && String(b.role) !== 'parent' && !ph0) return { ok: false, error: 'phone_required' };
+    ensureUserPhoneHeader();
     const temp = DEMO_APPLYING ? String(b.tempPassword || DEFAULT_PASS) : DEFAULT_PASS;
     const newDob = validIsoDob(b.dob);
     if (newDob === null) return { ok: false, error: 'bad_dob' };
@@ -2143,7 +2181,7 @@ function handleCore(b) {
       sheet(TAB.users).appendRow([
         uname, String(b.name), 'ولي أمر', kidCode,
         'متابعة ابنه فقط', 'نشط', 'نعم', pwHash_(temp), '', sess.username,
-        '', '', '', '', '', sexCell, newDob,
+        '', '', '', '', '', sexCell, newDob, '', '', ph0,
       ]);
       ensureStaffIds();
       auditLog(sess.username, 'إضافة ولي أمر', b.name + ' (' + uname + ') لـ ' + kidCode);
@@ -2162,7 +2200,7 @@ function handleCore(b) {
       uname, cleanNm(b.name), String(b.role) === 'admin' ? 'مسؤول' : 'خادم', clsName,
       perms.map(p => PERM_AR[p]).join('، '), 'نشط', 'نعم', pwHash_(temp), perms.join(','), sess.username,
       '', '', '', '', '', sexCell, newDob,
-    ].concat([DEMO_APPLYING && b.demoMark ? DEMO_MARK_VAL : '', cleanNm(b.nameEn)]));
+    ].concat([DEMO_APPLYING && b.demoMark ? DEMO_MARK_VAL : '', cleanNm(b.nameEn), ph0]));
     // A servant's visible family comes ONLY from an assignment row (تكليف الأسر).
     // Picking the family in the add form must create that row, otherwise the new
     // servant logs in and sees no family, no kids, no attendance.
@@ -3347,7 +3385,7 @@ function handleCore(b) {
         if (b.guardianName !== undefined) sh.getRange(i + 2, 5).setValue(String(b.guardianName));
         if (b.guardianPhone !== undefined) sh.getRange(i + 2, 6).setValue(String(b.guardianPhone));
         if (b.motherName !== undefined) sh.getRange(i + 2, 9).setValue(String(b.motherName));
-        if (b.motherPhone !== undefined) sh.getRange(i + 2, 10).setValue(String(b.motherPhone));
+        if (b.motherPhone !== undefined) { sh.getRange(i + 2, 10).setValue(String(b.motherPhone)); sh.getRange(i + 2, 6).setValue(String(b.motherPhone)); }
         if (b.guardianNameEn !== undefined) sh.getRange(i + 2, 18).setValue(cleanNm(b.guardianNameEn));
         if (emailChange !== null) {
           const codeE = String(kt.data[i][0]);
@@ -3704,10 +3742,32 @@ function handleCore(b) {
     }
     let dobNew;
     if (b.dob !== undefined) { dobNew = validIsoDob(b.dob); if (dobNew === null) return { ok: false, error: 'bad_dob' }; }
+    // Mobile (column T). Required for staff accounts, optional for a parent.
+    let phNew;
+    if (b.phone !== undefined) {
+      phNew = normStaffPhone(b.phone);
+      if (phNew === null) return { ok: false, error: 'bad_phone' };
+      if (!isParentRow && !phNew) return { ok: false, error: 'phone_required' };
+    }
     if (nameTouched) sheet(TAB.users).getRange(row.row, 2).setValue(nm);
     if (!isParentRow && b.nameEn !== undefined) sheet(TAB.users).getRange(row.row, 19).setValue(cleanNm(b.nameEn));
     if (b.sex !== undefined) sheet(TAB.users).getRange(row.row, 16).setValue(genderKey(b.sex) === 'm' ? 'ذكر' : 'أنثى');
     if (dobNew !== undefined) sheet(TAB.users).getRange(row.row, 17).setValue(dobNew);
+    if (phNew !== undefined) {
+      if (isParentRow) {
+        // Same field the kid form edits (kids col J), and col F is kept equal so
+        // the two never drift apart. One number for the guardian, everywhere.
+        const codes = String(row.v[3]).split(',').map(x => x.trim()).filter(Boolean);
+        const ksh = sheet(TAB.kids); const kv = ksh.getDataRange().getValues();
+        for (let i = 1; i < kv.length; i++) {
+          if (codes.indexOf(String(kv[i][0]).trim()) === -1) continue;
+          ksh.getRange(i + 1, 6).setValue(phNew);
+          ksh.getRange(i + 1, 10).setValue(phNew);
+        }
+      } else {
+        ensureUserPhoneHeader(); sheet(TAB.users).getRange(row.row, 20).setValue(phNew);
+      }
+    }
     auditLog(sess.username, 'تعديل بيانات مستخدم', String(row.v[0]) + ': الاسم → ' + nm);
     return { ok: true };
   }
