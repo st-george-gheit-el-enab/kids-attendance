@@ -15,6 +15,7 @@ import { copyBtnProps } from '../../../core/ui/clipboard';
 import { PAGE_SIZE, PageBar, num } from '../../../core/ui/pager';
 import { OWNER_USERNAME, ownerLockedFor } from '../../auth/domain/session';
 import { AdminScreen } from '../../../core/ui/AdminScreen';
+import { UsersFilters } from './UsersFilters';
 import { FamTree } from '../../families/presentation/FamTree';
 import { DateInput } from '../../../core/ui/DateInput';
 import { PhoneField } from '../../../core/ui/PhoneField';
@@ -118,7 +119,9 @@ export interface UsersScreenProps {
     setUsers: (value: React.SetStateAction<SrvUser[]>) => void;
     setUsersPg: (value: React.SetStateAction<number>) => void;
     setUsersQ: (value: React.SetStateAction<string>) => void;
-    setUsersRole: (value: React.SetStateAction<"servant" | "admin" | "parent" | "leader" | "all" | "blocked" | "nophone">) => void;
+    setUsersRoles: (v: string[]) => void;
+    setUsersStages: (v: string[]) => void;
+    setUsersFams: (v: string[]) => void;
     sexEdits: { [x: string]: string; };
     sexLbl: (sx: string) => string;
     srvErrKey: (r: any) => string;
@@ -137,13 +140,18 @@ export interface UsersScreenProps {
     usersPages: number;
     usersPgC: number;
     usersQ: string;
-    usersRole: "servant" | "admin" | "parent" | "leader" | "all" | "blocked" | "nophone";
-    usersFam: string;
-    setUsersFam: (v: string) => void;
+    usersRoles: string[];
+    usersStages: string[];
+    usersFams: string[];
 }
 
 export function UsersScreen(s: UsersScreenProps) {
-    const { usersFam, setUsersFam, LEADER_EFF, STAGE_NAMES, assignClass, assignIssues, canManageU, chainMut, clsList, demoMsg, dobEdits, emEdit, expandedUser, famOf, famTeachers, famsForSex, flashErr, kids, lang, leaderPick, leaderRoleLbl, nameEdits, nameEnEdits, nameKey, nuBusy, nuCls, nuDob, nuDone, nuEmail, nuItems, nuKid, nuPhone, phoneEdits, nuLStage, nuLead, nuName, nuNameEn, nuOpen, nuPerms, nuPicked, nuRole, nuSex, parentOnlyCreator, permKeys, probKey, refresh, resetTemp, savePerms, roleChipCls, roleChipLbl, roleChipStyle, runMut, saveUserName, selBar, selChk, selKind, selToggle, session, setAdminView, setConfirmDel, setDemoMsg, setDobEdits, setEmEdit, setExpandedUser, setLeaderPick, setNameEdits, setNameEnEdits, setNuBusy, setNuCls, setNuDob, setNuDone, setNuEmail, setNuKid, setNuLSex, setNuLStage, setNuLead, setNuName, setNuNameEn, setNuOpen, setNuPerms, setNuPhone, setNuPicked, setNuRole, setNuSex, setPhoneEdits, setResetTemp, setSelectedUser, setSexEdits, setSyncMsg, setTempShown, setUBusy, setUFamEd, setUsers, setUsersPg, setUsersQ, setUsersRole, sexEdits, sexLbl, srvErrKey, stageLbl, tempShown, toggleFull, togglePerm, uBusy, uFamEd, umatch, uroleOk, userBulkOk, users, usersMatched, usersPages, usersPgC, usersQ, usersRole } = s;
+    const { usersRoles, setUsersRoles, usersStages, setUsersStages, usersFams, setUsersFams, LEADER_EFF, STAGE_NAMES, assignClass, assignIssues, canManageU, chainMut, clsList, demoMsg, dobEdits, emEdit, expandedUser, famOf, famTeachers, famsForSex, flashErr, kids, lang, leaderPick, leaderRoleLbl, nameEdits, nameEnEdits, nameKey, nuBusy, nuCls, nuDob, nuDone, nuEmail, nuItems, nuKid, nuPhone, phoneEdits, nuLStage, nuLead, nuName, nuNameEn, nuOpen, nuPerms, nuPicked, nuRole, nuSex, parentOnlyCreator, permKeys, probKey, refresh, resetTemp, savePerms, roleChipCls, roleChipLbl, roleChipStyle, runMut, saveUserName, selBar, selChk, selKind, selToggle, session, setAdminView, setConfirmDel, setDemoMsg, setDobEdits, setEmEdit, setExpandedUser, setLeaderPick, setNameEdits, setNameEnEdits, setNuBusy, setNuCls, setNuDob, setNuDone, setNuEmail, setNuKid, setNuLSex, setNuLStage, setNuLead, setNuName, setNuNameEn, setNuOpen, setNuPerms, setNuPhone, setNuPicked, setNuRole, setNuSex, setPhoneEdits, setResetTemp, setSelectedUser, setSexEdits, setSyncMsg, setTempShown, setUBusy, setUFamEd, setUsers, setUsersPg, setUsersQ, sexEdits, sexLbl, srvErrKey, stageLbl, tempShown, toggleFull, togglePerm, uBusy, uFamEd, umatch, uroleOk, userBulkOk, users, usersMatched, usersPages, usersPgC, usersQ } = s;
+    const roleFilterItems = ([['admin', lang === 'ar' ? 'أدمن' : 'Admin'], ['leader', t('leaderChip', lang)], ['servant', lang === 'ar' ? 'أستاذ' : 'Teacher'], ['parent', t('roleParent', lang)], ['blocked', lang === 'ar' ? 'المحظورين' : 'Blocked'], ['nophone', lang === 'ar' ? 'حسابات من غير موبايل' : 'No phone']] as const)
+        .map(([v, l]) => ({ id: v as string, label: l as string, count: users.filter((u: any) => uroleOk(u, v)).length }));
+    const roleFilterLabel = (id: string) => (roleFilterItems.find(x => x.id === id) || { label: id }).label;
+    const stageOpts = [...new Set((clsList as any[]).map((c: any) => String(c.stage || '')).filter(Boolean))].map(st => ({ id: st, label: stageLbl(st) }));
+    const famOpts = (clsList as any[]).map((c: any) => ({ id: String(c.id), label: (clsOf(String(c.id)) as any).name[lang] }));
     // A parent has no mobile of his own: it is the guardian mobile already on his
     // kid row (the field the kid form writes). One number, no second entry.
     const parentPhone = (u: any) => {
@@ -267,10 +275,11 @@ export function UsersScreen(s: UsersScreenProps) {
             </div>}
             </>}
         </div>}
-        <div data-testid="users-fam-filter" style={{ marginBottom: 8 }}>
-            <FamTree lang={lang} value={usersFam} onChange={setUsersFam} fams={clsList as any} allLabel={lang === 'ar' ? 'كل الأسر' : 'All families'} testid="users-tree" />
-        </div>
-        <div className="att-chips" data-testid="users-filter">{([['all', lang === 'ar' ? 'الكل' : 'All'], ['admin', lang === 'ar' ? 'أدمن' : 'Admin'], ['leader', t('leaderChip', lang)], ['servant', lang === 'ar' ? 'أستاذ' : 'Teacher'], ['parent', t('roleParent', lang)], ['blocked', lang === 'ar' ? 'المحظورين' : 'Blocked'], ['nophone', lang === 'ar' ? 'حسابات من غير موبايل' : 'No phone']] as const).map(([v, l]) => <button key={v} type="button" className={usersRole === v ? 'att-chip on' : 'att-chip'} onClick={() => setUsersRole(v)}>{l}{v !== 'all' ? ` (${num(users.filter(u => uroleOk(u, v)).length, lang)})` : ''}</button>)}</div>
+        <UsersFilters lang={lang} stages={stageOpts} fams={famOpts} roleItems={roleFilterItems}
+            selStages={usersStages} setSelStages={setUsersStages}
+            selRoles={usersRoles} setSelRoles={setUsersRoles}
+            selFams={usersFams} setSelFams={setUsersFams}
+            roleLabel={roleFilterLabel} />
         <div className="att-search">{I.search}<input value={usersQ} onChange={e => setUsersQ(e.target.value)} placeholder={t('searchStaffPh', lang)} /></div>
         {session && selBar('user', users.filter(u => userBulkOk(u) && umatch(u)).map(u => u.id))}
         {users.filter(u => umatch(u)).length === 0 && <Empty ic={I.search} text={usersQ.trim() ? (lang === 'ar' ? 'مفيش مستخدمين بالاسم ده هنا' : 'No users with this name here') : (lang === 'ar' ? 'مفيش مستخدمين لسه' : 'No users yet')} />}

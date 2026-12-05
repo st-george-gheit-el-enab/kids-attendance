@@ -665,8 +665,9 @@ export function App() {
     const [usersQ, setUsersQ] = useState('');
     const [statsPeriod, setStatsPeriod] = useState<'all' | 'month' | '3m' | 'year' | 'custom'>('all');
     const [stFrom, setStFrom] = useState(''); const [stTo, setStTo] = useState('');
-    const [usersRole, setUsersRole] = useState<'all' | 'admin' | 'leader' | 'servant' | 'parent' | 'blocked' | 'nophone'>('all');
-    const [usersFam, setUsersFam] = useState<string>('all');
+    const [usersRoles, setUsersRoles] = useState<string[]>([]);
+    const [usersStages, setUsersStages] = useState<string[]>([]);
+    const [usersFams, setUsersFams] = useState<string[]>([]);
     // One search box shared by the admin list screens; cleared when the screen changes.
     const [aq, setAq] = useState('');
     useEffect(() => { setAq(''); }, [adminView]);
@@ -1239,7 +1240,7 @@ export function App() {
     const uroleOk = makeUroleOk({ phoneOf: phoneOfUser });
     const famOfUser = (u: any) => u.role === 'parent' ? String(((kids.find(k => k.id === u.kid) || {}) as any).cls || '') : String(u.cls || '');
     const famStageSex = (famId: string) => { const c: any = clsList.find((x: any) => x.id === famId) || {}; return { stage: String(c.stage || ''), sex: String(c.sex || '') }; };
-    const umatch = makeUmatch({ lang, uroleOk, usersQ, usersRole, usersFam, famOfUser, famStageSex });
+    const umatch = makeUmatch({ lang, uroleOk, usersQ, usersRoles, usersStages, usersFams, famOfUser, famStageSex });
     const leaderRoleLbl = makeLeaderRoleLbl({ lang, sexLbl, stageLbl });
     // Profile/row rank chip: أمين/أمينة for leaders; أستاذ for an ordinary ostaz of a
     // boys family; تاسوني for a girls family (same ordinary role); else perm level.
@@ -1290,11 +1291,11 @@ export function App() {
         return () => { dead = true; };
     }, [adminView, session && session.token]);
     const [ptsPg, setPtsPg] = useState(1);
-    useEffect(() => { setUsersPg(1); }, [usersRole, usersQ, usersFam]);
+    useEffect(() => { setUsersPg(1); }, [usersRoles.join(','), usersStages.join(','), usersFams.join(','), usersQ]);
     const usersMatched = users.filter(u => umatch(u));
     const usersPages = Math.max(1, Math.ceil(usersMatched.length / PAGE_SIZE));
     const usersPgC = Math.min(usersPg, usersPages);
-    const usersScreen = UsersScreen({ usersFam, setUsersFam, LEADER_EFF, STAGE_NAMES, assignClass, assignIssues, canManageU, chainMut, clsList, demoMsg, dobEdits, emEdit, expandedUser, famOf, famTeachers, famsForSex, flashErr, kids, lang, leaderPick, leaderRoleLbl, nameEdits, nameEnEdits, nameKey, nuBusy, nuCls, nuDob, nuDone, nuEmail, nuItems, nuPhone, phoneEdits, nuKid, nuLStage, nuLead, nuName, nuNameEn, nuOpen, nuPerms, nuPicked, nuRole, nuSex, parentOnlyCreator, permKeys, probKey, refresh, resetTemp, savePerms, roleChipCls, roleChipLbl, roleChipStyle, runMut, saveUserName, selBar, selChk, selKind, selToggle, session, setAdminView, setConfirmDel, setDemoMsg, setDobEdits, setEmEdit, setExpandedUser, setLeaderPick, setNameEdits, setNameEnEdits, setNuBusy, setNuCls, setNuDob, setNuDone, setNuEmail, setNuKid, setNuLSex, setNuLStage, setNuLead, setNuName, setNuNameEn, setNuOpen, setNuPerms, setNuPhone, setNuPicked, setNuRole, setNuSex, setPhoneEdits, setResetTemp, setSelectedUser, setSexEdits, setSyncMsg, setTempShown, setUBusy, setUFamEd, setUsers, setUsersPg, setUsersQ, setUsersRole, sexEdits, sexLbl, srvErrKey, stageLbl, tempShown, toggleFull, togglePerm, uBusy, uFamEd, umatch, uroleOk, userBulkOk, users, usersMatched, usersPages, usersPgC, usersQ, usersRole });
+    const usersScreen = UsersScreen({ usersRoles, setUsersRoles, usersStages, setUsersStages, usersFams, setUsersFams, LEADER_EFF, STAGE_NAMES, assignClass, assignIssues, canManageU, chainMut, clsList, demoMsg, dobEdits, emEdit, expandedUser, famOf, famTeachers, famsForSex, flashErr, kids, lang, leaderPick, leaderRoleLbl, nameEdits, nameEnEdits, nameKey, nuBusy, nuCls, nuDob, nuDone, nuEmail, nuItems, nuPhone, phoneEdits, nuKid, nuLStage, nuLead, nuName, nuNameEn, nuOpen, nuPerms, nuPicked, nuRole, nuSex, parentOnlyCreator, permKeys, probKey, refresh, resetTemp, savePerms, roleChipCls, roleChipLbl, roleChipStyle, runMut, saveUserName, selBar, selChk, selKind, selToggle, session, setAdminView, setConfirmDel, setDemoMsg, setDobEdits, setEmEdit, setExpandedUser, setLeaderPick, setNameEdits, setNameEnEdits, setNuBusy, setNuCls, setNuDob, setNuDone, setNuEmail, setNuKid, setNuLSex, setNuLStage, setNuLead, setNuName, setNuNameEn, setNuOpen, setNuPerms, setNuPhone, setNuPicked, setNuRole, setNuSex, setPhoneEdits, setResetTemp, setSelectedUser, setSexEdits, setSyncMsg, setTempShown, setUBusy, setUFamEd, setUsers, setUsersPg, setUsersQ, sexEdits, sexLbl, srvErrKey, stageLbl, tempShown, toggleFull, togglePerm, uBusy, uFamEd, umatch, uroleOk, userBulkOk, users, usersMatched, usersPages, usersPgC, usersQ });
 
     const srvRoleOf = makeSrvRoleOf({  });
     const srvStageOf = makeSrvStageOf({ clsList });
