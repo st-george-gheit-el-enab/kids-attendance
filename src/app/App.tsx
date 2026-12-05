@@ -324,7 +324,7 @@ export function App() {
 
     const [qrOpen, setQrOpen] = useState(false);
     const [schedOpen, setSchedOpen] = useState<number | null>(null);
-    const { d: schedD, setD: setSchedD, load: schedReload, err: schedErr, done: schedDone } = useSched((a, p) => apiCall(a, { token: session ? session.token : '', ...(p || {}) }), !!session && role !== 'parent');
+    const { d: schedD, setD: setSchedD, load: schedReload, err: schedErr, done: schedDone } = useSched((a, p) => apiCall(a, { token: session ? session.token : '', ...(p || {}) }), !!session && role !== 'parent', session ? session.token : '');
     const [saved, setSaved] = useState(false);
     const [reportOpen, setReportOpen] = useState(false);
     const [demoMsg, setDemoMsg] = useState<string | null>(null);

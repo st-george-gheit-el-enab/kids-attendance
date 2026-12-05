@@ -26,7 +26,7 @@ export const excHas = (exc: Exc[], date: string, svc: string, cls: string) => ex
 const dowOf = (iso: string) => new Date(iso + 'T12:00:00Z').getUTCDay();
 const addDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
-export function useSched(call: Call, enabled: boolean) {
+export function useSched(call: Call, enabled: boolean, dep: string = '') {
     const [d, setD] = useState<SD | null>(null);
     // A failed schedule call used to be swallowed, which made the service tile and
     // the events screen vanish with no explanation. Keep the failure and say so.
@@ -44,8 +44,8 @@ export function useSched(call: Call, enabled: boolean) {
             .then((r: any) => { setD(r as SD); setErr(false); })
             .catch(() => { setErr(true); })
             .then(() => { window.clearTimeout(cap); settled = true; setDone(true); }, () => { window.clearTimeout(cap); settled = true; setDone(true); });
-    }, [enabled]);
-    useEffect(() => { if (!enabled) { setD(null); setDone(false); return; } load(); const vis = () => { if (document.visibilityState === 'visible') load(); }; document.addEventListener('visibilitychange', vis); const iv = window.setInterval(vis, 300000); return () => { document.removeEventListener('visibilitychange', vis); window.clearInterval(iv); }; }, [enabled]);
+    }, [enabled, dep]);
+    useEffect(() => { if (!enabled) { setD(null); setDone(false); return; } load(); const vis = () => { if (document.visibilityState === 'visible') load(); }; document.addEventListener('visibilitychange', vis); const iv = window.setInterval(vis, 300000); return () => { document.removeEventListener('visibilitychange', vis); window.clearInterval(iv); }; }, [enabled, dep]);
     return { d, setD, load, err, done };
 }
 
