@@ -281,7 +281,7 @@ export function App() {
     const [profE, setProfE] = useState({ k: '', v: '', busy: false, msg: '' });
     const [delReq, setDelReq] = useState({ busy: false, pw: '', msg: '' });
     const [delreqConfirm, setDelreqConfirm] = useState<string | null>(null);
-    const [arch, setArch] = useState<{ items: { group: string; time: string; type: string; count: number; name: string; detail: string }[]; counts: Record<string, number> }>({ items: [], counts: {} });
+    const [arch, setArch] = useState<{ items: { group: string; time: string; type: string; count: number; name: string; detail: string }[]; counts: Record<string, number>; forType?: string }>({ items: [], counts: {} });
     const [archType, setArchType] = useState<'all' | 'family' | 'user' | 'kid'>('all');
     const [archBusy, setArchBusy] = useState(false);
     const [archPurgeId, setArchPurgeId] = useState<string | null>(null);
@@ -1714,11 +1714,19 @@ export function App() {
     const dcheckScreen = DataCheckScreen({ attRows, delreqConfirm, detachReq, famNameOf, flashMsg, greqCall, guardReqs, kids, lang, navigate, propInfo, proposeKid, reqAttachQ, resolveReq, role, session, setAdminView, setAttKind, setDelreqConfirm, setGuardReqs, setHiddenKids, setReqAttachQ, setSelectedKid, setViewDate });
 
     const archLoad = makeArchLoad({ flashMsg, lang, session, setArch, setArchBusy });
-    React.useEffect(() => { if (adminView === 'archive' && session && session.role === 'admin') void archLoad(archType); }, [adminView, archType, session?.token]);
-    const archPages = Math.max(1, Math.ceil(arch.items.length / PAGE_SIZE));
+    // One read of the whole archive serves every filter chip: the chip filters the list already on screen
+    // instead of asking the server again (3 s each). A fresh read is only needed when the server cut the list short.
+    React.useEffect(() => {
+        if (adminView !== 'archive' || !session || session.role !== 'admin') return;
+        const cut = (arch.counts.all || 0) > arch.items.length;
+        if (archType !== 'all' && arch.forType === 'all' && !cut) return;
+        void archLoad(archType);
+    }, [adminView, archType, session?.token]);
+    const archShown = arch.forType === 'all' && archType !== 'all' ? { ...arch, items: arch.items.filter(x => x.type === archType) } : arch;
+    const archPages = Math.max(1, Math.ceil(archShown.items.length / PAGE_SIZE));
     const archPgC = Math.min(archPg, archPages);
     React.useEffect(() => { setArchSel(null); setArchBulkAsk(false); }, [archType, adminView]);
-    const archiveScreen = ArchiveScreen({ archSel, setArchSel, archBulkAsk, setArchBulkAsk, arch, archBusy, archLoad, archPages, archPgC, archPurgeId, archType, flashMsg, lang, refresh, session, setAdminView, setArchBusy, setArchPg, setArchPurgeId, setArchType });
+    const archiveScreen = ArchiveScreen({ archSel, setArchSel, archBulkAsk, setArchBulkAsk, arch: archShown, archBusy, archLoad, archPages, archPgC, archPurgeId, archType, flashMsg, lang, refresh, session, setAdminView, setArchBusy, setArchPg, setArchPurgeId, setArchType });
     const eventsScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileEvents" subKey="eventsSub">
         {session && schedD ? <EventsPage lang={lang} call={(a2, p2) => apiCall(a2, { token: session.token, ...(p2 || {}) })} role={role || ''} mine={schedD.mine} classes={clsList as any} kids={kids as any} fam={schedD.fam} svcTypes={svcTypes} stages={STAGE_NAMES as any} today={schedD.today} exc={schedD.exc as any} renderDate={(v: string, on: (x: string) => void) => <DateInput value={v} onChange={e => on(e.target.value)} />} />
             : <div className="att-sub" style={{ textAlign: 'center', padding: 14 }}>...</div>}

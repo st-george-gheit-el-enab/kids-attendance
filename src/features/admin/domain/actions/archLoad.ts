@@ -8,7 +8,7 @@ export interface makeArchLoadDeps {
     flashMsg: (m: string) => void;
     lang: "ar" | "en";
     session: Session | null;
-    setArch: (value: React.SetStateAction<{ items: { group: string; time: string; type: string; count: number; name: string; detail: string; }[]; counts: Record<string, number>; }>) => void;
+    setArch: (value: React.SetStateAction<{ items: { group: string; time: string; type: string; count: number; name: string; detail: string; }[]; counts: Record<string, number>; forType?: string; }>) => void;
     setArchBusy: (value: React.SetStateAction<boolean>) => void;
 }
 
@@ -18,7 +18,7 @@ export function makeArchLoad(s: makeArchLoadDeps) {
         if (!API_URL || !session) return;
         setArchBusy(true);
         const r = await adminData.archList({ token: session.token, type: tp }).catch(() => null);
-        if (r && r.ok) setArch({ items: r.items || [], counts: r.counts || {} });
+        if (r && r.ok) setArch({ items: r.items || [], counts: r.counts || {}, forType: tp });
         else flashMsg(t('connErr', lang));
         setArchBusy(false);
     };
