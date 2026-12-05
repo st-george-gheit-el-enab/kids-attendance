@@ -366,7 +366,8 @@ function validIsoDob(v) {
   return isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== x || x > Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd') ? null : x;
 }
 // Bilingual names: Arabic field = Arabic letters only, English field = Latin letters only. Both required.
-const AR_NAME_RE = /^[\u0621-\u063A\u0641-\u0652\u0670\u0671\u067E\u0686\u0698\u06A9\u06AF\u06CC]+(?:[ '.-][\u0621-\u063A\u0641-\u0652\u0670\u0671\u067E\u0686\u0698\u06A9\u06AF\u06CC]+)*$/;
+const AR_NAME_CH = '\\u0621-\\u063A\\u0641-\\u0652\\u0670\\u0671\\u067E\\u0686\\u0698\\u06A9\\u06AF\\u06CC\\u0660-\\u0669\\u06F0-\\u06F9';
+const AR_NAME_RE = new RegExp('^[' + AR_NAME_CH + "]+(?:[ '.-][" + AR_NAME_CH + ']+)*$');
 const EN_NAME_RE = /^[A-Za-z]+(?:[ '.-][A-Za-z]+)*$/;
 function cleanNm(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
 function nameErr(ar, en) {
