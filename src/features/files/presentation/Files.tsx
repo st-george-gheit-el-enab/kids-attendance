@@ -241,15 +241,28 @@ export const FilesParent: React.FC<{ lang: Lang; call: Call; kidName: string }> 
 };
 
 // ---------------- Admin: how long files are kept ----------------
+// The server reads the whole file list to count what would be deleted, so every call costs ~2-3 s.
+// One read is kept for a minute, and the numbers already on screen are never asked for again.
+let RET_CACHE: { at: number; data: any } | null = null;
 export const FilesAdmin: React.FC<{ lang: Lang; call: Call }> = ({ lang, call }) => {
     const [cur, setCur] = useState(3); const [num, setNum] = useState('3'); const [unit, setUnit] = useState<'m' | 'y'>('m');
     const [info, setInfo] = useState<{ total: number; old: number; oldBytes: number; bytes: number } | null>(null); const [ask, setAsk] = useState(false); const [msg, setMsg] = useState('');
+    const [booted, setBooted] = useState(false);
+    const infoFor = useRef<number | null>(null);
     const months = Math.max(0, Math.round(Number(num) * (unit === 'y' ? 12 : 1)) || 0);
     const valid = months >= 1 && months <= 120;
-    useEffect(() => { call('fileRetGet', {}).then(r => { if (r && r.ok) { setCur(r.months); if (r.months % 12 === 0) { setUnit('y'); setNum(String(r.months / 12)); } else setNum(String(r.months)); setInfo(r); } }).catch(() => {}); }, []);
-    useEffect(() => { if (!valid) return; const t = setTimeout(() => call('fileRetGet', { preview: months }).then(r => { if (r && r.ok) setInfo(r); }).catch(() => {}), 300); return () => clearTimeout(t); }, [months]);
+    useEffect(() => {
+        const apply = (r: any) => { if (r && r.ok) { setCur(r.months); if (r.months % 12 === 0) { setUnit('y'); setNum(String(r.months / 12)); } else setNum(String(r.months)); setInfo(r); infoFor.current = r.months; } };
+        if (RET_CACHE && Date.now() - RET_CACHE.at < 60000) apply(RET_CACHE.data);
+        call('fileRetGet', {}).then(r => { apply(r); if (r && r.ok) RET_CACHE = { at: Date.now(), data: r }; }).catch(() => {}).finally(() => setBooted(true));
+    }, []);
+    useEffect(() => {
+        if (!booted || !valid || infoFor.current === months) return;
+        const t = setTimeout(() => call('fileRetGet', { preview: months }).then(r => { if (r && r.ok) { setInfo(r); infoFor.current = months; } }).catch(() => {}), 300);
+        return () => clearTimeout(t);
+    }, [months, booted]);
     const mTxt = (m: number) => m % 12 === 0 ? L(lang, `${nd(m / 12, lang)} ${m / 12 === 1 ? 'سنة' : m / 12 === 2 ? 'سنتين' : 'سنين'}`, `${m / 12} year${m === 12 ? '' : 's'}`) : L(lang, `${nd(m, lang)} ${m === 1 ? 'شهر' : m === 2 ? 'شهرين' : m <= 10 ? 'شهور' : 'شهر'}`, `${m} month${m === 1 ? '' : 's'}`);
-    const save = async () => { const r = await call('fileRetSet', { months }); if (r && r.ok) { setCur(r.months); setAsk(false); setMsg(L(lang, 'اتحفظ. التنضيف الجاي الساعة 3 الفجر.', 'Saved. Next cleanup is at 3 AM.')); } else setMsg(L(lang, 'حصلت مشكلة، جرب تاني', 'Something went wrong, try again')); };
+    const save = async () => { const r = await call('fileRetSet', { months }); if (r && r.ok) { RET_CACHE = null; setCur(r.months); setAsk(false); setMsg(L(lang, 'اتحفظ. التنضيف الجاي الساعة 3 الفجر.', 'Saved. Next cleanup is at 3 AM.')); } else setMsg(L(lang, 'حصلت مشكلة، جرب تاني', 'Something went wrong, try again')); };
     const shorter = valid && months < cur;
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }} data-testid="files-admin">
         <div className="att-card" style={card}>
