@@ -5,6 +5,7 @@ import { I, TI } from '../../../core/i18n/icons';
 import { fmtFull } from '../../../core/format/dates';
 import { apiCall } from '../../../core/api/client';
 import { t } from '../../../core/i18n/strings';
+import { FilterBlock } from '../../../core/ui/FilterBlock';
 import { AdminScreen } from '../../../core/ui/AdminScreen';
 import { Empty } from '../../../core/ui/Empty';
 import type { Session } from '../../auth/domain/session';
@@ -36,7 +37,13 @@ export interface ArchiveScreenProps {
 export function ArchiveScreen(s: ArchiveScreenProps) {
     const { archSel, setArchSel, archBulkAsk, setArchBulkAsk, arch, archBusy, archLoad, archPages, archPgC, archPurgeId, archType, flashMsg, lang, refresh, session, setAdminView, setArchBusy, setArchPg, setArchPurgeId, setArchType } = s;
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileArchive" subKey="archiveSub">
-        <div className="att-chips" data-testid="arch-filter" style={{ marginBottom: 4 }}>{([['all', lang === 'ar' ? 'الكل' : 'All'], ['family', lang === 'ar' ? 'أسر' : 'Families'], ['user', lang === 'ar' ? 'مستخدمين' : 'Users'], ['kid', lang === 'ar' ? 'أطفال' : 'Kids']] as const).map(([v, l]) => <button key={v} type="button" data-testid={'arch-chip-' + v} className={archType === v ? 'att-chip on' : 'att-chip'} onClick={() => setArchType(v)}>{l}{v !== 'all' && arch.counts[v] ? ` (${num(arch.counts[v], lang)})` : ''}</button>)}</div>
+        <FilterBlock lang={lang} testid="arch-filter" secs={[{
+            key: 'type', label: lang === 'ar' ? 'النوع' : 'Type', allLabel: lang === 'ar' ? 'الكل' : 'All', allOn: archType === 'all',
+            onAll: () => setArchType('all'),
+            opts: ([['family', lang === 'ar' ? 'أسر' : 'Families'], ['user', lang === 'ar' ? 'مستخدمين' : 'Users'], ['kid', lang === 'ar' ? 'أطفال' : 'Kids']] as const).map(([v, l]) => ({ id: v, label: l, count: arch.counts[v] })),
+            sel: archType === 'all' ? [] : [archType],
+            onToggle: id => setArchType((archType === id ? 'all' : id) as 'all' | 'user' | 'kid' | 'family'),
+        }]} />
         {arch.items.length > 0 && archSel === null && <button type="button" data-testid="arch-sel-start" className="att-mini att-mini-ghost" style={{ width: '100%', padding: '10px' }} disabled={archBusy} onClick={() => { setArchSel([]); setArchBulkAsk(false); }}>{lang === 'ar' ? 'تحديد عدة عناصر للحذف' : 'Select several to delete'}</button>}
         {archSel !== null && <div className="att-card" data-testid="arch-sel-bar" style={{ display: 'flex', flexDirection: 'column', gap: 8, border: '1.5px solid var(--orange)' }}>
             <div style={{ fontWeight: 800, fontSize: 14 }}>{lang === 'ar' ? `اتحدد ${num(archSel.length, lang)} من ${num(arch.items.length, lang)}` : `${archSel.length} of ${arch.items.length} selected`}</div>
