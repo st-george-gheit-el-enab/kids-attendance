@@ -1531,7 +1531,7 @@ export function App() {
     const decideAlert = makeDecideAlert({ alertBusy, alertFromBell, flashErr, lang, refresh, session, setAlertBusy, setAlertDec, setAlertFromBell, setAlertOpenKey, setNotifOpen });
     const alertTone: Record<string, { ico: string; color: string }> = { dup: { ico: '!', color: 'var(--orange)' }, miss: { ico: '؟', color: '#7E6BC9' }, fam: { ico: '؟', color: '#3DBE8B' }, usr: { ico: '؟', color: '#7E6BC9' } };
     const chipStyle = makeChipStyle({  });
-    const alertCard = makeAlertCard({ AL, alertTone, chipStyle, setAlertFromBell, setAlertOpenKey, setNotifOpen });
+    const alertCard = makeAlertCard({ AL, alertTone, chipStyle, kids, setAlertFromBell, setAlertOpenKey, setAlertSheet, setNotifOpen, setSelectedKid });
     const alertsSheet = <Sheet onClose={() => setAlertSheet(false)}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
             <div className="att-title" style={{ fontSize: 18, flex: 1 }}>{t('alertsTitle', lang)}</div>
@@ -1545,7 +1545,7 @@ export function App() {
     const closeAlertDetail = makeCloseAlertDetail({ alertFromBell, setAlertFromBell, setAlertOpenKey, setNotifOpen });
     const alertDetail = AlertDetail({ AL, alertBusy, closeAlertDetail, decideAlert, openAlert });
     const alertsCard = <div className="att-card" data-testid="data-alerts" style={{ display: 'flex', flexDirection: 'column', gap: 8, borderColor: 'var(--orange)' }}>
-        <div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{I.warn}{lang === 'ar' ? `تنبيهات البيانات (${num(dataAlerts.length, lang)})` : `Data alerts (${dataAlerts.length})`}</div>
+        <div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{I.warn}{lang === 'ar' ? `إشعارات (${num(dataAlerts.length, lang)})` : `Notifications (${dataAlerts.length})`}</div>
         <div className="att-sub" style={{ fontSize: 12 }}>{AL('كل تنبيه بيقول سببه. دوس عليه تشوف السجل وتقرر مرة واحدة: سيبه، أو بلّغ المسؤول، أو امسحه (لو عندك صلاحية).', 'Each alert says why. Tap it to see the record and decide once: keep it, report it, or delete it (if you have the right).')}</div>
         {dataAlerts.length === 0 && <div className="att-sub" data-testid="alerts-empty">{AL('مفيش تنبيهات مفتوحة.', 'No open alerts.')}</div>}
         {dataAlerts.map(a => <button key={a.key} type="button" data-testid={'alert-' + a.key} onClick={() => { setAlertFromBell(false); setAlertOpenKey(a.key); }}
