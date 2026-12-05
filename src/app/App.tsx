@@ -593,29 +593,6 @@ export function App() {
         document.addEventListener('visibilitychange', vis);
         return () => { alive = false; window.clearTimeout(boot); window.clearInterval(iv); document.removeEventListener('visibilitychange', vis); };
     }, [session?.token, role]);
-    // Warm the screens he opens most, in the background and one call at a time, so the first tap on
-    // الحضور or سجل اليوم finds the data in memory instead of waiting 3 to 6 seconds per call.
-    // These calls carry _bg, so none of this shows the loading gate.
-    useEffect(() => {
-        if (!API_URL || !session || role === 'parent') return;
-        let alive = true;
-        const warm = async () => {
-            const tok = session.token;
-            const today = todayLocalIso();
-            const jobs: Array<[string, Record<string, unknown>]> = [['ct2List', {}], ['dayLog', { date: today }], ['fileDays', {}], ['fileList', { date: today }]];
-            for (const [a, p] of jobs) {
-                if (!alive || document.visibilityState !== 'visible') return;
-                const t0 = Date.now();
-                const r = await apiCall(a, { token: tok, ...p, _bg: true }).catch(() => null);
-                // If the backend is struggling, stop warming: four extra calls must never add pressure
-                // on a slow Apps Script. The screens still fetch for themselves when he opens them.
-                if (!r || (r as any).ok === false || Date.now() - t0 > 8000) return;
-                await new Promise(res => setTimeout(res, 1500));
-            }
-        };
-        const t = window.setTimeout(warm, 3000);
-        return () => { alive = false; window.clearTimeout(t); };
-    }, [session?.token, role]);
     useEffect(() => { if (!API_URL || role !== 'parent') return; setHiddenKids(guardReqs.filter(r => r.kind === 'notmine' && !r.done && r.kidCode).map(r => String(r.kidCode))); }, [guardReqs, role]);
     const srvErrKey = makeSrvErrKey({  });
     const nameKey = makeNameKey({  });

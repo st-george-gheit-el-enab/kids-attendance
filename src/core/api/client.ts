@@ -76,10 +76,12 @@ export async function apiCall(action: string, payload: Record<string, unknown> =
         // Reads are safe to repeat: retry twice with a short pause before giving up (Apps Script drops a call now and then).
         const call = async () => {
             if (isWrite || action === 'login') return apiCallRaw(action, clean);
+            // Apps Script queues executions when it is saturated, and a quick retry adds to that queue.
+            // One retry after a long pause, and none at all while the device is offline.
             let last: any;
-            const tries = (typeof navigator !== 'undefined' && navigator.onLine === false) ? 1 : 3;
+            const tries = (typeof navigator !== 'undefined' && navigator.onLine === false) ? 1 : 2;
             for (let i = 0; i < tries; i++) {
-                try { return await apiCallRaw(action, clean); } catch (e) { last = e; if (i < tries - 1) await new Promise(r => setTimeout(r, i === 0 ? 1200 : 2500)); }
+                try { return await apiCallRaw(action, clean); } catch (e) { last = e; if (i < tries - 1) await new Promise(r => setTimeout(r, 5000)); }
             }
             throw last;
         };
