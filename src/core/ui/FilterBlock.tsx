@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Lang } from '../../features/auth/domain/session';
 import type { FSec } from '../../features/attendance/domain/attendance';
-import { num } from './pager';
+import { num, lat } from './pager';
 
 /**
  * The users-screen filter shape: one row of multi-select dropdowns, every choice as its own
@@ -50,7 +50,7 @@ export function FilterBlock({ lang, secs, testid, search, quick, sizeToContent }
     const summary = (s: FSec) => {
         if (s.allOn || !s.sel.length) return s.allLabel;
         if (s.sel.length === 1) return labelOf(s, s.sel[0]);
-        return labelOf(s, s.sel[0]) + ' +' + num(s.sel.length - 1, lang);
+        return labelOf(s, s.sel[0]) + ' +' + lat(num(s.sel.length - 1, lang));
     };
     const active = secs.find(s => s.key === open);
     const anySel = secs.some(s => !s.allOn && s.sel.length > 0);
@@ -97,7 +97,7 @@ export function FilterBlock({ lang, secs, testid, search, quick, sizeToContent }
                         <span style={{ width: 18, height: 18, borderRadius: 6, border: '1.5px solid ' + (on ? 'var(--navy)' : 'var(--line)'), background: on ? 'var(--navy)' : 'var(--surface)', color: '#fff', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{on ? '✓' : ''}</span>
                         {o.color ? <span className="att-dot" style={{ background: o.color, flexShrink: 0 }} /> : null}
                         <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{o.label}</span>
-                        {o.count !== undefined && <span style={{ opacity: .7, fontSize: 11 }}>{num(o.count, lang)}</span>}
+                        {o.count !== undefined && <span style={{ opacity: .7, fontSize: 11 }}>{lat(num(o.count, lang))}</span>}
                     </button>;
                 })}
             </div>

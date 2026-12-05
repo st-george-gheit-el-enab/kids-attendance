@@ -1808,7 +1808,8 @@ export function App() {
     const fmStage = facetMap(famRows, famFSel, 'stage'), fmGnd = facetMap(famRows, famFSel, 'gnd'), fmYear = facetMap(famRows, famFSel, 'year');
     const famYearBase = yearSec(lang, clsList as any[], famStages, famYears, setFamYears, () => { });
     const famYearStages = new Set(famYearBase.opts.map(o => String(o.id).split('|')[0]));
-    const famNoYear = nurseryOnly || (famStages.length > 0 && !famStages.some(st => famYearStages.has(st)));
+    // Families carry no school year, so this screen keeps stage -> family (+ search) and drops the year facet entirely.
+    const famNoYear = true;
     const famToggleStage = (id: string) => { const next = tglA(famStages, id); setFamStages(next); const s2 = { ...famFSel, stage: next }; setFamYears(pruneSel(famYears, facetMap(famRows, s2, 'year'))); };
     const famToggleGnd = (id: string) => { const g = famGnd === id ? 'all' : id; setFamGnd(g as 'all' | 'm' | 'f'); const s2 = { ...famFSel, gnd: g === 'all' ? [] : [g] }; setFamYears(pruneSel(famYears, facetMap(famRows, s2, 'year'))); };
     const famSecs: FSec[] = [

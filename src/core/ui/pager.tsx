@@ -3,6 +3,8 @@ import React from 'react';
 type Lang = 'ar' | 'en';
 
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
+// Filter-block counts render in Latin digits: at chip size the Arabic-Indic five (٥) reads as a zero.
+export const lat = (s: string | number) => String(s).replace(/[٠-٩]/g, d => String(AR_D.indexOf(d)));
 // A bare zero is always written 0: the Arabic-Indic zero looks like a tiny dot at large sizes. Missing or NaN values show 0, never "undefined".
 export const num = (n: number | string, lang: Lang) => {
     if (n === undefined || n === null || (typeof n === 'number' && !isFinite(n)) || String(n) === 'undefined' || String(n) === 'NaN') return '0';
