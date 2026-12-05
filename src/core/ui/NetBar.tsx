@@ -7,6 +7,7 @@ import { CHURCH_IMG } from '../assets/churchImg';
 // and a screen that already has something on it is not covered at all (his call, 2026-12-05).
 // Writes keep the small "saving" card; reads get the loading page.
 let everReady = false;
+let sawPending = false;
 
 // Where the content starts (just under the tabs) and whether that screen already shows something.
 function contentSpot(): { top: number; hasContent: boolean } {
@@ -25,12 +26,11 @@ function contentSpot(): { top: number; hasContent: boolean } {
 export function NetBar() {
     const [st, setSt] = React.useState({ n: netPending, w: netWrites });
     const [on, setOn] = React.useState(netPending > 0);
-    const seen = React.useRef(false);
     React.useEffect(() => { const f = (n: number, w: number) => setSt({ n, w }); netSubs.add(f); return () => { netSubs.delete(f); }; }, []);
     // A call that answers in a blink should not flash the gate.
     React.useEffect(() => {
-        if (st.n > 0) seen.current = true;
-        if (st.n <= 0) { setOn(false); if (seen.current) everReady = true; return; }
+        if (st.n > 0) { seen.current = true; sawPending = true; }
+        if (st.n <= 0) { setOn(false); if (sawPending) everReady = true; return; }
         const tid = setTimeout(() => setOn(true), 180);
         return () => clearTimeout(tid);
     }, [st.n]);
