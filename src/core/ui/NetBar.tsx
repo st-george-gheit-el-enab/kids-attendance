@@ -7,7 +7,6 @@ import { CHURCH_IMG } from '../assets/churchImg';
 // and a screen that already has something on it is not covered at all (his call, 2026-12-05).
 // Writes keep the small "saving" card; reads get the loading page.
 let everReady = false;
-let sawPending = false;
 
 // Where the content starts (just under the tabs) and whether that screen already shows something.
 function contentSpot(): { top: number; hasContent: boolean } {
@@ -20,7 +19,7 @@ function contentSpot(): { top: number; hasContent: boolean } {
         const kids = Array.from(shell.children);
         text = kids.slice(kids.indexOf(tabs) + 1).map(e => (e as HTMLElement).innerText || '').join(' ').trim();
     }
-    return { top: Math.max(0, top), hasContent: text.length > 30 };
+    return { top: Math.max(0, top), hasContent: text.length > 10 };
 }
 
 export function NetBar() {
@@ -29,8 +28,12 @@ export function NetBar() {
     React.useEffect(() => { const f = (n: number, w: number) => setSt({ n, w }); netSubs.add(f); return () => { netSubs.delete(f); }; }, []);
     // A call that answers in a blink should not flash the gate.
     React.useEffect(() => {
-        if (st.n > 0) sawPending = true;
-        if (st.n <= 0) { setOn(false); if (sawPending) everReady = true; return; }
+        if (st.n <= 0) {
+            setOn(false);
+            // The app counts as loaded once a screen is actually on the page; until then the whole app is covered.
+            const t = setTimeout(() => { if (!everReady && contentSpot().hasContent) everReady = true; }, 350);
+            return () => clearTimeout(t);
+        }
         const tid = setTimeout(() => setOn(true), 180);
         return () => clearTimeout(tid);
     }, [st.n]);
