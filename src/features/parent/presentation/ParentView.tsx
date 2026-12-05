@@ -87,6 +87,7 @@ export function ParentView(s: ParentViewProps) {
             </div> : <div data-testid={'conf-result-' + r.id} className="att-sub" style={{ margin: 0, fontWeight: 700, color: r.status === 'accepted' ? '#6fd6a4' : 'var(--title)' }}>{r.status === 'accepted' ? '✓ ' + t('confYesDone', lang) : t('confNoDone', lang)}</div>}
         </div>; })}
         {role === 'parent' && <div className="att-sibbox" data-testid="parent-flag-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
+            <button type="button" data-testid="parent-notmine" className="att-mini att-mini-or" onClick={() => setNotMineAsk(true)}>{t('notMyKid', lang)}</button>
             <button type="button" data-testid="parent-missing" className="att-mini att-mini-ghost" onClick={() => { setMissingOpen(true); setMissingName(''); setMissingAge(''); setMissingFam(''); setMissingSent(false); }}>{t('myKidMissing', lang)}</button>
         </div>}
         {session && role === 'parent' && parentMyKids.filter(mk0 => hiddenKids.indexOf(mk0.code) === -1).length > 1 && <div className="att-card" data-testid="mykids-switch" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -104,7 +105,6 @@ export function ParentView(s: ParentViewProps) {
                 <div style={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: 14 }}>{mk2.name}</div>
                 <button type="button" className="att-mini att-mini-red" data-testid={'notmine-' + mk2.code} onClick={() => flagNotMine(mk2.code, mk2.name)}>{t('notMineShort', lang)}</button>
             </div>)}
-            <button type="button" data-testid="mykids-add" className="att-btn att-btn-ghost" style={{ width: 'auto', alignSelf: 'center' }} onClick={() => window.dispatchEvent(new Event('att-claim-open'))}>{t('myKidsAdd' as any, lang)}</button>
         </div>}
         {session && role === 'parent' && <ParentEvents lang={lang} call={(a2, p2) => apiCall(a2, { token: session.token, ...(p2 || {}) })} />}
         <div className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
