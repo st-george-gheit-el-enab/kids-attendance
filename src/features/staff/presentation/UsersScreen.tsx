@@ -152,7 +152,7 @@ export function UsersScreen(s: UsersScreenProps) {
     // same matcher as the list itself (umatchWith), so an option is only offered when someone in it
     // still matches; a chosen option stays visible so it can be cleared.
     const cnt = (over: { stages?: string[]; roles?: string[]; fams?: string[] }) => users.filter(umatchWith(over)).length;
-    const roleFilterItems = ([['admin', lang === 'ar' ? 'أدمن' : 'Admin'], ['leader', t('leaderChip', lang)], ['servant', lang === 'ar' ? 'أستاذ' : 'Teacher'], ['parent', t('roleParent', lang)], ['blocked', lang === 'ar' ? 'المحظورين' : 'Blocked'], ['nophone', lang === 'ar' ? 'حسابات من غير رقم تليفون' : 'No phone number']] as const)
+    const roleFilterItems = ([['admin', lang === 'ar' ? 'أدمن' : 'Admin'], ['leader', t('leaderChip', lang)], ['servant', lang === 'ar' ? 'أستاذ' : 'Teacher'], ['priest', lang === 'ar' ? 'أب كاهن' : 'Priest'], ['parent', t('roleParent', lang)], ['blocked', lang === 'ar' ? 'المحظورين' : 'Blocked'], ['nophone', lang === 'ar' ? 'حسابات من غير رقم تليفون' : 'No phone number']] as const)
         .map(([v, l]) => ({ id: v as string, label: l as string, count: cnt({ roles: [v as string] }) }))
         .filter(o => o.count > 0 || usersRoles.indexOf(o.id) !== -1);
     const roleFilterLabel = (id: string) => (roleFilterItems.find(x => x.id === id) || { label: id }).label;
@@ -404,6 +404,9 @@ export function UsersScreen(s: UsersScreenProps) {
                         {[...STAGE_NAMES, ...(u.leaderStage && !STAGE_NAMES.some(x => x.ar === u.leaderStage) ? [{ ar: u.leaderStage, en: u.leaderStage }] : [])].map(st => <button key={st.ar} type="button" className={u.leaderStage === st.ar ? 'att-chip on' : 'att-chip'} onClick={() => { if (u.leaderStage === st.ar) return; flashErr('errLeaderLocked'); return; askConfirm('save', async () => { const sx = u.leaderSex || (genderKey(u.sex) === genderKey('أنثى') ? 'بنات' : 'ولاد'); if (session) { if (uBusy) return; setUBusy(u.id + ':leader'); setUsers(us => us.map(x => x.id === u.id ? { ...x, leaderStage: st.ar, leaderSex: sx } : x)); const r = await chainMut(() => runMut('setLeader', { target: u.id, on: true, stage: st.ar, sex: sx }, false)); setUBusy(null); refresh(true); return; } setUsers(us => us.map(x => x.id === u.id ? { ...x, leaderStage: st.ar } : x)); }, lang === 'ar' ? `هتغيّر مرحلة «${u.name.ar}» إلى ${st.ar}. متأكد؟` : `Change the stage of '${u.name.en}' to ${st.en}?`); }}>{st[lang]}</button>)}
                     </div>
                     <div className="att-sub" style={{ marginTop: 6 }}>{t('leaderStageOnly', lang)}</div>
+                </div> : u.priest ? <div>
+                    <div className="att-sub" style={{ marginBottom: 6, fontWeight: 700 }}>{t('classAssign', lang)}</div>
+                    <div className="att-sub" style={{ fontSize: 14, color: 'var(--ink)', fontWeight: 700 }}>{lang === 'ar' ? 'كل المراحل — بيقرا بس' : 'All stages — read only'}</div>
                 </div> : (u.role !== 'parent') ? (() => {
                     const baseCls = session && session.leader && session.role !== 'admin' && !session.perms['users'] ? clsList.filter((c: any) => c.stage === session.leaderStage && (session.leaderStage === 'شباب' || c.sex === session.leaderSex)) : clsList;
                     const own = clsList.filter((c: any) => c.id === u.cls || famTeachers.some(x => x.teacher === u.id && x.cls === c.id));

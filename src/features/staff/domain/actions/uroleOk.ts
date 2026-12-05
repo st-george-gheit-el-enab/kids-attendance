@@ -8,5 +8,5 @@ export interface makeUroleOkDeps {
 export function makeUroleOk(s: makeUroleOkDeps) {
     const { phoneOf } = s;
     const phoneOfUser = (u: any) => String((phoneOf ? phoneOf(u) : u.phone) || '').trim();
-    return (u: any, v: string) => v === 'all' ? true : v === 'blocked' ? !!u.blocked : v === 'nophone' ? !phoneOfUser(u) : v === 'admin' ? u.role === 'admin' : v === 'leader' ? !!u.leader : v === 'parent' ? u.role === 'parent' : (u.role === 'servant' && !u.leader);
+    return (u: any, v: string) => v === 'all' ? true : v === 'blocked' ? !!u.blocked : v === 'nophone' ? !phoneOfUser(u) : v === 'admin' ? u.role === 'admin' : v === 'leader' ? !!u.leader : v === 'parent' ? u.role === 'parent' : v === 'priest' ? !!u.priest : (u.role === 'servant' && !u.leader && !u.priest);
 }

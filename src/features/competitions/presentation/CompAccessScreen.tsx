@@ -43,7 +43,7 @@ export function CompAccessScreen(s: CompAccessScreenProps) {
     return (() => {
         const ar = lang === 'ar';
         const myScope: any[] = role === 'admin' ? clsList : visibleClasses;
-        const rows = users.filter(u => u.role === 'servant' && !u.blocked && !u.leader && aqm(u.name[lang], u.id)).map(u => {
+        const rows = users.filter(u => u.role === 'servant' && !u.blocked && !u.leader && !u.priest && aqm(u.name[lang], u.id)).map(u => {
             const assigned = famTeachers.filter(x => x.teacher === u.id).map(x => x.cls);
             const grantedHere = myScope.filter((v: any) => caOn(u.id, v.id)).map((v: any) => v.id);
             const grantable = myScope.filter((c: any) => famComplete(c) && assigned.indexOf(c.id) === -1);
