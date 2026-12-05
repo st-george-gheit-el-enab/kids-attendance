@@ -56,7 +56,7 @@ button.att-tab{appearance:none; -webkit-appearance:none; border:0; background:tr
 .att-dark .att-chip.pend-on{color:#1D2B47;}
 .att-dark .att-chip.pend-off{background:#4A2B29; color:#FFB4A8; border-color:#7A4440;}
 .att-dot{width:10px; height:10px; border-radius:50%; display:inline-block; flex-shrink:0;}
-.att-summary{background:var(--navy); color:#fff; border-radius:16px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:8px;}
+.att-summary{background:var(--navy); color:#fff; border-radius:16px; padding:12px 14px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;}
 .att-search{background:var(--surface); border:1.5px solid var(--line); border-radius:14px; padding:11px 14px; color:var(--muted); font-size:14px; display:flex; align-items:center; gap:8px;}
 .att-search input{border:none; outline:none; background:transparent; font-family:inherit; font-size:14px; color:var(--ink); width:100%;}
 .att-kid{background:var(--surface); border-radius:16px; padding:10px 12px; display:flex; align-items:center; gap:10px; box-shadow:0 1px 6px rgba(31,58,95,.06); transition:transform .12s ease, box-shadow .15s ease;}
