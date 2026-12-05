@@ -1417,6 +1417,24 @@ function handle(b) {
 }
 function handleInner_(b) {
   const a = b && b.action;
+  // One execution instead of three: سجل اليوم needs the day record plus the file list and the
+  // per-day file counts. Each Apps Script execution costs seconds and counts against the
+  // 30-at-a-time ceiling, so the screen asks once. Additive: dayLog/fileList/fileDays stay as they are.
+  if (a === 'daylogAll') {
+    const s0 = auth(b);
+    if (!s0) return { ok: false, error: 'not_logged_in' };
+    if (s0.mustChange) return { ok: false, error: 'must_change' };
+    const day = handleCore(Object.assign({}, b, { action: 'dayLog' }));
+    const fl = (typeof schedHandle === 'function') ? schedHandle(Object.assign({}, b, { action: 'fileList' })) : null;
+    const fd = (typeof schedHandle === 'function') ? schedHandle(Object.assign({}, b, { action: 'fileDays' })) : null;
+    return {
+      ok: true,
+      day: day,
+      files: (fl && fl.ok && fl.files) || [],
+      mine: (fl && fl.ok && fl.mine) || [],
+      days: (fd && fd.ok && fd.days) || {}
+    };
+  }
   { const r = (typeof schedHandle === 'function') ? schedHandle(b) : null; if (r) return r; }
   { const r = (typeof contactHandle === 'function') ? contactHandle(b) : null; if (r) return r; }
   { const r = (typeof guardReqHandle === 'function') ? guardReqHandle(b) : null; if (r) return r; }

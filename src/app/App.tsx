@@ -187,7 +187,7 @@ import type { Lang, Role, Session } from '../features/auth/domain/session';
 import { PUSH_APP_ID, pushUnlink } from '../core/push';
 import { KIDS, evalLevelColor, evalLevelEn, kidWho, waDefaultMsg } from '../features/kids/domain/kid';
 import type { GuardAcct, Kid } from '../features/kids/domain/kid';
-import { API_URL, DL_CACHE, apiCall, netBump, netHeal, netPending } from '../core/api/client';
+import { API_URL, DL_CACHE, SCREEN_CACHE, apiCall, netBump, netHeal, netPending } from '../core/api/client';
 import { WEEK, WEEK_LABELS, buildReport, gndSec, yearOk, yearSec } from '../features/attendance/domain/attendance';
 import type { FSec, Mark } from '../features/attendance/domain/attendance';
 import { FOLLOW_STATUS, fuWhen, isoAdd } from '../features/followup/domain/followup';
@@ -846,7 +846,7 @@ export function App() {
     const noteTarget = makeNoteTarget({ adminView, navigate, role, setAdminView, setNotifOpen });
     // Day log loads only when its screen is open: opening the app used to cost
     // a second blocking round-trip for a screen most opens never visit.
-    React.useEffect(() => { setDlDataRaw((session && DL_CACHE[session.username + '|' + dayLogDate]) || null); if (session && session.role !== 'parent' && loc.pathname.startsWith('/daylog')) { let live = true; attendanceData.dayLog({ token: session.token, date: dayLogDate }).then(r => { if (live && r && r.ok) setDlData(r); else if (live) flashErr('connErr'); }).catch(() => { if (live) flashErr('connErr'); }); return () => { live = false; }; } }, [dayLogDate, session?.token, loc.pathname]);
+    React.useEffect(() => { setDlDataRaw((session && DL_CACHE[session.username + '|' + dayLogDate]) || null); if (session && session.role !== 'parent' && loc.pathname.startsWith('/daylog')) { let live = true; apiCall('daylogAll', { token: session.token, date: dayLogDate }).then(r => { if (live && r && r.ok) { setDlData(r.day); SCREEN_CACHE.set('fileList|' + JSON.stringify({ date: dayLogDate }), { at: Date.now(), val: { ok: true, files: r.files || [], mine: r.mine || [] } }); SCREEN_CACHE.set('fileDays|{}', { at: Date.now(), val: { ok: true, days: r.days || {} } }); } else if (live) flashErr('connErr'); }).catch(() => { if (live) flashErr('connErr'); }); return () => { live = false; }; } }, [dayLogDate, session?.token, loc.pathname]);
     React.useEffect(() => {
         if (!SHOT_HOOKS) return;
         if (!API_URL) (window as any).__att = { parent: () => setRole('parent'), admin: () => setRole('admin') };
