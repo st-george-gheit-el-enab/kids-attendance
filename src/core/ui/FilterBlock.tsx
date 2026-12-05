@@ -85,11 +85,11 @@ export function FilterBlock({ lang, secs, testid, search, quick, sizeToContent }
         {active && <div ref={panelRef} data-testid={testid + '-' + active.key + '-panel'} style={panelStyle}>
             <div className="att-sub" style={{ fontWeight: 800, margin: '0 0 6px' }}>{active.label}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 260, overflowY: 'auto' }}>
-                <button type="button" data-testid={testid + '-' + active.key + '-all'} onClick={() => active.onAll()}
+                {!active.allHidden && <button type="button" data-testid={testid + '-' + active.key + '-all'} onClick={() => active.onAll()}
                     style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, padding: '7px 6px', borderRadius: 10, background: active.allOn ? 'var(--chip)' : 'transparent', fontFamily: 'inherit', fontSize: 13, fontWeight: 800, color: 'var(--ink)' }}>
                     <span style={{ width: 18, height: 18, borderRadius: 6, border: '1.5px solid ' + (active.allOn ? 'var(--navy)' : 'var(--line)'), background: active.allOn ? 'var(--navy)' : 'var(--surface)', color: '#fff', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{active.allOn ? '✓' : ''}</span>
                     <span style={{ flex: 1, minWidth: 0 }}>{active.allLabel}</span>
-                </button>
+                </button>}
                 {active.opts.map(o => {
                     const on = active.sel.indexOf(o.id) !== -1;
                     return <button key={o.id} type="button" data-testid={testid + '-' + active.key + '-opt-' + o.id} onClick={() => active.onToggle(o.id)}

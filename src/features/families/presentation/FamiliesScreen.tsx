@@ -6,10 +6,12 @@ import { apiCall } from '../../../core/api/client';
 import { askConfirm } from '../../../core/ui/ConfirmHost';
 import { PAGE_SIZE, PageBar, num } from '../../../core/ui/pager';
 import { AdminScreen } from '../../../core/ui/AdminScreen';
+import { AttFilter } from '../../attendance/presentation/AttFilter';
 import { FamTimes } from '../../schedule/presentation/Schedule';
 import { Empty } from '../../../core/ui/Empty';
 import type { ReqItem } from '../../../core/form/requirements';
 import type { Kid } from '../../kids/domain/kid';
+import type { FSec } from '../../attendance/domain/attendance';
 import type { SD } from '../../schedule/presentation/Schedule';
 import type { Session } from '../../auth/domain/session';
 
@@ -37,6 +39,7 @@ export interface FamiliesScreenProps {
     famsMatched: { id: string; color: string; name: { ar: string; en: string; }; stage: string; year: number; sex: string; }[];
     famsPages: number;
     famsPgC: number;
+    famSecs: FSec[];
     kfSwitch: (active: "kids" | "families") => React.JSX.Element;
     kids: Kid[];
     lang: "ar" | "en";
@@ -61,7 +64,7 @@ export interface FamiliesScreenProps {
 }
 
 export function FamiliesScreen(s: FamiliesScreenProps) {
-    const { PALETTE, STAGE_NAMES, STAGE_YEARS, addFam, aq, aqBox, aqm, clsList, famAddOpen, famDraft, famEdit, famErr, famForm, famIncomplete, famItems, famNeed, famNewTimes, famPlace, famTimesKey, famsMatched, famsPages, famsPgC, kfSwitch, kids, lang, nurseryOnly, saveFam, schedD, selBar, selChk, selKind, selToggle, session, setAdminView, setConfirmDel, setFamAddOpen, setFamDraft, setFamEdit, setFamErr, setFamForm, setFamsPg, setSchedD, svcTypes } = s;
+    const { PALETTE, STAGE_NAMES, STAGE_YEARS, addFam, aq, aqBox, aqm, clsList, famAddOpen, famDraft, famEdit, famErr, famForm, famIncomplete, famItems, famNeed, famNewTimes, famPlace, famSecs, famTimesKey, famsMatched, famsPages, famsPgC, kfSwitch, kids, lang, nurseryOnly, saveFam, schedD, selBar, selChk, selKind, selToggle, session, setAdminView, setConfirmDel, setFamAddOpen, setFamDraft, setFamEdit, setFamErr, setFamForm, setFamsPg, setSchedD, svcTypes } = s;
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileKidsFams" subKey={nurseryOnly ? 'famSubNur' : 'famSub'}>
         {kfSwitch('families')}
         {famErr && <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{famErr}</div></div>}
@@ -93,6 +96,7 @@ export function FamiliesScreen(s: FamiliesScreenProps) {
             <button type="button" className="att-btn att-btn-orange" onClick={() => { if (!reqCheck(famItems(famForm, 'fa'), lang)) return; askConfirm('add', addFam, famForm.name.trim() && famIncomplete(famForm) ? (setFamErr(famNeed), null) : famForm.name.trim() ? (lang === 'ar' ? `هتضيف الأسرة «${famForm.name.trim()}». متأكد؟` : `Add the family '${famForm.name.trim()}'?`) : null); }}>{I.plus}{t('addFam', lang)}</button>
             </>}
         </div>}
+        <AttFilter lang={lang} testid="fam-filter" chips secs={famSecs} />
         {aqBox}
         {!nurseryOnly && selBar('cls', clsList.filter(c => aqm(c.name[lang], c.name.ar + ' ' + c.name.en)).map(c => c.id))}
         {aq.trim() && clsList.filter(c => (!nurseryOnly || (c as any).stage === 'حضانة') && aqm(c.name[lang], c.name.ar + ' ' + c.name.en)).length === 0 && <Empty ic={I.search} text={t('noSearchResults', lang)} />}

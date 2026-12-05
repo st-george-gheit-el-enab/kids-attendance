@@ -26,7 +26,7 @@ export const WEEK_LABELS = {
     en: ['16/10/2026', '23/10/2026', '30/10/2026', '6/11/2026', '13/11/2026', '20/11/2026'],
 };
 
-export type FSec = { key: string; label: string; allLabel: string; allOn: boolean; onAll: () => void; opts: { id: string; label: string; color?: string; count?: number }[]; sel: string[]; onToggle: (id: string) => void; locked?: boolean };
+export type FSec = { key: string; label: string; allLabel: string; allOn: boolean; onAll: () => void; opts: { id: string; label: string; color?: string; count?: number }[]; sel: string[]; onToggle: (id: string) => void; locked?: boolean; allHidden?: boolean };
 
 export const ATT_FILTER_VARIANT: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' = 'g';
 

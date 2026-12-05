@@ -5,8 +5,10 @@ import { t } from '../../../core/i18n/strings';
 import { clsOf } from '../../families/domain/families';
 import { kidWho } from '../../kids/domain/kid';
 import { AdminScreen } from '../../../core/ui/AdminScreen';
+import { AttFilter } from '../../attendance/presentation/AttFilter';
 import { Empty } from '../../../core/ui/Empty';
 import type { Kid } from '../../kids/domain/kid';
+import type { FSec } from '../../attendance/domain/attendance';
 import type { Session } from '../../auth/domain/session';
 
 /** Screen markup for "pointsScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
@@ -21,6 +23,7 @@ export interface PointsScreenProps {
     ptsBusy: string | null;
     ptsPages: number;
     ptsPgC: number;
+    ptsSecs: FSec[];
     ptsSel: string[] | null;
     runMut: (action: string, payload: Record<string, unknown>, resyncOnFail?: boolean) => Promise<any | null>;
     session: Session | null;
@@ -33,9 +36,10 @@ export interface PointsScreenProps {
 }
 
 export function PointsScreen(s: PointsScreenProps) {
-    const { aq, aqBox, aqm, kids, lang, points, ptsAll, ptsBusy, ptsPages, ptsPgC, ptsSel, runMut, session, setAdminView, setPoints, setPtsBusy, setPtsPg, setPtsSel, setSelectedKid } = s;
+    const { aq, aqBox, aqm, kids, lang, points, ptsAll, ptsBusy, ptsPages, ptsPgC, ptsSecs, ptsSel, runMut, session, setAdminView, setPoints, setPtsBusy, setPtsPg, setPtsSel, setSelectedKid } = s;
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tilePoints" subKey="pointsSub">
         {aqBox}
+        <AttFilter lang={lang} testid="pts-filter" chips secs={ptsSecs} />
         {(() => { const list = ptsAll; const ar = lang === 'ar';
             if (ptsSel === null) return <div className="att-chips"><button type="button" className="att-chip" onClick={() => setPtsSel([])}>{ar ? 'تحديد أكتر من طفل' : 'Select several'}</button></div>;
             const ids = list.map(k => k.id);

@@ -190,6 +190,8 @@ import type { GuardAcct, Kid } from '../features/kids/domain/kid';
 import { API_URL, DL_CACHE, SCREEN_CACHE, apiCall, netBump, netHeal, netPending } from '../core/api/client';
 import { WEEK, WEEK_LABELS, buildReport, gndSec, yearOk, yearSec } from '../features/attendance/domain/attendance';
 import type { FSec, Mark } from '../features/attendance/domain/attendance';
+import { facetMap, facetOk, pruneSel } from '../core/ui/facets';
+import { FilterBlock } from '../core/ui/FilterBlock';
 import { FOLLOW_STATUS, fuWhen, isoAdd } from '../features/followup/domain/followup';
 import type { AddrRow, FollowStatus, FuRow } from '../features/followup/domain/followup';
 import { ageLabel, ageOn, assignProblem, cairoTodayIso, cleanName, dobToIso, famComplete, fmtDmy, genderKey, nameProblem } from '../features/kids/domain/people';
@@ -428,6 +430,7 @@ export function App() {
     const [bcText, setBcText] = useState('');
     // Who the message goes to (his rule: pick the audience, see it before sending).
     const [bcAud, setBcAud] = useState<'all' | 'parents' | 'teachers' | 'leaders' | 'admins'>('parents');
+    const [bcStages, setBcStages] = useState<string[]>([]);
     const [bcSent, setBcSent] = useState(false);
     const [exportView, setExportView] = useState<'excel' | 'pdf' | null>(null);
     const [lsSession, setLsSession, sessSaved] = useLocalState<Session | null>('att.session.v1', null);
@@ -640,6 +643,9 @@ export function App() {
     const [kidForm, setKidForm] = useState({ sex: '', name: '', nameEn: '', cls: '', birthday: '', guardianName: '', guardianPhone: '', motherName: '', motherNameEn: '', motherDob: '', motherEmail: '', motherPhone: '', kidPhone: '', momName: '', momNameEn: '' });
     const [kidsFilter, setKidsFilter] = useState('all');
     const [kidsSort, setKidsSort] = useState<'name' | 'age' | 'cls'>('name');
+    const [kidStages, setKidStages] = useState<string[]>([]);
+    const [kidGnd, setKidGnd] = useState<'all' | 'm' | 'f'>('all');
+    const [kidYears, setKidYears] = useState<string[]>([]);
     useEffect(() => { if (kidsFilter !== 'all' && kidsSort === 'cls') setKidsSort('name'); }, [kidsFilter]);
     const [kidsMenu, setKidsMenu] = useState(false);
     const [selKind, setSelKind] = useState<null | 'cls' | 'user' | 'kid'>(null);
@@ -1291,6 +1297,10 @@ export function App() {
         return () => { dead = true; };
     }, [adminView, session && session.token]);
     const [ptsPg, setPtsPg] = useState(1);
+    const [ptsStages, setPtsStages] = useState<string[]>([]);
+    const [ptsGnd, setPtsGnd] = useState<'all' | 'm' | 'f'>('all');
+    const [ptsYears, setPtsYears] = useState<string[]>([]);
+    const [ptsFams, setPtsFams] = useState<string[]>([]);
     useEffect(() => { setUsersPg(1); }, [usersRoles.join(','), usersStages.join(','), usersFams.join(','), usersQ]);
     const usersMatched = users.filter(u => umatch(u));
     const usersPages = Math.max(1, Math.ceil(usersMatched.length / PAGE_SIZE));
@@ -1375,31 +1385,62 @@ export function App() {
 
     const bdaysScreen = BirthdaysScreen({ aqBox, aqm, bdFams, bdFrom, bdGnd, bdPg, bdStages, bdTo, bdTypes, bdYears, clsList, kids, lang, scopeSecs, session, setAdminView, setBdFams, setBdFrom, setBdGnd, setBdPg, setBdStages, setBdTo, setBdTypes, setBdYears, setSelectedKid, setSelectedUser, users });
 
+    // r198: shared pieces for the four remaining filter screens.
+    const stageOfCls = (cid?: string | null) => String(((clsList as any[]).find((x: any) => x.id === cid) || {}).stage || '');
+    const yearIdOf = (cid?: string | null) => { const c = (clsList as any[]).find((x: any) => x.id === cid); if (!c || !c.stage || c.stage === 'حضانة') return ''; return String(c.stage) + '|' + (Number(c.year) || 0); };
+    const tglA = (arr: string[], id: string) => arr.includes(id) ? arr.filter(x => x !== id) : [...arr, id];
+    const stageNames: string[] = Array.from(new Set((clsList as any[]).map((c: any) => String(c.stage || '')))) as string[];
+
+    // r198: رسالة للأهالي gets the same filter block as the rest. المرحلة narrows the family
+    // list, الجمهور is a facet, and the family is what actually goes out — so the family stays
+    // single-choice, a picked stage hides «كل الأسر», and the send waits for a family.
+    const bcStageOfFam = (fam: string | null) => (fam ? stageOfCls(fam) : '');
+    const bcKidsIn = (fam: string | null, stages: string[]) => new Set(kids.filter(k => (!fam || k.cls === fam) && (stages.length === 0 || stages.includes(stageOfCls(k.cls)))).map(k => k.id));
+    const bcList = (aud: string, fam: string | null, stages: string[]) => {
+        const ks = bcKidsIn(fam, stages);
+        const parentsBC = users.filter(u => u.role === 'parent' && String(u.kid || '').split(',').map(x => x.trim()).some(code => ks.has(code)));
+        const teachersBC = users.filter(u => u.role !== 'parent' && u.role !== 'admin' && (famTeachers.some(x => x.teacher === u.id && (!fam || x.cls === fam) && (stages.length === 0 || stages.includes(stageOfCls(x.cls)))) || (!!u.leader && (stages.length === 0 || stages.includes(u.leaderStage || '')) && (!fam || u.leaderStage === bcStageOfFam(fam)))));
+        const leadersBC = users.filter(u => !!u.leader && (stages.length === 0 || stages.includes(u.leaderStage || '')));
+        const adminsBC = users.filter(u => u.role === 'admin');
+        return aud === 'parents' ? parentsBC : aud === 'teachers' ? teachersBC : aud === 'leaders' ? leadersBC : aud === 'admins' ? adminsBC : parentsBC.concat(teachersBC, adminsBC);
+    };
+    const bcPicked = bcList(bcAud, bcCls, bcStages);
+    const bcNeedFam = bcStages.length > 0 && !bcCls;
+    const bcAudOpts: { id: string; label: string }[] = [
+        { id: 'parents', label: lang === 'ar' ? 'أهالي الأطفال' : 'Parents' },
+        { id: 'teachers', label: lang === 'ar' ? 'الأساتذة' : 'Teachers' },
+        { id: 'leaders', label: lang === 'ar' ? 'أمناء الخدمة' : 'Service leads' },
+        { id: 'admins', label: lang === 'ar' ? 'المسؤولين' : 'Admins' },
+    ];
+    const bcSecs: FSec[] = [
+        {
+            key: 'stage', label: lang === 'ar' ? 'المرحلة' : 'Stage', allLabel: lang === 'ar' ? 'كل المراحل' : 'All stages', allOn: bcStages.length === 0,
+            onAll: () => { setBcStages([]); setBcSent(false); },
+            opts: stageNames.map(st => ({ id: st, label: st, count: bcList(bcAud, null, [st]).length })), sel: bcStages,
+            onToggle: id => { const next = tglA(bcStages, id); setBcStages(next); setBcSent(false); if (bcCls && next.length > 0 && !next.includes(bcStageOfFam(bcCls))) setBcCls(null); },
+        },
+        {
+            key: 'aud', label: lang === 'ar' ? 'الجمهور' : 'Audience', allLabel: lang === 'ar' ? 'الكل' : 'Everyone', allOn: bcAud === 'all',
+            onAll: () => { setBcAud('all'); setBcSent(false); },
+            opts: bcAudOpts.map(a => ({ ...a, count: bcList(a.id, bcCls, bcStages).length })), sel: bcAud === 'all' ? [] : [bcAud],
+            onToggle: id => { setBcAud(id as any); setBcSent(false); },
+        },
+        {
+            key: 'fam', label: lang === 'ar' ? 'الأسرة' : 'Family', allLabel: lang === 'ar' ? 'كل الأسر' : 'All families', allOn: bcCls === null, allHidden: bcStages.length > 0,
+            onAll: () => { setBcCls(null); setBcSent(false); },
+            opts: (clsList as any[]).filter((c: any) => bcStages.length === 0 || bcStages.includes(String(c.stage || ''))).map((c: any) => ({ id: c.id, label: c.name[lang], color: c.color, count: bcList(bcAud, c.id, bcStages).length })),
+            sel: bcCls ? [bcCls] : [],
+            onToggle: id => { setBcCls(bcCls === id ? null : id); setBcSent(false); },
+        },
+    ];
     const broadcastScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileBroadcast">
-        <div>
-            <div className="att-sub" style={{ marginBottom: 6, fontWeight: 700 }}>{t('bcTo', lang)}</div>
-            <FamTree lang={lang} testid="bc-tree" value={bcCls === null ? 'all' : bcCls} onChange={v => setBcCls(v === 'all' ? null : v)} fams={clsList as any} allLabel={t('bcAll', lang)} />
-        </div>
+        <FilterBlock lang={lang} testid="bc-filter" secs={bcSecs} />
         {(() => {
-            const AUD: { k: 'all' | 'parents' | 'teachers' | 'leaders' | 'admins'; ar: string; en: string }[] = [
-                { k: 'parents', ar: 'أهالي الأطفال', en: 'Parents' },
-                { k: 'teachers', ar: 'الأساتذة', en: 'Teachers' },
-                { k: 'leaders', ar: 'أمناء الخدمة', en: 'Service leads' },
-                { k: 'admins', ar: 'المسؤولين', en: 'Admins' },
-                { k: 'all', ar: 'الكل', en: 'Everyone' },
-            ];
-            const inCls = (c: string) => !bcCls || c === bcCls;
-            const kidsHere = kids.filter(k => inCls(k.cls));
-            const parentsHere = users.filter(u => u.role === 'parent' && String(u.kid || '').split(',').map(x => x.trim()).some(code => kidsHere.some(k => k.id === code)));
-            const teachersHere = users.filter(u => u.role !== 'parent' && u.role !== 'admin' && (famTeachers.some(x => x.teacher === u.id && inCls(x.cls)) || (!!u.leader && (!bcCls || u.leaderStage === ((clsOf(bcCls) as any).stage || '')))));
-            const leadersHere = users.filter(u => !!u.leader);
-            const adminsHere = users.filter(u => u.role === 'admin');
-            const picked = bcAud === 'parents' ? parentsHere : bcAud === 'teachers' ? teachersHere : bcAud === 'leaders' ? leadersHere : bcAud === 'admins' ? adminsHere : parentsHere.concat(teachersHere).concat(adminsHere);
+            const picked = bcPicked;
             const names = picked.map(u => u.name[lang]);
             return <>
-                <div className="att-chips" data-testid="bc-aud">{AUD.map(a => <button key={a.k} type="button" data-testid={'bc-aud-' + a.k} className={bcAud === a.k ? 'att-chip on' : 'att-chip'} onClick={() => { setBcAud(a.k); setBcSent(false); }}>{lang === 'ar' ? a.ar : a.en}</button>)}</div>
                 <div className="att-card" data-testid="bc-preview" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <div style={{ fontWeight: 800, color: 'var(--title)' }}>{lang === 'ar' ? 'هيوصل لـ ' + num(picked.length, lang) + ' حساب' : 'Goes to ' + picked.length + ' accounts'}</div>
+                    <div style={{ fontWeight: 800, color: 'var(--title)' }}>{bcNeedFam ? (lang === 'ar' ? 'اختار أسرة الأول' : 'Pick a family first') : (lang === 'ar' ? 'هيوصل لـ ' + num(picked.length, lang) + ' حساب' : 'Goes to ' + picked.length + ' accounts')}</div>
                     <div className="att-sub" style={{ margin: 0 }}>{bcCls ? clsOf(bcCls).name[lang] : (lang === 'ar' ? 'كل الأسر' : 'All families')}</div>
                     {names.length > 0 && <div className="att-sub" style={{ margin: 0, fontSize: 12 }}>{names.slice(0, 6).join('، ')}{names.length > 6 ? (lang === 'ar' ? ' وغيرهم' : ' and others') : ''}</div>}
                     {names.length === 0 && <div className="att-sub" style={{ margin: 0, fontSize: 12 }}>{lang === 'ar' ? 'مفيش حد في الاختيار ده.' : 'Nobody in this selection.'}</div>}
@@ -1409,8 +1450,8 @@ export function App() {
         <textarea {...rbC('bc.text', 'att-textarea')} rows={4} placeholder={t('bcPh', lang)} value={bcText} onChange={e => { setBcText(e.target.value); setBcSent(false); }} />
         <div className="att-sub">{t('bcNote', lang)}</div>
         {bcSent && <div className="att-saved">{I.check}{t('bcDone', lang)} · {bcCls ? clsOf(bcCls).name[lang] : t('bcAll', lang)}</div>}
-        <button type="button" className="att-btn att-btn-orange" disabled={bcBusy} style={bcBusy ? { opacity: 0.6 } : {}} onClick={async () => {
-            if (bcBusy) return;
+        <button type="button" className="att-btn att-btn-orange" disabled={bcBusy || bcNeedFam} style={bcBusy || bcNeedFam ? { opacity: 0.6 } : {}} onClick={async () => {
+            if (bcBusy || bcNeedFam) return;
             if (!reqCheck([['bc.text', 'نص الرسالة', 'Message text', !!bcText.trim()]], lang)) return;
             askConfirm('save', async () => {
             setBcBusy(true);
@@ -1427,10 +1468,29 @@ export function App() {
     </AdminScreen>;
 
     const topByPoints = [...kids].sort((a, b) => points[b.id] - points[a.id]).slice(0, 10);
-    const ptsAll = aq.trim() ? [...kids].sort((a, b) => points[b.id] - points[a.id]).filter(k => aqm(k.name[lang], k.id)) : topByPoints;
+    // r198: النقاط والجوائز gets the cascading block: stage → gender → year → family, with counts.
+    // With nothing picked it still shows the top ten, as before; any filter shows every match.
+    const ptsRows = kids.map(k => ({ stage: stageOfCls(k.cls), gnd: genderKey(k.sex) || '', year: yearIdOf(k.cls), fam: k.cls || '' }));
+    const ptsFSel = { stage: ptsStages, gnd: ptsGnd === 'all' ? [] : [ptsGnd as string], year: ptsYears, fam: ptsFams };
+    const pStage = facetMap(ptsRows, ptsFSel, 'stage'), pGnd = facetMap(ptsRows, ptsFSel, 'gnd'), pYear = facetMap(ptsRows, ptsFSel, 'year'), pFam = facetMap(ptsRows, ptsFSel, 'fam');
+    const ptsActive = ptsStages.length > 0 || ptsGnd !== 'all' || ptsYears.length > 0 || ptsFams.length > 0;
+    const ptsYearBase = yearSec(lang, clsList as any[], ptsStages, ptsYears, setPtsYears, setPtsFams);
+    const ptsYearStages = new Set(ptsYearBase.opts.map(o => String(o.id).split('|')[0]));
+    const ptsNoYear = ptsStages.length > 0 && !ptsStages.some(st => ptsYearStages.has(st));
+    const ptsToggleStage = (id: string) => { const next = tglA(ptsStages, id); setPtsStages(next); const s2 = { ...ptsFSel, stage: next }; const ys = pruneSel(ptsYears, facetMap(ptsRows, s2, 'year')); setPtsYears(ys); setPtsFams(pruneSel(ptsFams, facetMap(ptsRows, { ...s2, year: ys }, 'fam'))); };
+    const ptsToggleGnd = (id: string) => { const g = ptsGnd === id ? 'all' : id; setPtsGnd(g as 'all' | 'm' | 'f'); const s2 = { ...ptsFSel, gnd: g === 'all' ? [] : [g] }; const ys = pruneSel(ptsYears, facetMap(ptsRows, s2, 'year')); setPtsYears(ys); setPtsFams(pruneSel(ptsFams, facetMap(ptsRows, { ...s2, year: ys }, 'fam'))); };
+    const ptsSecs: FSec[] = scopeSecs([
+        { key: 'stage', label: lang === 'ar' ? 'المرحلة' : 'Stage', allLabel: lang === 'ar' ? 'كل المراحل' : 'All stages', allOn: ptsStages.length === 0, onAll: () => { setPtsStages([]); setPtsYears([]); setPtsFams([]); }, opts: stageNames.filter(st => pStage.has(st)).map(st => ({ id: st, label: st, count: pStage.get(st) })), sel: ptsStages, onToggle: ptsToggleStage },
+        { key: 'gnd', label: lang === 'ar' ? 'النوع' : 'Gender', allLabel: lang === 'ar' ? 'الكل' : 'All', allOn: ptsGnd === 'all', onAll: () => setPtsGnd('all'), opts: [{ id: 'm', label: lang === 'ar' ? 'ولاد' : 'Boys' }, { id: 'f', label: lang === 'ar' ? 'بنات' : 'Girls' }].filter(o => pGnd.has(o.id)).map(o => ({ ...o, count: pGnd.get(o.id) })), sel: ptsGnd === 'all' ? [] : [ptsGnd], onToggle: ptsToggleGnd },
+        ...(ptsNoYear ? [] : [{ ...ptsYearBase, opts: ptsYearBase.opts.filter(o => pYear.has(o.id)).map(o => ({ ...o, count: pYear.get(o.id) })) }]),
+        { key: 'fam', label: lang === 'ar' ? 'الأسرة' : 'Family', allLabel: lang === 'ar' ? 'كل الأسر' : 'All families', allOn: ptsFams.length === 0, onAll: () => setPtsFams([]), opts: (clsList as any[]).filter((c: any) => pFam.has(c.id)).map((c: any) => ({ id: c.id, label: c.name[lang], color: c.color, count: pFam.get(c.id) })), sel: ptsFams, onToggle: id => setPtsFams(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
+    ], ['stage', 'gnd', 'year', 'fam']);
+    const ptsAll = (aq.trim() || ptsActive)
+        ? [...kids].filter((k, i) => facetOk(ptsRows[i], ptsFSel) && aqm(k.name[lang], k.id)).sort((a, b) => points[b.id] - points[a.id])
+        : topByPoints;
     const ptsPages = Math.max(1, Math.ceil(ptsAll.length / PAGE_SIZE));
     const ptsPgC = Math.min(ptsPg, ptsPages);
-    const pointsScreen = PointsScreen({ aq, aqBox, aqm, kids, lang, points, ptsAll, ptsBusy, ptsPages, ptsPgC, ptsSel, runMut, session, setAdminView, setPoints, setPtsBusy, setPtsPg, setPtsSel, setSelectedKid });
+    const pointsScreen = PointsScreen({ aq, aqBox, aqm, kids, lang, points, ptsAll, ptsBusy, ptsPages, ptsPgC, ptsSecs, ptsSel, runMut, session, setAdminView, setPoints, setPtsBusy, setPtsPg, setPtsSel, setSelectedKid });
 
     const reportPanel = <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {reportBody}
@@ -1607,11 +1667,43 @@ export function App() {
     // ---- Admin: manage kids ----
     const [kidsPg, setKidsPg] = useState(1);
     const [famsPg, setFamsPg] = useState(1);
+    const [famStages, setFamStages] = useState<string[]>([]);
+    const [famGnd, setFamGnd] = useState<'all' | 'm' | 'f'>('all');
+    const [famYears, setFamYears] = useState<string[]>([]);
     const [archPg, setArchPg] = useState(1);
     const [caPg, setCaPg] = useState(1);
-    useEffect(() => { setKidsPg(1); }, [kidsFilter, kidsSort, kidsQ]);
+    useEffect(() => { setKidsPg(1); }, [kidsFilter, kidsSort, kidsQ, kidStages.join(','), kidGnd, kidYears.join(',')]);
     useEffect(() => { setFamsPg(1); }, [aq]);
-    const adminKidsFiltered = kids.filter(k => (kidsFilter === 'all' ? true : kidsFilter === 'none' ? !k.cls : (kidsFilter.startsWith('s:') || kidsFilter.startsWith('y:')) ? famInScope(clsList.find((c: any) => c.id === k.cls) as any, kidsFilter) : k.cls === kidsFilter) && matchQ(k.name[lang], k.id, kidsQ)).slice().sort((a: any, b: any) => kidsSort === 'cls' ? String(a.cls || '').localeCompare(String(b.cls || '')) || a.name[lang].localeCompare(b.name[lang], lang) : kidsSort === 'age' ? String(b.birthday || '').localeCompare(String(a.birthday || '')) : a.name[lang].localeCompare(b.name[lang], lang));
+    // r198: the الأطفال tab keeps the family tree (it is the family picker) and gains the same
+    // block above it: stage → gender → year, with counts, plus the sort and the search.
+    const kidRows = kids.map(k => ({ stage: stageOfCls(k.cls), gnd: genderKey(k.sex) || '', year: yearIdOf(k.cls) }));
+    const kidFSel = { stage: kidStages, gnd: kidGnd === 'all' ? [] : [kidGnd as string], year: kidYears };
+    const kStage = facetMap(kidRows, kidFSel, 'stage'), kGnd = facetMap(kidRows, kidFSel, 'gnd'), kYear = facetMap(kidRows, kidFSel, 'year');
+    const kidYearBase = yearSec(lang, clsList as any[], kidStages, kidYears, setKidYears, () => { });
+    const kidYearStages = new Set(kidYearBase.opts.map(o => String(o.id).split('|')[0]));
+    const kidNoYear = kidStages.length > 0 && !kidStages.some(st => kidYearStages.has(st));
+    const kidFamPrune = (sel: any) => {
+        if (kidsFilter === 'all' || kidsFilter === 'none' || kidsFilter.startsWith('s:') || kidsFilter.startsWith('y:')) return;
+        const i = kids.findIndex(k => k.cls === kidsFilter);
+        if (i >= 0 && !facetOk(kidRows[i], sel)) setKidsFilter('all');
+    };
+    const kidToggleStage = (id: string) => { const next = tglA(kidStages, id); setKidStages(next); const s2 = { ...kidFSel, stage: next }; const ys = pruneSel(kidYears, facetMap(kidRows, s2, 'year')); setKidYears(ys); kidFamPrune({ ...s2, year: ys }); };
+    const kidToggleGnd = (id: string) => { const g = kidGnd === id ? 'all' : id; setKidGnd(g as 'all' | 'm' | 'f'); const s2 = { ...kidFSel, gnd: g === 'all' ? [] : [g] }; const ys = pruneSel(kidYears, facetMap(kidRows, s2, 'year')); setKidYears(ys); kidFamPrune({ ...s2, year: ys }); };
+    const kidSecs: FSec[] = [
+        { key: 'stage', label: lang === 'ar' ? 'المرحلة' : 'Stage', allLabel: lang === 'ar' ? 'كل المراحل' : 'All stages', allOn: kidStages.length === 0, onAll: () => { setKidStages([]); setKidYears([]); }, opts: stageNames.filter(st => kStage.has(st)).map(st => ({ id: st, label: st, count: kStage.get(st) })), sel: kidStages, onToggle: kidToggleStage },
+        { key: 'gnd', label: lang === 'ar' ? 'النوع' : 'Gender', allLabel: lang === 'ar' ? 'الكل' : 'All', allOn: kidGnd === 'all', onAll: () => setKidGnd('all'), opts: [{ id: 'm', label: lang === 'ar' ? 'ولاد' : 'Boys' }, { id: 'f', label: lang === 'ar' ? 'بنات' : 'Girls' }].filter(o => kGnd.has(o.id)).map(o => ({ ...o, count: kGnd.get(o.id) })), sel: kidGnd === 'all' ? [] : [kidGnd], onToggle: kidToggleGnd },
+        ...(kidNoYear ? [] : [{ ...kidYearBase, opts: kidYearBase.opts.filter(o => kYear.has(o.id)).map(o => ({ ...o, count: kYear.get(o.id) })) }]),
+        {
+            key: 'sort', label: lang === 'ar' ? 'الترتيب' : 'Sort',
+            allLabel: lang === 'ar' ? 'الاسم' : 'Name', allOn: kidsSort === 'name', onAll: () => setKidsSort('name'),
+            opts: ([['age', lang === 'ar' ? 'الأصغر سنًا' : 'Youngest'], ['cls', lang === 'ar' ? 'الأسرة' : 'Family']] as const)
+                .filter(([v]) => v !== 'cls' || kidsFilter === 'all')
+                .map(([v, l]) => ({ id: v, label: l })),
+            sel: kidsSort === 'name' ? [] : [kidsSort],
+            onToggle: id => setKidsSort(id as 'name' | 'age' | 'cls'),
+        },
+    ];
+    const adminKidsFiltered = kids.filter((k, i) => facetOk(kidRows[i], kidFSel) && (kidsFilter === 'all' ? true : kidsFilter === 'none' ? !k.cls : (kidsFilter.startsWith('s:') || kidsFilter.startsWith('y:')) ? famInScope(clsList.find((c: any) => c.id === k.cls) as any, kidsFilter) : k.cls === kidsFilter) && matchQ(k.name[lang], k.id, kidsQ)).slice().sort((a: any, b: any) => kidsSort === 'cls' ? String(a.cls || '').localeCompare(String(b.cls || '')) || a.name[lang].localeCompare(b.name[lang], lang) : kidsSort === 'age' ? String(b.birthday || '').localeCompare(String(a.birthday || '')) : a.name[lang].localeCompare(b.name[lang], lang));
     const normDigits = makeNormDigits({  });
     const bulkRef = React.useRef(false);
     const doBulkDelete = makeDoBulkDelete({ adminKidsFiltered, bulkRef, bulkRun, bulkTxt, flashErr, flashMsg, lang, normDigits, session, setBulkOpen, setBulkProg, setBulkRun, setBulkTxt, setKids });
@@ -1653,7 +1745,7 @@ export function App() {
     const flagNotMine = makeFlagNotMine({ flashErr, flashMsg, greqCall, lang, session, setGuardReqs, setHiddenKids });
     const kidsPages = Math.max(1, Math.ceil(adminKidsFiltered.length / PAGE_SIZE));
     const kidsPgC = Math.min(kidsPg, kidsPages);
-    const adminKidsScreen = AdminKidsScreen({ addrSave, addrs, adminKidsFiltered, bulkOpen, bulkProg, bulkRun, bulkScopeName, bulkTxt, clsList, doAddKid, doBulkDelete, doSaveKid, editKidId, famOf, flashErr, flashMsg, guardianAccts, hasUnassigned, kfSwitch, kidAddOpen, kidBusy, kidDone, kidDraft, kidEmailAsk, kidForm, kidGuardPick, kidPickOpen, kidPickQ, kids, kidsFilter, kidsMenu, kidsPages, kidsPgC, kidsQ, kidsSort, lang, moveBusy, moveKidGuardian, normDigits, probKey, role, selBar, selChk, selKind, selToggle, session, setAdminView, setBulkOpen, setBulkProg, setBulkTxt, setConfirmDel, setEditKidId, setKidAddOpen, setKidDone, setKidDraft, setKidEmailAsk, setKidForm, setKidGuardPick, setKidPickOpen, setKidPickQ, setKidsFilter, setKidsMenu, setKidsPg, setKidsQ, setKidsSort, setSaveAskId, setSelectedKid, setSibAskAdd, setSibAskEdit, setSibPickId, setSibPickQ, sibAskAdd, sibAskEdit, sibLinkedRef, sibPickId, sibPickQ, sibSkipAddRef, submitKidForm, unlinkKid });
+    const adminKidsScreen = AdminKidsScreen({ addrSave, addrs, adminKidsFiltered, bulkOpen, bulkProg, bulkRun, bulkScopeName, bulkTxt, clsList, doAddKid, doBulkDelete, doSaveKid, editKidId, famOf, flashErr, flashMsg, guardianAccts, hasUnassigned, kfSwitch, kidAddOpen, kidBusy, kidDone, kidDraft, kidEmailAsk, kidForm, kidGuardPick, kidPickOpen, kidPickQ, kidSecs, kids, kidsFilter, kidsMenu, kidsPages, kidsPgC, kidsQ, kidsSort, lang, moveBusy, moveKidGuardian, normDigits, probKey, role, selBar, selChk, selKind, selToggle, session, setAdminView, setBulkOpen, setBulkProg, setBulkTxt, setConfirmDel, setEditKidId, setKidAddOpen, setKidDone, setKidDraft, setKidEmailAsk, setKidForm, setKidGuardPick, setKidPickOpen, setKidPickQ, setKidsFilter, setKidsMenu, setKidsPg, setKidsQ, setKidsSort, setSaveAskId, setSelectedKid, setSibAskAdd, setSibAskEdit, setSibPickId, setSibPickQ, sibAskAdd, sibAskEdit, sibLinkedRef, sibPickId, sibPickQ, sibSkipAddRef, submitKidForm, unlinkKid });
 
     const noFamsForMe = !!session && role !== 'admin' && visibleClasses.length === 0;
     const attendance = noFamsForMe ? <div className="att-shell" data-testid="att-nofams">
@@ -1707,10 +1799,24 @@ export function App() {
     const saveFam = makeSaveFam({ chainMut, clsList, famDraft, famEdit, famIncomplete, lang, runMut, session, setClsList, setFamEdit, setFamErr });
     const addFam = makeAddFam({ PALETTE, clsList, famForm, famIncomplete, famNewTimes, lang, runMut, schedD, session, setClsList, setFamErr, setFamForm, setFamTimesKey, setSchedD });
     const nurseryOnly = !!session && role !== 'admin';
-    const famsMatched = clsList.filter(c => (!nurseryOnly || (c as any).stage === 'حضانة') && aqm(c.name[lang], c.name.ar + ' ' + c.name.en));
+    // r198: الأسر gets a filter built from its own rows (families): stage → gender → year, with counts.
+    const famRows = (clsList as any[]).filter((c: any) => !nurseryOnly || c.stage === 'حضانة').map((c: any) => ({ stage: String(c.stage || ''), gnd: genderKey(c.sex) || '', year: yearIdOf(c.id) }));
+    const famFSel = { stage: famStages, gnd: famGnd === 'all' ? [] : [famGnd as string], year: famYears };
+    const fmStage = facetMap(famRows, famFSel, 'stage'), fmGnd = facetMap(famRows, famFSel, 'gnd'), fmYear = facetMap(famRows, famFSel, 'year');
+    const famYearBase = yearSec(lang, clsList as any[], famStages, famYears, setFamYears, () => { });
+    const famYearStages = new Set(famYearBase.opts.map(o => String(o.id).split('|')[0]));
+    const famNoYear = nurseryOnly || (famStages.length > 0 && !famStages.some(st => famYearStages.has(st)));
+    const famToggleStage = (id: string) => { const next = tglA(famStages, id); setFamStages(next); const s2 = { ...famFSel, stage: next }; setFamYears(pruneSel(famYears, facetMap(famRows, s2, 'year'))); };
+    const famToggleGnd = (id: string) => { const g = famGnd === id ? 'all' : id; setFamGnd(g as 'all' | 'm' | 'f'); const s2 = { ...famFSel, gnd: g === 'all' ? [] : [g] }; setFamYears(pruneSel(famYears, facetMap(famRows, s2, 'year'))); };
+    const famSecs: FSec[] = [
+        ...(nurseryOnly ? [] : [{ key: 'stage', label: lang === 'ar' ? 'المرحلة' : 'Stage', allLabel: lang === 'ar' ? 'كل المراحل' : 'All stages', allOn: famStages.length === 0, onAll: () => { setFamStages([]); setFamYears([]); }, opts: stageNames.filter(st => fmStage.has(st)).map(st => ({ id: st, label: st, count: fmStage.get(st) })), sel: famStages, onToggle: famToggleStage }]),
+        { key: 'gnd', label: lang === 'ar' ? 'النوع' : 'Gender', allLabel: lang === 'ar' ? 'الكل' : 'All', allOn: famGnd === 'all', onAll: () => setFamGnd('all'), opts: [{ id: 'm', label: lang === 'ar' ? 'ولاد' : 'Boys' }, { id: 'f', label: lang === 'ar' ? 'بنات' : 'Girls' }].filter(o => fmGnd.has(o.id)).map(o => ({ ...o, count: fmGnd.get(o.id) })), sel: famGnd === 'all' ? [] : [famGnd], onToggle: famToggleGnd },
+        ...(famNoYear ? [] : [{ ...famYearBase, opts: famYearBase.opts.filter(o => fmYear.has(o.id)).map(o => ({ ...o, count: fmYear.get(o.id) })) }]),
+    ];
+    const famsMatched = (clsList as any[]).filter((c: any) => (!nurseryOnly || c.stage === 'حضانة') && facetOk({ stage: String(c.stage || ''), gnd: genderKey(c.sex) || '', year: yearIdOf(c.id) }, famFSel) && aqm(c.name[lang], c.name.ar + ' ' + c.name.en));
     const famsPages = Math.max(1, Math.ceil(famsMatched.length / PAGE_SIZE));
     const famsPgC = Math.min(famsPg, famsPages);
-    const familiesScreen = FamiliesScreen({ PALETTE, STAGE_NAMES, STAGE_YEARS, addFam, aq, aqBox, aqm, clsList, famAddOpen, famDraft, famEdit, famErr, famForm, famIncomplete, famItems, famNeed, famNewTimes, famPlace, famTimesKey, famsMatched, famsPages, famsPgC, kfSwitch, kids, lang, nurseryOnly, saveFam, schedD, selBar, selChk, selKind, selToggle, session, setAdminView, setConfirmDel, setFamAddOpen, setFamDraft, setFamEdit, setFamErr, setFamForm, setFamsPg, setSchedD, svcTypes });
+    const familiesScreen = FamiliesScreen({ PALETTE, STAGE_NAMES, STAGE_YEARS, addFam, aq, aqBox, aqm, clsList, famAddOpen, famDraft, famEdit, famErr, famForm, famIncomplete, famItems, famNeed, famNewTimes, famPlace, famSecs, famTimesKey, famsMatched, famsPages, famsPgC, kfSwitch, kids, lang, nurseryOnly, saveFam, schedD, selBar, selChk, selKind, selToggle, session, setAdminView, setConfirmDel, setFamAddOpen, setFamDraft, setFamEdit, setFamErr, setFamForm, setFamsPg, setSchedD, svcTypes });
 
     const dcheckScreen = DataCheckScreen({ attRows, delreqConfirm, detachReq, famNameOf, flashMsg, greqCall, guardReqs, kids, lang, navigate, propInfo, proposeKid, reqAttachQ, resolveReq, role, session, setAdminView, setAttKind, setDelreqConfirm, setGuardReqs, setHiddenKids, setReqAttachQ, setSelectedKid, setViewDate });
 

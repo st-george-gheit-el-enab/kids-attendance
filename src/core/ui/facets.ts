@@ -28,6 +28,19 @@ export function facetMap(rows: FRow[], sel: FSel, key: keyof FRow): Map<string, 
     return out;
 }
 
+/** True when a row survives every selected facet except the one named in `skip`. */
+export function facetOk(r: FRow, sel: FSel, skip?: keyof FRow): boolean {
+    const keys = Object.keys(sel) as (keyof FRow)[];
+    for (const k of keys) {
+        if (k === skip) continue;
+        const want = sel[k];
+        if (!want || want.length === 0) continue;
+        const v = r[k];
+        if (!v || want.indexOf(v) === -1) return false;
+    }
+    return true;
+}
+
 /** Keep a selection but drop the ids that no longer exist after an upstream change. */
 export function pruneSel(prev: string[], allowed: Map<string, number>): string[] {
     if (prev.length === 0) return prev;

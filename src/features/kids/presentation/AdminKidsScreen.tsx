@@ -21,6 +21,7 @@ import { AddrEditor } from '../../followup/presentation/AddrEditor';
 import { Empty } from '../../../core/ui/Empty';
 import type { AddrRow } from '../../followup/domain/followup';
 import type { GuardAcct, Kid } from '../domain/kid';
+import type { FSec } from '../../attendance/domain/attendance';
 import type { Role, Session } from '../../auth/domain/session';
 
 /** Screen markup for "adminKidsScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
@@ -53,6 +54,7 @@ export interface AdminKidsScreenProps {
     kidGuardPick: GuardAcct | null;
     kidPickOpen: boolean;
     kidPickQ: string;
+    kidSecs: FSec[];
     kids: Kid[];
     kidsFilter: string;
     kidsMenu: boolean;
@@ -107,7 +109,7 @@ export interface AdminKidsScreenProps {
 }
 
 export function AdminKidsScreen(s: AdminKidsScreenProps) {
-    const { addrSave, addrs, adminKidsFiltered, bulkOpen, bulkProg, bulkRun, bulkScopeName, bulkTxt, clsList, doAddKid, doBulkDelete, doSaveKid, editKidId, famOf, flashErr, flashMsg, guardianAccts, hasUnassigned, kfSwitch, kidAddOpen, kidBusy, kidDone, kidDraft, kidEmailAsk, kidForm, kidGuardPick, kidPickOpen, kidPickQ, kids, kidsFilter, kidsMenu, kidsPages, kidsPgC, kidsQ, kidsSort, lang, moveBusy, moveKidGuardian, normDigits, probKey, role, selBar, selChk, selKind, selToggle, session, setAdminView, setBulkOpen, setBulkProg, setBulkTxt, setConfirmDel, setEditKidId, setKidAddOpen, setKidDone, setKidDraft, setKidEmailAsk, setKidForm, setKidGuardPick, setKidPickOpen, setKidPickQ, setKidsFilter, setKidsMenu, setKidsPg, setKidsQ, setKidsSort, setSaveAskId, setSelectedKid, setSibAskAdd, setSibAskEdit, setSibPickId, setSibPickQ, sibAskAdd, sibAskEdit, sibLinkedRef, sibPickId, sibPickQ, sibSkipAddRef, submitKidForm, unlinkKid } = s;
+    const { addrSave, addrs, adminKidsFiltered, bulkOpen, bulkProg, bulkRun, bulkScopeName, bulkTxt, clsList, doAddKid, doBulkDelete, doSaveKid, editKidId, famOf, flashErr, flashMsg, guardianAccts, hasUnassigned, kfSwitch, kidAddOpen, kidBusy, kidDone, kidDraft, kidEmailAsk, kidForm, kidGuardPick, kidPickOpen, kidPickQ, kidSecs, kids, kidsFilter, kidsMenu, kidsPages, kidsPgC, kidsQ, kidsSort, lang, moveBusy, moveKidGuardian, normDigits, probKey, role, selBar, selChk, selKind, selToggle, session, setAdminView, setBulkOpen, setBulkProg, setBulkTxt, setConfirmDel, setEditKidId, setKidAddOpen, setKidDone, setKidDraft, setKidEmailAsk, setKidForm, setKidGuardPick, setKidPickOpen, setKidPickQ, setKidsFilter, setKidsMenu, setKidsPg, setKidsQ, setKidsSort, setSaveAskId, setSelectedKid, setSibAskAdd, setSibAskEdit, setSibPickId, setSibPickQ, sibAskAdd, sibAskEdit, sibLinkedRef, sibPickId, sibPickQ, sibSkipAddRef, submitKidForm, unlinkKid } = s;
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileKidsFams" subKey="kidsSub">
         {kfSwitch('kids')}
         {session && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -187,16 +189,8 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
             </div>}
             </>}
         </div>}
+        <FilterBlock lang={lang} testid="kids-filter" secs={kidSecs} search={{ value: kidsQ, onChange: setKidsQ, placeholder: t('searchPh', lang) }} />
         <FamTree lang={lang} scope testid="kids-tree" value={kidsFilter} onChange={setKidsFilter} fams={clsList as any} allLabel={`${t('allKids', lang)} (${num(kids.length, lang)})`} countOf={id => kids.filter(k => k.cls === id).length} noneCount={hasUnassigned ? kids.filter(k => !k.cls).length : undefined} />
-        <FilterBlock lang={lang} testid="kids-filter" secs={[{
-            key: 'sort', label: lang === 'ar' ? 'الترتيب' : 'Sort',
-            allLabel: lang === 'ar' ? 'الاسم' : 'Name', allOn: kidsSort === 'name', onAll: () => setKidsSort('name'),
-            opts: ([['age', lang === 'ar' ? 'الأصغر سنًا' : 'Youngest'], ['cls', lang === 'ar' ? 'الأسرة' : 'Family']] as const)
-                .filter(([v]) => v !== 'cls' || kidsFilter === 'all')
-                .map(([v, l]) => ({ id: v, label: l })),
-            sel: kidsSort === 'name' ? [] : [kidsSort],
-            onToggle: id => setKidsSort(id as 'name' | 'age' | 'cls'),
-        }]} search={{ value: kidsQ, onChange: setKidsQ, placeholder: t('searchPh', lang) }} />
         <div style={{ display: 'flex', gap: 8, alignItems: 'stretch', position: 'relative' }}>
             
             {role === 'admin' && <button type="button" className="att-iconbtn" data-testid="kids-more" style={{ width: 46, height: 'auto', fontSize: 22, fontWeight: 800 }} aria-label={lang === 'ar' ? 'المزيد' : 'More'} onClick={() => setKidsMenu(v => !v)}>⋯</button>}
