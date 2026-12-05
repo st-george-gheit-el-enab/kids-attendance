@@ -1125,7 +1125,7 @@ export function App() {
     const [rolePolicy, setRolePolicy] = React.useState<Record<string, string[]> | undefined>(undefined);
     React.useEffect(() => {
         if (!session || session.role !== 'admin') return;
-        apiCall('getRolePerms', { token: session.token }).then((r: any) => { if (r && r.ok && r.policy) setRolePolicy(r.policy); }).catch(() => {});
+        apiCall('getRolePerms', { token: session.token, _bg: true }).then((r: any) => { if (r && r.ok && r.policy) setRolePolicy(r.policy); }).catch(() => {});
     }, [session?.token]);
     const saveRolePerms = async (r4: string, on: string[]): Promise<boolean> => {
         if (!session) return false;
@@ -1796,7 +1796,7 @@ export function App() {
         let stop = false;
         const pull = async () => {
             try {
-                const r: any = await authData.session({ token: session.token });
+                const r: any = await authData.session({ token: session.token, _bg: true });
                 if (stop || !r || !r.ok || !Array.isArray(r.perms)) return;
                 const np: Record<string, boolean> = {};
                 r.perms.forEach((k: string) => { np[k] = true; });

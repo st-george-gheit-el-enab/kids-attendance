@@ -4,7 +4,7 @@ export const API_URL = 'https://script.google.com/macros/s/AKfycbxPScek2Y-m_NC8_
 // write still in flight (double tap) reuses the first call instead of being sent twice.
 export const DL_CACHE: Record<string, any> = {};
 
-export const READ_ACTIONS = new Set(['bootstrap', 'dayLog', 'daylogAll', 'kidDay', 'exportReport', 'login', 'retentionPreview', 'session', 'fileList', 'fileGet', 'fileDays', 'fileRetGet']);
+export const READ_ACTIONS = new Set(['bootstrap', 'dayLog', 'daylogAll', 'kidDay', 'exportReport', 'login', 'retentionPreview', 'session', 'fileList', 'fileGet', 'fileDays', 'fileRetGet', 'getRolePerms']);
 
 export const inflightWrites = new Map<string, Promise<any>>();
 
@@ -91,8 +91,7 @@ export async function apiCall(action: string, payload: Record<string, unknown> =
         const lblWrite = isWrite && !LOAD_LABEL.has(action);
         const gen = netGen;
         netBump(1, lblWrite, gen);
-        try { (window as any).__calls = (window as any).__calls || []; (window as any).__calls.push([Math.round(performance.now()), action, isWrite, !!_bg]); } catch { /* temp debug */ }
-        try { return await store(await call()); } finally { netBump(-1, lblWrite, gen); try { (window as any).__calls.push([Math.round(performance.now()), action + ':end']); } catch { /* temp debug */ } }
+        try { return await store(await call()); } finally { netBump(-1, lblWrite, gen); }
     };
     if (READ_ACTIONS.has(action)) return run();
     const key = action + '|' + JSON.stringify(clean);
