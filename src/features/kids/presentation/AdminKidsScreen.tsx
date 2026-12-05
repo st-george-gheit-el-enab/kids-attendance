@@ -11,6 +11,7 @@ import { PAGE_SIZE, PageBar, num } from '../../../core/ui/pager';
 import { copyBtnProps } from '../../../core/ui/clipboard';
 import { clsOf } from '../../families/domain/families';
 import { AdminScreen } from '../../../core/ui/AdminScreen';
+import { FilterBlock } from '../../../core/ui/FilterBlock';
 import { FamTree } from '../../families/presentation/FamTree';
 import { DateInput } from '../../../core/ui/DateInput';
 import { PhoneField } from '../../../core/ui/PhoneField';
@@ -187,11 +188,17 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
             </>}
         </div>}
         <FamTree lang={lang} scope testid="kids-tree" value={kidsFilter} onChange={setKidsFilter} fams={clsList as any} allLabel={`${t('allKids', lang)} (${num(kids.length, lang)})`} countOf={id => kids.filter(k => k.cls === id).length} noneCount={hasUnassigned ? kids.filter(k => !k.cls).length : undefined} />
-        <div className="att-sortrow"><span className="att-sub" style={{ margin: 0 }}>{lang === 'ar' ? 'ترتيب' : 'Sort'}</span>
-            {([['name', lang === 'ar' ? 'الاسم' : 'Name'], ['age', lang === 'ar' ? 'الأصغر سنًا' : 'Youngest'], ['cls', lang === 'ar' ? 'الأسرة' : 'Family']] as const).filter(([v]) => v !== 'cls' || kidsFilter === 'all').map(([v, l]) => <button key={v} type="button" className={kidsSort === v ? 'att-chip on' : 'att-chip'} onClick={() => setKidsSort(v)}>{l}</button>)}
-        </div>
+        <FilterBlock lang={lang} testid="kids-filter" secs={[{
+            key: 'sort', label: lang === 'ar' ? 'الترتيب' : 'Sort',
+            allLabel: lang === 'ar' ? 'الاسم' : 'Name', allOn: kidsSort === 'name', onAll: () => setKidsSort('name'),
+            opts: ([['age', lang === 'ar' ? 'الأصغر سنًا' : 'Youngest'], ['cls', lang === 'ar' ? 'الأسرة' : 'Family']] as const)
+                .filter(([v]) => v !== 'cls' || kidsFilter === 'all')
+                .map(([v, l]) => ({ id: v, label: l })),
+            sel: kidsSort === 'name' ? [] : [kidsSort],
+            onToggle: id => setKidsSort(id as 'name' | 'age' | 'cls'),
+        }]} search={{ value: kidsQ, onChange: setKidsQ, placeholder: t('searchPh', lang) }} />
         <div style={{ display: 'flex', gap: 8, alignItems: 'stretch', position: 'relative' }}>
-            <div className="att-search" style={{ flex: 1 }}>{I.search}<input value={kidsQ} onChange={e => setKidsQ(e.target.value)} placeholder={t('searchPh', lang)} /></div>
+            
             {role === 'admin' && <button type="button" className="att-iconbtn" data-testid="kids-more" style={{ width: 46, height: 'auto', fontSize: 22, fontWeight: 800 }} aria-label={lang === 'ar' ? 'المزيد' : 'More'} onClick={() => setKidsMenu(v => !v)}>⋯</button>}
             {kidsMenu && <div className="att-popmenu" onClick={e => e.stopPropagation()}>
                 <button type="button" className="att-popitem red" disabled={selKind === 'kid' || adminKidsFiltered.length === 0} onClick={() => { setKidsMenu(false); setBulkTxt(''); setBulkProg({ done: 0, total: 0, failed: false }); setBulkOpen(true); }}>{I.trash}{lang === 'ar' ? `حذف كل الأطفال المعروضين (${num(adminKidsFiltered.length, lang)})` : `Delete all listed kids (${adminKidsFiltered.length})`}</button>

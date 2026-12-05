@@ -37,10 +37,10 @@ export interface ArchiveScreenProps {
 export function ArchiveScreen(s: ArchiveScreenProps) {
     const { archSel, setArchSel, archBulkAsk, setArchBulkAsk, arch, archBusy, archLoad, archPages, archPgC, archPurgeId, archType, flashMsg, lang, refresh, session, setAdminView, setArchBusy, setArchPg, setArchPurgeId, setArchType } = s;
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileArchive" subKey="archiveSub">
-        <FilterBlock lang={lang} testid="arch-filter" secs={[{
+        <FilterBlock lang={lang} testid="arch-filter" sizeToContent secs={[{
             key: 'type', label: lang === 'ar' ? 'النوع' : 'Type', allLabel: lang === 'ar' ? 'الكل' : 'All', allOn: archType === 'all',
             onAll: () => setArchType('all'),
-            opts: ([['family', lang === 'ar' ? 'أسر' : 'Families'], ['user', lang === 'ar' ? 'مستخدمين' : 'Users'], ['kid', lang === 'ar' ? 'أطفال' : 'Kids']] as const).map(([v, l]) => ({ id: v, label: l, count: arch.counts[v] })),
+            opts: ([['family', lang === 'ar' ? 'أسر' : 'Families'], ['user', lang === 'ar' ? 'مستخدمين' : 'Users'], ['kid', lang === 'ar' ? 'أطفال' : 'Kids']] as const).map(([v, l]) => ({ id: v, label: l + (arch.counts[v] ? ` (${num(arch.counts[v], lang)})` : ''), count: arch.counts[v] })),
             sel: archType === 'all' ? [] : [archType],
             onToggle: id => setArchType((archType === id ? 'all' : id) as 'all' | 'user' | 'kid' | 'family'),
         }]} />

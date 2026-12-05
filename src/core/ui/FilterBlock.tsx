@@ -10,12 +10,13 @@ import { num } from './pager';
  * Phones (<=640 px): the open list renders in the flow under the row so it never covers the list.
  * Wider screens: it floats, anchored to its own button and clamped inside the row.
  */
-export function FilterBlock({ lang, secs, testid, search, quick }: {
+export function FilterBlock({ lang, secs, testid, search, quick, sizeToContent }: {
     lang: Lang;
     secs: FSec[];
     testid: string;
     search?: { value: string; onChange: (v: string) => void; placeholder: string };
     quick?: { key: string; label: string; on: boolean; onClick: () => void }[];
+    sizeToContent?: boolean;
 }) {
     const ar = lang === 'ar';
     const [open, setOpen] = React.useState<string>('');
@@ -59,20 +60,23 @@ export function FilterBlock({ lang, secs, testid, search, quick }: {
         : { position: 'absolute', top: pos.top, left: pos.left, zIndex: 40, minWidth: 210, maxWidth: 280, background: 'var(--surface)', border: '1.5px solid var(--line)', borderRadius: 14, padding: 10, boxShadow: '0 10px 26px rgba(31,58,95,.16)' };
 
     return <div data-testid={testid} ref={wrapRef} style={{ marginBottom: 8, position: 'relative' }}>
-        <div ref={rowRef} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div ref={rowRef} style={{ display: 'flex', gap: 8, alignItems: 'stretch', flexWrap: narrow ? 'wrap' : 'nowrap', justifyContent: sizeToContent ? 'flex-start' : 'stretch' }}>
             {secs.map(s => {
                 const on = open === s.key;
-                if (s.locked) return <div key={s.key} style={{ flex: '1 1 0', minWidth: 0 }}>
+                const itemFlex: React.CSSProperties = sizeToContent
+                    ? { flex: '0 0 auto', minWidth: 0 }
+                    : narrow ? { flex: '1 1 calc(33.333% - 6px)', minWidth: 0 } : { flex: '1 1 0', minWidth: 0 };
+                if (s.locked) return <div key={s.key} style={itemFlex}>
                     <div className="att-chip on" style={{ width: '100%', justifyContent: 'center', fontSize: 12, padding: '9px 8px', boxSizing: 'border-box', opacity: .92, display: 'flex', gap: 6 }} data-testid={testid + '-' + s.key} data-locked="1">
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{summary(s)}</span><span style={{ fontSize: 9 }}>🔒</span>
+                        <span style={{ whiteSpace: narrow ? 'normal' : 'nowrap', overflowWrap: 'anywhere' }}>{summary(s)}</span><span style={{ fontSize: 9 }}>🔒</span>
                     </div>
                 </div>;
-                return <div key={s.key} style={{ flex: '1 1 0', minWidth: 0 }}>
+                return <div key={s.key} style={itemFlex}>
                     <button ref={el => { btnRefs.current[s.key] = el; }} type="button" data-testid={testid + '-' + s.key}
                         className={on || (!s.allOn && s.sel.length) ? 'att-chip on' : 'att-chip'}
                         onClick={() => setOpen(on ? '' : s.key)}
-                        style={{ width: '100%', justifyContent: 'center', fontSize: 12, padding: '9px 8px', boxSizing: 'border-box' }}>
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{summary(s)}</span>
+                        style={{ width: sizeToContent ? 'auto' : '100%', justifyContent: 'center', fontSize: 12, padding: sizeToContent ? '9px 14px' : '9px 8px', boxSizing: 'border-box', minHeight: 34, textAlign: 'center' }}>
+                        <span style={{ whiteSpace: narrow ? 'normal' : 'nowrap', overflowWrap: 'anywhere', lineHeight: 1.15 }}>{summary(s)}</span>
                         <span style={{ fontSize: 9, opacity: .75 }}>{on ? '▲' : '▼'}</span>
                     </button>
                 </div>;
