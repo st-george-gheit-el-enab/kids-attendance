@@ -605,7 +605,12 @@ export function App() {
             const jobs: Array<[string, Record<string, unknown>]> = [['ct2List', {}], ['dayLog', { date: today }], ['fileDays', {}], ['fileList', { date: today }]];
             for (const [a, p] of jobs) {
                 if (!alive || document.visibilityState !== 'visible') return;
-                await apiCall(a, { token: tok, ...p, _bg: true }).catch(() => null);
+                const t0 = Date.now();
+                const r = await apiCall(a, { token: tok, ...p, _bg: true }).catch(() => null);
+                // If the backend is struggling, stop warming: four extra calls must never add pressure
+                // on a slow Apps Script. The screens still fetch for themselves when he opens them.
+                if (!r || (r as any).ok === false || Date.now() - t0 > 8000) return;
+                await new Promise(res => setTimeout(res, 1500));
             }
         };
         const t = window.setTimeout(warm, 3000);
