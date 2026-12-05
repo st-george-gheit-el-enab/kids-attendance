@@ -1652,7 +1652,7 @@ function handleCore(b) {
   const a = b.action;
   // Reads get the per-invocation memo (bootstrap used to cost 1,200+ sheet
   // API calls; writes stay on live sheets so nothing inside them goes stale.
-  if (a === 'bootstrap' || a === 'dayLog' || a === 'kidDay' || a === 'exportReport' || a === 'retentionPreview' || a === 'session') _memoOn = true;
+  if (a === 'bootstrap' || a === 'dayLog' || a === 'daylogAll' || a === 'kidDay' || a === 'exportReport' || a === 'retentionPreview' || a === 'session') _memoOn = true;
 
   if (a === 'ping') return { ok: true, service: 'kids-attendance', time: new Date().toISOString() };
 
