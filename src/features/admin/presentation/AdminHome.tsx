@@ -55,7 +55,9 @@ export function AdminHome(s: AdminHomeProps) {
                 svcs: may('svcs'),
                 names: may('names'),
                 srvatt: may('svcs') || may('reports'),
-                follow: may('follow'),
+                // An أمين always reaches الافتقاد from this tile (his tab strip no longer carries it),
+                // even when his stored perms do not include follow — the role itself covers it.
+                follow: may('follow') || (!!session?.leader && session?.role !== 'admin'),
                 dcheck: may('dcheck'),
                 archive: may('svcs'),
                 events: may('events'),
