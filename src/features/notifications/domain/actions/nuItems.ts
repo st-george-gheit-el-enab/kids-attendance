@@ -10,7 +10,7 @@ export interface makeNuItemsDeps {
     nuLead: boolean;
     nuName: string;
     nuNameEn: string;
-    nuRole: "servant" | "admin" | "parent";
+    nuRole: "servant" | "admin" | "parent" | "priest";
     nuSex: string;
     parentOnlyCreator: boolean;
 }

@@ -139,7 +139,7 @@ export function makeApplyBootstrap(s: makeApplyBootstrapDeps) {
         if (r.users) {
             setUsers(r.users.map((u: any) => ({
                 id: u.username, staffId: u.staffId || '', phone: u.phone || '', sex: u.sex || '', dob: u.dob || '', name: { ar: u.name, en: u.nameEn || u.name }, nameEnMissing: !u.nameEn && u.role !== 'parent', cls: u.cls, role: u.role, kid: u.kid,
-                full: (u.perms || []).length >= 8, blocked: !!u.blocked, leader: !!u.leader, leaderStage: u.leaderStage || '', leaderSex: u.leaderSex || '', act: u.act || { marks: 0, last: '' },
+                full: (u.perms || []).length >= 8, blocked: !!u.blocked, leader: !!u.leader, leaderStage: u.leaderStage || '', leaderSex: u.leaderSex || '', priest: !!u.priest, act: u.act || { marks: 0, last: '' },
                 perms: { ...NO_PERMS, ...Object.fromEntries((u.perms || []).map((p: string) => [p, true])) },
             })));
         }

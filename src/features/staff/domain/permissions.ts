@@ -8,7 +8,7 @@ export const ALL_PERMS: Perms = { viewAtt: true, recAtt: true, guardian: true, n
 
 export const SERVANT_PERMS: Perms = { ...NO_PERMS, viewAtt: true, recAtt: true };
 
-export interface SrvUser { nameEnMissing?: boolean; id: string; staffId?: string; phone?: string; sex?: string; dob?: string; name: { ar: string; en: string }; cls: string | null; full: boolean; blocked: boolean; perms: Perms; role?: string; kid?: string; email?: string; leader?: boolean; leaderStage?: string; leaderSex?: string; act?: { marks: number; last: string } }
+export interface SrvUser { nameEnMissing?: boolean; id: string; staffId?: string; phone?: string; sex?: string; dob?: string; name: { ar: string; en: string }; cls: string | null; full: boolean; blocked: boolean; perms: Perms; role?: string; kid?: string; email?: string; leader?: boolean; leaderStage?: string; leaderSex?: string; priest?: boolean; act?: { marks: number; last: string } }
 
 export const INIT_USERS: SrvUser[] = [
     { id: 'u1', name: { ar: 'بشوي عادل', en: 'Beshoy Adel' }, cls: 'sky', full: false, blocked: false, perms: { ...SERVANT_PERMS }, email: 'beshoy.demo@mail.com' },

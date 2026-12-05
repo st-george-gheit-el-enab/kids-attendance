@@ -65,7 +65,7 @@ export interface UsersScreenProps {
     nuOpen: boolean;
     nuPerms: { [x: string]: boolean; };
     nuPicked: boolean;
-    nuRole: "servant" | "admin" | "parent";
+    nuRole: "servant" | "admin" | "parent" | "priest";
     nuSex: string;
     parentOnlyCreator: boolean;
     permKeys: (keyof Perms)[];
@@ -107,7 +107,7 @@ export interface UsersScreenProps {
     setNuOpen: (value: React.SetStateAction<boolean>) => void;
     setNuPerms: (value: React.SetStateAction<Record<string, boolean>>) => void;
     setNuPicked: (value: React.SetStateAction<boolean>) => void;
-    setNuRole: (value: React.SetStateAction<"servant" | "admin" | "parent">) => void;
+    setNuRole: (value: React.SetStateAction<"servant" | "admin" | "parent" | "priest">) => void;
     setNuSex: (value: React.SetStateAction<string>) => void;
     setResetTemp: (value: React.SetStateAction<{ id: string; temp: string; } | null>) => void;
     setSelectedUser: (value: React.SetStateAction<SrvUser | null>) => void;
@@ -210,11 +210,12 @@ export function UsersScreen(s: UsersScreenProps) {
             <div className="att-chips">
                 {amOwner && <button type="button" className={nuPicked && nuRole === 'admin' ? 'att-chip on' : 'att-chip'} onClick={() => { setNuRole('admin'); setNuLead(false); setNuPicked(true); setNuPerms({ ...ALL_PERMS }); }}>{t('admin', lang)}</button>}
                 {session.role === 'admin' && <button type="button" className={nuPicked && nuRole === 'servant' && nuLead ? 'att-chip on' : 'att-chip'} onClick={() => { setNuRole('servant'); setNuLead(true); setNuPicked(true); setNuCls(null); setNuPerms({ viewAtt: true, recAtt: true }); }}>{t('leaderChip', lang)}</button>}
+                {session.role === 'admin' && <button type="button" className={nuPicked && nuRole === 'priest' ? 'att-chip on' : 'att-chip'} onClick={() => { setNuRole('priest'); setNuLead(false); setNuPicked(true); setNuCls(null); setNuPerms({ viewAtt: true, guardian: true, reports: true, follow: true, dcheck: true, msgs: true } as any); }}>{lang === 'ar' ? 'أب كاهن' : 'Priest'}</button>}
                 {!parentOnlyCreator && <button type="button" className={nuPicked && nuRole === 'servant' && !nuLead ? 'att-chip on' : 'att-chip'} onClick={() => { setNuRole('servant'); setNuLead(false); setNuPicked(true); setNuPerms({ viewAtt: true, recAtt: true }); }}>{lang === 'ar' ? 'أستاذ (أستاذ عادي)' : 'Teacher'}</button>}
             </div></div>
             {(nuPicked || parentOnlyCreator) && <>
             {nuRole !== 'parent' && !parentOnlyCreator && (session.role === 'admin' || session.perms['users'] || !!session.leader) && (() => {
-                const r4 = nuRole === 'admin' ? 'admin' : nuLead ? 'leader' : 'teacher';
+                const r4 = nuRole === 'admin' ? 'admin' : nuRole === 'priest' ? 'priest' : nuLead ? 'leader' : 'teacher';
                 const lockedSk: string[] = lockedStore(r4 as any).filter((k: string) => (permKeys as string[]).indexOf(k) !== -1);
                 const optSk: string[] = optionalStore(r4 as any).filter((k: string) => (permKeys as string[]).indexOf(k) !== -1 && (session.role === 'admin' || !!(session.perms as any)[k]));
                 const allowed: string[] = lockedSk.concat(optSk);

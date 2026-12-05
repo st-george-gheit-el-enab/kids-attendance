@@ -1,7 +1,7 @@
 // Single source of truth for what each role may do (his rules, settled 2026-12-04).
 // Used by the Settings permissions screen, the add-user form, the edit-user panel,
 // the admin tiles and the screen gates, so nothing can diverge.
-export type Role4 = 'admin' | 'leader' | 'teacher' | 'parent';
+export type Role4 = 'admin' | 'leader' | 'teacher' | 'parent' | 'priest';
 export type PState = 'lock' | 'opt' | 'never';
 export type PKey =
     | 'viewAtt' | 'recAtt'
@@ -11,15 +11,15 @@ export type PKey =
     | 'comps' | 'famtimes' | 'events' | 'famevents' | 'ownkid'
     | 'kidscls' | 'svcs' | 'bcast' | 'names';
 export type Row = { key: PKey; ar: string; en: string; s: Record<Role4, PState> };
-const R = (admin: PState, leader: PState, teacher: PState, parent: PState): Record<Role4, PState> => ({ admin, leader, teacher, parent });
+const R = (admin: PState, leader: PState, teacher: PState, parent: PState, priest: PState = 'never'): Record<Role4, PState> => ({ admin, leader, teacher, parent, priest });
 
 export const GROUPS: { ar: string; en: string; rows: Row[] }[] = [
     { ar: 'الحضور', en: 'Attendance', rows: [
-        { key: 'viewAtt', ar: 'مشاهدة الحضور', en: 'View attendance', s: R('lock', 'lock', 'lock', 'never') },
+        { key: 'viewAtt', ar: 'مشاهدة الحضور', en: 'View attendance', s: R('lock', 'lock', 'lock', 'never', 'lock') },
         { key: 'recAtt', ar: 'تسجيل الحضور', en: 'Record attendance', s: R('lock', 'lock', 'lock', 'never') },
     ] },
     { ar: 'بيانات الأطفال والأسر', en: 'Kids and families data', rows: [
-        { key: 'guardian', ar: 'بيانات الأهالي', en: 'Guardian contacts', s: R('lock', 'lock', 'opt', 'never') },
+        { key: 'guardian', ar: 'بيانات الأهالي', en: 'Guardian contacts', s: R('lock', 'lock', 'opt', 'never', 'lock') },
         { key: 'notes', ar: 'الملاحظات الخاصة', en: 'Private notes', s: R('lock', 'lock', 'opt', 'never') },
         { key: 'coins', ar: 'إضافة الكوينز', en: 'Give coins', s: R('lock', 'lock', 'opt', 'never') },
         { key: 'kids', ar: 'إضافة وحذف الأطفال', en: 'Add and delete kids', s: R('lock', 'lock', 'opt', 'never') },
@@ -28,11 +28,11 @@ export const GROUPS: { ar: string; en: string; rows: Row[] }[] = [
         { key: 'assign', ar: 'تكليف الأسر', en: 'Assign families', s: R('lock', 'lock', 'opt', 'never') },
     ] },
     { ar: 'التقارير والرسائل', en: 'Reports and messages', rows: [
-        { key: 'export', ar: 'تصدير التقارير', en: 'Export reports', s: R('lock', 'opt', 'opt', 'never') },
-        { key: 'reports', ar: 'التقارير والإحصائيات', en: 'Reports and stats', s: R('lock', 'opt', 'never', 'never') },
-        { key: 'follow', ar: 'الافتقاد', en: 'Absence follow-up', s: R('lock', 'opt', 'never', 'never') },
-        { key: 'dcheck', ar: 'مراجعة البيانات', en: 'Data review', s: R('lock', 'opt', 'never', 'never') },
-        { key: 'msgs', ar: 'إرسال رسائل', en: 'Send messages', s: R('lock', 'opt', 'opt', 'never') },
+        { key: 'export', ar: 'تصدير التقارير', en: 'Export reports', s: R('lock', 'opt', 'opt', 'never', 'opt') },
+        { key: 'reports', ar: 'التقارير والإحصائيات', en: 'Reports and stats', s: R('lock', 'opt', 'never', 'never', 'lock') },
+        { key: 'follow', ar: 'الافتقاد', en: 'Absence follow-up', s: R('lock', 'opt', 'never', 'never', 'lock') },
+        { key: 'dcheck', ar: 'مراجعة البيانات', en: 'Data review', s: R('lock', 'opt', 'never', 'never', 'lock') },
+        { key: 'msgs', ar: 'إرسال رسائل', en: 'Send messages', s: R('lock', 'opt', 'opt', 'never', 'lock') },
     ] },
     { ar: 'الحسابات والصلاحيات', en: 'Accounts and permissions', rows: [
         { key: 'team', ar: 'إدارة أساتذة مرحلته', en: 'Manage his stage teachers', s: R('lock', 'lock', 'never', 'never') },
@@ -65,10 +65,11 @@ export const STORE: Partial<Record<PKey, string>> = {
     users: 'users', compaccess: 'comp',
 };
 
-export const role4Of = (u: { role?: string; leader?: boolean } | null | undefined): Role4 => {
+export const role4Of = (u: { role?: string; leader?: boolean; priest?: boolean } | null | undefined): Role4 => {
     if (!u) return 'teacher';
     if (u.role === 'admin') return 'admin';
     if (u.role === 'parent') return 'parent';
+    if (u.role === 'priest' || u.priest) return 'priest';
     return u.leader ? 'leader' : 'teacher';
 };
 export const stateOf = (role: Role4, key: PKey): PState => (ROWS.find(r => r.key === key) || { s: R('never', 'never', 'never', 'never') }).s[role];

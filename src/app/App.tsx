@@ -443,7 +443,7 @@ export function App() {
     const [queued, setQueued] = useState(false);
     const [syncMsg, setSyncMsg] = useState<string | null>(null);
     const [nuPerms, setNuPerms] = useState<Record<string, boolean>>({ viewAtt: true, recAtt: true });
-    const [nuRole, setNuRole] = useState<'servant' | 'admin' | 'parent'>('servant');
+    const [nuRole, setNuRole] = useState<'servant' | 'admin' | 'parent' | 'priest'>('servant');
     const [nuKid, setNuKid] = useState<string | null>(null);
     const [hymns, setHymns] = useState<{ id: string; name: string }[]>(FAKE_HYMNS);
     const [hymnProg, setHymnProg] = useState<Record<string, string[]>>(FAKE_PROG);
@@ -1337,7 +1337,8 @@ export function App() {
         const cOf = (id: string) => (clsList as any[]).find(x => x.id === id);
         const myStage = isLeader ? lStage : String((myFams[0] && cOf(myFams[0]) && cOf(myFams[0]).stage) || '');
         const mySex = isLeader ? lSex : String((myFams[0] && cOf(myFams[0]) && cOf(myFams[0]).sex) || '');
-        return { me, isAdmin, isLeader, isTeacher: !isAdmin && !isLeader, myFams, myStage, mySex };
+        const isPriest = !!(session && (session as any).priest);
+        return { me, isAdmin, isPriest, isLeader, isTeacher: !isAdmin && !isLeader && !isPriest, myFams, myStage, mySex };
     })();
     const scopeSecs = makeScopeSecs({ clsList, myScope });
     useEffect(() => {

@@ -7,20 +7,21 @@ import { GROUPS as GROUPS_SRC } from '../domain/rolePerms';
 // selection is saved with one Save), x = never for this role.
 type Lang = 'ar' | 'en';
 type St = 'y' | 'g' | 'x';
-type Role = 'admin' | 'leader' | 'teacher' | 'parent';
+type Role = 'admin' | 'leader' | 'teacher' | 'parent' | 'priest';
 type Item = { k: string; ar: string; en: string; s: Record<Role, St> };
 // The matrix itself lives in domain/rolePerms.ts, so this screen, the add-user form, the edit
 // panel and the tile gates all read the same rules and cannot drift apart.
 const L: Record<string, St> = { lock: 'y', opt: 'g', never: 'x' };
 const GROUPS: { ar: string; en: string; items: Item[] }[] = GROUPS_SRC.map(g => ({
     ar: g.ar, en: g.en,
-    items: g.rows.map(r => ({ k: r.key, ar: r.ar, en: r.en, s: { admin: L[r.s.admin], leader: L[r.s.leader], teacher: L[r.s.teacher], parent: L[r.s.parent] } as Record<Role, St> })),
+    items: g.rows.map(r => ({ k: r.key, ar: r.ar, en: r.en, s: { admin: L[r.s.admin], leader: L[r.s.leader], teacher: L[r.s.teacher], parent: L[r.s.parent], priest: L[r.s.priest] } as Record<Role, St> })),
 }));
 const ROLES: { k: Role; ar: string; en: string; c: string; c2: string; sar: string; sen: string; ic: string }[] = [
     { k: 'admin', ar: 'أدمن', en: 'Admin', c: '#1e3a5f', c2: '#2c5282', ic: 'shield', sar: 'كل الفصول وكل الإعدادات، وصلاحياته كلها ثابتة', sen: 'All classes and all settings; his permissions are all fixed' },
     { k: 'leader', ar: 'أمين خدمة', en: 'Service lead', c: '#F28C28', c2: '#f5a553', ic: '★', sar: 'مرحلته ونوعه (ولاد/بنات) فقط، وشوية حاجات بيقررها الأدمن', sen: 'Only his stage and branch (boys/girls), plus a few the admin decides' },
     { k: 'teacher', ar: 'أستاذ', en: 'Teacher', c: '#2E9E6B', c2: '#43b883', ic: 'book', sar: 'الحضور ثابت، والباقي بمنحة من الأدمن أو أمين الخدمة، جوّه أسرته', sen: 'Attendance is fixed; the rest is granted by the admin or his service lead, inside his family' },
     { k: 'parent', ar: 'ولي أمر', en: 'Parent', c: '#7B5EA7', c2: '#9478bd', ic: '♥', sar: 'ابنه فقط', sen: 'His own child only' },
+    { k: 'priest', ar: 'أب كاهن', en: 'Priest', c: '#8A6D3B', c2: '#a98a56', ic: '†', sar: 'كل المراحل، بيقرا بس', sen: 'Every stage, read only' },
 ];
 const nd = (n: number | string, lang: Lang) => String(n); // Latin digits everywhere (his call, 2026-12-05)
 const blank = (): Record<string, boolean> => ({});
@@ -28,15 +29,15 @@ const blank = (): Record<string, boolean> => ({});
 export const PermView: React.FC<{ lang: Lang; policy?: Record<string, string[]>; onSave?: (role: Role, on: string[]) => Promise<boolean> }> = ({ lang, policy, onSave }) => {
     const [role, setRole] = useState<Role>('leader');
     const [q, setQ] = useState('');
-    const [draft, setDraft] = useState<Record<Role, Record<string, boolean>>>({ admin: blank(), leader: blank(), teacher: blank(), parent: blank() });
-    const [saved, setSaved] = useState<Record<Role, Record<string, boolean>>>({ admin: blank(), leader: blank(), teacher: blank(), parent: blank() });
+    const [draft, setDraft] = useState<Record<Role, Record<string, boolean>>>({ admin: blank(), leader: blank(), teacher: blank(), parent: blank(), priest: blank() });
+    const [saved, setSaved] = useState<Record<Role, Record<string, boolean>>>({ admin: blank(), leader: blank(), teacher: blank(), parent: blank(), priest: blank() });
     const [savedMsg, setSavedMsg] = useState('');
     React.useEffect(() => {
         if (!policy) return;
-        const seed: Record<Role, Record<string, boolean>> = { admin: {}, leader: {}, teacher: {}, parent: {} };
+        const seed: Record<Role, Record<string, boolean>> = { admin: {}, leader: {}, teacher: {}, parent: {}, priest: {} };
         (Object.keys(policy) as Role[]).forEach(rr => { (policy[rr] || []).forEach(k => { seed[rr][k] = true; }); });
         setSaved(seed);
-        setDraft({ admin: { ...seed.admin }, leader: { ...seed.leader }, teacher: { ...seed.teacher }, parent: { ...seed.parent } });
+        setDraft({ admin: { ...seed.admin }, leader: { ...seed.leader }, teacher: { ...seed.teacher }, parent: { ...seed.parent }, priest: { ...seed.priest } });
     }, [policy]);
     const ar = lang === 'ar';
     const r = ROLES.find(x => x.k === role)!;

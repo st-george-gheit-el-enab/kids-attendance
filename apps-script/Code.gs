@@ -21,6 +21,9 @@ const ALL_PERMS = Object.keys(PERM_AR);
 // Permissions an أمين/أمينة may grant at creation: his own effective
 // family-scope powers only (his rule: «يحدد صلاحياته في خدمه» inside his scope).
 const LEADER_GRANTABLE = ['viewAtt', 'recAtt', 'guardian', 'notes', 'coins'];
+// أب كاهن (priest): a staff account that reads and writes nothing. Fixed perms,
+// no family binding, sees every stage. Stored in the role column as «أب كاهن».
+const PRIEST_PERMS = ['viewAtt', 'guardian', 'reports', 'follow', 'dcheck', 'msgs'];
 // Sibling add/link/unlink: admin, or an account granted the dedicated siblings permission
 // (kidScopeOk still applies). NOT implied by users and NOT implied by the leader rank.
 function canSibling(sess) { return !!sess && (sess.role === 'admin' || need(sess, 'siblings')); }
@@ -565,20 +568,22 @@ function ensureUserPhoneHeader() {
 function sessOf(row) {
   const v = row.v;
   const roleAr = String(v[2]).trim();
-  const role = roleAr === 'مسؤول' ? 'admin' : (roleAr === 'ولي أمر' ? 'parent' : 'servant');
+  const priest = roleAr === 'أب كاهن';
+  const role = priest ? 'servant' : (roleAr === 'مسؤول' ? 'admin' : (roleAr === 'ولي أمر' ? 'parent' : 'servant'));
   const sess = {
     username: String(v[0]),
     name: String(v[1]),
     nameEn: String(v[18] || '').trim(),
     phone: String(v[19] || '').trim(),
     role: role,
-    cls: role === 'parent' ? null : clsIdFromName(v[3]),
-    perms: role === 'parent' ? [] : String(v[8] || '').split(',').map(s => s.trim()).filter(Boolean),
+    priest: priest,
+    cls: (role === 'parent' || priest) ? null : clsIdFromName(v[3]),
+    perms: role === 'parent' ? [] : (priest ? PRIEST_PERMS.slice() : String(v[8] || '').split(',').map(s => s.trim()).filter(Boolean)),
     // «أمين/أمينة خدمة» (col 12): explicit admin-set flag giving an ostaz
     // authority over the families of ONE stage + ONE branch (cols 13/14),
     // plus their assignment management. Deliberately NOT derived from the
     // users perm: a capability, not the appointment.
-    leader: String(v[11] || '') === 'نعم',
+    leader: !priest && String(v[11] || '') === 'نعم',
     // أمين/أمينة scope: stage (col 13) + branch ولاد/بنات (col 14).
     leaderStage: String(v[12] || ''),
     leaderSex: String(v[13] || ''),
@@ -922,7 +927,7 @@ function leaderScoped(sess) {
 // A scoped leader holding the legacy users permission must still stay inside his stage+branch for kid
 // add/edit/delete (his «لا مينفعش» rule). An ordinary ostaz is limited to his assigned families. Admins are never restricted.
 function kidScopeOk(sess, clsId) {
-  if (sess && sess.role === 'servant') {
+  if (sess && sess.role === 'servant' && !sess.priest) {
     if (leaderScoped(sess)) return leaderCovers(sess, String(clsId || ''));
     // Ordinary ostaz: only the families he is assigned to (his own service).
     const cid = String(clsId || '');
@@ -1014,7 +1019,7 @@ function fullAccess(sess, cls) {
 // for a family is shut out of it entirely: global perms and the old class
 // binding grant nothing, whether or not the family has other rows.
 function famExcluded(sess, cls) {
-  if (!sess || sess.role !== 'servant') return false;
+  if (!sess || sess.role !== 'servant' || sess.priest) return false;
   if (sess.leader) return !leaderCovers(sess, cls);
   return !famTeachersList().some(x => x.cls === cls && x.teacher === sess.username);
 }
@@ -1077,7 +1082,7 @@ function kidsForLive(sess) {
   if (sess.role === 'servant' && !leaderScoped0) famTeachersList().forEach(x => { if (x.teacher === sess.username) assignedCls[x.cls] = true; });
   // أمين/أمينة sees every family of his stage + branch, above assignments.
   if (sess.role === 'servant' && sess.leader) classesList().forEach(c => { if (c.stage && c.sex && leaderCovers(sess, c.id)) assignedCls[c.id] = true; });
-  if (sess.role !== 'admin') {
+  if (sess.role !== 'admin' && !sess.priest) {
     visible = {};
     t.data.forEach(r => {
       if (!r[0]) return;
@@ -1232,17 +1237,19 @@ const ROLE_OPT = {
   leader: ['export', 'reports', 'follow', 'dcheck', 'msgs'],
   teacher: ['guardian', 'notes', 'coins', 'kids', 'assign', 'export', 'msgs', 'comp'],
   parent: [],
+  priest: [],
 };
 function roleKeyOfUser(u) {
   if (!u) return 'teacher';
   if (u.role === 'admin') return 'admin';
   if (u.role === 'parent') return 'parent';
+  if (u.priest) return 'priest';
   return u.leader ? 'leader' : 'teacher';
 }
 // The role policy is read back from the accounts themselves: an optional permission counts as
 // on for a role when every active account of that role has it.
 function rolePolicy_() {
-  const out = { admin: [], leader: [], teacher: [], parent: [] };
+  const out = { admin: [], leader: [], teacher: [], parent: [], priest: [] };
   Object.keys(ROLE_OPT).forEach(rk => {
     const group = usersActive().filter(u => roleKeyOfUser(u) === rk);
     if (!group.length) return;
@@ -2130,8 +2137,13 @@ function handleCore(b) {
     // Only the owner promotes to admin or demotes an admin.
     if ((String(row.v[2]).trim() === 'مسؤول' || String(b.role) === 'admin') && !ownerOnly(sess)) return { ok: false, error: 'owner_only' };
     if (String(row.v[2]).trim() === 'مسؤول' && String(b.role) !== 'admin') { const adminsSR = table(TAB.users).data.filter(r => String(r[2]).trim() === 'مسؤول' && String(r[5]).trim() === 'نشط').length; if (adminsSR <= 1) return { ok: false, error: 'last_admin' }; }
-    const newRole = String(b.role) === 'admin' ? 'مسؤول' : 'خادم';
+    const newRole = String(b.role) === 'admin' ? 'مسؤول' : (String(b.role) === 'priest' ? 'أب كاهن' : 'خادم');
     sheet(TAB.users).getRange(row.row, 3).setValue(newRole);
+    if (newRole === 'أب كاهن') {
+      sheet(TAB.users).getRange(row.row, 4).setValue('كل الفصول');
+      sheet(TAB.users).getRange(row.row, 9).setValue(PRIEST_PERMS.join(','));
+      sheet(TAB.users).getRange(row.row, 5).setValue(PRIEST_PERMS.map(p => PERM_AR[p]).join('، '));
+    }
     if (newRole === 'مسؤول') {
       sheet(TAB.users).getRange(row.row, 4).setValue('كل الفصول');
       sheet(TAB.users).getRange(row.row, 9).setValue(ALL_PERMS.join(','));
@@ -2214,7 +2226,7 @@ function handleCore(b) {
     const row = findUserRow(b.target || b.username);
     if (!row) return { ok: false, error: 'no_user' };
     const roleAr = String(row.v[2]).trim();
-    if (roleAr === 'مسؤول' || roleAr === 'ولي أمر') return { ok: false, error: 'bad_role' };
+    if (roleAr === 'مسؤول' || roleAr === 'ولي أمر' || roleAr === 'أب كاهن') return { ok: false, error: 'bad_role' };
     if (b.on) {
       const st = String(b.stage || ''); const sx = String(b.sex || '');
       if (STAGES.indexOf(st) === -1) return { ok: false, error: 'bad_stage' };
@@ -2301,15 +2313,16 @@ function handleCore(b) {
     }
     // Creating another admin (or granting permissions you do not hold) is admin-only.
     if (String(b.role) === 'admin' && sess.role !== 'admin') return { ok: false, error: 'no_permission' };
+    if (String(b.role) === 'priest' && sess.role !== 'admin') return { ok: false, error: 'no_permission' };
     // Creator picks the new ostaz's permissions (his «لما ادمن او امين خدمه
     // يصيف استاذ يحدد صلاحياته»). An أمين/أمينة grants only family-scope
     // powers; a users-perm creator only powers he holds; admin anything.
-    const perms = (Array.isArray(b.perms) && b.perms.length ? b.perms : ['viewAtt', 'recAtt']).filter(p => ALL_PERMS.indexOf(p) !== -1);
+    const perms = String(b.role) === 'priest' ? PRIEST_PERMS.slice() : (Array.isArray(b.perms) && b.perms.length ? b.perms : ['viewAtt', 'recAtt']).filter(p => ALL_PERMS.indexOf(p) !== -1);
     if (leaderScopedCreate && perms.some(p => LEADER_GRANTABLE.indexOf(p) === -1)) return { ok: false, error: 'no_permission' };
     if (!leaderScopedCreate && sess.role !== 'admin' && perms.some(p => sess.perms.indexOf(p) === -1)) return { ok: false, error: 'no_permission' };
     const clsName = b.cls ? (clsNameFromId(b.cls) || 'كل الفصول') : 'كل الفصول';
     sheet(TAB.users).appendRow([
-      uname, cleanNm(b.name), String(b.role) === 'admin' ? 'مسؤول' : 'خادم', clsName,
+      uname, cleanNm(b.name), String(b.role) === 'admin' ? 'مسؤول' : (String(b.role) === 'priest' ? 'أب كاهن' : 'خادم'), clsName,
       perms.map(p => PERM_AR[p]).join('، '), 'نشط', 'نعم', pwHash_(temp), perms.join(','), sess.username,
       '', '', '', '', '', sexCell, newDob,
     ].concat([DEMO_APPLYING && b.demoMark ? DEMO_MARK_VAL : '', cleanNm(b.nameEn), ph0]));
