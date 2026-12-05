@@ -1,7 +1,7 @@
 import type { NavigateFunction } from 'react-router-dom';
 import { EB } from '../core/ui/ErrorBoundary';
 import React from 'react';
-import { lockedKeys, optionalKeys } from '../features/staff/domain/rolePerms';
+import { lockedKeys, optionalKeys, ROWS } from '../features/staff/domain/rolePerms';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { T, t } from '../core/i18n/strings';
 import { I } from '../core/i18n/icons';
@@ -232,7 +232,9 @@ export function AppView(s: AppViewProps) {
             {selectedKid && <KidOverlay addrCard={role !== 'parent' ? <AddrEditor kid={selectedKid} lang={lang} addr={addrs.find(a => a.kid === selectedKid.id) || null} canEdit={true} onAddr={addrSave} /> : undefined} alertThreshold={alertThreshold} acked={isAcked(selectedKid)} onAck={() => setAckConfirmId(selectedKid.id)} kid={selectedKid} lang={lang} dates={allDates} onClose={() => setSelectedKid(null)} onOpenKid={(code2) => { const k2 = kids.find(x => x.id === code2); if (k2) setSelectedKid(k2); }} sibCtl={session && role !== 'parent' && (role === 'admin' || !!session?.perms?.['siblings']) ? { canEdit: true, busy: moveBusy, guardians: guardianAccts.filter(g => g.email !== (selectedKid.guardianEmail || '').trim().toLowerCase()), currentEmail: (selectedKid.guardianEmail || '').trim().toLowerCase(), onMove: (email2: string) => moveKidGuardian(selectedKid, email2), onUnlink: (code2: string) => unlinkKid(selectedKid, code2), onAddKid: () => { const k0 = selectedKid; if (!k0) return; setSelectedKid(null); setKidForm({ sex: '', name: '', nameEn: '', cls: '', birthday: '', guardianName: '', guardianPhone: '', motherName: k0.guardian?.ar || k0.motherName || '', motherNameEn: k0.guardianNameEn || '', motherDob: k0.motherDob || '', motherEmail: k0.guardianEmail || '', motherPhone: k0.phone || k0.motherPhone || '', kidPhone: '', momName: '', momNameEn: '' }); setKidGuardPick(guardianAccts.find(g => g.email === (k0.guardianEmail || '').trim().toLowerCase()) || null); setKidAddOpen(true); setAdminView('kids'); navigate('/admin'); } } : undefined} coinsCtl={canManageCoins(selectedKid) ? { busy: coinBusy, onSubmit: (d, r2) => awardCoins(selectedKid, d, r2), onClearAll: (r2) => clearCoins(selectedKid, r2) } : undefined} evalCtl={canEvalKid(selectedKid) ? { kind: attKindRef.current, level: (todayEvals[selectedKid.id] || {})[attKindRef.current] || '', busy: evalBusy, onSave: (lv, note) => saveEval(selectedKid, lv, note) } : undefined} />}
             {selectedUser && (() => { const su = selectedUser; const fams = famTeachers.filter(x => x.teacher === su.id);
                 const isLead = !!su.leader && su.role !== 'admin'; // an admin covers every stage, so the leader flag means nothing there
-                const eff = (k: string) => !!su.perms[k as keyof Perms] || (isLead && LEADER_EFF.indexOf(k) !== -1) || (!!(su as any).priest && (lockedKeys('priest') as string[]).concat(optionalKeys('priest') as string[]).indexOf(k) !== -1);
+                const isPriest = !!(su as any).priest;
+                const eff = (k: string) => !!su.perms[k as keyof Perms] || (isLead && LEADER_EFF.indexOf(k) !== -1) || (isPriest && (lockedKeys('priest') as string[]).indexOf(k) !== -1);
+                const priestKeys = isPriest ? (lockedKeys('priest') as string[]).concat((optionalKeys('priest') as string[]).filter(k => !!su.perms[k as keyof Perms])) : [];
                 const suKid = su.kid ? kids.find(k => k.id === su.kid) : undefined;
                 return <Sheet onClose={() => setSelectedUser(null)}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '4px 2px 12px' }}>
@@ -260,9 +262,9 @@ export function AppView(s: AppViewProps) {
                             {fams.map((f, i) => { const fc: any = clsOf(f.cls); return <div className="att-rowline" key={i}><span className="att-dot" style={{ background: fc.color, width: 9, height: 9 }} /><div style={{ flex: 1 }}>{fc.name[lang]}{fc.stage ? <span style={{ fontSize: 11, color: 'var(--muted)' }}> · {famPlace(fc)}</span> : null}</div><span className="att-perm">{f.kind === 'hymn' ? t('attKindHymn', lang) : t('attKindSchool', lang)}</span><span className="att-perm">{num(kids.filter(k => k.cls === f.cls).length, lang)}</span></div>; })}
                             <div className="att-section-t" style={{ marginTop: 8 }}>{t('staffPermsT', lang)}</div>
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
-                                {permKeys.filter(eff).map(k => { const inherited = isLead && LEADER_EFF.indexOf(k) !== -1 && !su.perms[k]; return <span key={k} className={inherited ? 'att-permt on lock' : 'att-permt on'}>{(T as any)['perm_' + k][lang]}{inherited ? <span className="att-permt-i">{I.lock}</span> : null}</span>; })}
+                                {(isPriest ? priestKeys : permKeys.filter(eff)).map(k => { const inherited = isLead && LEADER_EFF.indexOf(k) !== -1 && !su.perms[k as keyof Perms]; const row = ROWS.find(r => r.key === (k as any)); const lbl = row ? (lang === 'ar' ? row.ar : row.en) : ((T as any)['perm_' + k] ? (T as any)['perm_' + k][lang] : k); return <span key={k} className={inherited ? 'att-permt on lock' : 'att-permt on'}>{lbl}{inherited ? <span className="att-permt-i">{I.lock}</span> : null}</span>; })}
                                 {isLead && <span className="att-permt on lock">{t(su.leaderSex === 'بنات' ? 'leaderCreateShortF' : 'leaderCreateShort', lang)}<span className="att-permt-i">{I.lock}</span></span>}
-                                {permKeys.filter(eff).length === 0 && !isLead && <span className="att-sub">-</span>}
+                                {(isPriest ? priestKeys.length : permKeys.filter(eff).length) === 0 && !isLead && <span className="att-sub">-</span>}
                             </div>
                             <div className="att-section-t" style={{ marginTop: 8 }}>{t('staffActT', lang)}</div>
                             {su.act && su.act.marks > 0
