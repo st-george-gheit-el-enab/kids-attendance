@@ -8,6 +8,20 @@ export const READ_ACTIONS = new Set(['bootstrap', 'dayLog', 'kidDay', 'exportRep
 
 export const inflightWrites = new Map<string, Promise<any>>();
 
+// Every screen fetches its own data when it opens, and one Apps Script call costs 3 to 10 seconds.
+// A short-lived read cache lets a background warm-up (App.tsx) fill the screens he opens most before
+// he taps, so a first open can render from memory instead of holding the loading gate.
+// Any successful write clears the whole cache, so nothing shows data older than the last save.
+export const SCREEN_CACHE = new Map<string, { at: number; val: any }>();
+export const SCREEN_CACHE_TTL = 180000;
+export const SCREEN_CACHEABLE = new Set(['ct2List', 'dayLog', 'fileList', 'fileDays', 'schedGet', 'evGet', 'compRoundList', 'followLoad']);
+
+function screenKey(action: string, payload: Record<string, unknown>) {
+    const rest: Record<string, unknown> = {};
+    Object.keys(payload).forEach(k => { if (k !== '_bg' && k !== 'token') rest[k] = (payload as any)[k]; });
+    return action + '|' + JSON.stringify(rest);
+}
+
 export let netPending = 0;
 
 export let netWrites = 0;
@@ -56,6 +70,8 @@ export async function apiCall(action: string, payload: Record<string, unknown> =
     // _bg marks background refreshes: no loading overlay for those.
     const { _bg, ...clean } = payload as Record<string, unknown> & { _bg?: boolean };
     const isWrite = !READ_ACTIONS.has(action);
+    const ckey = SCREEN_CACHEABLE.has(action) ? screenKey(action, clean) : null;
+    if (ckey) { const hit = SCREEN_CACHE.get(ckey); if (hit && Date.now() - hit.at < SCREEN_CACHE_TTL) return hit.val; }
     const run = async () => {
         // Reads are safe to repeat: retry twice with a short pause before giving up (Apps Script drops a call now and then).
         const call = async () => {
@@ -67,11 +83,12 @@ export async function apiCall(action: string, payload: Record<string, unknown> =
             }
             throw last;
         };
-        if (_bg) return call();
+        const store = async (out: any) => { if (isWrite) SCREEN_CACHE.clear(); else if (ckey) SCREEN_CACHE.set(ckey, { at: Date.now(), val: out }); return out; };
+        if (_bg) return store(await call());
         const lblWrite = isWrite && !LOAD_LABEL.has(action);
         const gen = netGen;
         netBump(1, lblWrite, gen);
-        try { return await call(); } finally { netBump(-1, lblWrite, gen); }
+        try { return await store(await call()); } finally { netBump(-1, lblWrite, gen); }
     };
     if (READ_ACTIONS.has(action)) return run();
     const key = action + '|' + JSON.stringify(clean);
