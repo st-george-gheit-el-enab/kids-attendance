@@ -34,10 +34,14 @@ export function useSched(call: Call, enabled: boolean) {
     const [done, setDone] = useState(false);
     const load = React.useCallback(() => {
         if (!enabled) return Promise.resolve();
+        // If the call neither answers nor fails, stop waiting after a few seconds and
+        // say so, so the hub is never stuck without counts or an explanation.
+        let settled = false;
+        const cap = window.setTimeout(() => { if (!settled) { settled = true; setErr(true); setDone(true); } }, 6000);
         return call('schedGet', { _bg: true })
             .then((r: any) => { if (r && r.ok && r.fam) { setD(r as SD); setErr(false); } else { setErr(true); } })
             .catch(() => { setErr(true); })
-            .then(() => { setDone(true); }, () => { setDone(true); });
+            .then(() => { window.clearTimeout(cap); settled = true; setDone(true); }, () => { window.clearTimeout(cap); settled = true; setDone(true); });
     }, [enabled]);
     useEffect(() => { if (!enabled) { setD(null); setDone(false); return; } load(); const vis = () => { if (document.visibilityState === 'visible') load(); }; document.addEventListener('visibilitychange', vis); const iv = window.setInterval(vis, 300000); return () => { document.removeEventListener('visibilitychange', vis); window.clearInterval(iv); }; }, [enabled]);
     return { d, setD, load, err, done };
