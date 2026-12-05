@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { EVAL_LEVELS, evalLevelEn, kidWho, waDefaultMsg } from '../domain/kid';
 import type { GuardAcct, Kid } from '../domain/kid';
+import { fmtDmy } from '../domain/people';
 import type { Lang } from '../../auth/domain/session';
 import { API_URL } from '../../../core/api/client';
 import { REQ, rbC, rbF, reqCheck, useReq } from '../../../core/form/requirements';
@@ -68,7 +69,7 @@ export function KidOverlay({ kid, lang, addrCard, onClose, dates, alertThreshold
             <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <div className="att-avatar" style={{ width: 54, height: 54, fontSize: 22, background: c.color }}>{kid.name[lang][0]}</div>
-                    <div style={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 18, color: 'var(--title)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{kid.name[lang]}</div>
+                    <div style={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 18, color: 'var(--title)', lineHeight: 1.3, overflowWrap: 'anywhere' }}>{kid.name[lang]}</div>
                     {<div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, flexShrink: 0 }}>
                         <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--muted)', whiteSpace: 'nowrap' }}>{t('coinsBalanceLbl', lang)}</span>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'var(--chip)', border: '1.5px solid var(--line)', borderRadius: 999, padding: '4px 6px 4px 10px' }}>
@@ -86,7 +87,7 @@ export function KidOverlay({ kid, lang, addrCard, onClose, dates, alertThreshold
             {(!!kid.guardian?.ar || !!kid.guardianEmail || (kid.siblings && kid.siblings.length > 0) || (sibCtl && sibCtl.canEdit)) && <div className="att-card" data-testid="kid-guardian-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, color: 'var(--title)' }}>
                 <div style={{ fontWeight: 800, fontSize: 14 }}>{t('guardianCardT', lang)}</div>
                 {!!kid.guardian?.ar && <div className="att-rowline"><div style={{ flex: 1 }}>{kid.guardian[lang] || kid.guardian.ar}{kid.guardianNameEn ? <span dir="ltr" style={{ color: 'var(--muted)', fontSize: 12 }}> · {kid.guardianNameEn}</span> : null}</div>{kid.phone ? <span dir="ltr" style={{ fontSize: 13 }}>{kid.phone}</span> : null}</div>}
-                {!!kid.motherDob && <div className="att-sub" style={{ margin: 0 }}>{lang === 'ar' ? 'تاريخ ميلاد ولي الأمر' : 'Guardian birth date'}: {kid.motherDob}{ageFrom(kid.motherDob) !== null ? ` · ${t('ageLbl', lang)}: ${num(ageFrom(kid.motherDob)!, lang)}` : ''}</div>}
+                {!!kid.motherDob && <div className="att-sub" style={{ margin: 0 }}>{lang === 'ar' ? 'تاريخ ميلاد ولي الأمر' : 'Guardian birth date'}: {fmtDmy(kid.motherDob)}{ageFrom(kid.motherDob) !== null ? ` · ${t('ageLbl', lang)}: ${num(ageFrom(kid.motherDob)!, lang)}` : ''}</div>}
                 {!!kid.guardianEmail && <div className="att-rowline"><div style={{ flex: 1 }}>{t('fgEmailLbl', lang)}</div><span dir="ltr" style={{ fontSize: 13, fontWeight: 700 }}>{kid.guardianEmail}</span></div>}
                 <div style={{ fontWeight: 800, fontSize: 14, marginTop: 2 }}>{t('kidSiblings', lang)}</div>
                 {(!kid.siblings || kid.siblings.length === 0) && <div className="att-sub" style={{ margin: 0 }}>{t('noSiblings', lang)}</div>}
