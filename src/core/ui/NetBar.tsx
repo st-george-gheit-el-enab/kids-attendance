@@ -29,7 +29,7 @@ export function NetBar() {
     React.useEffect(() => { const f = (n: number, w: number) => setSt({ n, w }); netSubs.add(f); return () => { netSubs.delete(f); }; }, []);
     // A call that answers in a blink should not flash the gate.
     React.useEffect(() => {
-        if (st.n > 0) { seen.current = true; sawPending = true; }
+        if (st.n > 0) sawPending = true;
         if (st.n <= 0) { setOn(false); if (sawPending) everReady = true; return; }
         const tid = setTimeout(() => setOn(true), 180);
         return () => clearTimeout(tid);
