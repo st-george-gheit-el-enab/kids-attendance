@@ -119,7 +119,7 @@ export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelS
             {selRoles.map(id => chipX('ro-' + id, roleLabel(id), () => setSelRoles(selRoles.filter(x => x !== id))))}
             {selFams.map(id => chipX('fa-' + id, famLabel(id), () => setSelFams(selFams.filter(x => x !== id))))}
             {selRoles.indexOf('blocked') === -1 && quick('blocked', ar ? 'المحظورين' : 'Blocked', () => setSelRoles(selRoles.concat(['blocked'])))}
-            {selRoles.indexOf('nophone') === -1 && quick('nophone', ar ? 'من غير موبايل' : 'No phone', () => setSelRoles(selRoles.concat(['nophone'])))}
+            {selRoles.indexOf('nophone') === -1 && quick('nophone', ar ? 'من غير رقم تليفون' : 'No phone number', () => setSelRoles(selRoles.concat(['nophone'])))}
         </div>
     </div>;
 }
