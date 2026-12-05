@@ -1719,7 +1719,7 @@ export function App() {
     React.useEffect(() => {
         if (adminView !== 'archive' || !session || session.role !== 'admin') return;
         const cut = (arch.counts.all || 0) > arch.items.length;
-        if (archType !== 'all' && arch.forType === 'all' && !cut) return;
+        if (arch.forType === 'all' && !cut) return;
         void archLoad(archType);
     }, [adminView, archType, session?.token]);
     const archShown = arch.forType === 'all' && archType !== 'all' ? { ...arch, items: arch.items.filter(x => x.type === archType) } : arch;
