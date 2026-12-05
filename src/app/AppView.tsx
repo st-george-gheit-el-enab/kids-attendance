@@ -217,7 +217,7 @@ export function AppView(s: AppViewProps) {
                     <NavLink to="/comp" className="att-tab">{T.tabs.comp[lang]}</NavLink>
                     <NavLink to="/daylog" className="att-tab">{T.tabs.daylog[lang]}</NavLink>
                     <NavLink to="/stats" className="att-tab">{T.tabs.stats[lang]}</NavLink>
-                    {role === 'servant' && <NavLink to="/follow" className="att-tab">{t('tileFollow', lang)}</NavLink>}
+                    {role === 'servant' && !session?.leader && <NavLink to="/follow" className="att-tab">{t('tileFollow', lang)}</NavLink>}
                     {<NavLink to="/admin" className="att-tab">{T.tabs.admin[lang]}</NavLink>}
                 </nav>
                 <Routes>
