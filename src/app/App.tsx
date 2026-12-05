@@ -285,6 +285,8 @@ export function App() {
     const [archType, setArchType] = useState<'all' | 'family' | 'user' | 'kid'>('all');
     const [archBusy, setArchBusy] = useState(false);
     const [archPurgeId, setArchPurgeId] = useState<string | null>(null);
+    const [archSel, setArchSel] = useState<string[] | null>(null);
+    const [archBulkAsk, setArchBulkAsk] = useState(false);
     const [kids, setKids] = useState<Kid[]>(KIDS);
     const [week, setWeek] = useState<number[]>(API_URL ? [] : WEEK);
     const [weekAbs, setWeekAbs] = useState<number[]>([]);
@@ -1715,7 +1717,8 @@ export function App() {
     React.useEffect(() => { if (adminView === 'archive' && session && session.role === 'admin') void archLoad(archType); }, [adminView, archType, session?.token]);
     const archPages = Math.max(1, Math.ceil(arch.items.length / PAGE_SIZE));
     const archPgC = Math.min(archPg, archPages);
-    const archiveScreen = ArchiveScreen({ arch, archBusy, archLoad, archPages, archPgC, archPurgeId, archType, flashMsg, lang, refresh, session, setAdminView, setArchBusy, setArchPg, setArchPurgeId, setArchType });
+    React.useEffect(() => { setArchSel(null); setArchBulkAsk(false); }, [archType, adminView]);
+    const archiveScreen = ArchiveScreen({ archSel, setArchSel, archBulkAsk, setArchBulkAsk, arch, archBusy, archLoad, archPages, archPgC, archPurgeId, archType, flashMsg, lang, refresh, session, setAdminView, setArchBusy, setArchPg, setArchPurgeId, setArchType });
     const eventsScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileEvents" subKey="eventsSub">
         {session && schedD ? <EventsPage lang={lang} call={(a2, p2) => apiCall(a2, { token: session.token, ...(p2 || {}) })} role={role || ''} mine={schedD.mine} classes={clsList as any} kids={kids as any} fam={schedD.fam} svcTypes={svcTypes} stages={STAGE_NAMES as any} today={schedD.today} exc={schedD.exc as any} renderDate={(v: string, on: (x: string) => void) => <DateInput value={v} onChange={e => on(e.target.value)} />} />
             : <div className="att-sub" style={{ textAlign: 'center', padding: 14 }}>...</div>}
