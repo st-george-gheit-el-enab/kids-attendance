@@ -38,8 +38,10 @@ export function useSched(call: Call, enabled: boolean) {
         // say so, so the hub is never stuck without counts or an explanation.
         let settled = false;
         const cap = window.setTimeout(() => { if (!settled) { settled = true; setErr(true); setDone(true); } }, 20000);
-        return call('schedGet', { _bg: true })
-            .then((r: any) => { if (r && r.ok && r.fam) { setD(r as SD); setErr(false); } else { setErr(true); } })
+        // One quiet retry: the first call right after sign-in can fail once and work a moment later.
+        const once = () => call('schedGet', { _bg: true }).then((r: any) => { if (r && r.ok && r.fam) return r; throw new Error('sched'); });
+        return once().catch(() => new Promise<any>(res => window.setTimeout(res, 1500)).then(once))
+            .then((r: any) => { setD(r as SD); setErr(false); })
             .catch(() => { setErr(true); })
             .then(() => { window.clearTimeout(cap); settled = true; setDone(true); }, () => { window.clearTimeout(cap); settled = true; setDone(true); });
     }, [enabled]);
