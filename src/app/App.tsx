@@ -970,7 +970,7 @@ export function App() {
     // families — his bound class no longer grants access by itself.
     // أمين خدمة الشباب covers BOTH boys' and girls' youth families (his rule,
     // voice note 2026-11-26): for شباب leadership the sex scope does not apply.
-    const visibleClasses = role === 'admin' ? clsList : session?.leader ? clsList.filter((c: any) => c.stage && c.stage === session.leaderStage && (session.leaderStage === 'شباب' || c.sex === session.leaderSex)) : clsList.filter(c => famTeachers.some(x => x.cls === c.id && x.teacher === myUsername));
+    const visibleClasses = (role === 'admin' || !!(session && (session as any).priest)) ? clsList : session?.leader ? clsList.filter((c: any) => c.stage && c.stage === session.leaderStage && (session.leaderStage === 'شباب' || c.sex === session.leaderSex)) : clsList.filter(c => famTeachers.some(x => x.cls === c.id && x.teacher === myUsername));
     // Competition-only visibility (his Nov 27 follow-up): an ordinary ostaz
     // sees his assigned families PLUS the extra families granted to him from
     // «صلاحيات المسابقة». This widens ONLY competition views — attendance,
