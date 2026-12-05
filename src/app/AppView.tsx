@@ -260,8 +260,8 @@ export function AppView(s: AppViewProps) {
                             {fams.map((f, i) => { const fc: any = clsOf(f.cls); return <div className="att-rowline" key={i}><span className="att-dot" style={{ background: fc.color, width: 9, height: 9 }} /><div style={{ flex: 1 }}>{fc.name[lang]}{fc.stage ? <span style={{ fontSize: 11, color: 'var(--muted)' }}> · {famPlace(fc)}</span> : null}</div><span className="att-perm">{f.kind === 'hymn' ? t('attKindHymn', lang) : t('attKindSchool', lang)}</span><span className="att-perm">{num(kids.filter(k => k.cls === f.cls).length, lang)}</span></div>; })}
                             <div className="att-section-t" style={{ marginTop: 8 }}>{t('staffPermsT', lang)}</div>
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
-                                {permKeys.filter(eff).map(k => { const inherited = isLead && LEADER_EFF.indexOf(k) !== -1 && !su.perms[k]; return <span key={k} className="att-permt on" style={inherited ? { opacity: .75 } : undefined}>{(T as any)['perm_' + k][lang]}{inherited ? ' · ' + t('leaderInherited', lang) : ''}</span>; })}
-                                {isLead && <span className="att-permt on" style={{ opacity: .75 }}>{t(su.leaderSex === 'بنات' ? 'leaderCreateShortF' : 'leaderCreateShort', lang)} · {t('leaderInherited', lang)}</span>}
+                                {permKeys.filter(eff).map(k => { const inherited = isLead && LEADER_EFF.indexOf(k) !== -1 && !su.perms[k]; return <span key={k} className={inherited ? 'att-permt on lock' : 'att-permt on'}>{(T as any)['perm_' + k][lang]}{inherited ? <span className="att-permt-i">{I.lock}</span> : null}</span>; })}
+                                {isLead && <span className="att-permt on lock">{t(su.leaderSex === 'بنات' ? 'leaderCreateShortF' : 'leaderCreateShort', lang)}<span className="att-permt-i">{I.lock}</span></span>}
                                 {permKeys.filter(eff).length === 0 && !isLead && <span className="att-sub">-</span>}
                             </div>
                             <div className="att-section-t" style={{ marginTop: 8 }}>{t('staffActT', lang)}</div>

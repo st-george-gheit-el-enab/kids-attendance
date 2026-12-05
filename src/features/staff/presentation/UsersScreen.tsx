@@ -212,7 +212,7 @@ export function UsersScreen(s: UsersScreenProps) {
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
                         {allowed.map((k: string) => lockedOf(k)
-                            ? <button key={k} type="button" disabled title={lang === 'ar' ? 'صلاحية أساسية للدور، ثابتة' : 'Role default, locked'} className="att-permt on" style={{ opacity: .8, cursor: 'default' }}>{(T as any)['perm_' + k][lang]} 🔒</button>
+                            ? <button key={k} type="button" disabled title={lang === 'ar' ? 'صلاحية أساسية للدور، ثابتة' : 'Role default, locked'} className="att-permt on lock" style={{ cursor: 'default' }}>{(T as any)['perm_' + k][lang]}<span className="att-permt-i">{I.lock}</span></button>
                             : <button key={k} type="button" className={nuPerms[k] ? 'att-permt on' : 'att-permt'} onClick={() => setNuPerms(p => ({ ...p, [k]: !p[k] }))}>{(T as any)['perm_' + k][lang]}</button>)}
                     </div>
                 </div>;
@@ -398,7 +398,7 @@ export function UsersScreen(s: UsersScreenProps) {
                     <span className="att-sub" style={{ margin: 0 }}>{lang === 'ar' ? 'الثابت مقفول، والباقي اختياري' : 'Fixed is locked, the rest is optional'}</span>
                 </div>}
                 {(!session || session.role === 'admin' || session.perms['users']) && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
-                    {permKeys.filter(k => pLocked(u).indexOf(k) !== -1 || pOpt(u).indexOf(k) !== -1).map(k => { const locked = pLocked(u).indexOf(k) !== -1; const on = pOn(u, k as any); return <button key={k} type="button" data-testid={'perm-' + u.id + '-' + k} disabled={locked} title={locked ? t('leaderInherited', lang) : undefined} className={on ? 'att-permt on' : 'att-permt'} style={locked ? { opacity: .8, cursor: 'default' } : undefined} onClick={() => pSet(u, k as any)}>{(T as any)['perm_' + k][lang]}{locked ? ' 🔒' : ''}</button>; })}
+                    {permKeys.filter(k => pLocked(u).indexOf(k) !== -1 || pOpt(u).indexOf(k) !== -1).map(k => { const locked = pLocked(u).indexOf(k) !== -1; const on = pOn(u, k as any); return <button key={k} type="button" data-testid={'perm-' + u.id + '-' + k} disabled={locked} title={locked ? t('leaderInherited', lang) : undefined} className={(on ? 'att-permt on' : 'att-permt') + (locked ? ' lock' : '')} style={locked ? { cursor: 'default' } : undefined} onClick={() => pSet(u, k as any)}>{(T as any)['perm_' + k][lang]}{locked ? <span className="att-permt-i">{I.lock}</span> : null}</button>; })}
                     {u.role !== 'parent' && u.role !== 'admin' && session?.role === 'admin' && <button type="button" className={u.leader ? 'att-permt on' : 'att-permt'} title={t('leaderNote', lang)} onClick={async () => {
                         if (u.leader) { if (session) { setUBusy(u.id + ':leader'); setUsers(us => us.map(x => x.id === u.id ? { ...x, leader: false, leaderStage: '', leaderSex: '' } : x)); const r = await chainMut(() => runMut('setLeader', { target: u.id, on: false }, false)); setUBusy(null); refresh(true); return; } setUsers(us => us.map(x => x.id === u.id ? { ...x, leader: false, leaderStage: '', leaderSex: '' } : x)); return; }
                         setLeaderPick(leaderPick && leaderPick.id === u.id ? null : { id: u.id, stage: '', sex: '' });
