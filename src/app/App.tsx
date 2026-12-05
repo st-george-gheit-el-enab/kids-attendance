@@ -787,7 +787,7 @@ export function App() {
     // foreign cache is never rendered (account switching on a shared device).
     const cacheOwner = makeCacheOwner({  });
 
-    const liveLogin = makeLiveLogin({ get navigate() { return navigate; }, cacheOwner, cacheSaved, lang, lsCache, marksDirtyRef, sessSaved, setLsCache, setLsSession, setMustChange, setOffline, setRole, setSession, get applyBootstrap() { return applyBootstrap; }, get bootstrap() { return bootstrap; } });
+    const liveLogin = makeLiveLogin({ cacheOwner, cacheSaved, lang, lsCache, marksDirtyRef, sessSaved, setLsCache, setLsSession, setMustChange, setOffline, setRole, setSession, get applyBootstrap() { return applyBootstrap; }, get bootstrap() { return bootstrap; } });
     const applyBootstrap = makeApplyBootstrap({ alertDirtyRef, attKindRef, kids, lsQueue, marksDirtyRef, marksInitRef, marksRef, setAbsenceAcks, setAlertDec, setAlertDraft, setAlertThreshold, setAssignIssues, setAttRows, setAudit, setBestEver, setClassAtt, setClsList, setCompAccess, setCompName, setCompPts, setComps, setFamTeachers, setFollowSt, setHymnAtt, setHymnGroups, setHymnLessons, setHymnProg, setHymns, setKids, setMainRoundPts, setMarks, setNamesV, setNotifLoaded, setNotifs, setParCmtDates, setParOccByType, setParentDates, setParentEvents, setParentHymnOcc, setParentKid, setParentMyKids, setParentOcc, setParentPresentOcc, setPoints, setQcats, setQuestions, setQuizAwards, setQuizOutcomes, setQuizServed, setSvcTypes, setTodayEvals, setTodayIso, setUsers, setWeek, setWeekAbs, setWeekLabels });
     // A stray not_logged_in right after login can be a momentary server lag, not a real
     // second device. Before locking the device out, wait a few seconds and confirm once

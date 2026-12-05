@@ -10,7 +10,6 @@ export interface makeLiveLoginDeps {
     cacheSaved: { ready: boolean; message?: string; };
     lang: "ar" | "en";
     lsCache: any;
-    navigate: (to: string) => void;
     marksDirtyRef: React.RefObject<boolean>;
     sessSaved: { ready: boolean; message?: string; };
     setLsCache: (v: any) => void;
@@ -24,7 +23,7 @@ export interface makeLiveLoginDeps {
 }
 
 export function makeLiveLogin(s: makeLiveLoginDeps) {
-    const { cacheOwner, cacheSaved, lang, lsCache, navigate, marksDirtyRef, sessSaved, setLsCache, setLsSession, setMustChange, setOffline, setRole, setSession } = s;
+    const { cacheOwner, cacheSaved, lang, lsCache, marksDirtyRef, sessSaved, setLsCache, setLsSession, setMustChange, setOffline, setRole, setSession } = s;
     return async (username: string, password: string, remember: boolean): Promise<string | null> => {
         try {
             const r = await authData.login({ username, password, remember, withBoot: true });
@@ -41,7 +40,7 @@ export function makeLiveLogin(s: makeLiveLoginDeps) {
             setRole(sess.role);
             // Land on the role's home screen: a leftover #/admin from a previous session used to
             // drop every fresh login into the settings hub.
-            if (String((window as any).location.hash || '').indexOf('#/admin') === 0) navigate('/');
+            { const h = String((window as any).location.hash || ''); if (h.indexOf('#/admin') === 0) { (window as any).location.hash = '#/'; } }
             return null;
         } catch (e: any) {
             // No connection: this device can log in offline only for an account that signed in here
