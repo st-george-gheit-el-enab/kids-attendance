@@ -64,6 +64,8 @@ export function ServantAttendanceScreen(s: ServantAttendanceScreenProps) {
             const fStage = facetMap(rows, sel, 'stage'), fGnd = facetMap(rows, sel, 'gnd'), fYear = facetMap(rows, sel, 'year'), fFam = facetMap(rows, sel, 'fam'), fKind = facetMap(rows, sel, 'kind');
             const yBase = yearSec(lang, clsList as any[], svStages, svYears, setSvYears, v => { setSvFams(v); setSrvSaved(false); });
             const ySec: FSec = { ...yBase, opts: yBase.opts.filter(o => fYear.has(o.id)).map(o => ({ ...o, count: fYear.get(o.id) })) };
+            // r196: a stage with no school years (حضانة) hides the year dropdown instead of showing it empty.
+            const noYearStage = svStages.length > 0 && !svStages.some(st => (clsList as any[]).some((c: any) => String(c.stage) === st && Number(c.year) > 0));
             const tStage = (id: string) => {
                 const next = svStages.includes(id) ? svStages.filter(x => x !== id) : [...svStages, id];
                 setSvStages(next);
@@ -95,7 +97,7 @@ export function ServantAttendanceScreen(s: ServantAttendanceScreenProps) {
             return <AttFilter lang={lang} testid="srv-filter" chips secs={scopeSecs([
                 { key: 'stage', label: lang === 'ar' ? 'المرحلة' : 'Stage', allLabel: lang === 'ar' ? 'كل المراحل' : 'All stages', allOn: svStages.length === 0, onAll: () => { setSvStages([]); setSvYears([]); setSvFams([]); setSrvSaved(false); }, opts: Array.from(new Set((clsList as any[]).map(c => String(c.stage || '')).filter(Boolean))).filter(st => fStage.has(st)).map(st => ({ id: st, label: st, count: fStage.get(st) })), sel: svStages, onToggle: tStage },
                 { key: 'gnd', label: lang === 'ar' ? 'النوع' : 'Gender', allLabel: lang === 'ar' ? 'الكل' : 'All', allOn: svGnd === 'all', onAll: () => setSvGnd('all'), opts: [{ id: 'm', label: lang === 'ar' ? 'ذكر' : 'Male' }, { id: 'f', label: lang === 'ar' ? 'أنثى' : 'Female' }].filter(o => fGnd.has(o.id)).map(o => ({ ...o, count: fGnd.get(o.id) })), sel: svGnd === 'all' ? [] : [svGnd], onToggle: tGnd },
-                ySec,
+                ...(noYearStage ? [] : [ySec]),
                 { key: 'fam', label: lang === 'ar' ? 'الأسرة' : 'Family', allLabel: lang === 'ar' ? 'كل الأسر' : 'All families', allOn: svFams.length === 0, onAll: () => { setSvFams([]); setSrvSaved(false); }, opts: (clsList as any[]).filter(c => yearOk(c, svStages, svYears) && fFam.has(c.id)).map((c: any) => ({ id: c.id, label: c.name[lang], color: c.color, count: fFam.get(c.id) })), sel: svFams, onToggle: id => { setSvFams(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]); setSrvSaved(false); } },
                 { key: 'role', label: lang === 'ar' ? 'الدور' : 'Role', allLabel: lang === 'ar' ? 'الكل' : 'All', allOn: svRoles.length === 0, onAll: () => { setSvRoles([]); setSrvSaved(false); }, opts: [{ id: 'admin', label: lang === 'ar' ? 'مسؤول' : 'Admin' }, { id: 'leader', label: lang === 'ar' ? 'أمين خدمة' : 'Leader' }, { id: 'teacher', label: lang === 'ar' ? 'أستاذ' : 'Teacher' }].filter(o => fKind.has(o.id)).map(o => ({ ...o, count: fKind.get(o.id) })), sel: svRoles, onToggle: tRole },
             ], ['stage', 'gnd', 'year', 'fam', 'role'])} />;

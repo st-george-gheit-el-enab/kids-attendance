@@ -140,18 +140,31 @@ export interface UsersScreenProps {
     usersPages: number;
     usersPgC: number;
     usersQ: string;
+    umatchWith: (over: { stages?: string[]; roles?: string[]; fams?: string[] }) => (u: any) => boolean;
     usersRoles: string[];
     usersStages: string[];
     usersFams: string[];
 }
 
 export function UsersScreen(s: UsersScreenProps) {
-    const { usersRoles, setUsersRoles, usersStages, setUsersStages, usersFams, setUsersFams, LEADER_EFF, STAGE_NAMES, assignClass, assignIssues, canManageU, chainMut, clsList, demoMsg, dobEdits, emEdit, expandedUser, famOf, famTeachers, famsForSex, flashErr, kids, lang, leaderPick, leaderRoleLbl, nameEdits, nameEnEdits, nameKey, nuBusy, nuCls, nuDob, nuDone, nuEmail, nuItems, nuKid, nuPhone, phoneEdits, nuLStage, nuLead, nuName, nuNameEn, nuOpen, nuPerms, nuPicked, nuRole, nuSex, parentOnlyCreator, permKeys, probKey, refresh, resetTemp, savePerms, roleChipCls, roleChipLbl, roleChipStyle, runMut, saveUserName, selBar, selChk, selKind, selToggle, session, setAdminView, setConfirmDel, setDemoMsg, setDobEdits, setEmEdit, setExpandedUser, setLeaderPick, setNameEdits, setNameEnEdits, setNuBusy, setNuCls, setNuDob, setNuDone, setNuEmail, setNuKid, setNuLSex, setNuLStage, setNuLead, setNuName, setNuNameEn, setNuOpen, setNuPerms, setNuPhone, setNuPicked, setNuRole, setNuSex, setPhoneEdits, setResetTemp, setSelectedUser, setSexEdits, setSyncMsg, setTempShown, setUBusy, setUFamEd, setUsers, setUsersPg, setUsersQ, sexEdits, sexLbl, srvErrKey, stageLbl, tempShown, toggleFull, togglePerm, uBusy, uFamEd, umatch, uroleOk, userBulkOk, users, usersMatched, usersPages, usersPgC, usersQ } = s;
+    const { umatchWith, usersRoles, setUsersRoles, usersStages, setUsersStages, usersFams, setUsersFams, LEADER_EFF, STAGE_NAMES, assignClass, assignIssues, canManageU, chainMut, clsList, demoMsg, dobEdits, emEdit, expandedUser, famOf, famTeachers, famsForSex, flashErr, kids, lang, leaderPick, leaderRoleLbl, nameEdits, nameEnEdits, nameKey, nuBusy, nuCls, nuDob, nuDone, nuEmail, nuItems, nuKid, nuPhone, phoneEdits, nuLStage, nuLead, nuName, nuNameEn, nuOpen, nuPerms, nuPicked, nuRole, nuSex, parentOnlyCreator, permKeys, probKey, refresh, resetTemp, savePerms, roleChipCls, roleChipLbl, roleChipStyle, runMut, saveUserName, selBar, selChk, selKind, selToggle, session, setAdminView, setConfirmDel, setDemoMsg, setDobEdits, setEmEdit, setExpandedUser, setLeaderPick, setNameEdits, setNameEnEdits, setNuBusy, setNuCls, setNuDob, setNuDone, setNuEmail, setNuKid, setNuLSex, setNuLStage, setNuLead, setNuName, setNuNameEn, setNuOpen, setNuPerms, setNuPhone, setNuPicked, setNuRole, setNuSex, setPhoneEdits, setResetTemp, setSelectedUser, setSexEdits, setSyncMsg, setTempShown, setUBusy, setUFamEd, setUsers, setUsersPg, setUsersQ, sexEdits, sexLbl, srvErrKey, stageLbl, tempShown, toggleFull, togglePerm, uBusy, uFamEd, umatch, uroleOk, userBulkOk, users, usersMatched, usersPages, usersPgC, usersQ } = s;
+    // r196: المرحلة → الدور → الأسرة, each list driven by the choice before it. The counts use the
+    // same matcher as the list itself (umatchWith), so an option is only offered when someone in it
+    // still matches; a chosen option stays visible so it can be cleared.
+    const cnt = (over: { stages?: string[]; roles?: string[]; fams?: string[] }) => users.filter(umatchWith(over)).length;
     const roleFilterItems = ([['admin', lang === 'ar' ? 'أدمن' : 'Admin'], ['leader', t('leaderChip', lang)], ['servant', lang === 'ar' ? 'أستاذ' : 'Teacher'], ['parent', t('roleParent', lang)], ['blocked', lang === 'ar' ? 'المحظورين' : 'Blocked'], ['nophone', lang === 'ar' ? 'حسابات من غير رقم تليفون' : 'No phone number']] as const)
-        .map(([v, l]) => ({ id: v as string, label: l as string, count: users.filter((u: any) => uroleOk(u, v)).length }));
+        .map(([v, l]) => ({ id: v as string, label: l as string, count: cnt({ roles: [v as string] }) }))
+        .filter(o => o.count > 0 || usersRoles.indexOf(o.id) !== -1);
     const roleFilterLabel = (id: string) => (roleFilterItems.find(x => x.id === id) || { label: id }).label;
-    const stageOpts = [...new Set((clsList as any[]).map((c: any) => String(c.stage || '')).filter(Boolean))].map(st => ({ id: st, label: stageLbl(st) }));
-    const famOpts = (clsList as any[]).map((c: any) => ({ id: String(c.id), label: (clsOf(String(c.id)) as any).name[lang] }));
+    const stageOpts = [...new Set((clsList as any[]).map((c: any) => String(c.stage || '')).filter(Boolean))]
+        .map(st => ({ id: st, label: stageLbl(st), count: cnt({ stages: [st] }) }))
+        .filter(o => o.count > 0 || usersStages.indexOf(o.id) !== -1);
+    const famOpts = (clsList as any[]).map((c: any) => ({ id: String(c.id), label: (clsOf(String(c.id)) as any).name[lang], count: cnt({ fams: [String(c.id)] }) }))
+        .filter(o => o.count > 0 || usersFams.indexOf(o.id) !== -1);
+    const pruneFams = (over: { stages?: string[]; roles?: string[] }) => {
+        const keep = usersFams.filter(f => users.some(umatchWith({ ...over, fams: [f] })));
+        if (keep.length !== usersFams.length) setUsersFams(keep);
+    };
     // A parent has no mobile of his own: it is the guardian mobile already on his
     // kid row (the field the kid form writes). One number, no second entry.
     const parentPhone = (u: any) => {
@@ -276,8 +289,8 @@ export function UsersScreen(s: UsersScreenProps) {
             </>}
         </div>}
         <UsersFilters lang={lang} stages={stageOpts} fams={famOpts} roleItems={roleFilterItems}
-            selStages={usersStages} setSelStages={setUsersStages}
-            selRoles={usersRoles} setSelRoles={setUsersRoles}
+            selStages={usersStages} setSelStages={(v: string[]) => { setUsersStages(v); pruneFams({ stages: v }); }}
+            selRoles={usersRoles} setSelRoles={(v: string[]) => { setUsersRoles(v); pruneFams({ roles: v }); }}
             selFams={usersFams} setSelFams={setUsersFams}
             roleLabel={roleFilterLabel} />
         <div className="att-search">{I.search}<input value={usersQ} onChange={e => setUsersQ(e.target.value)} placeholder={t('searchStaffPh', lang)} /></div>

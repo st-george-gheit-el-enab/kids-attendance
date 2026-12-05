@@ -96,6 +96,8 @@ export function BirthdaysScreen(s: BirthdaysScreenProps) {
         const fStage = F('stage'), fGnd = F('gnd'), fYear = F('year'), fFam = F('fam'), fKind = F('kind');
         const yBase = yearSec(lang, clsAny as any[], bdStages, bdYears, setBdYears, setBdFams);
         const ySec: FSec = { ...yBase, opts: yBase.opts.filter(o => fYear.has(o.id)).map(o => ({ ...o, count: fYear.get(o.id) })) };
+        // r196: a stage with no school years (حضانة) hides the year dropdown instead of showing it empty.
+        const noYearStage = bdStages.length > 0 && !bdStages.some(st => (clsAny as any[]).some((c: any) => String(c.stage) === st && Number(c.year) > 0));
         const toggleStage = (id: string) => {
             const next = bdStages.includes(id) ? bdStages.filter(x => x !== id) : [...bdStages, id];
             setBdStages(next);
@@ -162,7 +164,7 @@ export function BirthdaysScreen(s: BirthdaysScreenProps) {
         <AttFilter lang={lang} testid="bd-filter" chips secs={scopeSecs([
             { key: 'stage', label: ar ? 'المرحلة' : 'Stage', allLabel: ar ? 'كل المراحل' : 'All stages', allOn: bdStages.length === 0, onAll: () => { setBdStages([]); setBdYears([]); setBdFams([]); }, opts: stageList.filter(st => fStage.has(st)).map(st => ({ id: st, label: st, count: fStage.get(st) })), sel: bdStages, onToggle: toggleStage },
             { key: 'gnd', label: ar ? 'النوع' : 'Gender', allLabel: ar ? 'الكل' : 'All', allOn: bdGnd === 'all', onAll: () => setBdGnd('all'), opts: [{ id: 'm', label: ar ? 'ولاد' : 'Boys' }, { id: 'f', label: ar ? 'بنات' : 'Girls' }].filter(o => fGnd.has(o.id)).map(o => ({ ...o, count: fGnd.get(o.id) })), sel: bdGnd === 'all' ? [] : [bdGnd], onToggle: toggleGnd },
-            ySec,
+            ...(noYearStage ? [] : [ySec]),
             { key: 'fam', label: ar ? 'الأسرة' : 'Family', allLabel: ar ? 'كل الأسر' : 'All families', allOn: bdFams.length === 0, onAll: () => setBdFams([]), opts: famOpts.filter((c: any) => fFam.has(c.id)).map((c: any) => ({ id: c.id, label: c.name[lang], color: c.color, count: fFam.get(c.id) })), sel: bdFams, onToggle: id => setBdFams(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
             { key: 'type', label: ar ? 'الفئة' : 'Type', allLabel: ar ? 'الكل' : 'All', allOn: bdTypes.length === 0, onAll: () => setBdTypes([]), opts: TYPES.filter(x => fKind.has(x.k)).map(x => ({ id: x.k, label: ar ? x.ar : x.en, count: fKind.get(x.k) })), sel: bdTypes, onToggle: toggleKind },
         ], ['stage','gnd','year','fam','type'])} />

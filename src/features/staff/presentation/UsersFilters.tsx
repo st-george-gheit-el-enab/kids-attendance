@@ -22,7 +22,7 @@ function Group({ testid, open, setOpen, items, sel, lang, btnRef }: {
         <button ref={btnRef} type="button" data-testid={testid} className={open || sel.length ? 'att-chip on' : 'att-chip'}
             onClick={() => setOpen(!open)}
             style={{ width: '100%', justifyContent: 'center', fontSize: 12, padding: '9px 8px', boxSizing: 'border-box' }}>
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{summary}</span>
+            <span style={{ whiteSpace: 'normal', lineHeight: 1.15, textAlign: 'center' }}>{summary}</span>
             <span style={{ fontSize: 9, opacity: .75 }}>{open ? '▲' : '▼'}</span>
         </button>
     </div>;

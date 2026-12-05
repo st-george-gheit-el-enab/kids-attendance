@@ -114,6 +114,8 @@ export function FollowScreen(s: FollowScreenProps) {
             const fStage = facetMap(rows, sel, 'stage'), fGnd = facetMap(rows, sel, 'gnd'), fYear = facetMap(rows, sel, 'year'), fFam = facetMap(rows, sel, 'fam');
             const yBase = yearSec(lang, clsList as any[], fuStages, fuYears, setFuYears, setFuFams);
             const ySec: FSec = { ...yBase, opts: yBase.opts.filter(o => fYear.has(o.id)).map(o => ({ ...o, count: fYear.get(o.id) })) };
+            // r196: a stage with no school years (حضانة) hides the year dropdown instead of showing it empty.
+            const noYearStage = fuStages.length > 0 && !fuStages.some(st => (clsList as any[]).some((c: any) => String(c.stage) === st && Number(c.year) > 0));
             const tStage = (id: string) => {
                 const next = fuStages.includes(id) ? fuStages.filter(x => x !== id) : [...fuStages, id];
                 setFuStages(next);
@@ -132,7 +134,7 @@ export function FollowScreen(s: FollowScreenProps) {
             return <AttFilter lang={lang} testid="fu-filter" chips secs={scopeSecs([
                 { key: 'stage', label: ar ? 'المرحلة' : 'Stage', allLabel: ar ? 'كل المراحل' : 'All stages', allOn: fuStages.length === 0, onAll: () => { setFuStages([]); setFuYears([]); setFuFams([]); }, opts: Array.from(new Set((clsList as any[]).map(c => String(c.stage || '')).filter(Boolean))).filter(st => fStage.has(st)).map(st => ({ id: st, label: st, count: fStage.get(st) })), sel: fuStages, onToggle: tStage },
                 { key: 'gnd', label: ar ? 'النوع' : 'Gender', allLabel: ar ? 'الكل' : 'All', allOn: fuGnd === 'all', onAll: () => setFuGnd('all'), opts: [{ id: 'm', label: ar ? 'ولاد' : 'Boys' }, { id: 'f', label: ar ? 'بنات' : 'Girls' }].filter(o => fGnd.has(o.id)).map(o => ({ ...o, count: fGnd.get(o.id) })), sel: fuGnd === 'all' ? [] : [fuGnd], onToggle: tGnd },
-                ySec,
+                ...(noYearStage ? [] : [ySec]),
                 { key: 'fam', label: ar ? 'الأسرة' : 'Family', allLabel: ar ? 'كل الأسر' : 'All families', allOn: fuFams.length === 0, onAll: () => setFuFams([]), opts: (clsList as any[]).filter(c => yearOk(c, fuStages, fuYears) && fFam.has(c.id)).map((c: any) => ({ id: c.id, label: c.name[lang], color: c.color, count: fFam.get(c.id) })), sel: fuFams, onToggle: id => setFuFams(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
             ], ['stage', 'gnd', 'year', 'fam'])} />;
         })()}
