@@ -1406,6 +1406,9 @@ export function App() {
     };
     const bcPicked = bcList(bcAud, bcCls, bcStages);
     const bcNeedFam = bcStages.length > 0 && !bcCls;
+    // r199: an option nobody can reach is hidden, the same rule as the other screens; the one
+    // already chosen stays visible so the summary never points at a vanished row.
+    const bcKeep = (opts: { id: string; label: string; count?: number }[], sel: string[]) => opts.filter(o => (o.count || 0) > 0 || sel.indexOf(o.id) !== -1);
     const bcAudOpts: { id: string; label: string }[] = [
         { id: 'parents', label: lang === 'ar' ? 'أهالي الأطفال' : 'Parents' },
         { id: 'teachers', label: lang === 'ar' ? 'الأساتذة' : 'Teachers' },
@@ -1416,19 +1419,19 @@ export function App() {
         {
             key: 'stage', label: lang === 'ar' ? 'المرحلة' : 'Stage', allLabel: lang === 'ar' ? 'كل المراحل' : 'All stages', allOn: bcStages.length === 0,
             onAll: () => { setBcStages([]); setBcSent(false); },
-            opts: stageNames.map(st => ({ id: st, label: st, count: bcList(bcAud, null, [st]).length })), sel: bcStages,
+            opts: bcKeep(stageNames.map(st => ({ id: st, label: st, count: bcList(bcAud, null, [st]).length })), bcStages), sel: bcStages,
             onToggle: id => { const next = tglA(bcStages, id); setBcStages(next); setBcSent(false); if (bcCls && next.length > 0 && !next.includes(bcStageOfFam(bcCls))) setBcCls(null); },
         },
         {
             key: 'aud', label: lang === 'ar' ? 'الجمهور' : 'Audience', allLabel: lang === 'ar' ? 'الكل' : 'Everyone', allOn: bcAud === 'all',
             onAll: () => { setBcAud('all'); setBcSent(false); },
-            opts: bcAudOpts.map(a => ({ ...a, count: bcList(a.id, bcCls, bcStages).length })), sel: bcAud === 'all' ? [] : [bcAud],
+            opts: bcKeep(bcAudOpts.map(a => ({ ...a, count: bcList(a.id, bcCls, bcStages).length })), bcAud === 'all' ? [] : [bcAud]), sel: bcAud === 'all' ? [] : [bcAud],
             onToggle: id => { setBcAud(id as any); setBcSent(false); },
         },
         {
             key: 'fam', label: lang === 'ar' ? 'الأسرة' : 'Family', allLabel: lang === 'ar' ? 'كل الأسر' : 'All families', allOn: bcCls === null, allHidden: bcStages.length > 0,
             onAll: () => { setBcCls(null); setBcSent(false); },
-            opts: (clsList as any[]).filter((c: any) => bcStages.length === 0 || bcStages.includes(String(c.stage || ''))).map((c: any) => ({ id: c.id, label: c.name[lang], color: c.color, count: bcList(bcAud, c.id, bcStages).length })),
+            opts: bcKeep((clsList as any[]).filter((c: any) => bcStages.length === 0 || bcStages.includes(String(c.stage || ''))).map((c: any) => ({ id: c.id, label: c.name[lang], color: c.color, count: bcList(bcAud, c.id, bcStages).length })), bcCls ? [bcCls] : []),
             sel: bcCls ? [bcCls] : [],
             onToggle: id => { setBcCls(bcCls === id ? null : id); setBcSent(false); },
         },
