@@ -1,6 +1,7 @@
 import React from 'react';
 import { SrvUser } from '../../staff/domain/permissions';
-import { gndSec, yearOk, yearSec } from '../../attendance/domain/attendance';
+import { yearOk, yearSec } from '../../attendance/domain/attendance';
+import { facetMap, pruneSel } from '../../../core/ui/facets';
 import { ageOn, cairoTodayIso, fmtDmy, genderKey } from '../../kids/domain/people';
 import { PAGE_SIZE, PageBar, num } from '../../../core/ui/pager';
 import { isoAdd } from '../domain/followup';
@@ -85,6 +86,41 @@ export function BirthdaysScreen(s: BirthdaysScreenProps) {
         ];
         const stageList: string[] = Array.from(new Set(clsAny.map(c => String(c.stage || '')).filter(Boolean)));
         const famOpts = clsAny.filter(c => yearOk(c, bdStages, bdYears));
+        // r194: the chain is المرحلة → النوع → السنة → الأسرة (then الفئة). Each dropdown offers
+        // only values that still exist under the choices before it, its counts follow the
+        // current selection, and a choice that stops being valid is dropped with its parent.
+        const yearIdOf = (cid?: string | null) => { const c = clsAny.find((x: any) => x.id === cid); if (!c || !c.stage || c.stage === 'حضانة') return ''; return String(c.stage) + '|' + (Number(c.year) || 0); };
+        const fRows = people.map(p => ({ stage: p.stage || '', gnd: genderKey(p.sex) || '', year: yearIdOf(p.cls), fam: p.cls || '', kind: p.kind }));
+        const fSel = { stage: bdStages, gnd: bdGnd === 'all' ? [] : [bdGnd as string], year: bdYears, fam: bdFams, kind: bdTypes };
+        const F = (k: 'stage' | 'gnd' | 'year' | 'fam' | 'kind') => facetMap(fRows, fSel, k);
+        const fStage = F('stage'), fGnd = F('gnd'), fYear = F('year'), fFam = F('fam'), fKind = F('kind');
+        const yBase = yearSec(lang, clsAny as any[], bdStages, bdYears, setBdYears, setBdFams);
+        const ySec: FSec = { ...yBase, opts: yBase.opts.filter(o => fYear.has(o.id)).map(o => ({ ...o, count: fYear.get(o.id) })) };
+        const toggleStage = (id: string) => {
+            const next = bdStages.includes(id) ? bdStages.filter(x => x !== id) : [...bdStages, id];
+            setBdStages(next);
+            const years = pruneSel(bdYears, facetMap(fRows, { ...fSel, stage: next }, 'year'));
+            setBdYears(years);
+            setBdFams(pruneSel(bdFams, facetMap(fRows, { ...fSel, stage: next, year: years }, 'fam')));
+        };
+        const toggleGnd = (id: string) => {
+            const g = bdGnd === id ? 'all' : id;
+            setBdGnd(g as 'all' | 'm' | 'f');
+            const s2 = { ...fSel, gnd: g === 'all' ? [] : [g] };
+            const years = pruneSel(bdYears, facetMap(fRows, s2, 'year'));
+            setBdYears(years);
+            setBdFams(pruneSel(bdFams, facetMap(fRows, { ...s2, year: years }, 'fam')));
+        };
+        const toggleKind = (id: string) => {
+            const next = bdTypes.includes(id) ? bdTypes.filter(x => x !== id) : [...bdTypes, id];
+            setBdTypes(next);
+            const s2 = { ...fSel, kind: next };
+            const stages = pruneSel(bdStages, facetMap(fRows, s2, 'stage'));
+            setBdStages(stages);
+            const years = pruneSel(bdYears, facetMap(fRows, { ...s2, stage: stages }, 'year'));
+            setBdYears(years);
+            setBdFams(pruneSel(bdFams, facetMap(fRows, { ...s2, stage: stages, year: years }, 'fam')));
+        };
         const typeOk = (p: BPerson) => bdTypes.length === 0 || bdTypes.includes(p.kind);
         const stageOk = (p: BPerson) => bdStages.length === 0 || (!!p.stage && bdStages.includes(p.stage));
         const famOk = (p: BPerson) => (bdFams.length === 0 || (!!p.cls && bdFams.includes(p.cls))) && (bdYears.length === 0 || (!!p.cls && yearOk(clsAny.find((c: any) => c.id === p.cls) || {}, bdStages, bdYears)));
@@ -124,12 +160,12 @@ export function BirthdaysScreen(s: BirthdaysScreenProps) {
             </div>
         </div>
         <AttFilter lang={lang} testid="bd-filter" chips secs={scopeSecs([
-            { key: 'type', label: ar ? 'الفئة' : 'Type', allLabel: ar ? 'الكل' : 'All', allOn: bdTypes.length === 0, onAll: () => setBdTypes([]), opts: TYPES.map(x => ({ id: x.k, label: ar ? x.ar : x.en })), sel: bdTypes, onToggle: id => setBdTypes(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
-            gndSec(lang, bdGnd, setBdGnd),
-            { key: 'stage', label: ar ? 'المرحلة' : 'Stage', allLabel: ar ? 'كل المراحل' : 'All stages', allOn: bdStages.length === 0, onAll: () => { setBdStages([]); setBdYears([]); setBdFams([]); }, opts: stageList.map(st => ({ id: st, label: st })), sel: bdStages, onToggle: id => setBdStages(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
-            yearSec(lang, clsAny as any[], bdStages, bdYears, setBdYears, setBdFams),
-            { key: 'fam', label: ar ? 'الأسرة' : 'Family', allLabel: ar ? 'كل الأسر' : 'All families', allOn: bdFams.length === 0, onAll: () => setBdFams([]), opts: famOpts.map((c: any) => ({ id: c.id, label: c.name[lang], color: c.color, count: people.filter(p => p.cls === c.id).length })), sel: bdFams, onToggle: id => setBdFams(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
-        ], ['type','gnd','stage','year','fam'])} />
+            { key: 'stage', label: ar ? 'المرحلة' : 'Stage', allLabel: ar ? 'كل المراحل' : 'All stages', allOn: bdStages.length === 0, onAll: () => { setBdStages([]); setBdYears([]); setBdFams([]); }, opts: stageList.filter(st => fStage.has(st)).map(st => ({ id: st, label: st, count: fStage.get(st) })), sel: bdStages, onToggle: toggleStage },
+            { key: 'gnd', label: ar ? 'النوع' : 'Gender', allLabel: ar ? 'الكل' : 'All', allOn: bdGnd === 'all', onAll: () => setBdGnd('all'), opts: [{ id: 'm', label: ar ? 'ولاد' : 'Boys' }, { id: 'f', label: ar ? 'بنات' : 'Girls' }].filter(o => fGnd.has(o.id)).map(o => ({ ...o, count: fGnd.get(o.id) })), sel: bdGnd === 'all' ? [] : [bdGnd], onToggle: toggleGnd },
+            ySec,
+            { key: 'fam', label: ar ? 'الأسرة' : 'Family', allLabel: ar ? 'كل الأسر' : 'All families', allOn: bdFams.length === 0, onAll: () => setBdFams([]), opts: famOpts.filter((c: any) => fFam.has(c.id)).map((c: any) => ({ id: c.id, label: c.name[lang], color: c.color, count: fFam.get(c.id) })), sel: bdFams, onToggle: id => setBdFams(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
+            { key: 'type', label: ar ? 'الفئة' : 'Type', allLabel: ar ? 'الكل' : 'All', allOn: bdTypes.length === 0, onAll: () => setBdTypes([]), opts: TYPES.filter(x => fKind.has(x.k)).map(x => ({ id: x.k, label: ar ? x.ar : x.en, count: fKind.get(x.k) })), sel: bdTypes, onToggle: toggleKind },
+        ], ['stage','gnd','year','fam','type'])} />
         <div className="att-sub" style={{ margin: 0 }} data-testid="bd-count">{ar ? `${num(inRange.length, lang)} عيد ميلاد · ${num(days.length, lang)} يوم` : `${inRange.length} birthdays · ${days.length} days`}</div>
             {aqBox}
             {inRange.length === 0 && <Empty ic={I.gift} text={ar ? 'مفيش أعياد ميلاد في الفترة دي' : 'No birthdays in this period'} />}

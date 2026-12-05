@@ -2,7 +2,9 @@ import React from 'react';
 import type { Location, NavigateFunction } from 'react-router-dom';
 import { todayLocalIso } from '../../../core/format/dates';
 import { PAGE_SIZE, PageBar, num } from '../../../core/ui/pager';
-import { gndSec, yearOk, yearSec } from '../../attendance/domain/attendance';
+import { yearOk, yearSec } from '../../attendance/domain/attendance';
+import { facetMap, pruneSel } from '../../../core/ui/facets';
+import { genderKey } from '../../kids/domain/people';
 import { t } from '../../../core/i18n/strings';
 import { fuWhen, isoAdd } from '../domain/followup';
 import { I } from '../../../core/i18n/icons';
@@ -103,12 +105,37 @@ export function FollowScreen(s: FollowScreenProps) {
         </div>}
         {fuTabV !== 'cal' && <>
         <div className="att-sub" style={{ margin: 0 }}>{fuTabV === 'need' ? (ar ? `الأطفال اللي غابوا ${num(alertThreshold, lang)} مرات ورا بعض أو أكتر. دوس اتصال أو زيارة وسجّل اللي حصل.` : `Kids who missed ${alertThreshold} or more in a row. Tap Call or Visit and record what happened.`) : (ar ? 'كل الأطفال. دوس اتصال أو زيارة لأي طفل.' : 'All kids. Tap Call or Visit for any kid.')}</div>
-        <AttFilter lang={lang} testid="fu-filter" chips secs={scopeSecs([
-            gndSec(lang, fuGnd, setFuGnd),
-            { key: 'stage', label: ar ? 'المرحلة' : 'Stage', allLabel: ar ? 'كل المراحل' : 'All stages', allOn: fuStages.length === 0, onAll: () => { setFuStages([]); setFuYears([]); setFuFams([]); }, opts: Array.from(new Set((clsList as any[]).map(c => String(c.stage || '')).filter(Boolean))).map(st => ({ id: st, label: st })), sel: fuStages, onToggle: id => setFuStages(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
-            yearSec(lang, clsList as any[], fuStages, fuYears, setFuYears, setFuFams),
-            { key: 'fam', label: ar ? 'الأسرة' : 'Family', allLabel: ar ? 'كل الأسر' : 'All families', allOn: fuFams.length === 0, onAll: () => setFuFams([]), opts: (clsList as any[]).filter(c => yearOk(c, fuStages, fuYears) && fuBase.some(k => k.cls === c.id)).map((c: any) => ({ id: c.id, label: c.name[lang], color: c.color, count: fuBase.filter(k => k.cls === c.id).length })), sel: fuFams, onToggle: id => setFuFams(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
-        ], ['gnd','stage','year','fam'])} />
+        {(() => {
+            // r194: المرحلة → النوع → السنة → الأسرة, each list driven by the choice before it.
+            const stOf = (k: any) => { const c = (clsList as any[]).find(x => x.id === k.cls); return (c && c.stage) || ''; };
+            const yrOf = (k: any) => { const c = (clsList as any[]).find(x => x.id === k.cls); if (!c || !c.stage || c.stage === 'حضانة') return ''; return String(c.stage) + '|' + (Number(c.year) || 0); };
+            const rows = (fuBase as any[]).map(k => ({ stage: stOf(k), gnd: genderKey(k.sex) || '', year: yrOf(k), fam: k.cls || '' }));
+            const sel = { stage: fuStages, gnd: fuGnd === 'all' ? [] : [fuGnd as string], year: fuYears, fam: fuFams };
+            const fStage = facetMap(rows, sel, 'stage'), fGnd = facetMap(rows, sel, 'gnd'), fYear = facetMap(rows, sel, 'year'), fFam = facetMap(rows, sel, 'fam');
+            const yBase = yearSec(lang, clsList as any[], fuStages, fuYears, setFuYears, setFuFams);
+            const ySec: FSec = { ...yBase, opts: yBase.opts.filter(o => fYear.has(o.id)).map(o => ({ ...o, count: fYear.get(o.id) })) };
+            const tStage = (id: string) => {
+                const next = fuStages.includes(id) ? fuStages.filter(x => x !== id) : [...fuStages, id];
+                setFuStages(next);
+                const years = pruneSel(fuYears, facetMap(rows, { ...sel, stage: next }, 'year'));
+                setFuYears(years);
+                setFuFams(pruneSel(fuFams, facetMap(rows, { ...sel, stage: next, year: years }, 'fam')));
+            };
+            const tGnd = (id: string) => {
+                const g = fuGnd === id ? 'all' : id;
+                setFuGnd(g as 'all' | 'm' | 'f');
+                const s2 = { ...sel, gnd: g === 'all' ? [] : [g] };
+                const years = pruneSel(fuYears, facetMap(rows, s2, 'year'));
+                setFuYears(years);
+                setFuFams(pruneSel(fuFams, facetMap(rows, { ...s2, year: years }, 'fam')));
+            };
+            return <AttFilter lang={lang} testid="fu-filter" chips secs={scopeSecs([
+                { key: 'stage', label: ar ? 'المرحلة' : 'Stage', allLabel: ar ? 'كل المراحل' : 'All stages', allOn: fuStages.length === 0, onAll: () => { setFuStages([]); setFuYears([]); setFuFams([]); }, opts: Array.from(new Set((clsList as any[]).map(c => String(c.stage || '')).filter(Boolean))).filter(st => fStage.has(st)).map(st => ({ id: st, label: st, count: fStage.get(st) })), sel: fuStages, onToggle: tStage },
+                { key: 'gnd', label: ar ? 'النوع' : 'Gender', allLabel: ar ? 'الكل' : 'All', allOn: fuGnd === 'all', onAll: () => setFuGnd('all'), opts: [{ id: 'm', label: ar ? 'ولاد' : 'Boys' }, { id: 'f', label: ar ? 'بنات' : 'Girls' }].filter(o => fGnd.has(o.id)).map(o => ({ ...o, count: fGnd.get(o.id) })), sel: fuGnd === 'all' ? [] : [fuGnd], onToggle: tGnd },
+                ySec,
+                { key: 'fam', label: ar ? 'الأسرة' : 'Family', allLabel: ar ? 'كل الأسر' : 'All families', allOn: fuFams.length === 0, onAll: () => setFuFams([]), opts: (clsList as any[]).filter(c => yearOk(c, fuStages, fuYears) && fFam.has(c.id)).map((c: any) => ({ id: c.id, label: c.name[lang], color: c.color, count: fFam.get(c.id) })), sel: fuFams, onToggle: id => setFuFams(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
+            ], ['stage', 'gnd', 'year', 'fam'])} />;
+        })()}
         <div className="att-sub" style={{ margin: 0 }} data-testid="fu-count">{ar ? `${num(fuList.length, lang)} من ${num(fuBase.length, lang)}` : `${fuList.length} of ${fuBase.length}`}</div>
         {aqBox}
         {fuList.length === 0 && <div className="att-sub">{fuTabV === 'need' ? (ar ? 'مفيش أطفال محتاجين افتقاد دلوقتي 👍' : 'No kids need a follow-up right now') : t('noAlerts', lang)}</div>}
