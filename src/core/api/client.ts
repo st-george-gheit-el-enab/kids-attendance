@@ -14,10 +14,6 @@ export const inflightWrites = new Map<string, Promise<any>>();
 // Any successful write clears the whole cache, so nothing shows data older than the last save.
 export const SCREEN_CACHE = new Map<string, { at: number; val: any }>();
 
-// سجل اليوم asks for its day record, its file list and its day counts in one execution (daylogAll).
-// The files panel mounts at the same moment and used to fire its own two reads alongside it, so the
-// screen cost three executions anyway. While a daylogAll is in flight its reply answers those two.
-export const DAYLOG_WAIT: { p: Promise<any> | null } = { p: null };
 export const SCREEN_CACHE_TTL = 180000;
 export const SCREEN_CACHEABLE = new Set(['ct2List', 'dayLog', 'fileList', 'fileDays', 'schedGet', 'evGet', 'compRoundList', 'followLoad']);
 
@@ -75,10 +71,6 @@ export async function apiCall(action: string, payload: Record<string, unknown> =
     // _bg marks background refreshes: no loading overlay for those.
     const { _bg, ...clean } = payload as Record<string, unknown> & { _bg?: boolean };
     const isWrite = !READ_ACTIONS.has(action);
-    if ((action === 'fileList' || action === 'fileDays') && DAYLOG_WAIT.p) {
-        const bun = await DAYLOG_WAIT.p.catch(() => null);
-        if (bun && bun.ok) return action === 'fileList' ? { ok: true, files: bun.files || [], mine: bun.mine || [] } : { ok: true, days: bun.days || {} };
-    }
     const ckey = SCREEN_CACHEABLE.has(action) ? screenKey(action, clean) : null;
     if (ckey) { const hit = SCREEN_CACHE.get(ckey); if (hit && Date.now() - hit.at < SCREEN_CACHE_TTL) return hit.val; }
     const run = async () => {

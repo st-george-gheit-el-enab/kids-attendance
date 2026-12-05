@@ -187,7 +187,7 @@ import type { Lang, Role, Session } from '../features/auth/domain/session';
 import { PUSH_APP_ID, pushUnlink } from '../core/push';
 import { KIDS, evalLevelColor, evalLevelEn, kidWho, waDefaultMsg } from '../features/kids/domain/kid';
 import type { GuardAcct, Kid } from '../features/kids/domain/kid';
-import { API_URL, DAYLOG_WAIT, DL_CACHE, SCREEN_CACHE, apiCall, netBump, netHeal, netPending } from '../core/api/client';
+import { API_URL, DL_CACHE, SCREEN_CACHE, apiCall, netBump, netHeal, netPending } from '../core/api/client';
 import { WEEK, WEEK_LABELS, buildReport, gndSec, yearOk, yearSec } from '../features/attendance/domain/attendance';
 import type { FSec, Mark } from '../features/attendance/domain/attendance';
 import { FOLLOW_STATUS, fuWhen, isoAdd } from '../features/followup/domain/followup';
@@ -686,7 +686,6 @@ export function App() {
     const [dlShowEmpty, setDlShowEmpty] = useState(false);
     const [dlData, setDlDataRaw] = useState<any>(null);
     // The files panel waits for the day-log bundle so it does not fetch the same two reads itself.
-    const [dlLoaded, setDlLoaded] = useState(false);
     const setDlData = makeSetDlData({ session, setDlDataRaw });
     const [dlNoteKind, setDlNoteKind] = useState<'school' | 'hymn'>('school');
     const [dlNoteVis, setDlNoteVis] = useState(true);
@@ -855,7 +854,7 @@ export function App() {
     const noteTarget = makeNoteTarget({ adminView, navigate, role, setAdminView, setNotifOpen });
     // Day log loads only when its screen is open: opening the app used to cost
     // a second blocking round-trip for a screen most opens never visit.
-    React.useEffect(() => { setDlDataRaw((session && DL_CACHE[session.username + '|' + dayLogDate]) || null); if (session && session.role !== 'parent' && loc.pathname.startsWith('/daylog')) { let live = true; setDlLoaded(false); const dlp = apiCall('daylogAll', { token: session.token, date: dayLogDate }); DAYLOG_WAIT.p = dlp; dlp.finally(() => { if (DAYLOG_WAIT.p === dlp) DAYLOG_WAIT.p = null; }); dlp.then(r => { if (live && r && r.ok) { setDlData(r.day); setDlLoaded(true); SCREEN_CACHE.set('fileList|' + JSON.stringify({ date: dayLogDate }), { at: Date.now(), val: { ok: true, files: r.files || [], mine: r.mine || [] } }); SCREEN_CACHE.set('fileDays|{}', { at: Date.now(), val: { ok: true, days: r.days || {} } }); } else if (live) { setDlLoaded(true); flashErr('connErr'); } }).catch(() => { if (live) { setDlLoaded(true); flashErr('connErr'); } }); return () => { live = false; }; } }, [dayLogDate, session?.token, loc.pathname]);
+    React.useEffect(() => { setDlDataRaw((session && DL_CACHE[session.username + '|' + dayLogDate]) || null); if (session && session.role !== 'parent' && loc.pathname.startsWith('/daylog')) { let live = true; attendanceData.dayLog({ token: session.token, date: dayLogDate }).then(r => { if (live && r && r.ok) setDlData(r); else if (live) flashErr('connErr'); }).catch(() => { if (live) flashErr('connErr'); }); return () => { live = false; }; } }, [dayLogDate, session?.token, loc.pathname]);
     React.useEffect(() => {
         if (!SHOT_HOOKS) return;
         if (!API_URL) (window as any).__att = { parent: () => setRole('parent'), admin: () => setRole('admin') };
@@ -1600,7 +1599,7 @@ export function App() {
     const dlPoolC = dlScope.filter((c: any) => (!dlFilter.stages.length || dlFilter.stages.indexOf(c.stage) !== -1) && (!dlFilter.sex || c.sex === dlFilter.sex) && (!(dlFilter.years || []).length || (c.stage === 'حضانة' && dlFilter.stages.indexOf('حضانة') !== -1) || (dlFilter.years || []).indexOf(c.stage + '|' + (Number(c.year) || 0)) !== -1));
     const dlShown = clsList.filter(c => (dlFilter.fams.length ? dlFilter.fams.indexOf(c.id) !== -1 : true) && dlPoolC.some(x => x.id === c.id));
     const dlAllMode = !dlFilter.fams.length && !dlFilter.stages.length && !dlFilter.sex && !(dlFilter.years || []).length;
-    const dayLogScreen = DayLogScreen({ chainMut, clsList, cmtFor, cmtTxt, dayLogDate, dayLogDates, dlAllMode, dlCalOpen, dlData, dlLoaded, dlEmpty, dlFilesTick, dlFilter, dlForms, dlScope, dlShowEmpty, dlShown, dlStageOpts, effCan, filesCall, hymnAtt, hymnGroupOf, kids, lang, reloadDayLog, role, runMut, session, setCmtFor, setCmtTxt, setDayLogDate, setDlCalOpen, setDlDataRaw, setDlFilesTick, setDlFilter, setDlForms, setDlShowEmpty, setSelectedKid });
+    const dayLogScreen = DayLogScreen({ chainMut, clsList, cmtFor, cmtTxt, dayLogDate, dayLogDates, dlAllMode, dlCalOpen, dlData, dlEmpty, dlFilesTick, dlFilter, dlForms, dlScope, dlShowEmpty, dlShown, dlStageOpts, effCan, filesCall, hymnAtt, hymnGroupOf, kids, lang, reloadDayLog, role, runMut, session, setCmtFor, setCmtTxt, setDayLogDate, setDlCalOpen, setDlDataRaw, setDlFilesTick, setDlFilter, setDlForms, setDlShowEmpty, setSelectedKid });
 
     // ---- Admin: manage kids ----
     const [kidsPg, setKidsPg] = useState(1);
