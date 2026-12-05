@@ -1531,7 +1531,7 @@ export function App() {
     const decideAlert = makeDecideAlert({ alertBusy, alertFromBell, flashErr, lang, refresh, session, setAlertBusy, setAlertDec, setAlertFromBell, setAlertOpenKey, setNotifOpen });
     const alertTone: Record<string, { ico: string; color: string }> = { dup: { ico: '!', color: 'var(--orange)' }, miss: { ico: '؟', color: '#7E6BC9' }, fam: { ico: '؟', color: '#3DBE8B' }, usr: { ico: '؟', color: '#7E6BC9' } };
     const chipStyle = makeChipStyle({  });
-    const alertCard = makeAlertCard({ AL, alertTone, chipStyle, kids, setAlertFromBell, setAlertOpenKey, setAlertSheet, setNotifOpen, setSelectedKid });
+    const alertCard = makeAlertCard({ AL, alertTone, chipStyle, clsList, kids, lang, setAdminView, setAlertFromBell, setAlertOpenKey, setAlertSheet, setExpandedUser, setFamDraft, setFamEdit, setNotifOpen, setSelectedKid });
     const alertsSheet = <Sheet onClose={() => setAlertSheet(false)}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
             <div className="att-title" style={{ fontSize: 18, flex: 1 }}>{t('alertsTitle', lang)}</div>
