@@ -69,7 +69,7 @@ export interface ParentViewProps {
 }
 
 export function ParentView(s: ParentViewProps) {
-    const { addrParent, addrs, answerProposal, bootstrap, filesCall, flagNotMine, guardReqs, hiddenKids, hymns, lang, occList, openParDay, openParHymnDay, parCalDates, parCalOpen, parDay, parDayData, parDayHasContent, parEvDate, parFrom, parHymnDate, parHymnDayData, parRangeBad, parRangeOn, parShown, parShownP, parTo, parentEvents, parentHymnOcc, parentMyKids, propInfo, pv, pvStOf, role, session, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setParCalOpen, setParEvDate, setParFrom, setParRangeOn, setParTo, svcTypes, todayStr } = s;
+    const { addrParent, addrs, answerProposal, bootstrap, filesCall, guardReqs, hiddenKids, hymns, lang, occList, openParDay, openParHymnDay, parCalDates, parCalOpen, parDay, parDayData, parDayHasContent, parEvDate, parFrom, parHymnDate, parHymnDayData, parRangeBad, parRangeOn, parShown, parShownP, parTo, parentEvents, parentHymnOcc, parentMyKids, propInfo, pv, pvStOf, role, session, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setParCalOpen, setParEvDate, setParFrom, setParRangeOn, setParTo, svcTypes, todayStr } = s;
     return pv ? <div className="att-shell">
         <div>
             <div className="att-title" style={{ fontSize: 20 }}>{t('parentTitle', lang)}</div>
@@ -103,7 +103,6 @@ export function ParentView(s: ParentViewProps) {
             </div>; })}
             {parentMyKids.filter(mk0 => hiddenKids.indexOf(mk0.code) === -1).map(mk2 => <div key={mk2.code} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <div style={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: 14 }}>{mk2.name}</div>
-                <button type="button" className="att-mini att-mini-red" data-testid={'notmine-' + mk2.code} onClick={() => flagNotMine(mk2.code, mk2.name)}>{t('notMineShort', lang)}</button>
             </div>)}
         </div>}
         {session && role === 'parent' && <ParentEvents lang={lang} call={(a2, p2) => apiCall(a2, { token: session.token, ...(p2 || {}) })} />}
@@ -122,13 +121,12 @@ export function ParentView(s: ParentViewProps) {
                 <div className="att-sub">{t('parentPoints', lang)}</div>
             </div>
             <div className="att-card" style={{ flex: 1, textAlign: 'center' }}>
-                <div style={{ fontWeight: 800, fontSize: 22, color: 'var(--navy)' }}>#{num(pv.rank, lang)}</div>
+                <div style={{ fontWeight: 800, fontSize: 22, color: 'var(--navy)' }}>{pv.points > 0 ? '#' + num(pv.rank, lang) : '—'}</div>
                 <div className="att-sub">{t('parentRank', lang)}</div>
             </div>
         </div>
         <div className="att-card">
             <div className="att-section-t">{t('parStaffT', lang)}</div>
-            <div className="att-rowline"><span className="att-dot" style={{ background: pv.cls ? clsOf(pv.cls).color : 'var(--navy)', width: 9, height: 9 }} /><div style={{ flex: 1 }}>{pv.cls ? clsOf(pv.cls).name[lang] : '-'}</div></div>
             {(pv.teachers as any[]).length === 0 && <div className="att-sub" style={{ marginTop: 4 }}>{t('parNoStaff', lang)}</div>}
             {(pv.teachers as any[]).map((tc: any, i: number) => <div className="att-rowline" key={i}><span style={{ color: 'var(--navy)', display: 'inline-flex' }}>{I.person}</span><div style={{ flex: 1, fontSize: 13 }}>{tc.name}</div><span className="att-perm">{tc.kind === 'hymn' ? t('attKindHymn', lang) : t('attKindSchool', lang)}</span></div>)}
             {((pv.leaders as any[]) || []).map((ld: any, i: number) => <div className="att-rowline" key={'ld' + i}><span style={{ color: 'var(--orange)', display: 'inline-flex' }}>{I.person}</span><div style={{ flex: 1, fontSize: 13 }}>{ld.name}</div><span className="att-perm full">{ld.sex === 'بنات' ? t('leaderChipF', lang) : t('leaderChip', lang)}</span></div>)}

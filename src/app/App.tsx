@@ -201,7 +201,7 @@ import type { Lesson, Perms, SrvUser } from '../features/staff/domain/permission
 import { FAKE_HYMNS, FAKE_PROG, INIT_AUDIT } from '../core/demoData';
 import { APP_VER, InstallCard } from '../core/pwa/install';
 import { PAGE_SIZE, PageBar, num } from '../core/ui/pager';
-import { ageFrom, daysToBirthday, fmtDay, fmtDayW, fmtFull, fmtNumDate, todayLocalIso } from '../core/format/dates';
+import { ageFrom, daysToBirthday, fmtDay, fmtDayW, fmtDayY, fmtFull, fmtNumDate, todayLocalIso } from '../core/format/dates';
 import { QUEUEABLE, addConflict, checkVerifier, enqueue, initQueue, readConflicts, readQueue, removeOps, saveVerifier, touchVerifier, writeConflicts } from '../core/offline/offline';
 import { DEMO_COMPS, DEMO_COMP_PTS, DEMO_QUESTIONS, QCATS, QUIZ_SECS, qCatLbl } from '../features/competitions/domain/competitions';
 import type { Comp, Question } from '../features/competitions/domain/competitions';
@@ -1769,7 +1769,7 @@ export function App() {
     // ---- Parent view (read-only, own child only) ----
     const pv: any = role === 'parent' ? (session ? (parentKid ? {
         code: parentKid.code, name: (lang === 'en' && parentKid.nameEn) ? parentKid.nameEn : parentKid.name, cls: parentKid.cls,
-        birthday: parentKid.birthday ? fmtDay(String(parentKid.birthday), lang) : '',
+        birthday: parentKid.birthday ? fmtDayY(String(parentKid.birthday), lang) : '',
         points: parentKid.points || 0, rank: parentKid.rank || 0,
         hist: parentKid.hist || [], hymnsDone: parentKid.hymnsDone || [], coins: parentKid.coins || 0,
         teachers: (parentKid.teachers || []).map((x: any) => ({ ...x, name: pn(x.name, lang) })), contests: (parentKid.contests || []).map((c: any) => ({ ...c, top3: (c.top3 || []).map((w: any) => ({ ...w, name: (lang === 'en' && w.nameEn) ? w.nameEn : w.name })) })), leaders: (parentKid.leaders || []).map((x: any) => ({ ...x, name: pn(x.name, lang) })), evals: (parentKid.evals || []).map((x: any) => ({ ...x, by: pn(x.by, lang) })),

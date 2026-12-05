@@ -23,6 +23,12 @@ export function fmtDay(iso: string, lang: Lang): string {
     return lang === 'ar' ? `${num(d.getDate(), 'ar')} ${AR_MONTHS[d.getMonth()]}` : `${EN_MONTHS[d.getMonth()]} ${d.getDate()}`;
 }
 
+export function fmtDayY(iso: string, lang: Lang): string {
+    const d = new Date(iso + 'T00:00:00');
+    if (isNaN(d.getTime())) return iso;
+    return lang === 'ar' ? `${num(d.getDate(), 'ar')} ${AR_MONTHS[d.getMonth()]} ${num(d.getFullYear(), 'ar')}` : `${EN_MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+}
+
 export function fmtDayW(iso: string, lang: Lang): string {
     const d = new Date(iso + 'T00:00:00');
     if (isNaN(d.getTime())) return iso;
