@@ -91,7 +91,8 @@ export async function apiCall(action: string, payload: Record<string, unknown> =
         const lblWrite = isWrite && !LOAD_LABEL.has(action);
         const gen = netGen;
         netBump(1, lblWrite, gen);
-        try { return await store(await call()); } finally { netBump(-1, lblWrite, gen); }
+        try { (window as any).__calls = (window as any).__calls || []; (window as any).__calls.push([Math.round(performance.now()), action, isWrite, !!_bg]); } catch { /* temp debug */ }
+        try { return await store(await call()); } finally { netBump(-1, lblWrite, gen); try { (window as any).__calls.push([Math.round(performance.now()), action + ':end']); } catch { /* temp debug */ } }
     };
     if (READ_ACTIONS.has(action)) return run();
     const key = action + '|' + JSON.stringify(clean);
