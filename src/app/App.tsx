@@ -787,7 +787,7 @@ export function App() {
     // foreign cache is never rendered (account switching on a shared device).
     const cacheOwner = makeCacheOwner({  });
 
-    const liveLogin = makeLiveLogin({ cacheOwner, cacheSaved, lang, lsCache, marksDirtyRef, sessSaved, setLsCache, setLsSession, setMustChange, setOffline, setRole, setSession, get applyBootstrap() { return applyBootstrap; }, get bootstrap() { return bootstrap; } });
+    const liveLogin = makeLiveLogin({ get navigate() { return navigate; }, cacheOwner, cacheSaved, lang, lsCache, marksDirtyRef, sessSaved, setLsCache, setLsSession, setMustChange, setOffline, setRole, setSession, get applyBootstrap() { return applyBootstrap; }, get bootstrap() { return bootstrap; } });
     const applyBootstrap = makeApplyBootstrap({ alertDirtyRef, attKindRef, kids, lsQueue, marksDirtyRef, marksInitRef, marksRef, setAbsenceAcks, setAlertDec, setAlertDraft, setAlertThreshold, setAssignIssues, setAttRows, setAudit, setBestEver, setClassAtt, setClsList, setCompAccess, setCompName, setCompPts, setComps, setFamTeachers, setFollowSt, setHymnAtt, setHymnGroups, setHymnLessons, setHymnProg, setHymns, setKids, setMainRoundPts, setMarks, setNamesV, setNotifLoaded, setNotifs, setParCmtDates, setParOccByType, setParentDates, setParentEvents, setParentHymnOcc, setParentKid, setParentMyKids, setParentOcc, setParentPresentOcc, setPoints, setQcats, setQuestions, setQuizAwards, setQuizOutcomes, setQuizServed, setSvcTypes, setTodayEvals, setTodayIso, setUsers, setWeek, setWeekAbs, setWeekLabels });
     // A stray not_logged_in right after login can be a momentary server lag, not a real
     // second device. Before locking the device out, wait a few seconds and confirm once
@@ -962,7 +962,7 @@ export function App() {
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
-    const changePw = makeChangePw({ bootstrap, lang, sessSaved, session, setLsSession, setMustChange, setRole });
+    const changePw = makeChangePw({ applyBootstrap, bootstrap, lang, navigate, sessSaved, session, setLsSession, setMustChange, setRole, setSession });
     const dir = lang === 'ar' ? 'rtl' : 'ltr';
     const servantCls = session?.cls || 'sky';
     // An ostaz also sees the families assigned to him, not only his bound class.
@@ -1279,7 +1279,7 @@ export function App() {
     const canManageU = makeCanManageU({ famTeachers, session });
     const aqBox = <div className="att-search">{I.search}<input data-testid="admin-search" value={aq} onChange={e => setAq(e.target.value)} placeholder={t('searchFamPh', lang)} /></div>;
     const aqm = makeAqm({ aq });
-    const nuItems = makeNuItems({ nuEmail, nuKid, nuLStage, nuLead, nuName, nuNameEn, nuRole, nuSex, parentOnlyCreator });
+    const nuItems = makeNuItems({ nuCls, nuEmail, nuKid, nuLStage, nuLead, nuName, nuNameEn, nuRole, nuSex, parentOnlyCreator });
     const [usersPg, setUsersPg] = useState(1);
     const [srvPg, setSrvPg] = useState(1);
     const [fuPg, setFuPg] = useState(1);
