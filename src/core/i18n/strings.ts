@@ -468,6 +468,8 @@ export const T = {
     svcDelKeep: { ar: 'النوع ده ليه سجل حضور. السجل كله هيفضل محفوظ، والنوع هيختفي بس من الاختيارات.', en: 'This type has attendance records. All history stays saved; the type only leaves the selectors.' },
     svcDelNone: { ar: 'النوع ده ملوش أي سجل حضور وهيتمسح نهائي.', en: 'This type has no attendance records and will be permanently removed.' },
     svcRecordsN: { ar: 'سجل محفوظ', en: 'saved records' },
+    svcRecordsNone: { ar: 'مفيش سجلات مرتبطة بالنوع ده', en: 'No records use this type' },
+    permCountLbl: { ar: 'صلاحيات', en: 'permissions' },
     attKindSchool: { ar: 'مدارس أحد', en: 'Sunday school' },
     attKindHymn: { ar: 'الألحان', en: 'Hymns' },
     calOpen: { ar: 'التقويم', en: 'Calendar' },

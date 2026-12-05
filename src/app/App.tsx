@@ -324,7 +324,7 @@ export function App() {
 
     const [qrOpen, setQrOpen] = useState(false);
     const [schedOpen, setSchedOpen] = useState<number | null>(null);
-    const { d: schedD, setD: setSchedD } = useSched((a, p) => apiCall(a, { token: session ? session.token : '', ...(p || {}) }), !!session && role !== 'parent');
+    const { d: schedD, setD: setSchedD, load: schedReload, err: schedErr, done: schedDone } = useSched((a, p) => apiCall(a, { token: session ? session.token : '', ...(p || {}) }), !!session && role !== 'parent');
     const [saved, setSaved] = useState(false);
     const [reportOpen, setReportOpen] = useState(false);
     const [demoMsg, setDemoMsg] = useState<string | null>(null);
@@ -1570,7 +1570,7 @@ export function App() {
     const retentionCard = <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="att-section-t">{lang === 'ar' ? 'الاحتفاظ بسجلات الحضور (سنة)' : 'Attendance record retention (1 year)'}</div>
         <div className="att-sub">{lang === 'ar' ? 'المقترح: سجلات الحضور وتعليقاتها وملاحظاتها اللي أقدم من سنة بس. الأطفال والأسر والحسابات والمسابقات والكوينز وسجل العمليات ما بتتلمسش.' : 'Proposed: attendance records and their comments/notes older than one year only. Kids, families, accounts, competitions, coins and the audit log are never touched.'}</div>
-        <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{lang === 'ar' ? 'المسح التلقائي (مرة كل يوم) متوقف لحد الموافقة النهائية. ده فحص بس، مفيش حاجة بتتمسح، وأي سجل هيتمسح هيتحفظ الأول 30 يوم في تبويب أرشيف مؤقت للاسترجاع، وبعدها بيتمسح هو كمان.' : 'Automatic daily cleanup is off until final approval. This is a check only. Anything removed is first kept for 30 days in a temporary archive tab for recovery, then purged too.'}</div></div>
+        <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{lang === 'ar' ? 'المسح التلقائي متوقف دلوقتي، ومفيش حاجة بتتمسح لوحدها. الفحص هنا بيوريك إيه الأقدم من المدة بس. لو شغّلت المسح، أي سجل هيتمسح هيتحفظ الأول 30 يوم في المحذوفات وينفع ترجعه، وبعدها بيتمسح نهائي.' : 'Automatic daily cleanup is off until final approval. This is a check only. Anything removed is first kept for 30 days in a temporary archive tab for recovery, then purged too.'}</div></div>
         <button type="button" className="att-btn att-btn-ghost" disabled={retBusy || !session} onClick={async () => { if (!session || retBusy) return; setRetBusy(true); const r = await attendanceData.retentionPreview({ token: session.token }).catch(() => null); setRetBusy(false); setRetPrev(r && r.ok ? { cutoff: r.cutoff, enabled: !!r.enabled, tabs: r.tabs || [] } : 'err'); }}>{retBusy ? (lang === 'ar' ? 'بيفحص...' : 'Checking...') : (lang === 'ar' ? 'افحص إيه الأقدم من سنة (من غير حذف)' : 'Check what is older than a year (no deletion)')}</button>
         {retPrev === 'err' && <div className="att-sub" style={{ color: 'var(--red)' }}>{lang === 'ar' ? 'مقدرتش أفحص دلوقتي.' : 'Could not check right now.'}</div>}
         {retPrev && retPrev !== 'err' && <div>
@@ -1840,9 +1840,9 @@ export function App() {
     const archiveScreen = ArchiveScreen({ archSel, setArchSel, archBulkAsk, setArchBulkAsk, arch: archShown, archBusy, archLoad, archPages, archPgC, archPurgeId, archType, flashMsg, lang, refresh, session, setAdminView, setArchBusy, setArchPg, setArchPurgeId, setArchType });
     const eventsScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileEvents" subKey="eventsSub">
         {session && schedD ? <EventsPage lang={lang} call={(a2, p2) => apiCall(a2, { token: session.token, ...(p2 || {}) })} role={role || ''} mine={schedD.mine} classes={clsList as any} kids={kids as any} fam={schedD.fam} svcTypes={svcTypes} stages={STAGE_NAMES as any} today={schedD.today} exc={schedD.exc as any} renderDate={(v: string, on: (x: string) => void) => <DateInput value={v} onChange={e => on(e.target.value)} />} />
-            : <div className="att-sub" style={{ textAlign: 'center', padding: 14 }}>...</div>}
+            : <div className="att-card" data-testid="events-load" style={{ textAlign: 'center' }}>{schedErr ? <><div className="att-sub" style={{ marginBottom: 8 }}>{lang === 'ar' ? 'مقدرتش أجيب مواعيد الخدمة، فشاشة الرحلات مش جاهزة دلوقتي.' : 'Could not load the service times, so this screen is not ready.'}</div><button type="button" className="att-btn att-btn-ghost" onClick={() => { void schedReload(); }}>{lang === 'ar' ? 'حاول تاني' : 'Try again'}</button></> : <div className="att-sub">{lang === 'ar' ? 'بتحمّل المواعيد…' : 'Loading the times…'}</div>}</div>}
     </AdminScreen>;
-    const adminHome = AdminHome({ admChip, admQ, adminTiles, ar, lang, role, session, setAdmChip, setAdmQ, setAdminView });
+    const adminHome = AdminHome({ admChip, admQ, adminTiles, ar, countsReady: schedDone, lang, onRetrySched: () => { void schedReload(); }, role, schedErr, session, setAdmChip, setAdmQ, setAdminView });
 
     // ---- Admin: manage service types ----
     const svcShown = svcTypes.filter(s2 => aqm(s2.name));

@@ -28,9 +28,19 @@ const addDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:0
 
 export function useSched(call: Call, enabled: boolean) {
     const [d, setD] = useState<SD | null>(null);
-    const load = React.useCallback(() => { if (!enabled) return Promise.resolve(); return call('schedGet', { _bg: true }).then((r: any) => { if (r && r.ok && r.fam) setD(r as SD); }).catch(() => {}); }, [enabled]);
-    useEffect(() => { if (!enabled) { setD(null); return; } load(); const vis = () => { if (document.visibilityState === 'visible') load(); }; document.addEventListener('visibilitychange', vis); const iv = window.setInterval(vis, 300000); return () => { document.removeEventListener('visibilitychange', vis); window.clearInterval(iv); }; }, [enabled]);
-    return { d, setD, load };
+    // A failed schedule call used to be swallowed, which made the service tile and
+    // the events screen vanish with no explanation. Keep the failure and say so.
+    const [err, setErr] = useState(false);
+    const [done, setDone] = useState(false);
+    const load = React.useCallback(() => {
+        if (!enabled) return Promise.resolve();
+        return call('schedGet', { _bg: true })
+            .then((r: any) => { if (r && r.ok && r.fam) { setD(r as SD); setErr(false); } else { setErr(true); } })
+            .catch(() => { setErr(true); })
+            .then(() => { setDone(true); }, () => { setDone(true); });
+    }, [enabled]);
+    useEffect(() => { if (!enabled) { setD(null); setDone(false); return; } load(); const vis = () => { if (document.visibilityState === 'visible') load(); }; document.addEventListener('visibilitychange', vis); const iv = window.setInterval(vis, 300000); return () => { document.removeEventListener('visibilitychange', vis); window.clearInterval(iv); }; }, [enabled]);
+    return { d, setD, load, err, done };
 }
 
 const card: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 12 };

@@ -10,6 +10,9 @@ import { canDo, role4Of } from '../../staff/domain/rolePerms';
 export interface AdminHomeProps {
     admChip: string;
     admQ: string;
+    schedErr: boolean;
+    countsReady: boolean;
+    onRetrySched: () => void;
     adminTiles: { id: "users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive"; key: keyof typeof T; icon: React.ReactNode; bg: string; }[];
     ar: boolean;
     lang: "ar" | "en";
@@ -21,7 +24,7 @@ export interface AdminHomeProps {
 }
 
 export function AdminHome(s: AdminHomeProps) {
-    const { admChip, admQ, adminTiles, ar, lang, role, session, setAdmChip, setAdmQ, setAdminView } = s;
+    const { admChip, admQ, adminTiles, ar, lang, role, session, setAdmChip, setAdmQ, setAdminView, schedErr, countsReady, onRetrySched } = s;
     const nav = useNavigate();
     return <div className="att-shell">
         <div>
@@ -93,7 +96,8 @@ export function AdminHome(s: AdminHomeProps) {
             const list = shown.filter(x => match(x) && (admChip === 'all' || (gs.find(g => g.k === admChip) || { ids: [] as string[] }).ids.includes(x.id as string))).sort((x, y) => pin(x) - pin(y) || gi(x) - gi(y));
             return <>
                 {search}
-                <div className="att-chips adm-chips" data-testid="adm-chips">{chips.map(c => <button key={c.k} type="button" className={admChip === c.k ? 'att-chip on' : 'att-chip'} onClick={() => setAdmChip(c.k)}>{lang === 'ar' ? c.ar : c.en} ({num(c.n, lang)})</button>)}</div>
+                <div className="att-chips adm-chips" data-testid="adm-chips">{chips.map(c => <button key={c.k} type="button" className={admChip === c.k ? 'att-chip on' : 'att-chip'} onClick={() => setAdmChip(c.k)}>{lang === 'ar' ? c.ar : c.en}{countsReady ? ` (${num(c.n, lang)})` : ''}</button>)}</div>
+                {schedErr && <div className="att-banner" data-testid="sched-err" style={{ marginTop: 10 }}>{I.warn}<div style={{ flex: 1 }}>{lang === 'ar' ? 'مقدرتش أجيب مواعيد الخدمة، فشاشتين مش ظاهرين دلوقتي: الخدمة والرحلات.' : 'Could not load the service times, so two screens are hidden right now: Service and Trips.'}<button type="button" className="att-btn att-btn-ghost" style={{ marginTop: 8 }} onClick={onRetrySched}>{lang === 'ar' ? 'حاول تاني' : 'Try again'}</button></div></div>}
                 <div className="att-tiles att-tiles-9 adm-grid">{list.map(x => tileBtn(x, true))}</div>
                 {!list.length && <div className="att-sub" style={{ textAlign: 'center', padding: 14 }}>{t('noSearchResults', lang)}</div>}
             </>;

@@ -79,7 +79,7 @@ export function ServiceTypesScreen(s: ServiceTypesScreenProps) {
                     <span className="att-tile-ic" style={{ background: s2.id === 'hymn' ? '#F1ECFA' : '#E8F5EE', color: s2.id === 'hymn' ? 'var(--orange)' : 'var(--green)', width: 38, height: 38, flexShrink: 0 }}>{s2.id === 'hymn' ? I.music : I.church}</span>
                     <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: 15 }}>{nm('svc', s2.id, s2.name, lang)}{s2.archived ? ` · ${t('svcArchivedB', lang)}` : ''}</div>
-                        <div className="att-sub">{num(recCount, lang)} {t('svcRecordsN', lang)}</div>
+                        <div className="att-sub">{recCount > 0 ? `${num(recCount, lang)} ${t('svcRecordsN', lang)}` : t('svcRecordsNone', lang)}</div>
                     </div>
                     {!editing && !svcSel && <button type="button" className="att-mini att-mini-ghost" onClick={() => { setSvcEdit(s2.id); setSvcDraft(s2.name); }}>{I.pencil}</button>}
                     {!editing && !svcSel && (s2.archived
