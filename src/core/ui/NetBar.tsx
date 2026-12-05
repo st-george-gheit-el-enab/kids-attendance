@@ -31,8 +31,13 @@ export function NetBar() {
         if (st.n <= 0) {
             setOn(false);
             // The app counts as loaded once a screen is actually on the page; until then the whole app is covered.
-            const t = setTimeout(() => { if (!everReady && contentSpot().hasContent) everReady = true; }, 350);
-            return () => clearTimeout(t);
+            // This also has to latch when the first render needed no call at all (all from cache), otherwise the
+            // next slow screen would be treated as a first load and cover the header and tabs.
+            if (everReady) return;
+            const iv = setInterval(() => {
+                if (contentSpot().hasContent) { everReady = true; clearInterval(iv); }
+            }, 150);
+            return () => clearInterval(iv);
         }
         const tid = setTimeout(() => setOn(true), 180);
         return () => clearTimeout(tid);
