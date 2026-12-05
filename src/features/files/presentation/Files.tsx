@@ -243,17 +243,26 @@ export const FilesParent: React.FC<{ lang: Lang; call: Call; kidName: string }> 
 // ---------------- Admin: how long files are kept ----------------
 // The server reads the whole file list to count what would be deleted, so every call costs ~2-3 s.
 // One read is kept for a minute, and the numbers already on screen are never asked for again.
+const RET_KEY = 'att.ret.v1';
+const retSaved = (): any => { try { const s = localStorage.getItem(RET_KEY); const j = s ? JSON.parse(s) : null; return j && j.months ? j : null; } catch { return null; } };
 let RET_CACHE: { at: number; data: any } | null = null;
 export const FilesAdmin: React.FC<{ lang: Lang; call: Call }> = ({ lang, call }) => {
-    const [cur, setCur] = useState(3); const [num, setNum] = useState('3'); const [unit, setUnit] = useState<'m' | 'y'>('m');
-    const [info, setInfo] = useState<{ total: number; old: number; oldBytes: number; bytes: number } | null>(null); const [ask, setAsk] = useState(false); const [msg, setMsg] = useState('');
+    const saved = useRef<any>(retSaved());
+    const sm = saved.current ? Number(saved.current.months) : 0;
+    const [cur, setCur] = useState(sm || 3);
+    const [num, setNum] = useState(sm ? (sm % 12 === 0 ? String(sm / 12) : String(sm)) : '3');
+    const [unit, setUnit] = useState<'m' | 'y'>(sm && sm % 12 === 0 ? 'y' : 'm');
+    const [info, setInfo] = useState<{ total: number; old: number; oldBytes: number; bytes: number } | null>(saved.current);
+    const [ask, setAsk] = useState(false); const [msg, setMsg] = useState('');
     const [booted, setBooted] = useState(false);
-    const infoFor = useRef<number | null>(null);
+    const infoFor = useRef<number | null>(sm || null);
     const months = Math.max(0, Math.round(Number(num) * (unit === 'y' ? 12 : 1)) || 0);
     const valid = months >= 1 && months <= 120;
     useEffect(() => {
-        const apply = (r: any) => { if (r && r.ok) { setCur(r.months); if (r.months % 12 === 0) { setUnit('y'); setNum(String(r.months / 12)); } else setNum(String(r.months)); setInfo(r); infoFor.current = r.months; } };
+        const apply = (r: any) => { if (r && r.ok) { setCur(r.months); if (r.months % 12 === 0) { setUnit('y'); setNum(String(r.months / 12)); } else setNum(String(r.months)); setInfo(r); infoFor.current = r.months; try { localStorage.setItem(RET_KEY, JSON.stringify({ months: r.months, total: r.total, old: r.old, oldBytes: r.oldBytes, bytes: r.bytes, at: Date.now() })); } catch { /* storage full or blocked */ } } };
         if (RET_CACHE && Date.now() - RET_CACHE.at < 60000) apply(RET_CACHE.data);
+        // A saved answer younger than five minutes is good enough: the counts only change when files are uploaded or the daily cleanup runs.
+        if (saved.current && Date.now() - Number(saved.current.at || 0) < 300000) { setBooted(true); return; }
         call('fileRetGet', {}).then(r => { apply(r); if (r && r.ok) RET_CACHE = { at: Date.now(), data: r }; }).catch(() => {}).finally(() => setBooted(true));
     }, []);
     useEffect(() => {
@@ -262,7 +271,7 @@ export const FilesAdmin: React.FC<{ lang: Lang; call: Call }> = ({ lang, call })
         return () => clearTimeout(t);
     }, [months, booted]);
     const mTxt = (m: number) => m % 12 === 0 ? L(lang, `${nd(m / 12, lang)} ${m / 12 === 1 ? 'سنة' : m / 12 === 2 ? 'سنتين' : 'سنين'}`, `${m / 12} year${m === 12 ? '' : 's'}`) : L(lang, `${nd(m, lang)} ${m === 1 ? 'شهر' : m === 2 ? 'شهرين' : m <= 10 ? 'شهور' : 'شهر'}`, `${m} month${m === 1 ? '' : 's'}`);
-    const save = async () => { const r = await call('fileRetSet', { months }); if (r && r.ok) { RET_CACHE = null; setCur(r.months); setAsk(false); setMsg(L(lang, 'اتحفظ. التنضيف الجاي الساعة 3 الفجر.', 'Saved. Next cleanup is at 3 AM.')); } else setMsg(L(lang, 'حصلت مشكلة، جرب تاني', 'Something went wrong, try again')); };
+    const save = async () => { const r = await call('fileRetSet', { months }); if (r && r.ok) { RET_CACHE = null; try { localStorage.removeItem(RET_KEY); } catch { /* ignore */ } setCur(r.months); setAsk(false); setMsg(L(lang, 'اتحفظ. التنضيف الجاي الساعة 3 الفجر.', 'Saved. Next cleanup is at 3 AM.')); } else setMsg(L(lang, 'حصلت مشكلة، جرب تاني', 'Something went wrong, try again')); };
     const shorter = valid && months < cur;
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }} data-testid="files-admin">
         <div className="att-card" style={card}>
