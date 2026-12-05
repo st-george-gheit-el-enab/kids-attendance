@@ -1322,14 +1322,18 @@ export function App() {
     // locked row instead of an openable list.
     const myScope = (() => {
         const me = (users as SrvUser[]).find(u => !!session && u.id === session.username);
-        const role = me && me.role ? me.role : 'servant';
-        const isAdmin = !me || role === 'admin';
-        const isLeader = !!me && role === 'servant' && !!me.leader && !!me.leaderStage;
-        const assigned = me ? famTeachers.filter(x => x.teacher === me.id).map(x => x.cls) : [];
-        const myFams = Array.from(new Set(assigned.length ? assigned : (me && me.cls ? [me.cls] : [])));
+        // A teacher's own row is not always in his users list: never treat a missing row as admin.
+        const role = me && me.role ? me.role : (session && session.role === 'admin' ? 'admin' : 'servant');
+        const isAdmin = session ? role === 'admin' : !me;
+        const sl: any = session || {};
+        const lStage = String((me && me.leaderStage) || sl.leaderStage || ''); const lSex = String((me && me.leaderSex) || sl.leaderSex || '');
+        const isLeader = !isAdmin && role === 'servant' && !!((me && me.leader) || sl.leader) && !!lStage;
+        const uid = me ? me.id : (session ? session.username : '');
+        const assigned = uid ? famTeachers.filter(x => x.teacher === uid).map(x => x.cls) : [];
+        const myFams = Array.from(new Set(assigned.length ? assigned : ((me && me.cls) || sl.cls ? [String((me && me.cls) || sl.cls)] : [])));
         const cOf = (id: string) => (clsList as any[]).find(x => x.id === id);
-        const myStage = isLeader ? String(me!.leaderStage || '') : String((myFams[0] && cOf(myFams[0]) && cOf(myFams[0]).stage) || '');
-        const mySex = isLeader ? String(me!.leaderSex || '') : String((myFams[0] && cOf(myFams[0]) && cOf(myFams[0]).sex) || '');
+        const myStage = isLeader ? lStage : String((myFams[0] && cOf(myFams[0]) && cOf(myFams[0]).stage) || '');
+        const mySex = isLeader ? lSex : String((myFams[0] && cOf(myFams[0]) && cOf(myFams[0]).sex) || '');
         return { me, isAdmin, isLeader, isTeacher: !isAdmin && !isLeader, myFams, myStage, mySex };
     })();
     const scopeSecs = makeScopeSecs({ clsList, myScope });
