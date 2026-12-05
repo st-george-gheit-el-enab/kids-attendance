@@ -22,7 +22,7 @@ const ROLES: { k: Role; ar: string; en: string; c: string; c2: string; sar: stri
     { k: 'teacher', ar: 'أستاذ', en: 'Teacher', c: '#2E9E6B', c2: '#43b883', ic: 'book', sar: 'الحضور ثابت، والباقي بمنحة من الأدمن أو أمين الخدمة، جوّه أسرته', sen: 'Attendance is fixed; the rest is granted by the admin or his service lead, inside his family' },
     { k: 'parent', ar: 'ولي أمر', en: 'Parent', c: '#7B5EA7', c2: '#9478bd', ic: '♥', sar: 'ابنه فقط', sen: 'His own child only' },
 ];
-const nd = (n: number, lang: Lang) => (lang === 'ar' ? String(n).replace(/\d/g, x => '٠١٢٣٤٥٦٧٨٩'[+x]) : String(n));
+const nd = (n: number | string, lang: Lang) => String(n); // Latin digits everywhere (his call, 2026-12-05)
 const blank = (): Record<string, boolean> => ({});
 
 export const PermView: React.FC<{ lang: Lang; policy?: Record<string, string[]>; onSave?: (role: Role, on: string[]) => Promise<boolean> }> = ({ lang, policy, onSave }) => {

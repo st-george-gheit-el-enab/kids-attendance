@@ -29,7 +29,7 @@ export function UpdateBanner({ lang }: { lang: Lang }) {
     if (!go) return null;
     const ar = lang === 'ar';
     const left = Math.max(1, 3 - Math.floor(el / 1000));
-    const digit = (n: number) => ar ? String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]) : String(n);
+    const digit = (n: number) => String(n); // Latin digits everywhere (his call, 2026-12-05)
     const phase = el < 1000 ? 1 : el < 2200 ? 2 : 3;
     const steps = ar ? ['تحميل النسخة الجديدة', 'تجهيز التطبيق', 'فتح تاني لوحده'] : ['Downloading the new version', 'Getting the app ready', 'Reopening by itself'];
     return <div className={'upd-screen' + (el >= 2900 ? ' out' : '')} role="alert" aria-busy="true" dir={ar ? 'rtl' : 'ltr'}>

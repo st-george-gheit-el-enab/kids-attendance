@@ -26,7 +26,7 @@ export function fmtDay(iso: string, lang: Lang): string {
 export function fmtDayW(iso: string, lang: Lang): string {
     const d = new Date(iso + 'T00:00:00');
     if (isNaN(d.getTime())) return iso;
-    const wd = d.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long' });
+    const wd = d.toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { weekday: 'long' });
     return wd + ' ' + fmtDay(iso, lang);
 }
 

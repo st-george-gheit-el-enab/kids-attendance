@@ -8,7 +8,7 @@ export function MonthCal({ ym, marks, sel, onPick, onNav, lang }: { ym: string; 
     const first = new Date(y, m - 1, 1); const dim = new Date(y, m, 0).getDate();
     const lead = (first.getDay() + 1) % 7; // week starts on Saturday
     const names = lang === 'ar' ? ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'] : ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr'];
-    const title = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-US', { month: 'long', year: 'numeric' }).format(first);
+    const title = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { month: 'long', year: 'numeric' }).format(first);
     const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: dim }, (_, i) => i + 1)];
     const today = cairoTodayIso();
     return <div className="att-cal" data-testid="month-cal">

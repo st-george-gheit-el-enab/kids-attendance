@@ -214,7 +214,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                     const wins = best > 0 ? filtered.filter(k => ptsOf(c.id, k.id) === best) : [];
                     const mode = c.type === 'family' ? (lang === 'ar' ? 'أسرة' : 'family') : (lang === 'ar' ? 'فرد' : 'individual');
                     return <div className="att-card" data-testid="winner-card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                        <div className="att-sub">{lang === 'ar' ? 'نظام المسابقة' : 'Mode'}: <b>{c.type === 'family' ? (lang === 'ar' ? 'أسر' : 'Families') : (lang === 'ar' ? 'أفراد' : 'Individuals')}</b> · {lang === 'ar' ? 'المشاركين' : 'Participants'}: <b>{num(n, lang)}</b> · {lang === 'ar' ? 'تايمر ٢٠ ثانية' : '20 s timer'}</div>
+                        <div className="att-sub">{lang === 'ar' ? 'نظام المسابقة' : 'Mode'}: <b>{c.type === 'family' ? (lang === 'ar' ? 'أسر' : 'Families') : (lang === 'ar' ? 'أفراد' : 'Individuals')}</b> · {lang === 'ar' ? 'المشاركين' : 'Participants'}: <b>{num(n, lang)}</b> · {lang === 'ar' ? 'تايمر 20 ثانية' : '20 s timer'}</div>
                         {role === 'admin' && n < 2 && !(c.type !== 'family' && c.subs.length === 0) && <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{lang === 'ar' ? 'لازم اتنين مشاركين على الأقل عشان المسابقة تبدأ.' : 'At least 2 participants are needed.'}</div></div>}
                         {wins.length === 0 ? <div className="att-sub">{lang === 'ar' ? 'لسه مفيش فائز (مفيش نقاط).' : 'No winner yet (no points).'}</div>
                             : wins.length === 1 ? <div style={{ fontWeight: 800, color: 'var(--orange)' }}>{lang === 'ar' ? `الفائز (${mode}): ` : `Winner (${mode}): `}{wins[0].name[lang]}{c.type !== 'family' ? ' (' + wins[0].id + ')' : ''} · {num(best, lang)} {t('ptsUnit', lang)}</div>
@@ -341,9 +341,9 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                         <div className="att-avatar" style={{ width: 30, height: 30, fontSize: 12, background: clsOf(k.cls).color }}>{k.name[lang][0]}</div>
                         <div style={{ flex: 1, fontSize: 13, fontWeight: 600 }}>{k.name[lang]}{c.type === 'family' && famMembers(k.id) ? <div className="att-sub" style={{ fontWeight: 500, fontSize: 11.5 }}>{famMembers(k.id)}</div> : null}</div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                            {!(c.id === 'main' && c.type === 'family') && <button type="button" className="att-mini att-mini-ghost" onClick={() => bumpComp(c.id, k.id, -5)}>-٥</button>}
+                            {!(c.id === 'main' && c.type === 'family') && <button type="button" className="att-mini att-mini-ghost" onClick={() => bumpComp(c.id, k.id, -5)}>-5</button>}
                             <strong style={{ fontSize: 13, minWidth: 26, textAlign: 'center' }}>{num(ptsOf(c.id, k.id), lang)}</strong>
-                            {!(c.id === 'main' && c.type === 'family') && <button type="button" className="att-mini att-mini-ghost" onClick={() => bumpComp(c.id, k.id, 5)}>+٥</button>}
+                            {!(c.id === 'main' && c.type === 'family') && <button type="button" className="att-mini att-mini-ghost" onClick={() => bumpComp(c.id, k.id, 5)}>+5</button>}
                         </div>
                     </div>)}
                 </>}
@@ -479,7 +479,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                 const diffCols = ['var(--green)', 'var(--orange)', 'var(--red)'];
                 const playCats = qcats.filter(qc => questions.some(x => x.cat === qc && (!x.comp || x.comp === compId)));
                 const stepNo = !quizCat ? 1 : (!quizDiff ? 2 : (!q ? 2 : (!quizRevealed ? 3 : 4)));
-                const guideAr = stepNo === 1 ? 'اختار الفئة اللي عايز تسأل منها' : stepNo === 2 ? (quizCat && quizDiff && !q ? 'الأسئلة دي خلصت، اختار مستوى تاني' : 'اختار المستوى: سهل أو متوسط أو صعب') : stepNo === 3 ? ('اقرا السؤال للأطفال بصوت عالي' + (c.timer ? '، وفيه ١٥ ثانية. بعدها دوس «أظهر الإجابة»' : '، وبعد ما يجاوبوا دوس «أظهر الإجابة»')) : (quizFailed ? 'الوقت خلص. دوس «السؤال اللي بعده»' : 'دوس على اسم اللي جاوب صح (ممكن أكتر من واحد)، وبعدين «السؤال اللي بعده»');
+                const guideAr = stepNo === 1 ? 'اختار الفئة اللي عايز تسأل منها' : stepNo === 2 ? (quizCat && quizDiff && !q ? 'الأسئلة دي خلصت، اختار مستوى تاني' : 'اختار المستوى: سهل أو متوسط أو صعب') : stepNo === 3 ? ('اقرا السؤال للأطفال بصوت عالي' + (c.timer ? '، وفيه 15 ثانية. بعدها دوس «أظهر الإجابة»' : '، وبعد ما يجاوبوا دوس «أظهر الإجابة»')) : (quizFailed ? 'الوقت خلص. دوس «السؤال اللي بعده»' : 'دوس على اسم اللي جاوب صح (ممكن أكتر من واحد)، وبعدين «السؤال اللي بعده»');
                 const guideEn = stepNo === 1 ? 'Pick a category to ask from' : stepNo === 2 ? 'Pick a level: easy, medium or hard' : stepNo === 3 ? 'Read the question aloud, then tap Reveal the answer' : 'Tap who answered right, then Next question';
                 const noQsAtAll = playCats.length === 0;
                 return <>
@@ -487,7 +487,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                         <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>{(lang === 'ar' ? ['الفئة', 'المستوى', 'السؤال', 'مين جاوب'] : ['Category', 'Level', 'Question', 'Who answered']).map((lb, n0) => <div key={n0} style={{ flex: 1, textAlign: 'center' }}><div style={{ height: 6, borderRadius: 4, background: n0 + 1 <= stepNo ? 'var(--orange)' : 'var(--line)' }} /><div style={{ fontSize: 11, fontWeight: n0 + 1 === stepNo ? 800 : 600, color: n0 + 1 === stepNo ? 'var(--title)' : 'var(--muted)', marginTop: 4 }}>{num(n0 + 1, lang)} {lb}</div></div>)}</div>
                         {noQsAtAll
                             ? <div style={{ fontWeight: 800, fontSize: 14.5, lineHeight: 1.7 }}>{lang === 'ar' ? (role === 'admin' ? 'لسه مفيش أسئلة. ضيف أسئلة من «بنك الأسئلة».' : 'لسه مفيش أسئلة. اطلب من المسؤول يضيفها.') : 'No questions yet. Ask the admin to add some.'}</div>
-                            : <><div style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>{lang === 'ar' ? `الخطوة ${num(stepNo, lang)} من ٤` : `Step ${stepNo} of 4`}</div>
+                            : <><div style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>{lang === 'ar' ? `الخطوة ${num(stepNo, lang)} من 4` : `Step ${stepNo} of 4`}</div>
                             <div style={{ fontWeight: 800, fontSize: 15, lineHeight: 1.7 }}>{lang === 'ar' ? guideAr : guideEn}</div></>}
                     </div>
                     <div>

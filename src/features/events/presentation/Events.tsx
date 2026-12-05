@@ -11,12 +11,12 @@ type Cls = { id: string; name: { ar: string; en: string }; color?: string; stage
 let EV_CACHE: { key: string; list: any[] } | null = null;
 export type Ev = { id: string; name: string; desc: string; type: string; date: string; from: string; to: string; stages: string[]; cls: string[]; times: Record<string, { from: string; to: string }>; price: number; pay: Record<string, number>; off: Record<string, number>; cancelled?: boolean; reason?: string };
 const L = (lang: Lang, a: string, e: string) => (lang === 'ar' ? a : e);
-const nd = (n: number | string, lang: Lang) => (lang === 'ar' ? String(n).replace(/\d/g, x => '٠١٢٣٤٥٦٧٨٩'[+x]) : String(n));
+const nd = (n: number | string, lang: Lang) => String(n); // Latin digits everywhere (his call, 2026-12-05)
 const hmN = (s: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : -1; };
 const dowOf = (iso: string) => new Date(iso + 'T12:00:00Z').getUTCDay();
 const TYPES: [string, string, string][] = [['trip', 'رحلة', 'Trip'], ['contest', 'مسابقة', 'Contest'], ['holiday', 'إجازة', 'Holiday'], ['other', 'أخرى', 'Other']];
 const tName = (t: string, lang: Lang) => { const x = TYPES.find(y => y[0] === t) || TYPES[3]; return lang === 'ar' ? x[1] : x[2]; };
-const dTxt = (iso: string, lang: Lang) => new Date(iso + 'T12:00:00').toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+const dTxt = (iso: string, lang: Lang) => new Date(iso + 'T12:00:00').toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 const money = (n: number, lang: Lang) => nd(n, lang) + ' ' + L(lang, 'جنيه', 'EGP');
 const errTxt = (e: string, lang: Lang) => e === 'conflict' ? L(lang, 'الفعالية بتتعارض مع خدمة عادية لأسرة', 'The event overlaps a regular service of a family') : e === 'no_permission' ? L(lang, 'مفيش صلاحية', 'No permission') : e === 'bad_time' ? L(lang, 'وقت النهاية لازم يكون بعد البداية', 'End time must be after start time') : e === 'no_families' ? L(lang, 'اختار أسرة واحدة على الأقل', 'Choose at least one family') : e === 'bad_name' ? L(lang, 'اكتب اسم الفعالية', 'Enter the event name') : L(lang, 'مااتحفظش. جرّب تاني.', 'Not saved. Try again.');
 
@@ -40,7 +40,7 @@ export const EventsPage: React.FC<{ lang: Lang; call: Call; role: string; mine: 
     const svcN = (id: string) => (svcTypes.find(s => s.id === id) || { name: id }).name;
     const effT = (e: Ev, c: string) => e.times[c] || { from: e.from, to: e.to };
     const realExc = (exc || []).filter(x => String(x.id).indexOf('ev:') !== 0);
-    const dayCnt = (d: string) => { const p = d.split('-'); const mn = lang === 'ar' ? ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'] : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return (lang === 'ar' ? String(Number(p[2])).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]) : String(Number(p[2]))) + ' ' + mn[Number(p[1]) - 1]; };
+    const dayCnt = (d: string) => { const p = d.split('-'); const mn = lang === 'ar' ? ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'] : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return String(Number(p[2])) + ' ' + mn[Number(p[1]) - 1]; };
     const conflicts = (e: Ev) => {
         const out: { key: string; text: string }[] = []; const done: string[] = []; const dw = dowOf(e.date);
         e.cls.forEach(c => { const t = effT(e, c); (fam[c] || []).forEach(it => { if (it.day === dw && hmN(t.from) < hmN(it.to) && hmN(it.from) < hmN(t.to)) {
@@ -96,8 +96,8 @@ export const EventsPage: React.FC<{ lang: Lang; call: Call; role: string; mine: 
 
     const formEl = form && <div className="k-card" data-testid="ev-form">
         <div className="k-h"><div>{form.id ? L(lang, 'تعديل الفعالية', 'Edit event') : L(lang, 'فعالية جديدة', 'New event')}</div></div>
-        {field(L(lang, 'الاسم', 'Name') + ' *', inp(form.name, v => setF({ name: v.slice(0, 60) }), L(lang, 'مثلًا: رحلة ٣ أديرة', 'e.g. Three monasteries trip')))}
-        {field(L(lang, 'الوصف', 'Description'), inp(form.desc, v => setF({ desc: v.slice(0, 120) }), L(lang, 'مثلًا: رحلة ٣ أديرة بـ ٢٥٠', 'e.g. 3 monasteries, 250 each')))}
+        {field(L(lang, 'الاسم', 'Name') + ' *', inp(form.name, v => setF({ name: v.slice(0, 60) }), L(lang, 'مثلًا: رحلة 3 أديرة', 'e.g. Three monasteries trip')))}
+        {field(L(lang, 'الوصف', 'Description'), inp(form.desc, v => setF({ desc: v.slice(0, 120) }), L(lang, 'مثلًا: رحلة 3 أديرة بـ 250', 'e.g. 3 monasteries, 250 each')))}
         {field(L(lang, 'النوع', 'Type'), <div className="k-seg">{TYPES.map(([id, a, e2]) => <button type="button" key={id} className={form.type === id ? 'on' : ''} onClick={() => setF({ type: id })}>{L(lang, a, e2)}</button>)}</div>)}
         {field(L(lang, 'التاريخ', 'Date'), renderDate(form.date, v => setF({ date: v })))}
         {timeRow(form.from, form.to, v => setF({ from: v }), v => setF({ to: v }))}

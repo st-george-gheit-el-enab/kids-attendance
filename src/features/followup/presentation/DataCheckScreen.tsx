@@ -95,7 +95,7 @@ export function DataCheckScreen(s: DataCheckScreenProps) {
                         const q2 = (reqAttachQ[r.id] || '').trim();
                         const autoM = matchKids(r.kidName, pool, nowY, { max: 5 });
                         const manM = q2 ? matchKids(q2, pool, nowY, { max: 6, min: 0.6 }) : [];
-                        const row = (m: Match, pre = 'req-match-') => { const x = kids.find(k => k.id === m.id); if (!x) return null; const ci: any = clsOf(x.cls); const hasG = !!(x.guardianEmail || '').trim(); const st = String(ci.stage || '—') + (ci.year && ci.stage !== 'حضانة' ? ' ' + num(ci.year, lang) : ci.stage === 'حضانة' ? ' ١' : '');
+                        const row = (m: Match, pre = 'req-match-') => { const x = kids.find(k => k.id === m.id); if (!x) return null; const ci: any = clsOf(x.cls); const hasG = !!(x.guardianEmail || '').trim(); const st = String(ci.stage || '—') + (ci.year && ci.stage !== 'حضانة' ? ' ' + num(ci.year, lang) : ci.stage === 'حضانة' ? ' 1' : '');
                             const mk = (s: string) => s === 'ok' ? ' ✓' : s === 'near' ? ' ~' : '';
                             return <div key={pre + m.id} data-testid={pre + r.id + '-' + m.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                 <span className="att-dot" style={{ background: ci.color }} />

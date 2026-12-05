@@ -120,7 +120,7 @@ export function PhoneField({ value, onChange, lang, testId, red }: { value: stri
                     : complete
                         ? (ar ? 'الرقم كامل ✓' : 'Number complete ✓')
                         : (ar ? 'باقي ' + left + ' رقم' : left + ' digit' + (left === 1 ? '' : 's') + ' left')}
-            {st.iso === 'EG' ? (ar ? ' (بعد +٢٠، من غير الصفر)' : ' (after +20, without the leading 0)') : ''}
+            {st.iso === 'EG' ? (ar ? ' (بعد +20، من غير الصفر)' : ' (after +20, without the leading 0)') : ''}
         </div>
         {open && <div data-testid={tid + '-cc-panel'} onClick={() => setOpen(false)}
             style={{ position: 'fixed', inset: 0, zIndex: 300000, background: 'rgba(8,14,28,.62)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>

@@ -13,7 +13,7 @@ type SvcT = { id: string; name: string; archived?: boolean };
 const AD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const ED = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const L = (lang: Lang, a: string, e: string) => (lang === 'ar' ? a : e);
-const nd = (n: number | string, lang: Lang) => (lang === 'ar' ? String(n).replace(/\d/g, x => '٠١٢٣٤٥٦٧٨٩'[+x]) : String(n));
+const nd = (n: number | string, lang: Lang) => String(n); // Latin digits everywhere (his call, 2026-12-05)
 const hmN = (s: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : -1; };
 export function fmtT(hm: string, lang: Lang) {
     const n = hmN(hm); if (n < 0) return hm;
@@ -61,7 +61,7 @@ const TodayTab: React.FC<{ lang: Lang; d: SD; classes: Cls[]; svcTypes: SvcT[]; 
     const chipOn = <span style={chipS('#16a34a')}>✓ {L(lang, 'النهاردة', 'Today')}</span>;
     const chipOff = (canc: boolean) => <span style={chipS(canc ? '#dc2626' : '#9aa3b2', false)} className={canc ? 'nsv' : ''}>{canc ? L(lang, 'اتلغت', 'Cancelled') : L(lang, 'مفيش خدمة', 'No service')}</span>;
     return <div className="att-card" style={card}>
-        <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}>{L(lang, 'النهاردة · ', 'Today · ')}{dayN(d.dow, lang)} {nd(d.today.slice(8), lang).replace(/^[0٠]/, '')}/{nd(d.today.slice(5, 7), lang)}</div>
+        <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}>{L(lang, 'النهاردة · ', 'Today · ')}{dayN(d.dow, lang)} {nd(d.today.slice(8), lang).replace(/^[00]/, '')}/{nd(d.today.slice(5, 7), lang)}</div>
         {svcs.length > 1 && <Seg items={svcs.map(s => s.name)} on={si} set={setSi} />}
         <Seg items={[L(lang, 'حسب المراحل', 'By stage'), L(lang, 'حسب الأسر', 'By family')]} on={mode} set={setMode} />
         <div style={{ padding: 12, borderRadius: 14, background: 'rgba(242,140,40,.12)', border: '1px solid var(--orange)', display: 'flex', gap: 10, alignItems: 'center' }}><span style={{ fontSize: 20, fontWeight: 800, color: 'var(--title)' }}>{nd(mode === 0 ? nStageOn : nOn, lang)}</span><span style={{ fontSize: 13, fontWeight: 800, color: 'var(--title)' }}>{mode === 0 ? L(lang, 'مراحل عندها خدمة النهاردة', 'stages have service today') : L(lang, 'أسرة عندها خدمة النهاردة', 'families have service today')}</span></div>
@@ -206,14 +206,14 @@ const ReportTab: React.FC<{ lang: Lang; d: SD; classes: Cls[]; kids: any[]; attR
     const [sel, setSel] = useState('');
     const cur = dates.indexOf(sel) !== -1 ? sel : dates[0] || '';
     const dIn = (v: string, on: (x: string) => void) => renderDate ? renderDate(v, on) : <input type="date" className="sch-in" value={v} onChange={e => on(e.target.value)} />;
-    const label = isDef ? L(lang, 'أسر ماتسجلتش (آخر ٣ شهور)', 'Families not recorded (last 3 months)') : okR ? L(lang, `أسر ماتسجلتش (من ${fmtD(from, lang)} إلى ${fmtD(to, lang)})`, `Families not recorded (${fmtD(from, lang)} to ${fmtD(to, lang)})`) : L(lang, 'أسر ماتسجلتش', 'Families not recorded');
+    const label = isDef ? L(lang, 'أسر ماتسجلتش (آخر 3 شهور)', 'Families not recorded (last 3 months)') : okR ? L(lang, `أسر ماتسجلتش (من ${fmtD(from, lang)} إلى ${fmtD(to, lang)})`, `Families not recorded (${fmtD(from, lang)} to ${fmtD(to, lang)})`) : L(lang, 'أسر ماتسجلتش', 'Families not recorded');
     return <div className="att-card" style={card}>
         <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }} data-testid="nr-label">{label}</div>
         <div data-testid="nr-range" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11.5, color: 'var(--muted)', fontWeight: 700, minWidth: 0 }}>{L(lang, 'من', 'From')}{dIn(from, setFrom)}</label>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11.5, color: 'var(--muted)', fontWeight: 700, minWidth: 0 }}>{L(lang, 'إلى', 'To')}{dIn(to, setTo)}</label>
         </div>
-        {!isDef && <button type="button" className="att-chip" style={{ alignSelf: 'flex-start', fontSize: 12 }} onClick={() => { setFrom(def); setTo(d.today); }}>{L(lang, 'رجّع آخر ٣ شهور', 'Back to last 3 months')}</button>}
+        {!isDef && <button type="button" className="att-chip" style={{ alignSelf: 'flex-start', fontSize: 12 }} onClick={() => { setFrom(def); setTo(d.today); }}>{L(lang, 'رجّع آخر 3 شهور', 'Back to last 3 months')}</button>}
         {!okR && <div style={{ fontSize: 12.5, color: '#dc2626', fontWeight: 700 }}>{L(lang, 'اختار تاريخ "من" قبل تاريخ "إلى"', 'Pick a "From" date before the "To" date')}</div>}
         {okR && !dates.length && <div style={{ fontSize: 13, color: 'var(--muted)' }}>{L(lang, 'مفيش أيام فيها أسرة ماتسجلتش.', 'No day with a family not recorded.')}</div>}
         {dates.length > 0 && <>

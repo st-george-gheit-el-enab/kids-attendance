@@ -25,7 +25,7 @@ export function ageOn(dobIso: string | undefined | null, todayIso: string): numb
     if (tm < bm || (tm === bm && td < bd)) a--;
     return a >= 0 && a < 130 ? a : null;
 }
-/** "٩ سنين", "سنتين", "١١ سنة", "Not set" ... Never guesses: unknown stays unknown. */
+/** "9 سنين", "سنتين", "11 سنة", "Not set" ... Never guesses: unknown stays unknown. */
 export function ageLabel(dobIso: string | undefined | null, todayIso: string, lang: 'ar' | 'en', fmt: (n: number) => string): string {
     const a = ageOn(dobIso, todayIso);
     if (a === null) return lang === 'ar' ? 'غير محدد' : 'Not set';

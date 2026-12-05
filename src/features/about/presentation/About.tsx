@@ -45,7 +45,7 @@ export function ContactForm({ lang }: { lang: Lang }) {
         if (!/^\d{1,3}$/.test(ag) || Number(ag) < 1 || Number(ag) > 120) e.age = ar ? 'اكتب السن بالأرقام.' : 'Write the age in numbers.';
         // Format check only (length + mobile prefix for Egypt): never a claim that the number is reachable.
         const pst = phoneStatus(phone);
-        if (pst.empty || pst.over || (pst.iso === 'EG' ? !pst.complete : !pst.complete && !pst.badPrefix)) e.phone = pst.iso === 'EG' ? (ar ? 'رقم الموبايل لازم يبقى ١٠ أرقام بعد +٢٠ ويبدأ بـ ١٠ أو ١١ أو ١٢ أو ١٥. راجعه.' : 'Egyptian mobile must be 10 digits after +20, starting 10, 11, 12 or 15. Check it.') : (ar ? 'رقم التليفون مش صح. راجعه.' : 'The phone number does not look right. Check it.');
+        if (pst.empty || pst.over || (pst.iso === 'EG' ? !pst.complete : !pst.complete && !pst.badPrefix)) e.phone = pst.iso === 'EG' ? (ar ? 'رقم الموبايل لازم يبقى 10 أرقام بعد +20 ويبدأ بـ 10 أو 11 أو 12 أو 15. راجعه.' : 'Egyptian mobile must be 10 digits after +20, starting 10, 11, 12 or 15. Check it.') : (ar ? 'رقم التليفون مش صح. راجعه.' : 'The phone number does not look right. Check it.');
         if (msg.trim().length < 5) e.msg = ar ? 'اكتب رسالتك.' : 'Write your message.';
         return e;
     };
@@ -235,7 +235,7 @@ export function OwnerScreen({ lang, dark, setDark, setLang, onBack }: { lang: La
             <div dir={ar ? 'rtl' : 'ltr'} style={{ fontSize: 14, lineHeight: 1.9, textAlign: ar ? 'right' : 'left', display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {ar
                     ? <>
-                        <div>بيشوي عادل مطور تطبيقات Flutter، ومن أبناء الكنيسة. بيشتغل على تطبيقات الموبايل والويب من أكتر من ٣ سنين، وبيحب يبني حاجات بسيطة وسريعة الناس تستخدمها كل يوم من غير تعقيد.</div>
+                        <div>بيشوي عادل مطور تطبيقات Flutter، ومن أبناء الكنيسة. بيشتغل على تطبيقات الموبايل والويب من أكتر من 3 سنين، وبيحب يبني حاجات بسيطة وسريعة الناس تستخدمها كل يوم من غير تعقيد.</div>
                         <div>التطبيق ده هو اللي بناه بنفسه، من أول شاشة لحد السيرفر، عشان خدمة أطفال الكنيسة تلاقي كل حاجة في مكان واحد، ويوفّر على المسؤولين والأساتذة وقت ومجهود كل جمعة.</div>
                         <div>وبيدرس ماجستير علوم الحاسب في الأكاديمية العربية للعلوم والتكنولوجيا.</div>
                     </>

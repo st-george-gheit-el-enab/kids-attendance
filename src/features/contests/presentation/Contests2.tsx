@@ -175,7 +175,7 @@ function Contest(p: Ct2Props & { id: string; label: (mode: string, p: P) => P; c
     const lvlNames = [T(lang, 'سهل', 'Easy'), T(lang, 'متوسط', 'Medium'), T(lang, 'صعب', 'Hard')];
     const guide = stepNo === 1 ? T(lang, 'اختار الفئة اللي عايز تسأل منها', 'Pick a category to ask from')
         : stepNo === 2 ? (cat && lvl && !q ? T(lang, 'الأسئلة دي خلصت، اختار مستوى تاني', 'These questions are finished, pick another level') : T(lang, 'اختار المستوى: سهل أو متوسط أو صعب', 'Pick a level: easy, medium or hard'))
-            : stepNo === 3 ? T(lang, 'اقرا السؤال بصوت عالي، وفيه ٢٠ ثانية. بعدها دوس «أظهر الإجابة»', 'Read the question aloud, you have 20 seconds. Then tap Reveal the answer')
+            : stepNo === 3 ? T(lang, 'اقرا السؤال بصوت عالي، وفيه 20 ثانية. بعدها دوس «أظهر الإجابة»', 'Read the question aloud, you have 20 seconds. Then tap Reveal the answer')
                 : (failed ? T(lang, 'الوقت خلص. دوس «السؤال اللي بعده»', 'Time is up. Tap Next question') : T(lang, 'اختار مين جاوب صح (ممكن أكتر من واحد)، وبعدين «السؤال اللي بعده»', 'Pick who answered right (more than one is fine), then Next question'));
     const togglePick = (ref: string) => setWho(w => { const cur = w || []; const nx = cur.includes(ref) ? cur.filter(x => x !== ref) : [...cur, ref]; return nx.length ? nx : null; });
     const next = () => {
@@ -248,7 +248,7 @@ function Contest(p: Ct2Props & { id: string; label: (mode: string, p: P) => P; c
                 <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>{(lang === 'ar' ? ['الفئة', 'المستوى', 'السؤال', 'مين جاوب'] : ['Category', 'Level', 'Question', 'Who answered']).map((lb, n0) => <div key={n0} style={{ flex: 1, textAlign: 'center' }}><div style={{ height: 6, borderRadius: 4, background: n0 + 1 <= stepNo ? 'var(--orange)' : 'var(--line)' }} /><div style={{ fontSize: 11, fontWeight: n0 + 1 === stepNo ? 800 : 600, color: n0 + 1 === stepNo ? 'var(--title)' : 'var(--muted)', marginTop: 4 }}>{num(n0 + 1, lang)} {lb}</div></div>)}</div>
                 {playCats.length === 0 ? <div style={{ fontWeight: 800, fontSize: 14.5, lineHeight: 1.7 }}>{T(lang, 'لسه مفيش أسئلة.', 'No questions yet.')}</div>
                     : rows.length === 0 ? <div style={{ fontWeight: 800, fontSize: 14.5, lineHeight: 1.7 }}>{T(lang, 'ضيف المشتركين الأول (تعديل).', 'Add the participants first (Edit).')}</div>
-                        : <><div style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>{T(lang, `الخطوة ${num(stepNo, lang)} من ٤`, `Step ${stepNo} of 4`)}</div><div style={{ fontWeight: 800, fontSize: 15, lineHeight: 1.7 }}>{guide}</div></>}
+                        : <><div style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>{T(lang, `الخطوة ${num(stepNo, lang)} من 4`, `Step ${stepNo} of 4`)}</div><div style={{ fontWeight: 800, fontSize: 15, lineHeight: 1.7 }}>{guide}</div></>}
             </div>
             {playCats.length > 0 && rows.length > 0 && <>
                 <div><div className="att-mini" style={{ marginBottom: 4 }}>{T(lang, 'اختار الفئة', 'Pick a category')}</div>

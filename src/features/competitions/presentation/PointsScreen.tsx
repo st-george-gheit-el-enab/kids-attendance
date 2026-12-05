@@ -50,11 +50,11 @@ export function PointsScreen(s: PointsScreenProps) {
                     <button type="button" className="att-chip" onClick={() => setPtsSel(null)}>{ar ? 'إلغاء' : 'Cancel'}</button>
                 </div>
                 <button type="button" className="att-btn att-btn-orange" disabled={!ptsSel.length || !!ptsBusy} style={{ opacity: ptsSel.length ? 1 : .45 }} onClick={async () => {
-                    const pick = ptsSel.slice(); if (!window.confirm(ar ? `تدّي ٥ نقط لـ ${num(pick.length, lang)} طفل؟` : `Give 5 points to ${pick.length} kids?`)) return;
+                    const pick = ptsSel.slice(); if (!window.confirm(ar ? `تدّي 5 نقط لـ ${num(pick.length, lang)} طفل؟` : `Give 5 points to ${pick.length} kids?`)) return;
                     setPtsBusy('bulk');
                     for (const id of pick) { setPoints(p => ({ ...p, [id]: p[id] + 5 })); if (session) await runMut('addPoints', { code: id, delta: 5 }); }
                     setPtsBusy(null); setPtsSel(null);
-                }}>{ar ? 'إدّي ٥ نقط للمحددين' : 'Give 5 points to selected'}</button>
+                }}>{ar ? 'إدّي 5 نقط للمحددين' : 'Give 5 points to selected'}</button>
             </div>; })()}
         {aq.trim() && [...kids].filter(k => aqm(k.name[lang], k.id)).length === 0 && <Empty ic={I.search} text={t('noSearchResults', lang)} />}
         {ptsAll.slice((ptsPgC - 1) * PAGE_SIZE, ptsPgC * PAGE_SIZE).map((k, i) => <div className="att-kid" key={k.id} onClick={ptsSel !== null ? () => setPtsSel(v => (v || []).includes(k.id) ? (v || []).filter(x => x !== k.id) : [...(v || []), k.id]) : () => setSelectedKid(k)} style={ptsSel !== null ? { cursor: 'pointer', outline: (ptsSel || []).includes(k.id) ? '2px solid var(--orange)' : 'none', background: (ptsSel || []).includes(k.id) ? 'var(--soft, #FFF3E3)' : undefined } : { cursor: 'pointer' }}>
