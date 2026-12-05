@@ -1310,7 +1310,9 @@ export function App() {
     const srvRoleOf = makeSrvRoleOf({  });
     const srvStageOf = makeSrvStageOf({ clsList });
     const srvLeaderOnly = !!session && session.role !== 'admin' && !!session.leader;
-    const srvShown = users.filter(u => (!srvLeaderOnly || srvStageOf(u) === (session ? session.leaderStage || '' : '')) && aqm(u.name[lang], u.id, u.staffId || '') && (svRoles.length === 0 || svRoles.includes(srvRoleOf(u))) && (svStages.length === 0 || (!!srvStageOf(u) && svStages.includes(srvStageOf(u)))) && (svFams.length === 0 || (!!u.cls && svFams.includes(u.cls))) && (svYears.length === 0 || (!!u.cls && yearOk(clsList.find((c: any) => c.id === u.cls) || {}, svStages, svYears))) && (svGnd === 'all' || genderKey(u.sex) === svGnd));
+    const srvSelf = !!session && session.role !== 'admin' && !!session.leader;
+    const srvIsMe = (u: any) => srvSelf && [u.id, u.staffId, u.email, u.username].some(v => String(v || '').toLowerCase() === String(session.username).toLowerCase());
+    const srvShown = users.filter(u => !srvIsMe(u) && (!srvLeaderOnly || srvStageOf(u) === (session ? session.leaderStage || '' : '')) && aqm(u.name[lang], u.id, u.staffId || '') && (svRoles.length === 0 || svRoles.includes(srvRoleOf(u))) && (svStages.length === 0 || (!!srvStageOf(u) && svStages.includes(srvStageOf(u)))) && (svFams.length === 0 || (!!u.cls && svFams.includes(u.cls))) && (svYears.length === 0 || (!!u.cls && yearOk(clsList.find((c: any) => c.id === u.cls) || {}, svStages, svYears))) && (svGnd === 'all' || genderKey(u.sex) === svGnd));
     const srvPages = Math.max(1, Math.ceil(srvShown.length / PAGE_SIZE));
     const srvPgC = Math.min(srvPg, srvPages);
     const srvChip = makeSrvChip({  });
