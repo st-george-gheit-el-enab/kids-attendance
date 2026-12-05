@@ -15,6 +15,7 @@ export function makeRoleChipLbl(s: makeRoleChipLblDeps) {
     return (su: any) => {
         if (su.role === 'parent') return t('roleParent', lang);
         if (su.role === 'admin') return t('admin', lang);
+        if (su.priest) return lang === 'ar' ? 'أب كاهن' : 'Priest';
         if (su.leader) return t('leaderChip', lang) + (su.leaderStage ? ' · ' + (su.leaderStage === 'شباب' ? stageLbl(su.leaderStage) : stageLbl(su.leaderStage) + ' ' + sexLbl(su.leaderSex || '')) : '');
         const fams = [...new Set(famTeachers.filter(x => x.teacher === su.id).map(x => x.cls))];
         if (!fams.length) return t('servant', lang);
