@@ -294,6 +294,7 @@ export function UsersScreen(s: UsersScreenProps) {
                             const lead = u.leader && u.role !== 'admin';
                             const st = lead ? String(u.leaderStage || '') : String((fc && fc.stage) || '');
                             const sx = lead ? String(u.leaderSex || '') : String((fc && fc.sex) || '');
+                            if (u.role === 'admin') return <span className="att-perm" data-testid={'user-scope-' + u.id}>{t('allClasses', lang)}</span>;
                             if (!st && !sx) return null;
                             return <span className="att-perm" data-testid={'user-scope-' + u.id}>{stageLbl(st)}{sx ? ' · ' + sexLbl(sx) : ''}</span>; })()}
                     </div>
