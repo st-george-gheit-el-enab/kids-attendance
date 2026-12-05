@@ -23,6 +23,7 @@ export interface DayLogScreenProps {
     dlAllMode: boolean;
     dlCalOpen: boolean;
     dlData: any;
+    dlLoaded: boolean;
     dlEmpty: string[];
     dlFilesTick: number;
     dlFilter: { stages: string[]; sex: "" | "\u0648\u0644\u0627\u062F" | "\u0628\u0646\u0627\u062A"; fams: string[]; years?: string[]; };
@@ -54,7 +55,7 @@ export interface DayLogScreenProps {
 }
 
 export function DayLogScreen(s: DayLogScreenProps) {
-    const { chainMut, clsList, cmtFor, cmtTxt, dayLogDate, dayLogDates, dlAllMode, dlCalOpen, dlData, dlEmpty, dlFilesTick, dlFilter, dlForms, dlScope, dlShowEmpty, dlShown, dlStageOpts, effCan, filesCall, hymnAtt, hymnGroupOf, kids, lang, reloadDayLog, role, runMut, session, setCmtFor, setCmtTxt, setDayLogDate, setDlCalOpen, setDlDataRaw, setDlFilesTick, setDlFilter, setDlForms, setDlShowEmpty, setSelectedKid } = s;
+    const { chainMut, clsList, cmtFor, cmtTxt, dayLogDate, dayLogDates, dlAllMode, dlCalOpen, dlData, dlLoaded, dlEmpty, dlFilesTick, dlFilter, dlForms, dlScope, dlShowEmpty, dlShown, dlStageOpts, effCan, filesCall, hymnAtt, hymnGroupOf, kids, lang, reloadDayLog, role, runMut, session, setCmtFor, setCmtTxt, setDayLogDate, setDlCalOpen, setDlDataRaw, setDlFilesTick, setDlFilter, setDlForms, setDlShowEmpty, setSelectedKid } = s;
     return <div className="att-shell">
         <div>
             <div className="att-title" style={{ fontSize: 20, display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ color: 'var(--orange)', display: 'inline-flex' }}>{I.sheet}</span>{T.tabs.daylog[lang]}</div>
@@ -142,6 +143,6 @@ export function DayLogScreen(s: DayLogScreenProps) {
             </div>;
         })}
         {dlEmpty.length > 0 && <button type="button" className="att-card" data-testid="dl-empty" onClick={() => setDlShowEmpty(v => !v)} style={{ textAlign: 'center', cursor: 'pointer', border: 'none', fontWeight: 700, color: 'var(--title)' }}>{lang === 'ar' ? `${num(dlEmpty.length, lang)} أسر من غير تسجيل اليوم` : `${dlEmpty.length} families with no records`} <span style={{ color: 'var(--orange)' }}>· {dlShowEmpty ? (lang === 'ar' ? 'إخفاء' : 'Hide') : (lang === 'ar' ? 'إظهار' : 'Show')}</span></button>}
-        {session && session.role !== 'parent' && <FilesStaff key={dlFilesTick} lang={lang} call={filesCall} date={dayLogDate} kids={kids as any} classes={clsList as any} admin={role === 'admin'} onPickDate={setDayLogDate} />}
+        {session && session.role !== 'parent' && dlLoaded && <FilesStaff key={dlFilesTick} lang={lang} call={filesCall} date={dayLogDate} kids={kids as any} classes={clsList as any} admin={role === 'admin'} onPickDate={setDayLogDate} />}
     </div>;
 }
