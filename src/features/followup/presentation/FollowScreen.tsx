@@ -103,7 +103,7 @@ export function FollowScreen(s: FollowScreenProps) {
         </div>}
         {fuTabV !== 'cal' && <>
         <div className="att-sub" style={{ margin: 0 }}>{fuTabV === 'need' ? (ar ? `الأطفال اللي غابوا ${num(alertThreshold, lang)} مرات ورا بعض أو أكتر. دوس اتصال أو زيارة وسجّل اللي حصل.` : `Kids who missed ${alertThreshold} or more in a row. Tap Call or Visit and record what happened.`) : (ar ? 'كل الأطفال. دوس اتصال أو زيارة لأي طفل.' : 'All kids. Tap Call or Visit for any kid.')}</div>
-        <AttFilter lang={lang} testid="fu-filter" secs={scopeSecs([
+        <AttFilter lang={lang} testid="fu-filter" chips secs={scopeSecs([
             gndSec(lang, fuGnd, setFuGnd),
             { key: 'stage', label: ar ? 'المرحلة' : 'Stage', allLabel: ar ? 'كل المراحل' : 'All stages', allOn: fuStages.length === 0, onAll: () => { setFuStages([]); setFuYears([]); setFuFams([]); }, opts: Array.from(new Set((clsList as any[]).map(c => String(c.stage || '')).filter(Boolean))).map(st => ({ id: st, label: st })), sel: fuStages, onToggle: id => setFuStages(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]) },
             yearSec(lang, clsList as any[], fuStages, fuYears, setFuYears, setFuFams),
