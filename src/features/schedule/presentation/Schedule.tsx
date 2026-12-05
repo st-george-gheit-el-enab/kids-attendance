@@ -34,10 +34,10 @@ export function useSched(call: Call, enabled: boolean) {
     const [done, setDone] = useState(false);
     const load = React.useCallback(() => {
         if (!enabled) return Promise.resolve();
-        // If the call neither answers nor fails, stop waiting after a few seconds and
+        // If the call neither answers nor fails, stop waiting after twenty seconds (Apps Script often needs 4-8s when cold) and
         // say so, so the hub is never stuck without counts or an explanation.
         let settled = false;
-        const cap = window.setTimeout(() => { if (!settled) { settled = true; setErr(true); setDone(true); } }, 6000);
+        const cap = window.setTimeout(() => { if (!settled) { settled = true; setErr(true); setDone(true); } }, 20000);
         return call('schedGet', { _bg: true })
             .then((r: any) => { if (r && r.ok && r.fam) { setD(r as SD); setErr(false); } else { setErr(true); } })
             .catch(() => { setErr(true); })
