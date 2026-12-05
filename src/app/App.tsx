@@ -317,7 +317,7 @@ export function App() {
     const [bdYears, setBdYears] = useState<string[]>([]);
     const [bdGnd, setBdGnd] = useState<'all' | 'm' | 'f'>('all');
     const fuLoad = makeFuLoad({ role, session, setAddrs, setFuRows });
-    useEffect(() => { fuLoad(); }, [session && session.token, role]);
+
     const [qrOpen, setQrOpen] = useState(false);
     const [schedOpen, setSchedOpen] = useState<number | null>(null);
     const { d: schedD, setD: setSchedD } = useSched((a, p) => apiCall(a, { token: session ? session.token : '', ...(p || {}) }), !!session && role !== 'parent');
@@ -332,6 +332,13 @@ export function App() {
     const [, setNamesV] = useState(0);
     const [hymnLessons, setHymnLessons] = useState<string[]>([]);
     const [adminView, setAdminView] = useState<'home' | 'names' | 'users' | 'kids' | 'families' | 'compaccess' | 'svcs' | 'srvatt' | 'lessons' | 'follow' | 'dcheck' | 'events' | 'bdays' | 'broadcast' | 'points' | 'settings' | 'reports' | 'sched' | 'files' | 'perms' | 'archive'>('home');
+    // Follow-up visits and addresses are only used by the follow-up screen, the address card on a
+    // kid, and the parent's address card. Loading them on every open cost 9.6 s of server time on
+    // screens that never show them (سجل اليوم، الحضور، الإحصائيات).
+    useEffect(() => {
+        if (!session) return;
+        if (adminView === 'follow' || selectedKid || role === 'parent') fuLoad();
+    }, [session && session.token, role, adminView, selectedKid && selectedKid.id]);
     const [expandedUser, setExpandedUser] = useState<string | null>(null);
     const [nuName, setNuName] = useState('');
     const [nuEmail, setNuEmail] = useState('');
