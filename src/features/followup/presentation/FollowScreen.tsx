@@ -109,7 +109,7 @@ export function FollowScreen(s: FollowScreenProps) {
             // r194: المرحلة → النوع → السنة → الأسرة, each list driven by the choice before it.
             const stOf = (k: any) => { const c = (clsList as any[]).find(x => x.id === k.cls); return (c && c.stage) || ''; };
             const yrOf = (k: any) => { const c = (clsList as any[]).find(x => x.id === k.cls); if (!c || !c.stage || c.stage === 'حضانة') return ''; return String(c.stage) + '|' + (Number(c.year) || 0); };
-            const rows = (fuBase as any[]).map(k => ({ stage: stOf(k), gnd: genderKey(k.sex) || '', year: yrOf(k), fam: k.cls || '' }));
+            const rows = (kids as any[]).map(k => ({ stage: stOf(k), gnd: genderKey(k.sex) || '', year: yrOf(k), fam: k.cls || '' }));
             const sel = { stage: fuStages, gnd: fuGnd === 'all' ? [] : [fuGnd as string], year: fuYears, fam: fuFams };
             const fStage = facetMap(rows, sel, 'stage'), fGnd = facetMap(rows, sel, 'gnd'), fYear = facetMap(rows, sel, 'year'), fFam = facetMap(rows, sel, 'fam');
             const yBase = yearSec(lang, clsList as any[], fuStages, fuYears, setFuYears, setFuFams);
