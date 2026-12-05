@@ -115,7 +115,8 @@ export function FollowScreen(s: FollowScreenProps) {
             const yBase = yearSec(lang, clsList as any[], fuStages, fuYears, setFuYears, setFuFams);
             const ySec: FSec = { ...yBase, opts: yBase.opts.filter(o => fYear.has(o.id)).map(o => ({ ...o, count: fYear.get(o.id) })) };
             // r196: a stage with no school years (حضانة) hides the year dropdown instead of showing it empty.
-            const noYearStage = fuStages.length > 0 && !fuStages.some(st => (clsList as any[]).some((c: any) => String(c.stage) === st && Number(c.year) > 0));
+            const yearStages = new Set(yBase.opts.map(o => String(o.id).split('|')[0]));
+            const noYearStage = fuStages.length > 0 && !fuStages.some(st => yearStages.has(st));
             const tStage = (id: string) => {
                 const next = fuStages.includes(id) ? fuStages.filter(x => x !== id) : [...fuStages, id];
                 setFuStages(next);

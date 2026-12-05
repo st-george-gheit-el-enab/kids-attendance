@@ -65,7 +65,8 @@ export function ServantAttendanceScreen(s: ServantAttendanceScreenProps) {
             const yBase = yearSec(lang, clsList as any[], svStages, svYears, setSvYears, v => { setSvFams(v); setSrvSaved(false); });
             const ySec: FSec = { ...yBase, opts: yBase.opts.filter(o => fYear.has(o.id)).map(o => ({ ...o, count: fYear.get(o.id) })) };
             // r196: a stage with no school years (حضانة) hides the year dropdown instead of showing it empty.
-            const noYearStage = svStages.length > 0 && !svStages.some(st => (clsList as any[]).some((c: any) => String(c.stage) === st && Number(c.year) > 0));
+            const yearStages = new Set(yBase.opts.map(o => String(o.id).split('|')[0]));
+            const noYearStage = svStages.length > 0 && !svStages.some(st => yearStages.has(st));
             const tStage = (id: string) => {
                 const next = svStages.includes(id) ? svStages.filter(x => x !== id) : [...svStages, id];
                 setSvStages(next);
