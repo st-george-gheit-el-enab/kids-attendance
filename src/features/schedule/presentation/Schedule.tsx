@@ -37,7 +37,7 @@ export function useSched(call: Call, enabled: boolean) {
         // If the call neither answers nor fails, stop waiting after twenty seconds (Apps Script often needs 4-8s when cold) and
         // say so, so the hub is never stuck without counts or an explanation.
         let settled = false;
-        const cap = window.setTimeout(() => { if (!settled) { settled = true; setErr(true); setDone(true); } }, 20000);
+        const cap = window.setTimeout(() => { if (!settled) { setDone(true); } }, 8000);
         // One quiet retry: the first call right after sign-in can fail once and work a moment later.
         const once = () => call('schedGet', { _bg: true }).then((r: any) => { if (r && r.ok && r.fam) return r; throw new Error('sched'); });
         return once().catch(() => new Promise<any>(res => window.setTimeout(res, 1500)).then(once))
