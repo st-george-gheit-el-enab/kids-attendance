@@ -103,7 +103,7 @@ export const T = {
     dcheckSub: { ar: 'تسجيلات غريبة بتحتاج مراجعة', en: 'Odd records to review' },
     tileArchive: { ar: 'المحذوفات', en: 'Deletion archive' },
     archiveSub: { ar: 'العناصر المحذوفة بتتسجل هنا وينفع ترجعها في أي وقت. الحذف النهائي بيشيلها تمامًا ومش بيتراجع فيه.', en: 'Deleted items are kept here and can be restored any time. Final deletion removes them for good.' },
-    alertsTitle: { ar: 'إشعارات', en: 'Notifications' },
+    alertsTitle: { ar: 'تنبيهات البيانات', en: 'Data alerts' },
     alertsSub: { ar: 'كل تنبيه بيقول السبب — راجعه وقرر', en: 'Each alert shows the reason — review and decide' },
     tileEvents: { ar: 'الرحلات', en: 'Events' },
     eventsSub: { ar: 'رحلة أو مسابقة أو إجازة وتأثيرها على الحضور', en: 'Trips, contests, holidays and how they change attendance' },
