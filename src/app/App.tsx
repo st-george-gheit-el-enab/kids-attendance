@@ -814,7 +814,7 @@ export function App() {
         const tok = session.token;
         const pull = async () => { if (document.visibilityState !== 'visible' || netPending > 0) return; try { const r = await notificationsData.notifList({ token: tok, _bg: true }); if (r && r.ok) setNotifLoaded(true); if (r && r.ok) setNotifs(prev => { const first: any[] = r.items || []; const ids: Record<string, boolean> = {}; first.forEach(x => { ids[x.id] = true; }); const extra = prev.items.slice(first.length).filter(x => !ids[x.id]); return { items: sortNotes([...first, ...extra]), unread: r.unread || 0, more: extra.length ? prev.more : !!r.more }; }); } catch { /* offline */ } };
         const boot = window.setTimeout(pull, 2200);
-        const iv = window.setInterval(pull, 120000);
+        const iv = window.setInterval(pull, 300000);
         const vis = () => { const now = Date.now(); if (now - lastPull.current < 45000) return; lastPull.current = now; pull(); };
         document.addEventListener('visibilitychange', vis);
         return () => { window.clearTimeout(boot); window.clearInterval(iv); document.removeEventListener('visibilitychange', vis); };
@@ -1039,7 +1039,7 @@ export function App() {
         if (!session || !API_URL) return;
         const tok = session.token;
         const check = () => { authData.session({ token: tok, _bg: true }).then(async r => { if (r && r.error === 'not_logged_in' && (await confirmKick(tok))) doKick(); }).catch(() => {}); };
-        const iv = setInterval(check, 90000);
+        const iv = setInterval(check, 300000);
         const vis = () => {
             if (document.visibilityState !== 'visible') return;
             // Calls that died while the app was in the background must not hold the screen.
