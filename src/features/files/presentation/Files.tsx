@@ -255,6 +255,7 @@ export const FilesAdmin: React.FC<{ lang: Lang; call: Call }> = ({ lang, call })
     const [info, setInfo] = useState<{ total: number; old: number; oldBytes: number; bytes: number } | null>(saved.current);
     const [ask, setAsk] = useState(false); const [msg, setMsg] = useState('');
     const [booted, setBooted] = useState(false);
+    const [touched, setTouched] = useState(false);
     const infoFor = useRef<number | null>(sm || null);
     const months = Math.max(0, Math.round(Number(num) * (unit === 'y' ? 12 : 1)) || 0);
     const valid = months >= 1 && months <= 120;
@@ -276,19 +277,19 @@ export const FilesAdmin: React.FC<{ lang: Lang; call: Call }> = ({ lang, call })
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }} data-testid="files-admin">
         <div className="att-card" style={card}>
             <div className="att-title" style={{ fontSize: 16 }}>{L(lang, 'مدة حفظ الملفات', 'How long files are kept')}</div>
-            <div style={sub}>{L(lang, 'دلوقتي بنحتفظ بالملفات: ', 'Right now files are kept for: ')}<b>{mTxt(cur)}</b></div>
+            <div style={sub}>{L(lang, 'دلوقتي بنحتفظ بالملفات: ', 'Right now files are kept for: ')}<b>{info ? mTxt(cur) : '—'}</b></div>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'nowrap' }}>
-                <div style={{ flex: '0 0 84px', width: 84 }}><input className="sch-in" data-testid="ret-num" type="text" inputMode="numeric" pattern="[0-9]*" value={num} onChange={e => { setNum(e.target.value.replace(/[^0-9]/g, '').slice(0, 3)); setAsk(false); }} style={{ width: '100%', minWidth: 0, textAlign: 'center' }} aria-label={L(lang, 'المدة', 'Length')} /></div>
+                <div style={{ flex: '0 0 84px', width: 84 }}><input className="sch-in" data-testid="ret-num" type="text" inputMode="numeric" pattern="[0-9]*" value={info || touched ? num : ''} placeholder="—" onChange={e => { setTouched(true); setNum(e.target.value.replace(/[^0-9]/g, '').slice(0, 3)); setAsk(false); }} style={{ width: '100%', minWidth: 0, textAlign: 'center' }} aria-label={L(lang, 'المدة', 'Length')} /></div>
                 <div role="group" data-testid="ret-unit" style={{ display: 'flex', gap: 8, flex: '0 0 auto' }}>
-                    <button type="button" aria-pressed={unit === 'm'} style={{ ...btn(unit === 'm'), whiteSpace: 'nowrap', minWidth: 76 }} onClick={() => { setUnit('m'); setAsk(false); }}>{L(lang, 'شهور', 'Months')}</button>
-                    <button type="button" aria-pressed={unit === 'y'} style={{ ...btn(unit === 'y'), whiteSpace: 'nowrap', minWidth: 76 }} onClick={() => { setUnit('y'); setAsk(false); }}>{L(lang, 'سنين', 'Years')}</button>
+                    <button type="button" aria-pressed={unit === 'm'} style={{ ...btn(unit === 'm'), whiteSpace: 'nowrap', minWidth: 76 }} onClick={() => { setTouched(true); setUnit('m'); setAsk(false); }}>{L(lang, 'شهور', 'Months')}</button>
+                    <button type="button" aria-pressed={unit === 'y'} style={{ ...btn(unit === 'y'), whiteSpace: 'nowrap', minWidth: 76 }} onClick={() => { setTouched(true); setUnit('y'); setAsk(false); }}>{L(lang, 'سنين', 'Years')}</button>
                 </div>
             </div>
             {!valid && <div style={{ fontSize: 12.5, color: '#dc2626', fontWeight: 700 }}>{L(lang, 'من شهر لحد 10 سنين', 'From 1 month up to 10 years')}</div>}
             {valid && info && <div style={{ fontSize: 13, fontWeight: 700, background: 'rgba(242,140,40,.10)', borderRadius: 12, padding: '10px 12px' }}>{info.old ? L(lang, `هيتمسح ${nd(info.old, lang)} ملف (${sizeTxt(info.oldBytes, lang)}) من اللي اترفع قبل ${mTxt(months)}. التنضيف كل يوم 3 الفجر.`, `${info.old} file(s) (${sizeTxt(info.oldBytes, lang)}) uploaded more than ${mTxt(months)} ago will be deleted. Cleanup runs every day at 3 AM.`) : L(lang, 'مفيش ملفات هتتمسح بالمدة دي. التنضيف كل يوم 3 الفجر.', 'No files would be deleted with this length. Cleanup runs every day at 3 AM.')}</div>}
             {shorter && ask && <div style={{ border: '1px solid #dc2626', borderRadius: 12, padding: 12, fontSize: 13, fontWeight: 700 }}>{L(lang, 'قصّرت المدة: الملفات الأقدم هتتمسح في التنضيف الجاي ومفيش استرجاع. متأكد؟', 'You are shortening the period: older files are deleted at the next cleanup and cannot be restored. Sure?')}</div>}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {shorter && !ask ? <button type="button" className="att-savebtn" onClick={() => setAsk(true)}>{L(lang, 'احفظ', 'Save')}</button> : <button type="button" className="att-savebtn" disabled={!valid || months === cur && !shorter} onClick={save} style={{ opacity: !valid || months === cur ? .55 : 1 }}>{shorter ? L(lang, 'أيوه، احفظ', 'Yes, save') : L(lang, 'احفظ', 'Save')}</button>}
+                {shorter && !ask ? <button type="button" className="att-savebtn" onClick={() => setAsk(true)}>{L(lang, 'احفظ', 'Save')}</button> : <button type="button" className="att-savebtn" disabled={!info || !valid || months === cur && !shorter} onClick={save} style={{ opacity: !info || !valid || months === cur ? .55 : 1 }}>{shorter ? L(lang, 'أيوه، احفظ', 'Yes, save') : L(lang, 'احفظ', 'Save')}</button>}
                 {ask && <button type="button" style={{ ...btn(false), whiteSpace: 'nowrap' }} onClick={() => setAsk(false)}>{L(lang, 'إلغاء', 'Cancel')}</button>}
             </div>
             {msg && <div style={{ fontSize: 12.5, fontWeight: 700 }} role="status">{msg}</div>}
