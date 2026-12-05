@@ -2635,7 +2635,10 @@ function handleCore(b) {
     const attT = table(TAB.att);
     const att = [];
     attT.data.forEach(r => {
-      if (String(r[0]) !== d) return;
+      // The date cell comes back as a Date object when Sheets parses it, so a raw
+      // String() compare missed every freshly saved row and the day log showed
+      // "no records" for a family that had just been marked (found 2026-12-05).
+      if (isoDate(r[0]) !== d) return;
       const c = String(r[1]); const kc = clsOf[c] || String(r[3]);
       if (myClsSet && !myClsSet[kc]) return;
       att.push({ code: c, name: nameOf[c] || String(r[2]), cls: kc, status: String(r[4]), by: String(r[5] || '') });
