@@ -2,6 +2,7 @@ import * as React from 'react';
 import { I } from '../../../core/i18n/icons';
 import { PdfView } from './PdfView';
 import { LessonsFilter } from './LessonsFilter';
+import { Sheet } from '../../../core/ui/Sheet';
 
 /**
  * تحضير الدروس — lesson preparation, on the real Sheet actions.
@@ -274,7 +275,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
                 {opened.files.map((f, i) => <button type="button" key={i} disabled={fileBusy === f.id} onClick={() => openFile(f)}
                     style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, width: '100%', textAlign: 'start', fontFamily: 'inherit', color: 'var(--title)', background: 'var(--chip)', border: 'none', borderRadius: 12, padding: '11px 12px', cursor: 'pointer' }}>
                     <span>📎</span><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
-                    <span style={{ color: 'var(--muted)', fontSize: 12 }}>{fileBusy === f.id ? (ar ? 'بيفتح…' : 'opening…') : fileSize(f.size)}</span>
+                    <span style={{ color: 'var(--muted)', fontSize: 12, display: 'inline-flex', alignItems: 'center' }}>{fileBusy === f.id ? <span className="att-spinner" /> : fileSize(f.size)}</span>
                 </button>)}
             </div>}
             {passed && <div className="att-card" style={{ borderColor: 'var(--line)', background: 'var(--surface)', display: 'flex', gap: 9, alignItems: 'flex-start', marginTop: 12 }}>
@@ -377,8 +378,6 @@ export function LessonsScreen(p: LessonsScreenProps) {
             <button type="button" data-testid="lesson-tab-all" className={showAll ? 'att-chip on' : 'att-chip'} onClick={() => setShowAll(true)}>{ar ? 'كل الدروس' : 'All lessons'}</button>
         </div>
 
-        {canPrep && <button type="button" data-testid="lesson-new" className="att-btn att-btn-orange" style={{ width: 'auto', padding: '12px 18px', alignSelf: 'flex-start' }} onClick={() => { setForm({ title: '', text: '', date: dates[0], files: [] }); setWrite(true); }}>{ar ? '+ درس جديد' : '+ New lesson'}</button>}
-
         <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div className="att-section-t">{ar ? 'الخدمة' : 'Service'}</div>
             <div className="att-chips">{svcTypes.map(s => <button key={s.id} type="button" className={svc === s.id ? 'att-chip on' : 'att-chip'} onClick={() => setSvc(s.id)}>{s.name}</button>)}</div>
@@ -410,7 +409,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
             </div>;
         })}
 
-        {write && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
+        {write && <Sheet onClose={() => setWrite(false)}><div data-testid="lesson-form" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div className="att-section-t">{ar ? 'درس جديد' : 'New lesson'} · {form.date ? dayLabel(form.date, lang) : ''}</div>
             <div className="att-field" style={{ margin: 0 }}><label>{ar ? 'عنوان الدرس' : 'Title'}</label><input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} /></div>
             <div className="att-field" style={{ margin: 0 }}><label>{ar ? 'الدرس' : 'The lesson'}</label><textarea rows={7} value={form.text} onChange={e => setForm({ ...form, text: e.target.value })} style={{ width: '100%', fontFamily: 'inherit', fontSize: 14, padding: 10, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--ink)' }} /></div>
@@ -426,7 +425,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
                 <button type="button" className="att-btn att-btn-orange" style={{ flex: 2, width: 'auto', minWidth: 0, whiteSpace: 'nowrap', fontSize: 14, padding: '12px 6px' }} disabled={busy} onClick={() => { void addLesson(); }}>{busy ? (ar ? 'بيحفظ...' : 'Saving...') : (ar ? 'احفظ الدرس' : 'Save lesson')}</button>
                 <button type="button" className="att-btn att-btn-ghost" style={{ flex: 1, width: 'auto', minWidth: 0, whiteSpace: 'nowrap', fontSize: 14, padding: '12px 6px' }} onClick={() => setWrite(false)}>{ar ? 'إلغاء' : 'Cancel'}</button>
             </div>
-        </div>}
+        </div></Sheet>}
 
         {deleted.length > 0 && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
             <div className="att-section-t">{ar ? 'المحذوفات' : 'Archive'}</div>
