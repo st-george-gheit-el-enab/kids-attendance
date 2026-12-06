@@ -211,9 +211,9 @@ export function LessonsScreen(p: LessonsScreenProps) {
                 }} />
                 {form.files.map((f, i) => <div key={i} className="att-sub" style={{ margin: 0 }}>📎 {f.name} · {Math.round(f.size / 1024)}KB</div>)}
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-                <button type="button" className="att-btn att-btn-orange" onClick={addLesson}>{ar ? 'احفظ الدرس' : 'Save lesson'}</button>
-                <button type="button" className="att-btn att-btn-ghost" onClick={() => setWrite(false)}>{ar ? 'إلغاء' : 'Cancel'}</button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'nowrap' }}>
+                <button type="button" className="att-btn att-btn-orange" style={{ flex: 2, width: 'auto', minWidth: 0, whiteSpace: 'nowrap', fontSize: 14, padding: '12px 6px' }} onClick={addLesson}>{ar ? 'احفظ الدرس' : 'Save lesson'}</button>
+                <button type="button" className="att-btn att-btn-ghost" style={{ flex: 1, width: 'auto', minWidth: 0, whiteSpace: 'nowrap', fontSize: 14, padding: '12px 6px' }} onClick={() => setWrite(false)}>{ar ? 'إلغاء' : 'Cancel'}</button>
             </div>
         </div>}
 
