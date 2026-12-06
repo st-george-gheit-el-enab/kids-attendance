@@ -194,11 +194,17 @@ export function Topbar(s: TopbarProps) {
                         const rows: [string, string, string, boolean][] = [['ar', ar ? 'الاسم بالعربي' : 'Name (Arabic)', nameAr, true], ['en', ar ? 'الاسم بالإنجليزي' : 'Name (English)', nameEn, true], ['email', ar ? 'الإيميل' : 'Email', session.username, false], ['dob', ar ? 'تاريخ الميلاد' : 'Date of birth', dob ? fmtDmy(dob) : '', true]];
                         return <div className="att-card prof-card" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <div className="prof-hero"><button type="button" data-testid="avatar-open" className="prof-av-btn" aria-label={ar ? 'غيّر الأفاتار' : 'Change avatar'} onClick={() => { if (myPool) setAvOpen(o => !o); }}><Avatar name={nameAr} role={myRole} sex={mySex} seed={String(session.username || '')} chosen={myIdx} px={56} /></button><div><div data-testid="profile-name" className="att-title" style={{ fontSize: 18 }}>{(lang === 'en' && nameEn) || nameAr}</div><div data-testid="profile-role" className="att-sub">{roleTxt}</div></div></div>
-                            {avOpen && myPool && <div className="av-grid" data-testid="avatar-grid">
-                                {AVATAR_FILES[myPool].map((_, i) => <button key={i} type="button" data-testid={'avatar-' + i} className={'av-cell' + (i === myIdx ? ' av-on' : '')} disabled={avBusy !== null} onClick={() => pick(i)}>
-                                    <Avatar name={nameAr} role={myRole} sex={mySex} seed={String(session.username || '')} chosen={i} px={46} />
-                                </button>)}
-                            </div>}
+                            {avOpen && myPool && <Sheet onClose={() => setAvOpen(false)}>
+                                <div data-testid="avatar-picker" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                                    <div className="att-title" style={{ fontSize: 17, textAlign: 'center' }}>{ar ? 'اختار الأفاتار' : 'Choose your avatar'}</div>
+                                    <div className="av-grid" data-testid="avatar-grid">
+                                        {AVATAR_FILES[myPool].map((_, i) => <button key={i} type="button" data-testid={'avatar-' + i} className={'av-cell' + (i === myIdx ? ' av-on' : '')} disabled={avBusy !== null} onClick={() => pick(i)}>
+                                            <Avatar name={nameAr} role={myRole} sex={mySex} seed={String(session.username || '')} chosen={i} px={46} />
+                                        </button>)}
+                                    </div>
+                                    <button type="button" className="att-btn att-btn-ghost" onClick={() => setAvOpen(false)}>{ar ? 'إلغاء' : 'Cancel'}</button>
+                                </div>
+                            </Sheet>}
                             {rows.map(([k, lb, val, ed]) => {
                                 const editing = profE.k === k;
                                 return <div key={k} className="prof-row">
