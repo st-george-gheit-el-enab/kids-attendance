@@ -105,7 +105,12 @@ export function LessonsScreen(p: LessonsScreenProps) {
     const [form, setForm] = React.useState<{ title: string; text: string; date: string; files: LessonFile[] }>({ title: '', text: '', date: '', files: [] });
     const [open, setOpen] = React.useState<string | null>(null);
     const [showBell, setShowBell] = React.useState(false);
-    const [seeOthers, setSeeOthers] = React.useState(false);
+    // «تحضير الدروس» و«دروس الآخرين» are real permissions now (sheet perms column + rolePerms matrix);
+    // the server enforces both, so the page only mirrors what the account actually holds.
+    const pm = (session && session.perms) || {};
+    const isBoss = !!session && (session.role === 'admin' || !!session.leader);
+    const canPrep = isBoss || !!pm.prep;
+    const canOthers = isBoss || !!pm.othersLessons;
     const [write, setWrite] = React.useState(false);
 
     const load = React.useCallback(async () => {
@@ -287,6 +292,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
         </div>
 
         <div className="att-section-t" style={{ marginTop: 12 }}>{ar ? 'الأربع أسابيع الجاية' : 'The next four weeks'}</div>
+        {!canPrep && <div className="att-card" style={{ marginBottom: 8 }}><div className="att-sub" style={{ margin: 0 }}>{ar ? 'حسابك مالوش صلاحية «تحضير الدروس». الأدمن يفعّلها من الإعدادات ← الصلاحيات.' : 'Your account does not hold the "Prepare lessons" permission. The admin switches it on in Settings → Permissions.'}</div></div>}
         {loading && <div className="att-card">{ar ? 'بيحمّل...' : 'Loading...'}</div>}
         {!loading && dates.map(d => {
             const l = lessonOn(d);
@@ -297,7 +303,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
                 </div>
                 {l
                     ? <button type="button" className="att-mini" onClick={() => setOpen(l.id)}>{ar ? 'افتح' : 'Open'}</button>
-                    : <button type="button" className="att-btn att-btn-orange" style={{ width: 'auto', padding: '8px 14px', fontSize: 13 }} onClick={() => { setForm({ title: '', text: '', date: d, files: [] }); setWrite(true); }}>{ar ? 'جهّز الدرس' : 'Prepare'}</button>}
+                    : (canPrep ? <button type="button" className="att-btn att-btn-orange" style={{ width: 'auto', padding: '8px 14px', fontSize: 13 }} onClick={() => { setForm({ title: '', text: '', date: d, files: [] }); setWrite(true); }}>{ar ? 'جهّز الدرس' : 'Prepare'}</button> : null)}
             </div>;
         })}
 
@@ -329,12 +335,8 @@ export function LessonsScreen(p: LessonsScreenProps) {
 
         <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
             <div className="att-section-t">{ar ? 'دروس الآخرين' : 'Other teachers’ lessons'}</div>
-            <div className="att-sub" style={{ margin: 0 }}>{ar ? 'بشكل افتراضي كل أستاذ بيشوف دروسه هو بس. ده اختيار بيتفعّل من الصلاحيات.' : 'By default a teacher sees only his own. This is a permission you switch on.'}</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ flex: 1, fontWeight: 700, fontSize: 14 }}>{ar ? 'يشوف دروس الآخرين' : 'See other people’s lessons'}</div>
-                <button type="button" className={seeOthers ? 'att-chip on' : 'att-chip'} onClick={() => setSeeOthers(v => !v)}>{seeOthers ? (ar ? 'مفعّل' : 'On') : (ar ? 'مقفول' : 'Off')}</button>
-            </div>
-            {seeOthers && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {!canOthers && <div className="att-sub" style={{ margin: 0 }}>{ar ? 'مقفول. الأدمن يفعّله من الإعدادات ← الصلاحيات ← «دروس الآخرين»، وبيتحفظ في حسابك مش في المتصفح.' : 'Locked. The admin switches it on in Settings → Permissions → "Other teachers’ lessons", and it is saved on your account, not in this browser.'}</div>}
+            {canOthers && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {visibleOthers.map(l => <div key={l.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <div style={{ flex: 1, minWidth: 0, fontSize: 14 }}>{l.title}<div className="att-sub" style={{ margin: 0 }}>{l.byName} · {dayLabel(l.date, lang)}</div></div>
                     <button type="button" className="att-mini" onClick={() => setOpen(l.id)}>{ar ? 'افتح' : 'Open'}</button>

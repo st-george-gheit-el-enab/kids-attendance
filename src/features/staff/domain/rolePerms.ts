@@ -4,7 +4,7 @@
 export type Role4 = 'admin' | 'leader' | 'teacher' | 'parent' | 'priest';
 export type PState = 'lock' | 'opt' | 'never';
 export type PKey =
-    | 'viewAtt' | 'recAtt'
+    | 'viewAtt' | 'recAtt' | 'prep' | 'othersLessons'
     | 'guardian' | 'notes' | 'coins' | 'kids' | 'siblings' | 'fams' | 'assign'
     | 'export' | 'reports' | 'follow' | 'dcheck' | 'msgs'
     | 'team' | 'users' | 'compaccess' | 'grant' | 'admins'
@@ -48,6 +48,10 @@ export const GROUPS: { ar: string; en: string; rows: Row[] }[] = [
         { key: 'famevents', ar: 'عرض فعاليات أسرته (قراءة فقط)', en: 'See his families events (read only)', s: R('lock', 'lock', 'lock', 'never') },
         { key: 'ownkid', ar: 'مشاهدة بيانات ابنه وملفاته', en: 'See own child and files', s: R('never', 'never', 'never', 'lock') },
     ] },
+    { ar: 'الدروس', en: 'Lessons', rows: [
+        { key: 'prep', ar: 'تحضير الدروس', en: 'Prepare lessons', s: R('lock', 'lock', 'opt', 'never') },
+        { key: 'othersLessons', ar: 'دروس الآخرين', en: "Other teachers' lessons", s: R('lock', 'lock', 'opt', 'never') },
+    ] },
     { ar: 'النظام (للأدمن فقط)', en: 'System (admin only)', rows: [
         { key: 'kidscls', ar: 'الأطفال والفصول', en: 'Kids and classes', s: R('lock', 'never', 'never', 'never') },
         { key: 'svcs', ar: 'أنواع الخدمات والإعدادات', en: 'Service types and settings', s: R('lock', 'never', 'never', 'never') },
@@ -62,7 +66,7 @@ export const STORE: Partial<Record<PKey, string>> = {
     viewAtt: 'viewAtt', recAtt: 'recAtt', guardian: 'guardian', notes: 'notes', coins: 'coins',
     kids: 'kids', siblings: 'siblings', fams: 'nurseryFam', assign: 'assign',
     export: 'export', reports: 'reports', follow: 'follow', dcheck: 'dcheck', msgs: 'msgs',
-    users: 'users', compaccess: 'comp',
+    users: 'users', compaccess: 'comp', prep: 'prep', othersLessons: 'othersLessons',
 };
 
 export const role4Of = (u: { role?: string; leader?: boolean; priest?: boolean } | null | undefined): Role4 => {

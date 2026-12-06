@@ -70,8 +70,10 @@ function lessonsToday_() { return Utilities.formatDate(new Date(), 'Africa/Cairo
 
 function lessonsCanPrepare_(sess, cls) {
     // An admin prepares anywhere; an أمين inside his stage+branch; a خادم in a family assigned to him.
+    // A خادم also needs the «تحضير الدروس» permission on his account (the أمين rank covers it).
     if (sess.role === 'admin') return true;
     if (sess.role === 'parent') return false;
+    if (!sess.leader && !need(sess, 'prep')) return false;
     if (sess.leader) {
         const c = lessonsCls_(cls);
         if (!c) return false;
@@ -110,7 +112,7 @@ function lessonsNotif_(to, title, text, ref) {
 /** Router. Returns null for any action that is not ours (Code.gs keeps trying the others). */
 function lessonsHandle(b) {
     const a = b && b.action;
-    if (['lessonList', 'lessonAdd', 'lessonEdit', 'lessonArchive', 'lessonFile', 'lessonFileGet', 'lessonRestore'].indexOf(a) === -1) return null;
+    if (['lessonList', 'lessonAdd', 'lessonEdit', 'lessonArchive', 'lessonFile', 'lessonFileGet', 'lessonRestore', 'prepPlan'].indexOf(a) === -1) return null;
     const sess = auth(b);
     if (!sess) return { ok: false, error: 'not_logged_in' };
     if (sess.mustChange) return { ok: false, error: 'must_change' };
@@ -135,6 +137,11 @@ function lessonsHandle(b) {
             deleted: x.deleted, readonly: x.date < today, mine: x.by === sess.username,
         }));
         return { ok: true, today: today, lessons: list };
+    }
+
+    if (a === 'prepPlan') {
+        if (sess.role !== 'admin') return { ok: false, error: 'no_permission' };
+        return prepRemindPlan(b.days);
     }
 
     if (a === 'lessonFile') {
@@ -226,4 +233,143 @@ function lessonsSweep() {
         if (!x.deleted && x.date < today) { sh.getRange(x.row, 11).setValue('نعم'); moved++; }
     });
     return { ok: true, moved: moved };
+}
+
+// ===== Hourly reminder: «جهّز الدرس» =====
+// Three moments per service date, each sent once (the ref dedupes, so an hourly trigger can never repeat):
+//   w  : a week before, when that date has no lesson yet
+//   d2 : two hours before the service, still nothing
+//   d1 : one hour before the service, still nothing
+// Recipients: the family's teachers and leaders who hold «تحضير الدروس». Admins are never spammed.
+// Reads مواعيد الخدمة exactly as the app stores it (settings key famSched + svcExc + events), so a family
+// with no schedule row simply gets nothing rather than a made-up time.
+
+function prepSvcName_(id) {
+    try { const hit = serviceTypesList().filter(s => String(s.id) === String(id))[0]; if (hit) return String(hit.name || id); } catch (e) {}
+    return String(id);
+}
+
+function prepRecipients_(cls) {
+    const out = [];
+    try {
+        const want = {};
+        usersActive().forEach(u => { if (u.role === 'servant' && (u.leader || (u.perms || []).indexOf('prep') !== -1)) want[String(u.username)] = true; });
+        (typeof remTeachers_ === 'function' ? remTeachers_(cls) : []).forEach(x => { if (want[String(x)]) out.push(String(x)); });
+    } catch (e) {}
+    return out;
+}
+
+function prepDue_(when) {
+    // Pure: what the tick would send at this instant. Writes nothing.
+    const date = Utilities.formatDate(when, 'Africa/Cairo', 'yyyy-MM-dd');
+    const nowMin = hm_(Utilities.formatDate(when, 'Africa/Cairo', 'HH:mm'));
+    const dow = Number(Utilities.formatDate(when, 'Africa/Cairo', 'u')) % 7;
+    const inSeven = Utilities.formatDate(new Date(when.getTime() + 7 * 86400000), 'Africa/Cairo', 'yyyy-MM-dd');
+    const fam = schedLoad_();
+    const exc = excLoad_().concat(typeof evExc_ === 'function' ? evExc_() : []);
+    let rows = [];
+    try { rows = lessonsRows_().filter(x => !x.deleted); } catch (e) { rows = []; }
+    const clsName = {};
+    try { classesList().forEach(c => { clsName[String(c.id)] = String(c.name || ''); }); } catch (e) {}
+    const out = [];
+    Object.keys(fam).forEach(cid => {
+        (fam[cid] || []).forEach(it => {
+            const svc = String((it && it.svc) || '');
+            const day = Number(it && it.day);
+            const from = hm_(it && it.from);
+            if (!svc || !(day >= 0 && day <= 6) || from < 0) return;
+            if (day !== dow) return;
+            const nm = clsName[cid] || cid;
+            const has = d => rows.some(x => x.cls === cid && x.svc === svc && x.date === d);
+            const add = (kind, d, title, text) => out.push({
+                cls: cid, fam: nm, svc: svc, kind: kind, date: d, at: it.from,
+                ref: 'prep:' + cid + ':' + svc + ':' + d + ':' + kind,
+                title: title, text: text, to: prepRecipients_(cid),
+            });
+            if (!has(inSeven) && !excHas_(exc, inSeven, svc, cid)) {
+                add('w', inSeven, 'جهّز درس الأسبوع الجاي',
+                    'خدمة ' + nm + ' · ' + prepSvcName_(svc) + ' الأسبوع الجاي الساعة ' + it.from + '. لسه مافيش درس محضّر — الإعدادات ← تحضير الدروس.');
+            }
+            if (!has(date) && !excHas_(exc, date, svc, cid)) {
+                if (nowMin >= from - 120 && nowMin < from - 60) {
+                    add('d2', date, 'الخدمة بعد ساعتين', 'خدمة ' + nm + ' الساعة ' + it.from + ' ولسه مافيش درس محضّر.');
+                }
+                if (nowMin >= from - 60 && nowMin < from) {
+                    add('d1', date, 'الخدمة بعد ساعة', 'خدمة ' + nm + ' الساعة ' + it.from + ' ولسه مافيش درس محضّر.');
+                }
+            }
+        });
+    });
+    return out;
+}
+
+/** The tick. Call it with dry=true (or from prepPlan) to see what it would send and write nothing. */
+function prepRemindTick(dry) {
+    const dryRun = dry === true;
+    const list = prepDue_(new Date());
+    let sent = 0, skipped = 0;
+    list.forEach(x => {
+        if (!x.to.length) { skipped++; Logger.log('SKIP no-recipient · ' + x.date + ' · ' + x.fam + ' · ' + x.kind); return; }
+        if (dryRun) { Logger.log('WOULD · ' + x.date + ' · ' + x.fam + ' · ' + x.kind + ' · ' + x.to.length + ' recipients'); return; }
+        try {
+            const n = notify(x.to, 'prep', x.title, x.text, x.ref);
+            sent += n;
+            Logger.log('SENT ' + n + ' · ' + x.date + ' · ' + x.fam + ' · ' + x.kind);
+        } catch (e) { Logger.log('ERR ' + x.date + ' · ' + x.fam + ' · ' + String(e)); }
+    });
+    Logger.log('prepRemindTick dry=' + dryRun + ' due=' + list.length + ' sent=' + sent + ' skipped=' + skipped);
+    return {
+        ok: true, dry: dryRun, due: list.length, sent: sent, skipped: skipped,
+        items: list.map(x => ({ fam: x.fam, svc: x.svc, kind: x.kind, date: x.date, at: x.at, to: x.to.length })),
+    };
+}
+
+/** Read-only plan: every reminder the hourly trigger would send over the next N days, with its moment. */
+function prepRemindPlan(days) {
+    const n = Math.max(1, Math.min(28, Number(days) || 7));
+    const now = new Date();
+    const nowMs = now.getTime();
+    const nowTxt = Utilities.formatDate(now, 'Africa/Cairo', 'yyyy-MM-dd HH:mm');
+    const fam = schedLoad_();
+    const exc = excLoad_().concat(typeof evExc_ === 'function' ? evExc_() : []);
+    let rows = [];
+    try { rows = lessonsRows_().filter(x => !x.deleted); } catch (e) { rows = []; }
+    const clsName = {};
+    try { classesList().forEach(c => { clsName[String(c.id)] = String(c.name || ''); }); } catch (e) {}
+    const out = [];
+    for (let i = 0; i <= n; i++) {
+        const d0 = new Date(nowMs + i * 86400000);
+        const date = Utilities.formatDate(d0, 'Africa/Cairo', 'yyyy-MM-dd');
+        const dow = Number(Utilities.formatDate(d0, 'Africa/Cairo', 'u')) % 7;
+        Object.keys(fam).forEach(cid => {
+            (fam[cid] || []).forEach(it => {
+                const svc = String((it && it.svc) || '');
+                const day = Number(it && it.day);
+                const from = hm_(it && it.from);
+                if (!svc || !(day >= 0 && day <= 6) || from < 0 || day !== dow) return;
+                if (excHas_(exc, date, svc, cid)) return; // service cancelled that day
+                const base = new Date(date + 'T00:00:00+02:00').getTime();
+                const fmt = ms => Utilities.formatDate(new Date(ms), 'Africa/Cairo', 'yyyy-MM-dd HH:mm');
+                const moments = [
+                    { kind: 'w', at: fmt(base - 7 * 86400000 + 5 * 60000) },
+                    { kind: 'd2', at: fmt(base + (from - 120) * 60000) },
+                    { kind: 'd1', at: fmt(base + (from - 60) * 60000) },
+                ].filter(m => m.at > nowTxt).map(m => m.kind + ' ' + m.at);
+                out.push({
+                    fam: clsName[cid] || cid, svc: svc, service: date + ' ' + it.from,
+                    prepared: rows.some(x => x.cls === cid && x.svc === svc && x.date === date),
+                    recipients: prepRecipients_(cid).length, moments: moments,
+                });
+            });
+        });
+    }
+    out.sort((a, b) => (a.service < b.service ? -1 : a.service > b.service ? 1 : 0));
+    return { ok: true, now: nowTxt, days: n, items: out };
+}
+
+/** Install the hourly trigger. Not run until the lesson page is live and he says go. */
+function installPrepTrigger() {
+    ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'prepRemindTick') ScriptApp.deleteTrigger(t); });
+    ScriptApp.newTrigger('prepRemindTick').timeBased().everyHours(1).create();
+    return { ok: true, installed: true, triggers: ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'prepRemindTick').length };
 }

@@ -177,6 +177,8 @@ export const T = {
     perm_users: { ar: 'إدارة المستخدمين', en: 'Manage users' },
     perm_msgs: { ar: 'إرسال رسائل', en: 'Send messages' },
     perm_siblings: { ar: 'إدارة الإخوة', en: 'Manage siblings' },
+    perm_prep: { ar: 'تحضير الدروس', en: 'Prepare lessons' },
+    perm_othersLessons: { ar: 'دروس الآخرين', en: "Other teachers' lessons" },
     perm_nurseryFam: { ar: 'إضافة أسر في الحضانة', en: 'Add nursery families' },
     perm_coins: { ar: 'إضافة الكوينز', en: 'Give coins' },
     hymnGroupT: { ar: 'مجموعة الألحان', en: 'Hymns group' },

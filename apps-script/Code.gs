@@ -16,6 +16,8 @@ const PERM_AR = {
   coins: 'إضافة الكوينز', comp: 'إدارة المسابقات',
   nurseryFam: 'إضافة أسر في الحضانة',
   siblings: 'إدارة الإخوة',
+  prep: 'تحضير الدروس',
+  othersLessons: 'دروس الآخرين',
 };
 const ALL_PERMS = Object.keys(PERM_AR);
 // Permissions an أمين/أمينة may grant at creation: his own effective
@@ -1237,7 +1239,7 @@ function adminNames(exclude) {
 const ROLE_OPT = {
   admin: [],
   leader: ['export', 'reports', 'follow', 'dcheck', 'msgs'],
-  teacher: ['guardian', 'notes', 'coins', 'kids', 'assign', 'export', 'msgs', 'comp'],
+  teacher: ['guardian', 'notes', 'coins', 'kids', 'assign', 'export', 'msgs', 'comp', 'prep', 'othersLessons'],
   parent: [],
   priest: [],
 };

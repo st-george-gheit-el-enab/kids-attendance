@@ -65,10 +65,10 @@ export function AdminHome(s: AdminHomeProps) {
                 dcheck: may('dcheck'),
                 archive: may('svcs'),
                 events: may('events'),
-                // تحضير الدروس: كل خادم بيجهّز درسه، والأمين والأدمن بيشوفوا الأوسع (بصلاحية).
+                // الدروس والأنشطة: كل خادم بيفتحها.
                 lessons: r4 === 'admin' || r4 === 'leader' || r4 === 'teacher',
-                // تحضير الدروس: صفحته المستقلة (كتابة الدرس، الأربع أسابيع، التنبيهات، دروس الآخرين).
-                prep: r4 === 'admin' || r4 === 'leader' || r4 === 'teacher',
+                // تحضير الدروس: صفحته المستقلة، مربوطة بصلاحية «تحضير الدروس» (الأدمن والأمين عندهم دايمًا).
+                prep: may('prep'),
                 bdays: may('kidscls'),
                 broadcast: may('bcast') || may('msgs'),
                 points: may('bcast') || may('coins'),
