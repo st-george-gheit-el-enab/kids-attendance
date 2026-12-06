@@ -183,7 +183,7 @@ export function Topbar(s: TopbarProps) {
                         const pick = async (i: number) => {
                             if (avBusy !== null) return;
                             setAvBusy(i);
-                            const r = await chainMut(() => runMut('setAvatar', { avatar: i }, false));
+                            const r = await chainMut(() => runMut('setAvatar', { idx: i }, false));
                             setAvBusy(null);
                             if (r && r.ok) {
                                 setUsers(us => us.map(x => x.id === session.username ? ({ ...x, avatar: i } as any) : x));
