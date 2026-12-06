@@ -37,7 +37,7 @@ export function AvatarEdit(props: {
             <div data-testid="avatar-picker" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div className="att-title" style={{ fontSize: 17, textAlign: 'center' }}>{ar ? 'اختار الأفاتار' : 'Choose the avatar'}</div>
                 <div className="av-grid" data-testid="avatar-grid">
-                    {AVATAR_FILES[pool].map((_, i) => <button key={i} type="button" data-testid={'avatar-' + i} disabled={!!busy} className={'av-cell' + (i === idx ? ' av-on' : '')} onClick={() => { onPick(i); setOpen(false); }}>
+                    {AVATAR_FILES[pool].map((_, i) => <button key={i} type="button" data-testid={'avatar-' + i} disabled={!!busy} style={{ outline: 'none' }} className={'av-cell' + (i === idx ? ' av-on' : '')} onClick={() => { onPick(i); setOpen(false); }}>
                         <Avatar name={name} role={role} sex={sex} seed={seed} chosen={i} px={46} />
                     </button>)}
                 </div>
