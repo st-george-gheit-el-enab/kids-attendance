@@ -24,8 +24,8 @@ import type { Kid } from '../features/kids/domain/kid';
 import type { Lang, Role, Session } from '../features/auth/domain/session';
 import { PwField } from '../core/ui/PwField';
 import { Avatar } from '../core/avatars/Avatar';
-import { AVATAR_FILES } from '../core/avatars/manifest';
 import { poolFor, resolveIndex, staffRole, staffSex } from '../core/avatars/index';
+import { AvatarEdit } from '../core/avatars/AvatarPicker';
 
 /** Screen markup for "topbar". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface TopbarProps {
@@ -90,8 +90,7 @@ export interface TopbarProps {
 }
 
 export function Topbar(s: TopbarProps) {
-    // Avatar picker: closed by default, opens when the person taps their own avatar.
-    const [avOpen, setAvOpen] = React.useState(false);
+    // Avatar picker: the pencil badge opens it, so only the save-in-flight state lives here.
     const [avBusy, setAvBusy] = React.useState<number | null>(null);
     const { AL, alertCard, alertDetail, alertSheet, alertsSheet, chainMut, dark, dataAlerts, delReq, enablePush, greqCall, greqSyncRef, guardReqs, iosGuideN, kids, lang, loadMoreNotifs, localNotes, logoutAsk, lread, markNotifs, mustChange, nameKey, noteTarget, notifFresh, notifLoaded, notifMoreBusy, notifOpen, notifOpenedAt, notifs, parentMyKids, profE, profOpen, profPw, pushState, pv, readUpd, refresh, role, runMut, session, setAlertSheet, setDark, setDelReq, setGuardReqs, setIosGuideN, setLang, setLogoutAsk, setLread, setLsSession, setNotifOpen, setProfE, setProfOpen, setProfPw, setUsers, shownUnread, updNote, users } = s;
     return <><div className="att-apptop">
@@ -188,23 +187,12 @@ export function Topbar(s: TopbarProps) {
                             setAvBusy(null);
                             if (r && r.ok) {
                                 setUsers(us => us.map(x => x.id === session.username ? ({ ...x, avatar: i } as any) : x));
-                                setAvOpen(false);
                             } else setProfE({ ...profE, msg: ar ? 'ما اتحفظش. جرّب تاني.' : 'Not saved. Try again.' });
                         };
                         const rows: [string, string, string, boolean][] = [['ar', ar ? 'الاسم بالعربي' : 'Name (Arabic)', nameAr, true], ['en', ar ? 'الاسم بالإنجليزي' : 'Name (English)', nameEn, true], ['email', ar ? 'الإيميل' : 'Email', session.username, false], ['dob', ar ? 'تاريخ الميلاد' : 'Date of birth', dob ? fmtDmy(dob) : '', true]];
                         return <div className="att-card prof-card" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                            <div className="prof-hero"><button type="button" data-testid="avatar-open" className="prof-av-btn" aria-label={ar ? 'غيّر الأفاتار' : 'Change avatar'} onClick={() => { if (myPool) setAvOpen(o => !o); }}><Avatar name={nameAr} role={myRole} sex={mySex} seed={String(session.username || '')} chosen={myIdx} px={56} /></button><div><div data-testid="profile-name" className="att-title" style={{ fontSize: 18 }}>{(lang === 'en' && nameEn) || nameAr}</div><div data-testid="profile-role" className="att-sub">{roleTxt}</div></div></div>
-                            {avOpen && myPool && <Sheet onClose={() => setAvOpen(false)}>
-                                <div data-testid="avatar-picker" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                                    <div className="att-title" style={{ fontSize: 17, textAlign: 'center' }}>{ar ? 'اختار الأفاتار' : 'Choose your avatar'}</div>
-                                    <div className="av-grid" data-testid="avatar-grid">
-                                        {AVATAR_FILES[myPool].map((_, i) => <button key={i} type="button" data-testid={'avatar-' + i} className={'av-cell' + (i === myIdx ? ' av-on' : '')} disabled={avBusy !== null} onClick={() => pick(i)}>
-                                            <Avatar name={nameAr} role={myRole} sex={mySex} seed={String(session.username || '')} chosen={i} px={46} />
-                                        </button>)}
-                                    </div>
-                                    <button type="button" className="att-btn att-btn-ghost" onClick={() => setAvOpen(false)}>{ar ? 'إلغاء' : 'Cancel'}</button>
-                                </div>
-                            </Sheet>}
+                            <div className="prof-hero"><AvatarEdit name={nameAr} role={myRole} sex={mySex} seed={String(session.username || '')} chosen={myIdx} px={56} ar={ar} busy={avBusy !== null} onPick={pick} /><div><div data-testid="profile-name" className="att-title" style={{ fontSize: 18 }}>{(lang === 'en' && nameEn) || nameAr}</div><div data-testid="profile-role" className="att-sub">{roleTxt}</div></div></div>
+                            
                             {rows.map(([k, lb, val, ed]) => {
                                 const editing = profE.k === k;
                                 return <div key={k} className="prof-row">
