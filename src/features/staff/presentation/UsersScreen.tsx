@@ -1,3 +1,4 @@
+import { newMsgToken, msgStillCurrent } from '../../../core/ui/actions/msgSeq';
 import { authData } from '../../auth/data/authData';
 import { staffData } from '../data/staffData';
 import React from 'react';
@@ -392,7 +393,7 @@ export function UsersScreen(s: UsersScreenProps) {
                                 if (users.some(x => String(x.id).trim().toLowerCase() === nv)) { setEmEdit({ ...emEdit, err: t('chgEmailTaken', lang) }); return; }
                                 setEmEdit({ ...emEdit, busy: true, err: null });
                                 const r = await authData.changeLoginEmail({ token: session.token, target: u.id, newEmail: nv }).catch(() => null);
-                                if (r && r.ok) { setUsers(us => us.map(x => x.id === u.id ? { ...x, id: nv, email: nv } : x)); setEmEdit(null); setSyncMsg(t('chgEmailOk', lang)); setTimeout(() => setSyncMsg(null), 4000); return; }
+                                if (r && r.ok) { setUsers(us => us.map(x => x.id === u.id ? { ...x, id: nv, email: nv } : x)); setEmEdit(null); const tok = newMsgToken(); setSyncMsg(t('chgEmailOk', lang)); setTimeout(() => { if (msgStillCurrent(tok)) setSyncMsg(null); }, 4000); return; }
                                 const e = r && r.error;
                                 setEmEdit({ ...emEdit, busy: false, err: e === 'email_taken' ? t('chgEmailTaken', lang) : e === 'same_email' ? t('chgEmailSame', lang) : e === 'bad_email' ? t('errEmailShape', lang) : e === 'owner_protected' ? t('ownerProt', lang) : e === 'owner_only' ? t('chgEmailOnly', lang) : t('connErr', lang) });
                             }}>{emEdit.busy ? t('loading', lang) : t('chgEmailSave', lang)}</button>

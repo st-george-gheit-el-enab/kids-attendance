@@ -1,3 +1,4 @@
+import { newMsgToken, msgStillCurrent } from '../../../../core/ui/actions/msgSeq';
 import { Kid } from '../../../kids/domain/kid';
 import { FollowStatus } from '../followup';
 import { followupData } from '../../data/followupData';
@@ -36,7 +37,7 @@ export function makeSetFollowStatus(s: makeSetFollowStatusDeps) {
                     if (r.error === 'stale_run') { flashNote('ackStale'); refresh(true); } else flashErr('noPermGen');
                     setFollowBusy(false); return;
                 }
-            } catch { setLsQueue(enqueue({ type: 'mut', action: 'followSet', payload: { code: k.id, runStart: rs, status: fs }, user: session.username })); setOffline(true); setSyncMsg(t('queuedMsg', lang)); setTimeout(() => setSyncMsg(null), 4000); }
+            } catch { setLsQueue(enqueue({ type: 'mut', action: 'followSet', payload: { code: k.id, runStart: rs, status: fs }, user: session.username })); setOffline(true); const tok = newMsgToken(); setSyncMsg(t('queuedMsg', lang)); setTimeout(() => { if (msgStillCurrent(tok)) setSyncMsg(null); }, 4000); }
         }
         setFollowBusy(false);
         setFollowSt(prev => ({ ...prev, [k.id]: { runStart: rs, status: fs } }));

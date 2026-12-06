@@ -1,3 +1,4 @@
+import { newMsgToken, msgStillCurrent } from '../../../../core/ui/actions/msgSeq';
 import { Kid } from '../../../kids/domain/kid';
 import { attendanceData } from '../../data/attendanceData';
 import { t } from '../../../../core/i18n/strings';
@@ -34,7 +35,7 @@ export function makeAckContact(s: makeAckContactDeps) {
                     if (r.error === 'stale_run') { flashNote('ackStale'); s.refresh(true); } else s.flashErr('noPermGen');
                     setAckBusy(false); return;
                 }
-            } catch { setLsQueue(enqueue({ type: 'mut', action: 'ackAbsence', payload: { code: k.id, runStart: rs }, user: session.username })); setOffline(true); setSyncMsg(t('queuedMsg', lang)); setTimeout(() => setSyncMsg(null), 4000); }
+            } catch { setLsQueue(enqueue({ type: 'mut', action: 'ackAbsence', payload: { code: k.id, runStart: rs }, user: session.username })); setOffline(true); const tok = newMsgToken(); setSyncMsg(t('queuedMsg', lang)); setTimeout(() => { if (msgStillCurrent(tok)) setSyncMsg(null); }, 4000); }
         }
         setAckBusy(false);
         setAbsenceAcks(prev => ({ ...prev, [k.id]: { runStart: rs, by: session?.username || 'demo', at: new Date().toISOString().slice(0, 16).replace('T', ' ') } }));

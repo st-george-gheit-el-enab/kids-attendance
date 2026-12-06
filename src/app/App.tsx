@@ -1112,7 +1112,6 @@ export function App() {
                 setOffline(false);
                 setQueued(false);
                 flashNote('syncedMsg');
-                setTimeout(() => setSyncMsg(null), 5000);
                 refresh(true);
             } catch { if (!dead) setOffline(true); }
         };
