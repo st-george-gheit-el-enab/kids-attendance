@@ -9,7 +9,7 @@ import type { Session } from '../../../auth/domain/session';
 /** Handler "moveKidGuardian". It uses the feature's data calls; everything else it needs is passed in by the shell (app/App.tsx). */
 export interface makeMoveKidGuardianDeps {
     flashErr: (key: string) => void;
-    flashMsg: (m: string) => void;
+    flashMsg: (m: string, kind?: 'ok' | 'err') => void;
     greqSyncRef: React.RefObject<() => void>;
     guardianAccts: GuardAcct[];
     lang: "ar" | "en";

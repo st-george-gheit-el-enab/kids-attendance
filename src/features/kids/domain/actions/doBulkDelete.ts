@@ -10,7 +10,7 @@ export interface makeDoBulkDeleteDeps {
     bulkRun: boolean;
     bulkTxt: string;
     flashErr: (key: string) => void;
-    flashMsg: (m: string) => void;
+    flashMsg: (m: string, kind?: 'ok' | 'err') => void;
     lang: "ar" | "en";
     normDigits: (x: string) => string;
     session: Session | null;

@@ -8,7 +8,7 @@ import type { Session } from '../../../auth/domain/session';
 /** Handler "unlinkKid". It uses the feature's data calls; everything else it needs is passed in by the shell (app/App.tsx). */
 export interface makeUnlinkKidDeps {
     flashErr: (key: string) => void;
-    flashMsg: (m: string) => void;
+    flashMsg: (m: string, kind?: 'ok' | 'err') => void;
     lang: "ar" | "en";
     moveBusy: boolean;
     refresh: (bg?: boolean) => void;

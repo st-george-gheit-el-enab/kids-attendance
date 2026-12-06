@@ -6,7 +6,7 @@ import type { Session } from '../../../auth/domain/session';
 /** Handler "flagNotMine". It uses the feature's data calls; everything else it needs is passed in by the shell (app/App.tsx). */
 export interface makeFlagNotMineDeps {
     flashErr: (key: string) => void;
-    flashMsg: (m: string) => void;
+    flashMsg: (m: string, kind?: 'ok' | 'err') => void;
     greqCall: (action: string, p: Record<string, unknown>) => Promise<any>;
     lang: "ar" | "en";
     session: Session | null;

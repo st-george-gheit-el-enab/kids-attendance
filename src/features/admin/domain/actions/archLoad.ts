@@ -5,7 +5,7 @@ import type { Session } from '../../../auth/domain/session';
 
 /** Handler "archLoad". It uses the feature's data calls; everything else it needs is passed in by the shell (app/App.tsx). */
 export interface makeArchLoadDeps {
-    flashMsg: (m: string) => void;
+    flashMsg: (m: string, kind?: 'ok' | 'err') => void;
     lang: "ar" | "en";
     session: Session | null;
     setArch: (value: React.SetStateAction<{ items: { group: string; time: string; type: string; count: number; name: string; detail: string; }[]; counts: Record<string, number>; forType?: string; }>) => void;
@@ -19,7 +19,7 @@ export function makeArchLoad(s: makeArchLoadDeps) {
         setArchBusy(true);
         const r = await adminData.archList({ token: session.token, type: tp }).catch(() => null);
         if (r && r.ok) setArch({ items: r.items || [], counts: r.counts || {}, forType: tp });
-        else flashMsg(t('connErr', lang));
+        else flashMsg(t('connErr', lang), 'err');
         setArchBusy(false);
     };
 }

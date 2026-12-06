@@ -78,7 +78,7 @@ export interface AppViewProps {
     famPlace: (c: any) => string;
     famTeachers: { cls: string; kind: string; teacher: string; perms?: string; }[];
     flashErr: (key: string) => void;
-    flashMsg: (m: string) => void;
+    flashMsg: (m: string, kind?: 'ok' | 'err') => void;
     followScreen: React.JSX.Element;
     greqCall: (action: string, p: Record<string, unknown>) => Promise<any>;
     guardianAccts: GuardAcct[];

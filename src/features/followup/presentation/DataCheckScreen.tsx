@@ -18,7 +18,7 @@ export interface DataCheckScreenProps {
     delreqConfirm: string | null;
     detachReq: (r: any) => Promise<void>;
     famNameOf: (id: string | null) => string;
-    flashMsg: (m: string) => void;
+    flashMsg: (m: string, kind?: 'ok' | 'err') => void;
     greqCall: (action: string, p: Record<string, unknown>) => Promise<any>;
     guardReqs: { id: string; kind: "notmine" | "missing" | "addoffer" | "claim" | "delreq"; parent: string; kidCode?: string; kidName: string; kidAge?: string; famName?: string; done: boolean; status?: "waiting" | "accepted" | "declined"; propKid?: string; prop?: any; parentName?: string; kidsCount?: number; created?: string; }[];
     kids: Kid[];
@@ -64,13 +64,13 @@ export function DataCheckScreen(s: DataCheckScreenProps) {
                         setDelreqConfirm(null);
                         setGuardReqs(rs => rs.map(y => y.id === r.id ? { ...y, done: true } : y));
                         const res = await greqCall('greqResolve', { id: r.id, op: 'accept' });
-                        if (!res || !res.ok) { setGuardReqs(rs => rs.map(y => y.id === r.id ? { ...y, done: false } : y)); flashMsg(t('connErr', lang)); }
+                        if (!res || !res.ok) { setGuardReqs(rs => rs.map(y => y.id === r.id ? { ...y, done: false } : y)); flashMsg(t('connErr', lang), 'err'); }
                     }}>{delreqConfirm === r.id ? (lang === 'ar' ? 'متأكد؟ اضغط تاني لقفل الحساب' : 'Sure? Tap again to close the account') : (lang === 'ar' ? 'قبول وقفل الحساب' : 'Accept and close account')}</button>
                     <button type="button" data-testid={'delreq-reject-' + r.id} className="att-mini att-mini-ghost" onClick={async () => {
                         setDelreqConfirm(null);
                         setGuardReqs(rs => rs.map(y => y.id === r.id ? { ...y, done: true } : y));
                         const res = await greqCall('greqResolve', { id: r.id, op: 'reject' });
-                        if (!res || !res.ok) { setGuardReqs(rs => rs.map(y => y.id === r.id ? { ...y, done: false } : y)); flashMsg(t('connErr', lang)); }
+                        if (!res || !res.ok) { setGuardReqs(rs => rs.map(y => y.id === r.id ? { ...y, done: false } : y)); flashMsg(t('connErr', lang), 'err'); }
                     }}>{lang === 'ar' ? 'رفض' : 'Reject'}</button>
                 </div>
             </div> : <div key={r.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

@@ -24,7 +24,7 @@ export interface ArchiveScreenProps {
     setArchSel: (value: React.SetStateAction<string[] | null>) => void;
     archBulkAsk: boolean;
     setArchBulkAsk: (value: React.SetStateAction<boolean>) => void;
-    flashMsg: (m: string) => void;
+    flashMsg: (m: string, kind?: 'ok' | 'err') => void;
     lang: "ar" | "en";
     refresh: (bg?: boolean) => void;
     session: Session | null;
@@ -61,7 +61,7 @@ export function ArchiveScreen(s: ArchiveScreenProps) {
                         const r = await adminData.archPurge({ token: session!.token, group: gid, confirm: true }).catch(() => null);
                         if (r && r.ok) done++; else { failed = true; break; }
                     }
-                    flashMsg(failed ? (lang === 'ar' ? `اتمسح ${num(done, lang)} من ${num(ids.length, lang)} وبعدين حصلت مشكلة` : `Deleted ${done} of ${ids.length}, then a problem stopped it`) : (lang === 'ar' ? `اتمسح ${num(done, lang)} نهائيًا` : `Permanently deleted ${done}`));
+                    flashMsg(failed ? (lang === 'ar' ? `اتمسح ${num(done, lang)} من ${num(ids.length, lang)} وبعدين حصلت مشكلة` : `Deleted ${done} of ${ids.length}, then a problem stopped it`) : (lang === 'ar' ? `اتمسح ${num(done, lang)} نهائيًا` : `Permanently deleted ${done}`), failed ? 'err' : 'ok');
                     setArchSel(failed ? ids.slice(done) : null);
                     await archLoad(archType);
                     setArchBusy(false);
@@ -87,7 +87,7 @@ export function ArchiveScreen(s: ArchiveScreenProps) {
                         setArchBusy(true);
                         const r = await adminData.archRestore({ token: session!.token, group: g.group }).catch(() => null);
                         if (r && r.ok) { flashMsg(lang === 'ar' ? `اترجع ${num(r.restored || 0, lang)} عنصر${r.skipped && r.skipped.length ? ` · اتخطّى ${num(r.skipped.length, lang)}` : ''}` : `Restored ${r.restored || 0}${r.skipped && r.skipped.length ? `, skipped ${r.skipped.length}` : ''}`); refresh(true); await archLoad(archType); }
-                        else flashMsg(t('connErr', lang));
+                        else flashMsg(t('connErr', lang), 'err');
                         setArchBusy(false);
                     }}>{lang === 'ar' ? 'استرجاع' : 'Restore'}</button>
                     <button type="button" data-testid={'arch-purge-' + g.group} className="att-btn" style={{ padding: '7px 12px', fontSize: 12, width: 'auto', background: 'var(--red)', color: '#fff' }} disabled={archBusy} onClick={() => {
@@ -96,7 +96,7 @@ export function ArchiveScreen(s: ArchiveScreenProps) {
                             setArchBusy(true);
                             const r = await adminData.archPurge({ token: session!.token, group: g.group, confirm: true }).catch(() => null);
                             if (r && r.ok) { flashMsg(lang === 'ar' ? 'اتمسح نهائيًا' : 'Permanently deleted'); await archLoad(archType); }
-                            else flashMsg(t('connErr', lang));
+                            else flashMsg(t('connErr', lang), 'err');
                             setArchBusy(false);
                         }, lang === 'ar' ? `هيتم حذف «${nm}» نهائيًا، ومش هينفع يترجع.` : `"${nm}" will be deleted permanently and cannot be brought back.`);
                     }}>{lang === 'ar' ? 'حذف نهائي' : 'Delete forever'}</button>

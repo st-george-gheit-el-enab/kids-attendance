@@ -42,7 +42,7 @@ export interface AdminKidsScreenProps {
     editKidId: string | null;
     famOf: (id: string | null | undefined) => any;
     flashErr: (key: string) => void;
-    flashMsg: (m: string) => void;
+    flashMsg: (m: string, kind?: 'ok' | 'err') => void;
     guardianAccts: GuardAcct[];
     hasUnassigned: boolean;
     kfSwitch: (active: "kids" | "families") => React.JSX.Element;

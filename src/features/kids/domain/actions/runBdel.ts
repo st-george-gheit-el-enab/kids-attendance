@@ -23,7 +23,7 @@ export interface makeRunBdelDeps {
     setClsList: (value: React.SetStateAction<{ id: string; color: string; name: { ar: string; en: string; }; stage: string; year: number; sex: string; }[]>) => void;
     setKids: (value: React.SetStateAction<Kid[]>) => void;
     setUsers: (value: React.SetStateAction<SrvUser[]>) => void;
-    flashMsg: (m: string) => void;
+    flashMsg: (m: string, kind?: 'ok' | 'err') => void;
     normDigits: (x: string) => string;
 }
 
