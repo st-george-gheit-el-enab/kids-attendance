@@ -117,7 +117,8 @@ export function LessonsScreen(p: LessonsScreenProps) {
 
     // ---- the lesson itself (scene 4: teaching from it on the service day) ----
     if (opened) {
-        const passed = opened.date < iso(new Date());
+        const today = iso(new Date());
+        const passed = opened.date <= today;
         return <div className="att-shell">
             <Bar lang={lang} title={opened.title} sub={dayLabel(opened.date, lang) + ' · ' + opened.authorName} onBack={() => setOpen(null)} />
             <div className="att-card" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.9, fontSize: 15 }}>{opened.text || (ar ? 'مفيش نص مكتوب.' : 'No text.')}</div>
@@ -128,27 +129,38 @@ export function LessonsScreen(p: LessonsScreenProps) {
                     <span style={{ color: 'var(--muted)', fontSize: 12 }}>{Math.round(f.size / 1024)}KB</span>
                 </div>)}
             </div>}
-            {passed && <div className="att-banner">{ar ? 'الخدمة عدّت — الدرس للقراءة بس، وبكرة هيتشال للمحذوفات.' : 'The service has passed — read-only, and it moves to the archive tomorrow.'}</div>}
+            {passed && <div className="att-banner">{opened.date === today
+                ? (ar ? 'النهارده يوم الخدمة — الدرس قدامك، وبكرة هيتشال للمحذوفات.' : 'Today is the service day — the lesson is here, and tomorrow it moves to the archive.')
+                : (ar ? 'الخدمة عدّت — الدرس للقراءة بس.' : 'The service has passed — read-only.')}</div>}
         </div>;
     }
 
     // ---- the bell (scene 3) ----
     if (showBell) {
-        const rem = mine.map(l => [
-            { at: l.date, when: ar ? 'قبل الخدمة بيوم' : 'a week before', txt: ar ? `فاضل أسبوع على درس «${l.title}»` : `A week until «${l.title}»` },
-            { at: l.date, when: ar ? 'قبل الخدمة بساعتين' : '2h before', txt: ar ? `درس النهارده «${l.title}» — ساعتين وتفتحه` : `Today: «${l.title}» in 2 hours` },
-            { at: l.date, when: ar ? 'قبل الخدمة بساعة' : '1h before', txt: ar ? `فاضل ساعة على «${l.title}»` : `One hour to «${l.title}»` },
-        ]).reduce((a, b) => a.concat(b), [] as { at: string; when: string; txt: string }[]);
+        const groups = mine.map(l => ({
+            l,
+            rows: [
+                { when: ar ? 'قبل الخدمة بأسبوع' : 'a week before', txt: ar ? `فاضل أسبوع على درس «${l.title}»` : `A week until «${l.title}»` },
+                { when: ar ? 'يوم الخدمة · قبلها بساعتين' : 'service day · 2h before', txt: ar ? `درس النهارده «${l.title}» — ساعتين وتفتحه` : `Today: «${l.title}» in 2 hours` },
+                { when: ar ? 'يوم الخدمة · قبلها بساعة' : 'service day · 1h before', txt: ar ? `فاضل ساعة على «${l.title}»` : `One hour to «${l.title}»` },
+            ],
+        }));
         return <div className="att-shell">
             <Bar lang={lang} title={ar ? 'تنبيهات الدروس' : 'Lesson reminders'} onBack={() => setShowBell(false)} />
             <div className="att-sub" style={{ margin: 0 }}>{ar ? 'دي التنبيهات اللي هتوصل في الجرس: واحد قبل الخدمة بأسبوع، واتنين يوم الخدمة.' : 'These land in the bell: one a week before, two on the service day.'}</div>
-            {rem.length === 0 && <div className="att-card">{ar ? 'مفيش دروس متجهزة لسه.' : 'No lessons prepared yet.'}</div>}
-            {rem.map((r, i) => <div key={i} className="att-card" style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                <span style={{ fontSize: 18 }}>🔔</span>
-                <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 800, fontSize: 14 }}>{r.txt}</div>
-                    <div className="att-sub" style={{ margin: 0 }}>{dayLabel(r.at, lang)} · {r.when}</div>
+            {groups.length === 0 && <div className="att-card">{ar ? 'مفيش دروس متجهزة لسه.' : 'No lessons prepared yet.'}</div>}
+            {groups.map((g, gi) => <div key={gi} className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div>
+                    <div style={{ fontWeight: 800, fontSize: 14.5 }}>{g.l.title}</div>
+                    <div className="att-sub" style={{ margin: 0 }}>{dayLabel(g.l.date, lang)}</div>
                 </div>
+                {g.rows.map((r, i) => <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                    <span style={{ fontSize: 17, lineHeight: '20px' }}>🔔</span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, fontSize: 13.5 }}>{r.txt}</div>
+                        <div className="att-sub" style={{ margin: 0, fontSize: 12 }}>{r.when}</div>
+                    </div>
+                </div>)}
             </div>)}
         </div>;
     }
