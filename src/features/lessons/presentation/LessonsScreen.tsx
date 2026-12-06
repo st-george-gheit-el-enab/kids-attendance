@@ -90,6 +90,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
     const [svc, setSvc] = React.useState<string>((svcTypes[0] && svcTypes[0].id) || 'school');
     const [cls, setCls] = React.useState<string>(fams[0] ? fams[0].id : '');
     const [all, setAll] = React.useState<Lesson[]>([]);
+    const [deleted, setDeleted] = React.useState<Lesson[]>([]);
     const [loading, setLoading] = React.useState(true);
     const [busy, setBusy] = React.useState(false);
     const [form, setForm] = React.useState<{ title: string; text: string; date: string; files: LessonFile[] }>({ title: '', text: '', date: '', files: [] });
@@ -110,6 +111,11 @@ export function LessonsScreen(p: LessonsScreenProps) {
             } else {
                 flashMsg(ar ? 'مش قادر أجيب الدروس' : 'Could not load the lessons', 'err');
             }
+            const rd = await safeCall('lessonList', { from: dates[0], to: dates[3], withDeleted: true });
+            if (rd && rd.ok) setDeleted((rd.lessons || []).filter((x: any) => x.deleted).map((x: any) => ({
+                id: x.id, title: x.title, text: x.text, files: x.files || [], date: x.date, svc: x.svc, cls: x.cls,
+                by: x.by, byName: x.byName, readonly: true, mine: !!x.mine,
+            })));
         } catch (e) {
             flashMsg(ar ? 'مش قادر أجيب الدروس' : 'Could not load the lessons', 'err');
         }
@@ -175,6 +181,14 @@ export function LessonsScreen(p: LessonsScreenProps) {
         } else {
             flashMsg(errText(r && r.error), 'err');
         }
+    };
+
+    const restore = async (id: string) => {
+        setBusy(true);
+        const r = await safeCall('lessonRestore', { id });
+        setBusy(false);
+        if (r && r.ok) { flashMsg(ar ? 'الدرس رجع تاني' : 'Lesson restored', 'ok'); void load(); }
+        else flashMsg(errText(r && r.error), 'err');
     };
 
     const archive = async (id: string) => {
@@ -250,7 +264,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
 
     // ---- the section ----
     return <div className="att-shell">
-        <Bar lang={lang} title={ar ? 'الدروس والأنشطة' : 'Lessons'} sub={ar ? 'جهّز درسك قبل الخدمة بأربع أسابيع' : 'Prepare up to four weeks ahead'} onBack={onBack}
+        <Bar lang={lang} title={ar ? 'تحضير الدروس' : 'Lesson preparation'} sub={ar ? 'جهّز درسك قبل الخدمة بأربع أسابيع' : 'Prepare up to four weeks ahead'} onBack={onBack}
             right={<button type="button" className="att-iconbtn" aria-label={ar ? 'التنبيهات' : 'Reminders'} onClick={() => setShowBell(true)}>🔔</button>} />
 
         <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -294,6 +308,14 @@ export function LessonsScreen(p: LessonsScreenProps) {
                 <button type="button" className="att-btn att-btn-orange" style={{ flex: 2, width: 'auto', minWidth: 0, whiteSpace: 'nowrap', fontSize: 14, padding: '12px 6px' }} disabled={busy} onClick={() => { void addLesson(); }}>{busy ? (ar ? 'بيحفظ...' : 'Saving...') : (ar ? 'احفظ الدرس' : 'Save lesson')}</button>
                 <button type="button" className="att-btn att-btn-ghost" style={{ flex: 1, width: 'auto', minWidth: 0, whiteSpace: 'nowrap', fontSize: 14, padding: '12px 6px' }} onClick={() => setWrite(false)}>{ar ? 'إلغاء' : 'Cancel'}</button>
             </div>
+        </div>}
+
+        {deleted.length > 0 && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
+            <div className="att-section-t">{ar ? 'المحذوفات' : 'Archive'}</div>
+            {deleted.map(l => <div key={l.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ flex: 1, minWidth: 0, fontSize: 14 }}>{l.title}<div className="att-sub" style={{ margin: 0 }}>{l.byName} · {dayLabel(l.date, lang)}</div></div>
+                <button type="button" className="att-mini" onClick={() => { void restore(l.id); }}>{ar ? 'رجّع' : 'Restore'}</button>
+            </div>)}
         </div>}
 
         <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
