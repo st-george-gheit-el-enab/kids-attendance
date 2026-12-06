@@ -4,6 +4,7 @@ import { PAGE_SIZE, PageBar, num } from '../../../core/ui/pager';
 import { I, TI } from '../../../core/i18n/icons';
 import { fmtFull } from '../../../core/format/dates';
 import { apiCall } from '../../../core/api/client';
+import { askConfirm } from '../../../core/ui/ConfirmHost';
 import { t } from '../../../core/i18n/strings';
 import { FilterBlock } from '../../../core/ui/FilterBlock';
 import { AdminScreen } from '../../../core/ui/AdminScreen';
@@ -35,7 +36,7 @@ export interface ArchiveScreenProps {
 }
 
 export function ArchiveScreen(s: ArchiveScreenProps) {
-    const { archSel, setArchSel, archBulkAsk, setArchBulkAsk, arch, archBusy, archLoad, archPages, archPgC, archPurgeId, archType, flashMsg, lang, refresh, session, setAdminView, setArchBusy, setArchPg, setArchPurgeId, setArchType } = s;
+    const { archSel, setArchSel, arch, archBusy, archLoad, archPages, archPgC, archType, flashMsg, lang, refresh, session, setAdminView, setArchBusy, setArchPg, setArchType } = s;
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileArchive" subKey="archiveSub">
         <FilterBlock lang={lang} testid="arch-filter" sizeToContent secs={[{
             key: 'type', label: lang === 'ar' ? 'النوع' : 'Type', allLabel: lang === 'ar' ? 'الكل' : 'All', allOn: archType === 'all',
@@ -44,27 +45,28 @@ export function ArchiveScreen(s: ArchiveScreenProps) {
             sel: archType === 'all' ? [] : [archType],
             onToggle: id => setArchType((archType === id ? 'all' : id) as 'all' | 'user' | 'kid' | 'family'),
         }]} />
-        {arch.items.length > 0 && archSel === null && <button type="button" data-testid="arch-sel-start" className="att-mini att-mini-ghost" style={{ width: '100%', padding: '10px' }} disabled={archBusy} onClick={() => { setArchSel([]); setArchBulkAsk(false); }}>{lang === 'ar' ? 'تحديد عدة عناصر للحذف' : 'Select several to delete'}</button>}
+        {arch.items.length > 0 && archSel === null && <button type="button" data-testid="arch-sel-start" className="att-mini att-mini-ghost" style={{ width: '100%', padding: '10px' }} disabled={archBusy} onClick={() => { setArchSel([]); }}>{lang === 'ar' ? 'تحديد عدة عناصر للحذف' : 'Select several to delete'}</button>}
         {archSel !== null && <div className="att-card" data-testid="arch-sel-bar" style={{ display: 'flex', flexDirection: 'column', gap: 8, border: '1.5px solid var(--orange)' }}>
             <div style={{ fontWeight: 800, fontSize: 14 }}>{lang === 'ar' ? `اتحدد ${num(archSel.length, lang)} من ${num(arch.items.length, lang)}` : `${archSel.length} of ${arch.items.length} selected`}</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button type="button" data-testid="arch-sel-all" className="att-mini att-mini-ghost" disabled={archBusy} onClick={() => { setArchBulkAsk(false); setArchSel(archSel.length === arch.items.length ? [] : arch.items.map(x => x.group)); }}>{archSel.length === arch.items.length && arch.items.length > 0 ? (lang === 'ar' ? 'إلغاء تحديد الكل' : 'Clear all') : (lang === 'ar' ? `تحديد الكل (${num(arch.items.length, lang)})` : `Select all (${arch.items.length})`)}</button>
-                <button type="button" data-testid="arch-sel-cancel" className="att-mini att-mini-ghost" disabled={archBusy} onClick={() => { setArchSel(null); setArchBulkAsk(false); }}>{t('cancel', lang)}</button>
+                <button type="button" data-testid="arch-sel-all" className="att-mini att-mini-ghost" disabled={archBusy} onClick={() => { setArchSel(archSel.length === arch.items.length ? [] : arch.items.map(x => x.group)); }}>{archSel.length === arch.items.length && arch.items.length > 0 ? (lang === 'ar' ? 'إلغاء تحديد الكل' : 'Clear all') : (lang === 'ar' ? `تحديد الكل (${num(arch.items.length, lang)})` : `Select all (${arch.items.length})`)}</button>
+                <button type="button" data-testid="arch-sel-cancel" className="att-mini att-mini-ghost" disabled={archBusy} onClick={() => { setArchSel(null); }}>{t('cancel', lang)}</button>
             </div>
-            <button type="button" data-testid="arch-sel-purge" className="att-btn" style={{ background: 'var(--red)', color: '#fff', opacity: archSel.length && !archBusy ? 1 : .45 }} disabled={!archSel.length || archBusy} onClick={async () => {
-                if (!archBulkAsk) { setArchBulkAsk(true); return; }
+            <button type="button" data-testid="arch-sel-purge" className="att-btn" style={{ background: 'var(--red)', color: '#fff', opacity: archSel.length && !archBusy ? 1 : .45 }} disabled={!archSel.length || archBusy} onClick={() => {
                 const ids = archSel.slice();
-                setArchBulkAsk(false); setArchBusy(true);
-                let done = 0; let failed = false;
-                for (const gid of ids) {
-                    const r = await adminData.archPurge({ token: session!.token, group: gid, confirm: true }).catch(() => null);
-                    if (r && r.ok) done++; else { failed = true; break; }
-                }
-                flashMsg(failed ? (lang === 'ar' ? `اتمسح ${num(done, lang)} من ${num(ids.length, lang)} وبعدين حصلت مشكلة` : `Deleted ${done} of ${ids.length}, then a problem stopped it`) : (lang === 'ar' ? `اتمسح ${num(done, lang)} نهائيًا` : `Permanently deleted ${done}`));
-                setArchSel(failed ? ids.slice(done) : null);
-                await archLoad(archType);
-                setArchBusy(false);
-            }}>{I.trash}{archBulkAsk ? (lang === 'ar' ? `متأكد؟ حذف نهائي لـ ${num(archSel.length, lang)}` : `Sure? Delete ${archSel.length} forever`) : (lang === 'ar' ? `حذف المحدد نهائيًا (${num(archSel.length, lang)})` : `Delete selected forever (${archSel.length})`)}</button>
+                askConfirm('del', async () => {
+                    setArchBusy(true);
+                    let done = 0; let failed = false;
+                    for (const gid of ids) {
+                        const r = await adminData.archPurge({ token: session!.token, group: gid, confirm: true }).catch(() => null);
+                        if (r && r.ok) done++; else { failed = true; break; }
+                    }
+                    flashMsg(failed ? (lang === 'ar' ? `اتمسح ${num(done, lang)} من ${num(ids.length, lang)} وبعدين حصلت مشكلة` : `Deleted ${done} of ${ids.length}, then a problem stopped it`) : (lang === 'ar' ? `اتمسح ${num(done, lang)} نهائيًا` : `Permanently deleted ${done}`));
+                    setArchSel(failed ? ids.slice(done) : null);
+                    await archLoad(archType);
+                    setArchBusy(false);
+                }, lang === 'ar' ? `هيتم حذف ${num(ids.length, lang)} عنصر محدد نهائيًا، ومش هينفع يترجعوا.` : `${ids.length} selected item(s) will be deleted permanently and cannot be brought back.`);
+            }}>{I.trash}{lang === 'ar' ? `حذف المحدد نهائيًا (${num(archSel.length, lang)})` : `Delete selected forever (${archSel.length})`}</button>
         </div>}
         {archBusy && arch.items.length === 0 && <div className="att-sub" style={{ textAlign: 'center', padding: 14 }}>{lang === 'ar' ? 'بتحمّل…' : 'Loading…'}</div>}
         {!archBusy && arch.items.length === 0 && <Empty ic={I.trash} text={lang === 'ar' ? 'الأرشيف فاضي' : 'Archive is empty'} />}
@@ -73,7 +75,7 @@ export function ArchiveScreen(s: ArchiveScreenProps) {
             const bg = g.type === 'family' ? 'var(--navy)' : g.type === 'user' ? 'var(--orange)' : '#7e6bc9';
             const tp = g.type === 'family' ? (lang === 'ar' ? 'أسرة' : 'Family') : g.type === 'user' ? (lang === 'ar' ? 'مستخدم' : 'User') : g.type === 'kid' ? (lang === 'ar' ? 'طفل' : 'Kid') : (lang === 'ar' ? 'عنصر' : 'Item');
             const when = g.time ? fmtFull(String(g.time).split(/[ T]/)[0], lang) : '';
-            return <div key={g.group} className="att-card" data-testid={'arch-row-' + g.group} onClick={archSel !== null ? () => { setArchBulkAsk(false); setArchSel(p => { const c = p || []; return c.includes(g.group) ? c.filter(x => x !== g.group) : [...c, g.group]; }); } : undefined} style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 2, padding: 12, cursor: archSel !== null ? 'pointer' : undefined }}>
+            return <div key={g.group} className="att-card" data-testid={'arch-row-' + g.group} onClick={archSel !== null ? () => { setArchSel(p => { const c = p || []; return c.includes(g.group) ? c.filter(x => x !== g.group) : [...c, g.group]; }); } : undefined} style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 2, padding: 12, cursor: archSel !== null ? 'pointer' : undefined }}>
                 {archSel !== null && <span aria-hidden="true" data-testid={'arch-chk-' + g.group} style={{ flexShrink: 0, width: 22, height: 22, borderRadius: 7, border: '2px solid ' + (archSel.includes(g.group) ? 'var(--orange)' : 'var(--muted)'), background: archSel.includes(g.group) ? 'var(--orange)' : 'transparent', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 900 }}>{archSel.includes(g.group) ? '\u2713' : ''}</span>}
                 <div style={{ width: 38, height: 38, borderRadius: 12, background: bg, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{ic}</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -88,14 +90,16 @@ export function ArchiveScreen(s: ArchiveScreenProps) {
                         else flashMsg(t('connErr', lang));
                         setArchBusy(false);
                     }}>{lang === 'ar' ? 'استرجاع' : 'Restore'}</button>
-                    <button type="button" data-testid={'arch-purge-' + g.group} className="att-btn" style={{ padding: '7px 12px', fontSize: 12, width: 'auto', background: 'var(--red)', color: '#fff' }} disabled={archBusy} onClick={async () => {
-                        if (archPurgeId !== g.group) { setArchPurgeId(g.group); return; }
-                        setArchPurgeId(null); setArchBusy(true);
-                        const r = await adminData.archPurge({ token: session!.token, group: g.group, confirm: true }).catch(() => null);
-                        if (r && r.ok) { flashMsg(lang === 'ar' ? 'اتمسح نهائيًا' : 'Permanently deleted'); await archLoad(archType); }
-                        else flashMsg(t('connErr', lang));
-                        setArchBusy(false);
-                    }}>{archPurgeId === g.group ? (lang === 'ar' ? 'متأكد؟ حذف نهائي' : 'Sure? Delete forever') : (lang === 'ar' ? 'حذف نهائي' : 'Delete forever')}</button>
+                    <button type="button" data-testid={'arch-purge-' + g.group} className="att-btn" style={{ padding: '7px 12px', fontSize: 12, width: 'auto', background: 'var(--red)', color: '#fff' }} disabled={archBusy} onClick={() => {
+                        const nm = g.name || g.detail || g.group;
+                        askConfirm('del', async () => {
+                            setArchBusy(true);
+                            const r = await adminData.archPurge({ token: session!.token, group: g.group, confirm: true }).catch(() => null);
+                            if (r && r.ok) { flashMsg(lang === 'ar' ? 'اتمسح نهائيًا' : 'Permanently deleted'); await archLoad(archType); }
+                            else flashMsg(t('connErr', lang));
+                            setArchBusy(false);
+                        }, lang === 'ar' ? `هيتم حذف «${nm}» نهائيًا، ومش هينفع يترجع.` : `"${nm}" will be deleted permanently and cannot be brought back.`);
+                    }}>{lang === 'ar' ? 'حذف نهائي' : 'Delete forever'}</button>
                 </div>}
             </div>;
         })}

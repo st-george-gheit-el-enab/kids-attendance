@@ -64,5 +64,11 @@ export function NetBar() {
             {(kind === 'cards' || kind === 'rows') && [0, 1, 2, 3].map(i => <div key={i} className={'sk-card ' + (kind === 'rows' ? 'sk-row' : 'sk-big')} style={{ animationDelay: (i * 0.08) + 's' }}>{kind === 'rows' ? <><div className="sk-av sh" /><div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>{bar((70 - i * 6) + '%')}{bar('40%', 9)}</div><div className="sk-pill sh" /></> : <>{bar('50%', 15)}{bar('90%', 10)}{bar('65%', 10)}</>}</div>)}
         </div></div>;
     }
-    return <div className="att-block" role="alert" aria-busy="true"><div className="att-block-card"><div className="att-ld-row"><span>{msg}</span><span className="att-dots" aria-hidden="true"><i /><i /><i /></span></div></div></div>;
+    // The save overlay (his ask, 2026-12-06): a navy card in the middle with an orange ring and a thin
+    // progress line, the same everywhere a save shows, so it never jumps or flashes a different shape.
+    return <div className="att-block" role="alert" aria-busy="true"><div className="att-save-card">
+        <span className="att-ring" aria-hidden="true" />
+        <div className="att-save-t">{msg}</div>
+        <div className="att-save-bar" aria-hidden="true"><i /></div>
+    </div></div>;
 }

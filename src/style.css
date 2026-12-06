@@ -201,6 +201,30 @@ body{margin:0;background:#FFF8EC;}
 .att-block{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(11,26,58,.42);animation:attFadeIn .2s ease-out;touch-action:none;overscroll-behavior:contain;}
 .att-block-card{display:flex;flex-direction:column;align-items:center;gap:14px;background:var(--surface,#fff);color:var(--ink,#2B2B2B);border-radius:20px;padding:22px 28px;box-shadow:0 10px 34px rgba(0,0,0,.32);font-weight:800;font-size:15px;width:min(260px,80vw);box-sizing:border-box;text-align:center;line-height:1.7;opacity:0;transform:translateY(10px) scale(.96);animation:attCardIn .3s cubic-bezier(.2,.9,.3,1) .2s forwards;}
 .att-spinner-lg{width:30px;height:30px;border-width:3.5px;color:var(--orange,#F28C28);}
+
+/* The save overlay: a navy card, an orange ring and a thin progress line (his ask, 2026-12-06).
+   Same size on every screen so nothing jumps when it appears. */
+.att-save-card{display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--navy,#0B1A3A);color:#fff;border-radius:22px;padding:22px 22px 18px;box-shadow:0 18px 44px rgba(11,26,58,.45);width:min(232px,72vw);box-sizing:border-box;text-align:center;opacity:0;transform:translateY(10px) scale(.96);animation:attCardIn .3s cubic-bezier(.2,.9,.3,1) .2s forwards;}
+.att-ring{width:34px;height:34px;border-radius:50%;border:3px solid rgba(242,140,40,.28);border-top-color:var(--orange,#F28C28);animation:attSpin .8s linear infinite;flex-shrink:0;}
+.att-save-t{font-weight:800;font-size:14px;line-height:1.6;letter-spacing:.1px;}
+.att-save-bar{width:100%;height:4px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;}
+.att-save-bar i{display:block;height:100%;width:42%;border-radius:99px;background:var(--orange,#F28C28);animation:attSaveBar 1.15s cubic-bezier(.4,0,.6,1) infinite;}
+@keyframes attSaveBar{0%{transform:translateX(-105%)}100%{transform:translateX(255%)}}
+.att-dark .att-save-card{background:#16223a;border:1px solid rgba(242,140,40,.4);}
+@media (prefers-reduced-motion:reduce){.att-save-card{animation:none !important;opacity:1;transform:none}.att-save-bar i{animation:none;width:100%;opacity:.5}}
+
+/* Centred "are you sure" dialog for permanent deletes: red confirm, navy cancel, tap outside cancels. */
+.att-dialog-center{width:min(88vw,340px);}
+.att-confirm-card{background:var(--surface,#fff);border-radius:22px;padding:22px 18px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;box-shadow:0 20px 50px rgba(11,26,58,.4);animation:attCardIn .26s cubic-bezier(.2,.9,.3,1);box-sizing:border-box;}
+.att-confirm-ic{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red);}
+.att-confirm-t{font-weight:900;font-size:16.5px;color:var(--title);}
+.att-confirm-m{font-size:13.5px;font-weight:700;line-height:1.75;color:var(--ink);opacity:.85;overflow-wrap:anywhere;}
+.att-confirm-btns{display:flex;gap:8px;width:100%;margin-top:4px;}
+.att-confirm-yes{flex:1;min-width:0;background:var(--red);color:#fff;}
+.att-confirm-no{flex:0 0 auto;width:auto;padding:10px 20px;white-space:nowrap;}
+.att-dark .att-confirm-card{background:#141b26;}
+.att-dark .att-confirm-t{color:#eef3f8;}
+.att-dark .att-confirm-m{color:#dbe4ef;}
 .att-btn[disabled]{cursor:progress;}
 .att-coinrow{display:flex;align-items:center;gap:10px;background:var(--chip);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;margin-top:4px;}
 .att-coinrow .att-coin-disc svg{width:20px;height:20px;}
