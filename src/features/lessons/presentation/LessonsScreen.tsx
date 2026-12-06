@@ -42,7 +42,12 @@ function Bar({ lang, title, sub, onBack, right }: { lang: Lang; title: string; s
     </div>;
 }
 
-function iso(d: Date) { return d.toISOString().slice(0, 10); }
+// Local calendar day, never UTC: toISOString() shifts the day back for Cairo/Rome evenings.
+function iso(d: Date) {
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+}
 
 /** The next four service days for a family: the same weekday, weekly, starting from today. */
 function nextFour(from = new Date()): string[] {
