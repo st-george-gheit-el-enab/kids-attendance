@@ -227,7 +227,12 @@ function lessonsHandle(b) {
         const x = lessonsRows_().filter(r => r.id === id)[0];
         if (!x) return { ok: false, error: 'not_found' };
         const owner = x.by === sess.username;
-        if (!owner && sess.role !== 'admin') return { ok: false, error: 'no_permission' };
+        // Delete/restore (his rule, 7 Dec): the teacher who wrote it, an admin anywhere, and an
+        // أمين خدمة for the teachers inside his own stage+branch - the same rule that decides
+        // which lessons he may see at all. Editing the text stays owner-or-admin.
+        const canDelete = owner || sess.role === 'admin' || (!!sess.leader && lessonsSeesOther_(sess, x));
+        if (a === 'lessonEdit' && !owner && sess.role !== 'admin') return { ok: false, error: 'no_permission' };
+        if ((a === 'lessonArchive' || a === 'lessonRestore') && !canDelete) return { ok: false, error: 'no_permission' };
 
         if (a === 'lessonEdit') {
             if (x.date < lessonsToday_()) return { ok: false, error: 'past_date' };
