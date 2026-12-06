@@ -86,7 +86,9 @@ export function makeApplyBootstrap(s: makeApplyBootstrapDeps) {
             codes.forEach(c => { if (u.username && !gAcct[c]) gAcct[c] = { email: String(u.username), en: String(u.nameEn || '') }; });
         });
         const mapped: Kid[] = (r.kids || []).map((k: any) => ({
-            id: k.code, cls: k.cls, sex: k.sex || '', streak: k.streak || 0, note: !!k.note,
+            // Gender: the kid row first, else the family record, so a kid always gets art
+            // and never a bare letter when the data can tell us.
+            id: k.code, cls: k.cls, sex: k.sex || String((liveCls.find((c: any) => c.id === k.cls) || {}).sex || ''), streak: k.streak || 0, note: !!k.note,
             name: { ar: k.name, en: k.nameEn || k.name }, nameEnMissing: !k.nameEn,
             guardian: { ar: k.guardianName, en: k.guardianName },
             birthday: { ar: fmtDay(k.birthday, 'ar'), en: fmtDay(k.birthday, 'en') },
