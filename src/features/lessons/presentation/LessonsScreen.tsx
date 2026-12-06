@@ -32,6 +32,15 @@ interface Lesson {
 const MAX_FILES = 3;
 const MAX_BYTES = 5 * 1024 * 1024;
 
+// A small attachment should read "192 B", not "0KB".
+function fileSize(n?: number) {
+    const b = Number(n || 0);
+    if (!b) return '';
+    if (b < 1024) return b + ' B';
+    if (b < 1024 * 1024) return Math.round(b / 1024) + 'KB';
+    return (b / (1024 * 1024)).toFixed(1) + 'MB';
+}
+
 function iso(d: Date) {
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
@@ -214,7 +223,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
                 <div className="att-section-t">{ar ? 'المرفقات' : 'Files'}</div>
                 {opened.files.map((f, i) => <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
                     <span>📎</span><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
-                    <span style={{ color: 'var(--muted)', fontSize: 12 }}>{Math.round((f.size || 0) / 1024)}KB</span>
+                    <span style={{ color: 'var(--muted)', fontSize: 12 }}>{fileSize(f.size)}</span>
                 </div>)}
             </div>}
             {passed && <div className="att-card" style={{ borderColor: 'var(--line)', background: 'var(--surface)', display: 'flex', gap: 9, alignItems: 'flex-start', marginTop: 12 }}>
@@ -302,7 +311,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
                     <button type="button" className="att-btn att-btn-ghost" style={{ width: 'auto', padding: '10px 16px', fontSize: 13.5 }}>📎 {ar ? 'اختار ملف' : 'Choose a file'}</button>
                     <input type="file" accept="image/*,application/pdf" multiple onChange={e => { void pickFiles(e.target.files); }} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }} />
                 </div>
-                {form.files.map((f, i) => <div key={i} className="att-sub" style={{ margin: 0 }}>📎 {f.name} · {Math.round((f.size || 0) / 1024)}KB</div>)}
+                {form.files.map((f, i) => <div key={i} className="att-sub" style={{ margin: 0 }}>📎 {f.name} · {fileSize(f.size)}</div>)}
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'nowrap' }}>
                 <button type="button" className="att-btn att-btn-orange" style={{ flex: 2, width: 'auto', minWidth: 0, whiteSpace: 'nowrap', fontSize: 14, padding: '12px 6px' }} disabled={busy} onClick={() => { void addLesson(); }}>{busy ? (ar ? 'بيحفظ...' : 'Saving...') : (ar ? 'احفظ الدرس' : 'Save lesson')}</button>
