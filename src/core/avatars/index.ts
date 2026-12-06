@@ -16,8 +16,10 @@ const POOL: Record<string, string> = {
 /** The pool key for a person, or null when the role/sex combination has no art. */
 export function poolFor(role: AvatarRole, sex?: string | null): string | null {
     const s = String(sex || '');
-    const female = s === 'بنات' || s === 'أنثى' || s === 'f' || s === 'F';
-    const male = s === 'ولاد' || s === 'ذكر' || s === 'm' || s === 'M';
+    // The Sheet writes the singular for a kid ("ولد") and the plural on a family
+    // ("ولاد"), so both spellings have to land on the same pool.
+    const female = s === 'بنات' || s === 'بنت' || s === 'أنثى' || s === 'f' || s === 'F' || s === 'female';
+    const male = s === 'ولاد' || s === 'ولد' || s === 'ذكر' || s === 'm' || s === 'M' || s === 'male';
     // The priest has one pool. Every other role must know the gender: showing a girl
     // a boy's face is worse than showing her the letter, so unknown falls back.
     const key = role === 'priest' ? 'priest|ولاد' : (role + '|' + (female ? 'بنات' : male ? 'ولاد' : ''));
