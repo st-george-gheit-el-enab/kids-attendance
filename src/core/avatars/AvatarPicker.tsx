@@ -27,21 +27,26 @@ export function AvatarEdit(props: {
     const [open, setOpen] = React.useState(false);
     const pool = poolFor(role, sex);
     const idx = resolveIndex(pool, seed, chosen);
+    // Tapping a face only marks it; the حفظ button is what writes.
+    const [sel, setSel] = React.useState<number>(idx);
     const badge = Math.max(18, Math.round(px * 0.34));
     return <div style={{ position: 'relative', display: 'inline-block', lineHeight: 0, ...style }}>
         <Avatar name={name} role={role} sex={sex} seed={seed} chosen={chosen} px={px} color={color} />
         {pool && <button type="button" data-testid="avatar-open" aria-label={ar ? 'غيّر الأفاتار' : 'Change avatar'}
-            onClick={() => setOpen(true)}
+            onClick={() => { setSel(idx); setOpen(true); }}
             style={{ position: 'absolute', insetInlineEnd: -4, bottom: -4, width: badge, height: badge, borderRadius: '50%', border: '2px solid var(--orange)', background: '#fff', color: 'var(--orange)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, lineHeight: 1, fontSize: Math.round(badge * 0.55), fontWeight: 800, boxShadow: '0 1px 4px rgba(20,27,38,.18)' }}>✎</button>}
         {open && pool && <Sheet onClose={() => setOpen(false)}>
             <div data-testid="avatar-picker" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div className="att-title" style={{ fontSize: 17, textAlign: 'center' }}>{ar ? 'اختار الأفاتار' : 'Choose the avatar'}</div>
                 <div className="av-grid" data-testid="avatar-grid">
-                    {AVATAR_FILES[pool].map((_, i) => <button key={i} type="button" data-testid={'avatar-' + i} disabled={!!busy} style={{ outline: 'none' }} className={'av-cell' + (i === idx ? ' av-on' : '')} onClick={() => { onPick(i); setOpen(false); }}>
+                    {AVATAR_FILES[pool].map((_, i) => <button key={i} type="button" data-testid={'avatar-' + i} disabled={!!busy} className={'av-cell' + (i === sel ? ' av-on' : '')} onClick={() => setSel(i)}>
                         <Avatar name={name} role={role} sex={sex} seed={seed} chosen={i} px={46} />
                     </button>)}
                 </div>
-                <button type="button" className="att-btn att-btn-ghost" onClick={() => setOpen(false)}>{ar ? 'إلغاء' : 'Cancel'}</button>
+                <div style={{ display: 'flex', gap: 8 }}>
+                    <button type="button" data-testid="avatar-save" className="att-btn att-btn-primary" style={{ flex: 1 }} disabled={!!busy} onClick={() => { onPick(sel); setOpen(false); }}>{ar ? 'حفظ' : 'Save'}</button>
+                    <button type="button" className="att-btn att-btn-ghost" style={{ flex: 1 }} onClick={() => setOpen(false)}>{ar ? 'إلغاء' : 'Cancel'}</button>
+                </div>
             </div>
         </Sheet>}
     </div>;

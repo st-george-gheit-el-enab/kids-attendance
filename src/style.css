@@ -793,6 +793,8 @@ body{margin:0;background:#FFF8EC;}
 /* Five across at every width: 15 avatars fill exactly three rows. */
 .av-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:10px;background:#F4F6FA;border-radius:14px}
 @media (max-width: 560px){.av-grid{gap:6px;padding:8px}}
-.av-cell{background:none;border:2px solid transparent;border-radius:50%;padding:2px;cursor:pointer;line-height:0}
+.av-cell{background:none;border:none;border-radius:50%;padding:0;cursor:pointer;line-height:0;outline:none}
 .av-cell:disabled{opacity:.55}
-.av-on{border-color:var(--orange);box-shadow:0 0 0 2px rgba(242,150,42,.25)}
+.av-cell img,.av-cell .att-avatar{border-radius:50%}
+/* The ring hugs the face: it sits on the avatar circle itself, not on the grid cell. */
+.av-on img,.av-on .att-avatar{box-shadow:0 0 0 3px var(--orange)}
