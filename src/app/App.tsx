@@ -1,5 +1,6 @@
 import { EB } from '../core/ui/ErrorBoundary';
 import { AppView } from './AppView';
+import { LessonsScreen } from '../features/lessons/presentation/LessonsScreen';
 import { makeSubmitKidForm } from '../features/kids/domain/actions/submitKidForm';
 import { makeSaveKidAvatar } from '../features/kids/domain/actions/saveKidAvatar';
 
@@ -1359,27 +1360,6 @@ export function App() {
     }, [session && session.username, myScope.isTeacher, myScope.isLeader, myScope.myStage]);
     const srvAttScreen = ServantAttendanceScreen({ aqBox, clsList, lang, runMut, scopeSecs, session, setAdminView, setSelectedUser, setSrvBusy, setSrvInfo, setSrvMarks, setSrvPg, setSrvSaved, setSvFams, setSvGnd, setSvRoles, setSvStages, setSvYears, srvBusy, srvInfo, srvLoaded, srvMarks, srvPages, srvPgC, srvSaved, srvShown, svFams, svGnd, svRoles, svStages, svYears, users });
 
-    const lessonsScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileLessons">
-        {aqBox}
-        {lessons.filter(l => aqm(l.title[lang], l.cls ? clsOf(l.cls).name[lang] : '')).map(l => <div className="att-card" key={l.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ flex: 1, fontWeight: 800, fontSize: 14.5, color: 'var(--title)' }}>{l.title[lang]}</div>
-                <span className={l.done ? 'att-perm full' : 'att-perm'}>{l.done ? t('prepared', lang) : t('notYet', lang)}</span>
-            </div>
-            <div className="att-sub" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                {l.cls ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span className="att-dot" style={{ background: clsOf(l.cls).color, width: 8, height: 8 }} />{clsOf(l.cls).name[lang]}</span> : t('allClasses', lang)}
-                <span>·</span><span>{l.date[lang]}</span>
-            </div>
-            <div className="att-note" style={{ padding: '9px 11px' }}><span className="att-note-title">{t('prep', lang)}:</span> <span style={{ fontSize: 13 }}>{l.prep[lang]}</span></div>
-            <button type="button" className={l.done ? 'att-btn att-btn-ghost' : 'att-btn att-btn-navy'} style={{ padding: 10, fontSize: 13 }}
-                onClick={() => { setLessons(ls => ls.map(x => x.id === l.id ? { ...x, done: !x.done } : x)); setAudit(a => [{ ar: `${l.title.ar}: ${l.done ? 'اتفتح التحضير تاني' : 'اتحضّر'}`, en: `${l.title.en}: marked ${l.done ? 'pending' : 'prepared'}`, when: nowLine }, ...a]); }}>
-                {l.done ? t('notYet', lang) : t('prepared', lang)}
-            </button>
-        </div>)}
-        <button type="button" className="att-btn att-btn-orange" onClick={() => setDemoMsg(t('demoNote', lang))}>{I.plus}{t('addLesson', lang)}</button>
-        {demoMsg && <div className="att-sub" style={{ textAlign: 'center' }}>{demoMsg}</div>}
-    </AdminScreen>;
-
     const followKids = kids.filter(k => k.streak >= alertThreshold);
     const followStatusOf = makeFollowStatusOf({ followSt, runStartOf });
     const setFollowStatus = makeSetFollowStatus({ flashErr, flashNote, followBusy, lang, nowLine, refresh, runStartOf, session, setAudit, setFollowBusy, setFollowSt, setLsQueue, setOffline, setSyncMsg });
@@ -1609,6 +1589,19 @@ export function App() {
         {schedD && <SchedPanel renderDate={(v: string, on: (x: string) => void, min?: string) => <DateInput value={v} min={min} onChange={e => on(e.target.value)} />} lang={lang} d={schedD} setD={setSchedD} classes={clsList as any} svcTypes={svcTypes} call={(a, p) => apiCall(a, { token: session ? session.token : '', ...(p || {}) })} role={role || ''} leader={!!(session && session.leader)} kids={kids as any} attRows={attRows as any} />}
     </AdminScreen>;
     const flashMsg = makeFlashMsg({ setSyncMsg, setSyncKind, setSyncRetry });
+
+    // PROTOTYPE (test copy only): تحضير الدروس rebuilt per the approved plan — four-week cards,
+    // a lesson editor with attachments, the three bell reminders, and «دروس الآخرين» behind a switch.
+    // Its lessons live in localStorage for now, so nothing in the Sheet changes and nothing is sent.
+    const lessonsScreen = LessonsScreen({
+        lang,
+        session: session as any,
+        clsList: (clsList as any).filter((c: any) => !!c.stage),
+        svcTypes: svcTypes.filter(s2 => !s2.archived),
+        onBack: () => setAdminView('home'),
+        flashMsg,
+    });
+
     const settingsScreen = SettingsScreen({ alertDirtyRef, alertDraft, alertsCard, doExport, exportView, gapsCard, lang, reportPanel, retentionCard, session, setAdminView, setAlertDraft, setAlertThreshold, flashMsg, flashErr });
 
     const CLASS_ATT: Record<string, number> = classAtt || { sky: 92, mint: 78, yellow: 85, purple: 70 };
