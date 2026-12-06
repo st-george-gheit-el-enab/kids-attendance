@@ -23,6 +23,9 @@ import type { T } from '../core/i18n/strings';
 import type { Kid } from '../features/kids/domain/kid';
 import type { Lang, Role, Session } from '../features/auth/domain/session';
 import { PwField } from '../core/ui/PwField';
+import { Avatar } from '../core/avatars/Avatar';
+import { AVATAR_FILES } from '../core/avatars/manifest';
+import { poolFor, resolveIndex, staffRole, staffSex } from '../core/avatars/index';
 
 /** Screen markup for "topbar". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface TopbarProps {
@@ -87,6 +90,9 @@ export interface TopbarProps {
 }
 
 export function Topbar(s: TopbarProps) {
+    // Avatar picker: closed by default, opens when the person taps their own avatar.
+    const [avOpen, setAvOpen] = React.useState(false);
+    const [avBusy, setAvBusy] = React.useState<number | null>(null);
     const { AL, alertCard, alertDetail, alertSheet, alertsSheet, chainMut, dark, dataAlerts, delReq, enablePush, greqCall, greqSyncRef, guardReqs, iosGuideN, kids, lang, loadMoreNotifs, localNotes, logoutAsk, lread, markNotifs, mustChange, nameKey, noteTarget, notifFresh, notifLoaded, notifMoreBusy, notifOpen, notifOpenedAt, notifs, parentMyKids, profE, profOpen, profPw, pushState, pv, readUpd, refresh, role, runMut, session, setAlertSheet, setDark, setDelReq, setGuardReqs, setIosGuideN, setLang, setLogoutAsk, setLread, setLsSession, setNotifOpen, setProfE, setProfOpen, setProfPw, setUsers, shownUnread, updNote, users } = s;
     return <><div className="att-apptop">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
@@ -169,9 +175,30 @@ export function Topbar(s: TopbarProps) {
                             const r = await chainMut(() => runMut('editUser', payload, false));
                             if (r) refresh(true); else { setProfE({ k: '', v: '', busy: false, msg: ar ? 'ما اتحفظش. جرّب تاني.' : 'Not saved. Try again.' }); refresh(true); }
                         };
+                        // Own avatar: their role and gender decide the pool, so the picker only ever
+                        // shows art that belongs to them. No gender means no pool and no picker.
+                        const myRole = staffRole(session as any);
+                        const mySex = staffSex(session as any) || String((meU && meU.sex) || '');
+                        const myPool = poolFor(myRole, mySex);
+                        const myIdx = resolveIndex(myPool, String(session.username || ''), (meU && meU.avatar) as any);
+                        const pick = async (i: number) => {
+                            if (avBusy !== null) return;
+                            setAvBusy(i);
+                            const r = await chainMut(() => runMut('setAvatar', { avatar: i }, false));
+                            setAvBusy(null);
+                            if (r && r.ok) {
+                                setUsers(us => us.map(x => x.id === session.username ? ({ ...x, avatar: i } as any) : x));
+                                setAvOpen(false);
+                            } else setProfE({ ...profE, msg: ar ? 'ما اتحفظش. جرّب تاني.' : 'Not saved. Try again.' });
+                        };
                         const rows: [string, string, string, boolean][] = [['ar', ar ? 'الاسم بالعربي' : 'Name (Arabic)', nameAr, true], ['en', ar ? 'الاسم بالإنجليزي' : 'Name (English)', nameEn, true], ['email', ar ? 'الإيميل' : 'Email', session.username, false], ['dob', ar ? 'تاريخ الميلاد' : 'Date of birth', dob ? fmtDmy(dob) : '', true]];
                         return <div className="att-card prof-card" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                            <div className="prof-hero"><div className="prof-av">{(nameAr || '؟').trim().charAt(0)}</div><div><div data-testid="profile-name" className="att-title" style={{ fontSize: 18 }}>{(lang === 'en' && nameEn) || nameAr}</div><div data-testid="profile-role" className="att-sub">{roleTxt}</div></div></div>
+                            <div className="prof-hero"><button type="button" data-testid="avatar-open" className="prof-av-btn" aria-label={ar ? 'غيّر الأفاتار' : 'Change avatar'} onClick={() => { if (myPool) setAvOpen(o => !o); }}><Avatar name={nameAr} role={myRole} sex={mySex} seed={String(session.username || '')} chosen={myIdx} px={56} /></button><div><div data-testid="profile-name" className="att-title" style={{ fontSize: 18 }}>{(lang === 'en' && nameEn) || nameAr}</div><div data-testid="profile-role" className="att-sub">{roleTxt}</div></div></div>
+                            {avOpen && myPool && <div className="av-grid" data-testid="avatar-grid">
+                                {AVATAR_FILES[myPool].map((_, i) => <button key={i} type="button" data-testid={'avatar-' + i} className={'av-cell' + (i === myIdx ? ' av-on' : '')} disabled={avBusy !== null} onClick={() => pick(i)}>
+                                    <Avatar name={nameAr} role={myRole} sex={mySex} seed={String(session.username || '')} chosen={i} px={46} />
+                                </button>)}
+                            </div>}
                             {rows.map(([k, lb, val, ed]) => {
                                 const editing = profE.k === k;
                                 return <div key={k} className="prof-row">

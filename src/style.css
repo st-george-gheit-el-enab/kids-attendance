@@ -787,3 +787,10 @@ body{margin:0;background:#FFF8EC;}
 
 /* Avatar art: the approved circular PNGs. The letter circle stays as the fallback. */
 .att-avatar-img{border-radius:50%; object-fit:cover; display:block; flex-shrink:0; padding:0; border:none;}
+
+/* Avatar picker: the person's own pool only, pinned in the approved order. */
+.prof-av-btn{background:none;border:none;padding:0;cursor:pointer;line-height:0;border-radius:50%}
+.av-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;padding:10px;background:#F4F6FA;border-radius:14px}
+.av-cell{background:none;border:2px solid transparent;border-radius:50%;padding:2px;cursor:pointer;line-height:0}
+.av-cell:disabled{opacity:.55}
+.av-on{border-color:var(--orange);box-shadow:0 0 0 2px rgba(242,150,42,.25)}
