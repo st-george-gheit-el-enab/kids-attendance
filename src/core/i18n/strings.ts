@@ -98,6 +98,7 @@ export const T = {
     tileUsers: { ar: 'المستخدمين', en: 'Users & permissions' },
     tileSrvAtt: { ar: 'حضور الأساتذة', en: 'Teacher attendance' },
     tileLessons: { ar: 'الدروس والأنشطة', en: 'Lessons & activities' },
+    tilePrep: { ar: 'تحضير الدروس', en: 'Lesson preparation' },
     tileFollow: { ar: 'الافتقاد', en: 'Follow-up' },
     tileDcheck: { ar: 'مراجعة البيانات', en: 'Data check' },
     dcheckSub: { ar: 'تسجيلات غريبة بتحتاج مراجعة', en: 'Odd records to review' },
