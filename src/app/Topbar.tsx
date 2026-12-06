@@ -93,6 +93,15 @@ export function Topbar(s: TopbarProps) {
     // Avatar picker: the pencil badge opens it, so only the save-in-flight state lives here.
     const [avBusy, setAvBusy] = React.useState<number | null>(null);
     const { AL, alertCard, alertDetail, alertSheet, alertsSheet, chainMut, dark, dataAlerts, delReq, enablePush, greqCall, greqSyncRef, guardReqs, iosGuideN, kids, lang, loadMoreNotifs, localNotes, logoutAsk, lread, markNotifs, mustChange, nameKey, noteTarget, notifFresh, notifLoaded, notifMoreBusy, notifOpen, notifOpenedAt, notifs, parentMyKids, profE, profOpen, profPw, pushState, pv, readUpd, refresh, role, runMut, session, setAlertSheet, setDark, setDelReq, setGuardReqs, setIosGuideN, setLang, setLogoutAsk, setLread, setLsSession, setNotifOpen, setProfE, setProfOpen, setProfPw, setUsers, shownUnread, updNote, users } = s;
+    // A teacher cannot read the users list, so his own row (age, mobile, English name) comes from
+    // the server's myCard action instead of the payload the admin screens use.
+    const [myMe, setMyMe] = React.useState<any>(null);
+    React.useEffect(() => {
+        if (!session) return;
+        let live = true;
+        apiCall('myCard', { token: session.token }).then((r: any) => { if (live && r && r.ok && r.me) setMyMe(r.me); }).catch(() => {});
+        return () => { live = false; };
+    }, [session && session.token]);
     return <><div className="att-apptop">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
             <img src={CHURCH_IMG} alt="" style={{ width: 42, height: 42, borderRadius: 13, objectFit: 'cover', border: '2px solid var(--orange)', flexShrink: 0 }} />
@@ -156,7 +165,7 @@ export function Topbar(s: TopbarProps) {
                     </div>
                     {(() => {
                         const ar = lang === 'ar';
-                        const meU: any = (users as SrvUser[]).find(u => u.id === session.username);
+                        const meU: any = (users as SrvUser[]).find(u => u.id === session.username) || myMe;
                         const canEd = session.role === 'admin';
                         const nameAr = (meU && meU.name && meU.name.ar) || session.name || '';
                         const nameEn = (meU && !meU.nameEnMissing && meU.name && meU.name.en) || session.nameEn || '';

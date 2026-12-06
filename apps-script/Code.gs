@@ -1719,6 +1719,20 @@ function changeLoginEmailAction(b, sess) {
 
 function handleCore(b) {
   const a = b.action;
+  // «حسابي»: the caller's own row. A teacher has no access to the users list, so his age,
+  // mobile and English name have to come from here instead of the admin screens' payload.
+  if (a === 'myCard') {
+    const s0 = auth(b);
+    if (!s0) return { ok: false, error: 'not_logged_in' };
+    const row = findUserRow(s0.username);
+    if (!row) return { ok: false, error: 'no_user' };
+    const s1 = sessOf(row);
+    return { ok: true, me: {
+      id: s1.username, name: s1.name, nameEn: s1.nameEn || '', phone: s1.phone || '',
+      dob: validIsoDob(row.v[16]) || '', cls: s1.cls || '', role: s1.role, priest: !!s1.priest,
+      leader: !!s1.leader, leaderStage: s1.leaderStage || '', leaderSex: s1.leaderSex || '',
+    } };
+  }
   // Reads get the per-invocation memo (bootstrap used to cost 1,200+ sheet
   // API calls; writes stay on live sheets so nothing inside them goes stale.
   if (a === 'bootstrap' || a === 'dayLog' || a === 'daylogAll' || a === 'kidDay' || a === 'exportReport' || a === 'retentionPreview' || a === 'session') _memoOn = true;
