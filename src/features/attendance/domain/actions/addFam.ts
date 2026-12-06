@@ -27,6 +27,8 @@ export function makeAddFam(s: makeAddFamDeps) {
     return async () => {
         const nm = famForm.name.trim(); if (!nm || famIncomplete(famForm)) return;
         if (clsList.some(x => String(x.name.ar || '').trim() === nm)) { setFamErr(t('errNameTaken', lang)); return; }
+        // A family without a service time can never get a lesson reminder, so the form refuses to save one.
+        if (!famNewTimes.current.l.length) { setFamErr(lang === 'ar' ? 'لازم تضيف ميعاد خدمة واحد على الأقل (اليوم والساعة) قبل ما تحفظ الأسرة.' : 'Add at least one service time (day and hour) before saving the family.'); return; }
         if (famNewTimes.current.l.length && famNewTimes.current.err) { setFamErr(famNewTimes.current.err); return; }
         setFamErr(null);
         if (session) {
