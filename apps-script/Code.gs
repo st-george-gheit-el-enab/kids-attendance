@@ -592,7 +592,12 @@ function sessOf(row) {
     role: role,
     priest: priest,
     cls: (role === 'parent' || priest) ? null : clsIdFromName(v[3]),
-    perms: role === 'parent' ? [] : (priest ? PRIEST_PERMS.slice() : String(v[8] || '').split(',').map(s => s.trim()).filter(Boolean)),
+    // A priest keeps his fixed set AND whatever the admin grants on top of it (his 6 Dec rule:
+    // «دروس الآخرين» reaches him only when it is granted). Before this the stored column was
+    // ignored for priests, so a grant written by setPerms never reached his session.
+    perms: role === 'parent' ? [] : (priest
+      ? PRIEST_PERMS.concat(String(v[8] || '').split(',').map(x => x.trim()).filter(Boolean)).filter((x, i, a) => a.indexOf(x) === i)
+      : String(v[8] || '').split(',').map(s => s.trim()).filter(Boolean)),
     // «أمين/أمينة خدمة» (col 12): explicit admin-set flag giving an ostaz
     // authority over the families of ONE stage + ONE branch (cols 13/14),
     // plus their assignment management. Deliberately NOT derived from the
