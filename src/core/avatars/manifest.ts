@@ -62,6 +62,21 @@ export const AVATAR_FILES: Record<string, AvatarFile[]> = {
             "40": "boy-12-40.png",
             "96": "boy-12-96.png",
             "512": "boy-12-512.png"
+        },
+        {
+            "40": "boy-13-40.png",
+            "96": "boy-13-96.png",
+            "512": "boy-13-512.png"
+        },
+        {
+            "40": "boy-14-40.png",
+            "96": "boy-14-96.png",
+            "512": "boy-14-512.png"
+        },
+        {
+            "40": "boy-15-40.png",
+            "96": "boy-15-96.png",
+            "512": "boy-15-512.png"
         }
     ],
     "girl": [
@@ -124,6 +139,21 @@ export const AVATAR_FILES: Record<string, AvatarFile[]> = {
             "40": "girl-12-40.png",
             "96": "girl-12-96.png",
             "512": "girl-12-512.png"
+        },
+        {
+            "40": "girl-13-40.png",
+            "96": "girl-13-96.png",
+            "512": "girl-13-512.png"
+        },
+        {
+            "40": "girl-14-40.png",
+            "96": "girl-14-96.png",
+            "512": "girl-14-512.png"
+        },
+        {
+            "40": "girl-15-40.png",
+            "96": "girl-15-96.png",
+            "512": "girl-15-512.png"
         }
     ],
     "teacher-m": [
@@ -186,6 +216,21 @@ export const AVATAR_FILES: Record<string, AvatarFile[]> = {
             "40": "teacher-m-12-40.png",
             "96": "teacher-m-12-96.png",
             "512": "teacher-m-12-512.png"
+        },
+        {
+            "40": "teacher-m-13-40.png",
+            "96": "teacher-m-13-96.png",
+            "512": "teacher-m-13-512.png"
+        },
+        {
+            "40": "teacher-m-14-40.png",
+            "96": "teacher-m-14-96.png",
+            "512": "teacher-m-14-512.png"
+        },
+        {
+            "40": "teacher-m-15-40.png",
+            "96": "teacher-m-15-96.png",
+            "512": "teacher-m-15-512.png"
         }
     ],
     "teacher-f": [
@@ -248,6 +293,21 @@ export const AVATAR_FILES: Record<string, AvatarFile[]> = {
             "40": "teacher-f-12-40.png",
             "96": "teacher-f-12-96.png",
             "512": "teacher-f-12-512.png"
+        },
+        {
+            "40": "teacher-f-13-40.png",
+            "96": "teacher-f-13-96.png",
+            "512": "teacher-f-13-512.png"
+        },
+        {
+            "40": "teacher-f-14-40.png",
+            "96": "teacher-f-14-96.png",
+            "512": "teacher-f-14-512.png"
+        },
+        {
+            "40": "teacher-f-15-40.png",
+            "96": "teacher-f-15-96.png",
+            "512": "teacher-f-15-512.png"
         }
     ],
     "servant-m": [
@@ -310,6 +370,21 @@ export const AVATAR_FILES: Record<string, AvatarFile[]> = {
             "40": "servant-m-12-40.png",
             "96": "servant-m-12-96.png",
             "512": "servant-m-12-512.png"
+        },
+        {
+            "40": "servant-m-13-40.png",
+            "96": "servant-m-13-96.png",
+            "512": "servant-m-13-512.png"
+        },
+        {
+            "40": "servant-m-14-40.png",
+            "96": "servant-m-14-96.png",
+            "512": "servant-m-14-512.png"
+        },
+        {
+            "40": "servant-m-15-40.png",
+            "96": "servant-m-15-96.png",
+            "512": "servant-m-15-512.png"
         }
     ],
     "servant-f": [
@@ -372,6 +447,21 @@ export const AVATAR_FILES: Record<string, AvatarFile[]> = {
             "40": "servant-f-12-40.png",
             "96": "servant-f-12-96.png",
             "512": "servant-f-12-512.png"
+        },
+        {
+            "40": "servant-f-13-40.png",
+            "96": "servant-f-13-96.png",
+            "512": "servant-f-13-512.png"
+        },
+        {
+            "40": "servant-f-14-40.png",
+            "96": "servant-f-14-96.png",
+            "512": "servant-f-14-512.png"
+        },
+        {
+            "40": "servant-f-15-40.png",
+            "96": "servant-f-15-96.png",
+            "512": "servant-f-15-512.png"
         }
     ],
     "parent-m": [
@@ -434,6 +524,21 @@ export const AVATAR_FILES: Record<string, AvatarFile[]> = {
             "40": "parent-m-12-40.png",
             "96": "parent-m-12-96.png",
             "512": "parent-m-12-512.png"
+        },
+        {
+            "40": "parent-m-13-40.png",
+            "96": "parent-m-13-96.png",
+            "512": "parent-m-13-512.png"
+        },
+        {
+            "40": "parent-m-14-40.png",
+            "96": "parent-m-14-96.png",
+            "512": "parent-m-14-512.png"
+        },
+        {
+            "40": "parent-m-15-40.png",
+            "96": "parent-m-15-96.png",
+            "512": "parent-m-15-512.png"
         }
     ],
     "parent-f": [
@@ -496,6 +601,21 @@ export const AVATAR_FILES: Record<string, AvatarFile[]> = {
             "40": "parent-f-12-40.png",
             "96": "parent-f-12-96.png",
             "512": "parent-f-12-512.png"
+        },
+        {
+            "40": "parent-f-13-40.png",
+            "96": "parent-f-13-96.png",
+            "512": "parent-f-13-512.png"
+        },
+        {
+            "40": "parent-f-14-40.png",
+            "96": "parent-f-14-96.png",
+            "512": "parent-f-14-512.png"
+        },
+        {
+            "40": "parent-f-15-40.png",
+            "96": "parent-f-15-96.png",
+            "512": "parent-f-15-512.png"
         }
     ],
     "priest": [
@@ -558,6 +678,21 @@ export const AVATAR_FILES: Record<string, AvatarFile[]> = {
             "40": "priest-12-40.png",
             "96": "priest-12-96.png",
             "512": "priest-12-512.png"
+        },
+        {
+            "40": "priest-13-40.png",
+            "96": "priest-13-96.png",
+            "512": "priest-13-512.png"
+        },
+        {
+            "40": "priest-14-40.png",
+            "96": "priest-14-96.png",
+            "512": "priest-14-512.png"
+        },
+        {
+            "40": "priest-15-40.png",
+            "96": "priest-15-96.png",
+            "512": "priest-15-512.png"
         }
     ],
     "admin-male": [
@@ -620,6 +755,21 @@ export const AVATAR_FILES: Record<string, AvatarFile[]> = {
             "40": "admin-male-12-40.png",
             "96": "admin-male-12-96.png",
             "512": "admin-male-12-512.png"
+        },
+        {
+            "40": "admin-male-13-40.png",
+            "96": "admin-male-13-96.png",
+            "512": "admin-male-13-512.png"
+        },
+        {
+            "40": "admin-male-14-40.png",
+            "96": "admin-male-14-96.png",
+            "512": "admin-male-14-512.png"
+        },
+        {
+            "40": "admin-male-15-40.png",
+            "96": "admin-male-15-96.png",
+            "512": "admin-male-15-512.png"
         }
     ],
     "admin-female": [
@@ -682,6 +832,21 @@ export const AVATAR_FILES: Record<string, AvatarFile[]> = {
             "40": "admin-female-12-40.png",
             "96": "admin-female-12-96.png",
             "512": "admin-female-12-512.png"
+        },
+        {
+            "40": "admin-female-13-40.png",
+            "96": "admin-female-13-96.png",
+            "512": "admin-female-13-512.png"
+        },
+        {
+            "40": "admin-female-14-40.png",
+            "96": "admin-female-14-96.png",
+            "512": "admin-female-14-512.png"
+        },
+        {
+            "40": "admin-female-15-40.png",
+            "96": "admin-female-15-96.png",
+            "512": "admin-female-15-512.png"
         }
     ]
 };
