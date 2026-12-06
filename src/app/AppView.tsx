@@ -240,7 +240,7 @@ export function AppView(s: AppViewProps) {
                 const suKid = su.kid ? kids.find(k => k.id === su.kid) : undefined;
                 return <Sheet onClose={() => setSelectedUser(null)}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '4px 2px 12px' }}>
-                        <Avatar name={su.name[lang]} role={staffRole(su)} sex={staffSex(su)} seed={String(su.staffId || su.id)} px={52} color={su.blocked ? 'var(--muted)' : (su.cls ? clsOf(su.cls).color : 'var(--navy)')} />
+                        <Avatar name={su.name[lang]} role={staffRole(su)} sex={staffSex(su)} seed={String(su.staffId || su.id)} chosen={(su as any).avatar} px={52} color={su.blocked ? 'var(--muted)' : (su.cls ? clsOf(su.cls).color : 'var(--navy)')} />
                         <div style={{ flex: 1, minWidth: 0, textAlign: 'start' }}>
                             <div style={{ fontWeight: 800, fontSize: 17, color: 'var(--title)' }}>{su.name[lang]}</div>
                             <div style={{ marginTop: 4 }}><span className={roleChipCls(su)} style={roleChipStyle(su)}>{roleChipLbl(su)}</span>{su.blocked ? <span className="att-perm" style={{ background: 'var(--red-bg)', color: 'var(--red-t)', marginInlineStart: 6 }}>{t('blockedTag', lang)}</span> : null}</div>
