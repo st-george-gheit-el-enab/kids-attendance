@@ -47,7 +47,10 @@ export function AvatarEdit(props: {
                         <Avatar name={name} role={role} sex={sex} seed={seed} chosen={i} px={46} />
                     </button>)}
                 </div>
-                <button type="button" data-testid="avatar-save" className="att-btn att-btn-primary" disabled={!!busy} onClick={() => { onPick(sel); setOpen(false); }}>{ar ? 'حفظ' : 'Save'}</button>
+                <div style={{ display: 'flex', gap: 8 }}>
+                    <button type="button" data-testid="avatar-save" className="att-btn att-btn-primary" style={{ flex: 1 }} disabled={!!busy} onClick={() => { onPick(sel); setOpen(false); }}>{ar ? 'حفظ' : 'Save'}</button>
+                    <button type="button" className="att-btn att-btn-ghost" style={{ flex: 1 }} onClick={() => setOpen(false)}>{ar ? 'إلغاء' : 'Cancel'}</button>
+                </div>
             </div>
         </Sheet>}
     </div>;
