@@ -281,7 +281,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
                     ? (ar ? 'النهارده يوم الخدمة — الدرس قدامك، وبكرة هيتشال للمحذوفات.' : 'Today is the service day — the lesson is here, and tomorrow it moves to the archive.')
                     : (ar ? 'الخدمة عدّت — الدرس للقراءة بس.' : 'The service has passed — read-only.')}</span>
             </div>}
-            {opened.mine && !passed && <button type="button" className="att-btn att-btn-navy" style={{ marginTop: 12, width: 'fit-content', padding: '12px 22px' }} disabled={busy}
+            {opened.mine && !passed && <button type="button" className="att-btn att-btn-navy" style={{ marginTop: 12, width: 'fit-content', padding: '15px 28px', fontSize: 17 }} disabled={busy}
                 onClick={() => archive(opened.id)}>{ar ? 'حذف الدرس' : 'Delete lesson'}</button>}
             {viewer && <div style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(12,18,30,.92)', display: 'flex', flexDirection: 'column', gap: 10, padding: 14 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
