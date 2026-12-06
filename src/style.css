@@ -139,6 +139,16 @@ select{box-sizing:border-box;}
 .att-field input{background:var(--bg); border:1.5px solid var(--line); border-radius:12px; padding:12px 14px; font-family:inherit; font-size:15px; color:var(--ink); outline:none; width:100%; min-width:0; box-sizing:border-box;}
 .att-field input:focus{border-color:var(--orange);}
 .att-saved{background:#E7EFE9; border:1.5px solid #BCD8C9; border-radius:14px; padding:11px 14px; color:var(--green); font-weight:800; font-size:13.5px; display:flex; align-items:center; gap:8px; animation:attSheetIn .18s ease-out;}
+
+/* The retry button inside a red toast (his ask, 2026-12-06): a real button, not a pale pill.
+   Navy on light, orange on dark, 40px tall for the thumb, and a clear press. */
+.att-banner-retry{flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:40px; padding:0 16px; border:none; border-radius:12px; font-family:inherit; font-size:13px; font-weight:800; line-height:1; white-space:nowrap; cursor:pointer; background:var(--navy); color:#fff; box-shadow:0 3px 10px rgba(31,58,95,.28); transition:transform .12s ease, filter .12s ease, box-shadow .12s ease, background .12s ease;}
+.att-banner-retry:hover{filter:brightness(1.12);}
+.att-banner-retry:active{transform:scale(.955); box-shadow:0 1px 4px rgba(31,58,95,.32);}
+.att-banner-retry:focus-visible{outline:2.5px solid var(--orange); outline-offset:2px;}
+.att-dark .att-banner-retry{background:var(--orange); color:#1D2B47; box-shadow:0 3px 10px rgba(242,140,40,.32);}
+.att-dark .att-banner-retry:active{background:#DD7C15; box-shadow:0 1px 4px rgba(242,140,40,.4);}
+@media (max-width:380px){ .att-banner{flex-wrap:wrap; row-gap:8px;} .att-banner-retry{margin-inline-start:auto;} }
 .att-dark .att-saved{background:#223A2E; border-color:#33523F;}
 .att-linkish{color:var(--orange); font-weight:800; font-size:12.5px; cursor:pointer; background:none; border:none; font-family:inherit;}
 .att-mini{border:none; border-radius:9px; padding:6px 10px; font-size:11px; font-weight:800; font-family:inherit; cursor:pointer; white-space:nowrap; background:var(--chip); color:var(--title);}
