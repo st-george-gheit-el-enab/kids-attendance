@@ -314,7 +314,9 @@ function prepDue_(when) {
                 ref: 'prep:' + cid + ':' + svc + ':' + d + ':' + kind,
                 title: title, text: text, to: prepRecipients_(cid),
             });
-            if (!has(inSeven) && !excHas_(exc, inSeven, svc, cid)) {
+            // «فاضل أسبوع» lands at noon a week before the service, never at midnight: the tick runs
+            // every hour and without a window the first tick after midnight would fire it.
+            if (!has(inSeven) && !excHas_(exc, inSeven, svc, cid) && nowMin >= 720 && nowMin < 780) {
                 add('w', inSeven, 'جهّز درس الأسبوع الجاي',
                     'خدمة ' + nm + ' · ' + prepSvcName_(svc) + ' الأسبوع الجاي الساعة ' + it.from + '. لسه مافيش درس محضّر — الإعدادات ← تحضير الدروس.');
             }
@@ -365,6 +367,10 @@ function prepRemindPlan(days) {
     const clsName = {};
     try { classesList().forEach(c => { clsName[String(c.id)] = String(c.name || ''); }); } catch (e) {}
     const out = [];
+    // Recipients are read once per family, not once per family per day: the users tab is the
+    // expensive read here and the answer cannot change inside one run.
+    const recips = {};
+    Object.keys(fam).forEach(cid => { recips[cid] = prepRecipients_(cid).length; });
     for (let i = 0; i <= n; i++) {
         const d0 = new Date(nowMs + i * 86400000);
         const date = Utilities.formatDate(d0, 'Africa/Cairo', 'yyyy-MM-dd');
@@ -379,14 +385,14 @@ function prepRemindPlan(days) {
                 const base = new Date(date + 'T00:00:00+02:00').getTime();
                 const fmt = ms => Utilities.formatDate(new Date(ms), 'Africa/Cairo', 'yyyy-MM-dd HH:mm');
                 const moments = [
-                    { kind: 'w', at: fmt(base - 7 * 86400000 + 5 * 60000) },
+                    { kind: 'w', at: fmt(base - 7 * 86400000 + 12 * 3600000) },
                     { kind: 'd2', at: fmt(base + (from - 120) * 60000) },
                     { kind: 'd1', at: fmt(base + (from - 60) * 60000) },
                 ].filter(m => m.at > nowTxt).map(m => m.kind + ' ' + m.at);
                 out.push({
                     fam: clsName[cid] || cid, svc: svc, service: date + ' ' + it.from,
                     prepared: rows.some(x => x.cls === cid && x.svc === svc && x.date === date),
-                    recipients: prepRecipients_(cid).length, moments: moments,
+                    recipients: recips[cid] || 0, moments: moments,
                 });
             });
         });
