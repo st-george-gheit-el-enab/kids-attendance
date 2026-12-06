@@ -108,6 +108,10 @@ export function LessonsScreen(p: LessonsScreenProps) {
     const [svc, setSvc] = React.useState<string>((svcTypes[0] && svcTypes[0].id) || 'school');
     const [cls, setCls] = React.useState<string>(fams[0] ? fams[0].id : '');
     const [all, setAll] = React.useState<Lesson[]>([]);
+    // Tapping an attachment opens it: an image in a full-screen viewer, anything else (a PDF) in a
+    // new tab through a blob URL, with the same viewer as the fallback when the tab is blocked.
+    const [viewer, setViewer] = React.useState<{ url: string; mime: string; name: string } | null>(null);
+    const [fileBusy, setFileBusy] = React.useState<string>('');
     const [deleted, setDeleted] = React.useState<Lesson[]>([]);
     const [loading, setLoading] = React.useState(true);
     const [busy, setBusy] = React.useState(false);
@@ -237,6 +241,22 @@ export function LessonsScreen(p: LessonsScreenProps) {
         else flashMsg(errText(r && r.error), 'err');
     };
 
+    const openFile = async (f: LessonFile) => {
+        if (fileBusy) return;
+        setFileBusy(f.id);
+        const r = await safeCall('lessonFileGet', { id: f.id });
+        setFileBusy('');
+        if (!r || !r.ok) { flashMsg(errText(r && r.error), 'err'); return; }
+        const bin = atob(String(r.data || ''));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const mime = String(r.mime || f.mime || 'application/octet-stream');
+        const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+        if (mime.indexOf('image/') === 0) { setViewer({ url, mime, name: f.name }); return; }
+        const w = window.open(url, '_blank');
+        if (!w) setViewer({ url, mime, name: f.name });
+    };
+
     const mine = all.filter(l => l.svc === svc && l.cls === cls);
     const lessonOn = (d: string) => mine.filter(l => l.date === d)[0] || null;
     const opened = open ? all.filter(l => l.id === open)[0] : null;
@@ -250,10 +270,11 @@ export function LessonsScreen(p: LessonsScreenProps) {
             <div className="att-card" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.9, fontSize: 15 }}>{opened.text || (ar ? 'مفيش نص مكتوب.' : 'No text.')}</div>
             {opened.files.length > 0 && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
                 <div className="att-section-t">{ar ? 'المرفقات' : 'Files'}</div>
-                {opened.files.map((f, i) => <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
+                {opened.files.map((f, i) => <button type="button" key={i} disabled={fileBusy === f.id} onClick={() => openFile(f)}
+                    style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, width: '100%', textAlign: 'start', fontFamily: 'inherit', color: 'var(--title)', background: 'var(--chip)', border: 'none', borderRadius: 12, padding: '11px 12px', cursor: 'pointer' }}>
                     <span>📎</span><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
-                    <span style={{ color: 'var(--muted)', fontSize: 12 }}>{fileSize(f.size)}</span>
-                </div>)}
+                    <span style={{ color: 'var(--muted)', fontSize: 12 }}>{fileBusy === f.id ? (ar ? 'بيفتح…' : 'opening…') : fileSize(f.size)}</span>
+                </button>)}
             </div>}
             {passed && <div className="att-card" style={{ borderColor: 'var(--line)', background: 'var(--surface)', display: 'flex', gap: 9, alignItems: 'flex-start', marginTop: 12 }}>
                 <span style={{ fontSize: 15, lineHeight: '20px' }}>ℹ️</span>
@@ -261,8 +282,18 @@ export function LessonsScreen(p: LessonsScreenProps) {
                     ? (ar ? 'النهارده يوم الخدمة — الدرس قدامك، وبكرة هيتشال للمحذوفات.' : 'Today is the service day — the lesson is here, and tomorrow it moves to the archive.')
                     : (ar ? 'الخدمة عدّت — الدرس للقراءة بس.' : 'The service has passed — read-only.')}</span>
             </div>}
-            {opened.mine && !passed && <button type="button" className="att-btn att-btn-ghost" style={{ marginTop: 12 }} disabled={busy}
-                onClick={() => archive(opened.id)}>{ar ? 'شيل الدرس (المحذوفات)' : 'Move to the archive'}</button>}
+            {opened.mine && !passed && <button type="button" className="att-btn att-btn-navy" style={{ marginTop: 12, width: 'fit-content', padding: '12px 22px' }} disabled={busy}
+                onClick={() => archive(opened.id)}>{ar ? 'حذف الدرس' : 'Delete lesson'}</button>}
+            {viewer && <div style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(12,18,30,.92)', display: 'flex', flexDirection: 'column', gap: 10, padding: 14 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#fff', fontWeight: 700, fontSize: 14 }}>{viewer.name}</span>
+                    <a href={viewer.url} download={viewer.name} style={{ color: 'var(--orange)', fontWeight: 800, fontSize: 13.5, textDecoration: 'none' }}>{ar ? 'تنزيل' : 'Download'}</a>
+                    <button type="button" className="att-btn att-btn-navy" style={{ width: 'auto', padding: '9px 16px' }} onClick={() => setViewer(null)}>{ar ? 'إغلاق' : 'Close'}</button>
+                </div>
+                {viewer.mime.indexOf('image/') === 0
+                    ? <img src={viewer.url} alt={viewer.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 12 }} />
+                    : <iframe src={viewer.url} title={viewer.name} style={{ flex: 1, border: 0, borderRadius: 12, background: '#fff' }} />}
+            </div>}
         </div>;
     }
 
