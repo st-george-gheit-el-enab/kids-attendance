@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { I } from '../../../core/i18n/icons';
 import { PdfView } from './PdfView';
+import { LessonsFilter } from './LessonsFilter';
 
 /**
  * تحضير الدروس — lesson preparation, on the real Sheet actions.
@@ -102,10 +103,11 @@ export function LessonsScreen(p: LessonsScreenProps) {
     const [canPick, setCanPick] = React.useState(true);
     const [showAll, setShowAll] = React.useState(false);
     const [fStage, setFStage] = React.useState('');
+    const [fGnd, setFGnd] = React.useState('');
     const [fFam, setFFam] = React.useState('');
     const fams = (myFams && myFams.length)
-        ? myFams.map(f => ({ id: f.id, label: f.name, stage: f.stage || '' }))
-        : clsList.filter(c => !!(c as any).stage).map(c => ({ id: c.id, label: c.name[lang], stage: String(c.stage || '') }));
+        ? myFams.map(f => ({ id: f.id, label: f.name, stage: f.stage || '', sex: f.sex || '' }))
+        : clsList.filter(c => !!(c as any).stage).map(c => ({ id: c.id, label: c.name[lang], stage: String(c.stage || ''), sex: String((c as any).sex || '') }));
     const [svc, setSvc] = React.useState<string>((svcTypes[0] && svcTypes[0].id) || 'school');
     const [cls, setCls] = React.useState<string>(fams[0] ? fams[0].id : '');
     const [all, setAll] = React.useState<Lesson[]>([]);
@@ -335,22 +337,25 @@ export function LessonsScreen(p: LessonsScreenProps) {
     // ---- every lesson in the window, with a stage/family filter inside what this account may see ----
     if (showAll) {
         const famLbl = (id: string) => { const hit = fams.filter(f => f.id === id)[0]; return hit ? hit.label : id; };
-        const famStage = (id: string) => { const hit = fams.filter(f => f.id === id)[0]; return hit ? hit.stage : ''; };
+        const famHit = (id: string) => fams.filter(f => f.id === id)[0] as any;
         const stages = Array.from(new Set(fams.map(f => f.stage).filter(Boolean))) as string[];
-        const shown = all.filter(l => (!fStage || famStage(l.cls) === fStage) && (!fFam || l.cls === fFam))
-            .slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+        const gnds = Array.from(new Set(fams.map(f => (f as any).sex).filter(Boolean))) as string[];
+        const stageItems = stages.map(st => ({ id: st, label: st }));
+        const gndItems = gnds.map(g => ({ id: g, label: g }));
+        // The family list narrows with the two levels above it, the same way the users filter does.
+        const famItems = fams.filter(f => (!fGnd || (f as any).sex === fGnd) && (!fStage || f.stage === fStage)).map(f => ({ id: f.id, label: f.label }));
+        const shown = all.filter(l => {
+            const f = famHit(l.cls);
+            if (fGnd && f && (f as any).sex !== fGnd) return false;
+            if (fStage && f && f.stage !== fStage) return false;
+            if (fFam && l.cls !== fFam) return false;
+            return true;
+        }).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
         return <div className="att-shell">
             <Bar lang={lang} title={ar ? 'كل الدروس' : 'All lessons'} sub={ar ? 'الأربع أسابيع الجاية' : 'The next four weeks'} onBack={() => setShowAll(false)} />
-            {(stages.length > 1 || fams.length > 1) && <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {stages.length > 1 && <div className="att-chips" data-testid="lessons-stage-filter">
-                    <button type="button" className={fStage ? 'att-chip' : 'att-chip on'} onClick={() => { setFStage(''); setFFam(''); }}>{ar ? 'كل المراحل' : 'All stages'}</button>
-                    {stages.map(st => <button key={st} type="button" className={fStage === st ? 'att-chip on' : 'att-chip'} onClick={() => { setFStage(st); setFFam(''); }}>{st}</button>)}
-                </div>}
-                {fams.length > 1 && <div className="att-chips" data-testid="lessons-family-filter">
-                    <button type="button" className={fFam ? 'att-chip' : 'att-chip on'} onClick={() => setFFam('')}>{ar ? 'كل الأسر' : 'All families'}</button>
-                    {fams.filter(f => !fStage || f.stage === fStage).map(f => <button key={f.id} type="button" className={fFam === f.id ? 'att-chip on' : 'att-chip'} onClick={() => setFFam(f.id)}>{f.label}</button>)}
-                </div>}
-            </div>}
+            <LessonsFilter lang={lang} gnds={gndItems} stages={stageItems} fams={famItems}
+                gnd={fGnd} stage={fStage} fam={fFam}
+                setGnd={v => { setFGnd(v); setFFam(''); }} setStage={v => { setFStage(v); setFFam(''); }} setFam={setFFam} />
             {shown.length === 0 && <div className="att-card">{all.length === 0 ? (ar ? 'مفيش دروس محضّرة في الفترة دي.' : 'No lessons in this window yet.') : (ar ? 'مفيش دروس في الفلتر ده.' : 'Nothing in this filter.')}</div>}
             {shown.map(l => <div key={l.id} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
