@@ -463,6 +463,18 @@ function need(sess, perm) { return sess && sess.perms.indexOf(perm) !== -1; }
 // against ALL existing usernames, legacy wk-codes and emails included). Login matching is already
 // case-insensitive and trimmed, so «Nahed Antar» typed any way works.
 const DEFAULT_PASS = '123456';
+// Strong initial password for every new account: 14 chars, upper + lower + digit + symbol, no look-alikes.
+// Random bytes come from Utilities.getUuid (Apps Script's secure source), never Math.random.
+function genPass_() {
+  const U = 'ABCDEFGHJKLMNPQRSTUVWXYZ', L = 'abcdefghijkmnpqrstuvwxyz', D = '23456789', S = '#$%&*+-=?@';
+  const all = U + L + D + S;
+  const rnd = n => { const h = Utilities.getUuid().replace(/-/g, ''); return parseInt(h.slice(0, 6), 16) % n; };
+  const pick = set => set.charAt(rnd(set.length));
+  const out = [pick(U), pick(L), pick(D), pick(S)];
+  while (out.length < 14) out.push(pick(all));
+  for (let i = out.length - 1; i > 0; i--) { const j = rnd(i + 1); const t = out[i]; out[i] = out[j]; out[j] = t; }
+  return out.join('');
+}
 function loginFromEn(nameEn) {
   const base = String(nameEn || '').toLowerCase().replace(/[^a-z0-9 ]+/g, '').replace(/\s+/g, ' ').trim();
   if (!base) return '';
@@ -1241,7 +1253,7 @@ const ROLE_OPT = {
   leader: ['export', 'reports', 'follow', 'dcheck', 'msgs'],
   teacher: ['guardian', 'notes', 'coins', 'kids', 'assign', 'export', 'msgs', 'comp', 'prep', 'othersLessons'],
   parent: [],
-  priest: [],
+  priest: ['othersLessons'],
 };
 function roleKeyOfUser(u) {
   if (!u) return 'teacher';
@@ -2329,7 +2341,7 @@ function handleCore(b) {
     if (ph0 === null) return { ok: false, error: 'bad_phone' };
     if (!DEMO_APPLYING && String(b.role) !== 'parent' && !ph0) return { ok: false, error: 'phone_required' };
     ensureUserPhoneHeader();
-    const temp = DEMO_APPLYING ? String(b.tempPassword || DEFAULT_PASS) : DEFAULT_PASS;
+    const temp = DEMO_APPLYING ? String(b.tempPassword || genPass_()) : genPass_();
     const newDob = validIsoDob(b.dob);
     if (newDob === null) return { ok: false, error: 'bad_dob' };
     if (String(b.role) !== 'parent') {
@@ -2358,7 +2370,7 @@ function handleCore(b) {
       ]);
       ensureStaffIds();
       auditLog(sess.username, 'إضافة ولي أمر', b.name + ' (' + uname + ') لـ ' + kidCode);
-      return { ok: true, username: uname, password: DEFAULT_PASS };
+      return { ok: true, username: uname, password: temp };
     }
     // Creating another admin (or granting permissions you do not hold) is admin-only.
     if (String(b.role) === 'admin' && sess.role !== 'admin') return { ok: false, error: 'no_permission' };
@@ -2390,7 +2402,7 @@ function handleCore(b) {
     }
     ensureStaffIds();
     auditLog(sess.username, 'إضافة مستخدم', b.name + ' (' + uname + ')');
-    return { ok: true, username: uname, password: DEFAULT_PASS };
+    return { ok: true, username: uname, password: temp };
   }
 
   // ---- تنبيهات البيانات: قرارات المراجعة ----
@@ -2553,7 +2565,7 @@ function handleCore(b) {
     if (!row) return { ok: false, error: 'no_user' };
     if (String(row.v[2]).trim() === 'مسؤول' && !ownerOnly(sess)) return { ok: false, error: 'owner_only' };
     if (!canManageUser(row)) return { ok: false, error: 'no_permission' };
-    const temp = (Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '')).slice(0, 16);
+    const temp = genPass_();
     sheet(TAB.users).getRange(row.row, 8).setValue(pwHash_(temp));
     sheet(TAB.users).getRange(row.row, 7).setValue('نعم');
     sheet(TAB.users).getRange(row.row, 11).setValue(new Date(Date.now() + 7 * 86400000).toISOString());
@@ -3476,13 +3488,14 @@ function handleCore(b) {
       parentAccount = { username: email, linked: true };
     } else if (email) {
       const gName = gAr || ('ولي أمر ' + cleanNm(b.name));
+      const gPass = genPass_();
       sheet(TAB.users).appendRow([
         email, gName, 'ولي أمر', code,
-        'متابعة ابنه فقط', 'نشط', 'نعم', pwHash_(DEFAULT_PASS), '', sess.username,
+        'متابعة ابنه فقط', 'نشط', 'نعم', pwHash_(gPass), '', sess.username,
         '', '', '', '', '', '', '', '', mEn,
       ]);
       ensureStaffIds();
-      parentAccount = { username: email, password: DEFAULT_PASS, generated: !normGuardianEmail(b.guardianEmail) };
+      parentAccount = { username: email, password: gPass, generated: !normGuardianEmail(b.guardianEmail) };
     }
     if (!(DEMO_APPLYING && b.demoMark)) {
       const chkRow = findUserRow(email);
@@ -3570,7 +3583,7 @@ function handleCore(b) {
           const codeE = String(kt.data[i][0]);
           moveKidToAccount(codeE, emailChange);
           if (!guardianAccountOfEmail(emailChange)) {
-            sheet(TAB.users).appendRow([emailChange, guardianArNew || ('ولي أمر ' + codeE), 'ولي أمر', codeE, 'متابعة ابنه فقط', 'نشط', 'نعم', pwHash_(DEFAULT_PASS), '', sess.username, '', '', '', '', '', '', '', '', guardianEnNew]);
+            sheet(TAB.users).appendRow([emailChange, guardianArNew || ('ولي أمر ' + codeE), 'ولي أمر', codeE, 'متابعة ابنه فقط', 'نشط', 'نعم', pwHash_(genPass_()), '', sess.username, '', '', '', '', '', '', '', '', guardianEnNew]);
             ensureStaffIds();
           }
           sh.getRange(i + 2, 17).setValue(emailChange);
@@ -3810,11 +3823,12 @@ function handleCore(b) {
       const email = genGuardianEmail(gEn);
       if (!email) return { ok: false, error: 'mother_name_en_missing' };
       ush.getRange(j + 1, 4).setValue(codes.filter(x => x !== code).join(', '));
-      sheet(TAB.users).appendRow([email, gName || ('ولي أمر ' + code), 'ولي أمر', code, 'متابعة ابنه فقط', 'نشط', 'نعم', pwHash_(DEFAULT_PASS), '', sess.username, '', '', '', '', '', '', '', '', gEn]);
+      const splitPass = genPass_();
+      sheet(TAB.users).appendRow([email, gName || ('ولي أمر ' + code), 'ولي أمر', code, 'متابعة ابنه فقط', 'نشط', 'نعم', pwHash_(splitPass), '', sess.username, '', '', '', '', '', '', '', '', gEn]);
       ensureStaffIds();
       if (kidRow > 0) sheet(TAB.kids).getRange(kidRow, 17).setValue(email);
       auditLog(sess.username, 'فصل أخ من الحساب', code + ' ← حساب جديد ' + email);
-      return { ok: true, parentAccount: { username: email, password: DEFAULT_PASS } };
+      return { ok: true, parentAccount: { username: email, password: splitPass } };
     }
     return { ok: false, error: 'no_account' };
   }

@@ -68,7 +68,7 @@ export function AdminHome(s: AdminHomeProps) {
                 // الدروس والأنشطة: كل خادم بيفتحها.
                 lessons: r4 === 'admin' || r4 === 'leader' || r4 === 'teacher',
                 // تحضير الدروس: صفحته المستقلة، مربوطة بصلاحية «تحضير الدروس» (الأدمن والأمين عندهم دايمًا).
-                prep: may('prep'),
+                prep: may('prep') || may('othersLessons'),
                 bdays: may('kidscls'),
                 broadcast: may('bcast') || may('msgs'),
                 points: may('bcast') || may('coins'),

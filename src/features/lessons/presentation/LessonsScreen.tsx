@@ -95,7 +95,14 @@ export function LessonsScreen(p: LessonsScreenProps) {
     const today = iso(new Date());
     const dates = nextFour();
 
-    const fams = clsList.filter(c => !!(c as any).stage);
+    // The families this account may prepare for, from the server (his own family plus his assignments,
+    // an أمين inside his stage+branch, an admin everywhere). A teacher holds one family: no picker.
+    const [myFams, setMyFams] = React.useState<{ id: string; name: string; stage?: string; sex?: string }[] | null>(null);
+    const [canPick, setCanPick] = React.useState(true);
+    const [showAll, setShowAll] = React.useState(false);
+    const fams = (myFams && myFams.length)
+        ? myFams.map(f => ({ id: f.id, label: f.name, stage: f.stage || '' }))
+        : clsList.filter(c => !!(c as any).stage).map(c => ({ id: c.id, label: c.name[lang], stage: String(c.stage || '') }));
     const [svc, setSvc] = React.useState<string>((svcTypes[0] && svcTypes[0].id) || 'school');
     const [cls, setCls] = React.useState<string>(fams[0] ? fams[0].id : '');
     const [all, setAll] = React.useState<Lesson[]>([]);
@@ -112,6 +119,21 @@ export function LessonsScreen(p: LessonsScreenProps) {
     const canPrep = isBoss || !!pm.prep;
     const canOthers = isBoss || !!pm.othersLessons;
     const [write, setWrite] = React.useState(false);
+
+    React.useEffect(() => {
+        let live = true;
+        (async () => {
+            try {
+                const r = await safeCall('lessonFams', {});
+                if (!live || !r || !r.ok) return;
+                const list = (r.fams || []).map((f: any) => ({ id: String(f.id), name: String(f.name || f.id), stage: String(f.stage || ''), sex: String(f.sex || '') }));
+                setMyFams(list);
+                setCanPick(!!r.canPick);
+                if (list.length === 1) setCls(list[0].id);
+            } catch (e) { /* keep the fallback list */ }
+        })();
+        return () => { live = false; };
+    }, []);
 
     const load = React.useCallback(async () => {
         setLoading(true);
@@ -276,18 +298,46 @@ export function LessonsScreen(p: LessonsScreenProps) {
         </div>;
     }
 
+    // ---- every lesson in the window ----
+    if (showAll) {
+        const famLbl = (id: string) => { const hit = fams.filter(f => f.id === id)[0]; return hit ? hit.label : id; };
+        return <div className="att-shell">
+            <Bar lang={lang} title={ar ? 'كل الدروس' : 'All lessons'} sub={ar ? 'الأربع أسابيع الجاية' : 'The next four weeks'} onBack={() => setShowAll(false)} />
+            {all.length === 0 && <div className="att-card">{ar ? 'مفيش دروس محضّرة في الفترة دي.' : 'No lessons in this window yet.'}</div>}
+            {all.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map(l => <div key={l.id} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 800, fontSize: 14 }}>{l.title}</div>
+                    <div className="att-sub" style={{ margin: 0 }}>{dayLabel(l.date, lang)} · {famLbl(l.cls)} · {l.byName}</div>
+                </div>
+                <button type="button" className="att-mini" onClick={() => setOpen(l.id)}>{ar ? 'افتح' : 'Open'}</button>
+            </div>)}
+        </div>;
+    }
+
     // ---- the section ----
     return <div className="att-shell">
         <Bar lang={lang} title={ar ? 'تحضير الدروس' : 'Lesson preparation'} sub={ar ? 'جهّز درسك قبل الخدمة بأربع أسابيع' : 'Prepare up to four weeks ahead'} onBack={onBack}
             right={<button type="button" className="att-iconbtn" aria-label={ar ? 'التنبيهات' : 'Reminders'} onClick={() => setShowBell(true)}>🔔</button>} />
 
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" data-testid="lesson-tab-prep" className={showAll ? 'att-chip' : 'att-chip on'} onClick={() => setShowAll(false)}>{ar ? 'جهّز درس' : 'Prepare'}</button>
+            <button type="button" data-testid="lesson-tab-all" className={showAll ? 'att-chip on' : 'att-chip'} onClick={() => setShowAll(true)}>{ar ? 'كل الدروس' : 'All lessons'}</button>
+        </div>
+
+        {canPrep && <button type="button" data-testid="lesson-new" className="att-btn att-btn-orange" style={{ width: 'auto', padding: '12px 18px', alignSelf: 'flex-start' }} onClick={() => { setForm({ title: '', text: '', date: dates[0], files: [] }); setWrite(true); }}>{ar ? '+ درس جديد' : '+ New lesson'}</button>}
+
         <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div className="att-section-t">{ar ? 'الخدمة' : 'Service'}</div>
             <div className="att-chips">{svcTypes.map(s => <button key={s.id} type="button" className={svc === s.id ? 'att-chip on' : 'att-chip'} onClick={() => setSvc(s.id)}>{s.name}</button>)}</div>
             <div className="att-field" style={{ margin: 0 }}><label>{ar ? 'الأسرة' : 'Family'}</label>
-                <select value={cls} onChange={e => setCls(e.target.value)} style={{ minHeight: 44, fontSize: 14, padding: '0 12px', borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', width: '100%' }}>
-                    {fams.map(c => <option key={c.id} value={c.id}>{c.name[lang]}{c.stage ? ' · ' + c.stage : ''}</option>)}
-                </select>
+                {(canPick && fams.length > 1)
+                    ? <select value={cls} onChange={e => setCls(e.target.value)} style={{ minHeight: 44, fontSize: 14, padding: '0 12px', borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', width: '100%' }}>
+                        {fams.map(c => <option key={c.id} value={c.id}>{c.label}{c.stage ? ' · ' + c.stage : ''}</option>)}
+                    </select>
+                    : <div data-testid="lesson-family-fixed" style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 12px', borderRadius: 12, background: 'var(--chip)', color: 'var(--title)', fontWeight: 800, fontSize: 14 }}>
+                        <span style={{ flex: 1, minWidth: 0 }}>{((fams.filter(f => f.id === cls)[0] || fams[0] || { label: '—' }) as any).label}</span>
+                        <span className="att-sub" style={{ margin: 0, fontSize: 12 }}>{((fams.filter(f => f.id === cls)[0] || fams[0] || { stage: '' }) as any).stage}</span>
+                    </div>}
             </div>
         </div>
 

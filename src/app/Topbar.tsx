@@ -9,7 +9,7 @@ import { STAFF_EN } from '../core/i18n/names';
 import { num } from '../core/ui/pager';
 import { PUSH_APP_ID, pushUnlink } from '../core/push';
 import { TITLE_EN, noteEn } from '../features/notifications/domain/notes';
-import { CLASSES_LIVE } from '../features/families/domain/families';
+import { CLASSES_LIVE, clsOf } from '../features/families/domain/families';
 import { SrvUser } from '../features/staff/domain/permissions';
 import { cairoTodayIso, cleanName, fmtDmy } from '../features/kids/domain/people';
 import { apiCall } from '../core/api/client';
@@ -150,7 +150,10 @@ export function Topbar(s: TopbarProps) {
             {session && !mustChange && <button type="button" data-testid="profile-btn" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => { setProfPw({ o: '', n: '', n2: '', busy: false, msg: '', ok: false }); setProfOpen(true); }}>{lang === 'ar' ? 'حسابي' : 'My account'}</button>}
             {session && profOpen && <Sheet onClose={() => setProfOpen(false)}>
                 <div data-testid="profile-sheet" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    <div className="att-title" style={{ fontSize: 18, textAlign: 'center' }}>{lang === 'ar' ? 'حسابي' : 'My account'}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div className="att-title" style={{ fontSize: 18, flex: 1 }}>{lang === 'ar' ? 'حسابي' : 'My account'}</div>
+                        <button type="button" data-testid="profile-close" aria-label={lang === 'ar' ? 'إغلاق' : 'Close'} onClick={() => setProfOpen(false)} style={{ flex: '0 0 auto', width: 40, height: 40, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 22, lineHeight: 1, fontFamily: 'inherit' }}>×</button>
+                    </div>
                     {(() => {
                         const ar = lang === 'ar';
                         const meU: any = (users as SrvUser[]).find(u => u.id === session.username);
@@ -158,7 +161,23 @@ export function Topbar(s: TopbarProps) {
                         const nameAr = (meU && meU.name && meU.name.ar) || session.name || '';
                         const nameEn = (meU && !meU.nameEnMissing && meU.name && meU.name.en) || session.nameEn || '';
                         const dob = (meU && meU.dob) || '';
-                        const roleTxt = session.role === 'admin' ? (ar ? 'مسؤول' : 'Admin') : session.role === 'parent' ? (ar ? 'ولي أمر' : 'Guardian') : (ar ? 'خادم' : 'Servant');
+                        const roleTxt = session.role === 'admin' ? (ar ? 'مسؤول' : 'Admin') : session.role === 'parent' ? (ar ? 'ولي أمر' : 'Guardian') : (session as any).priest || (meU && meU.priest) ? (ar ? 'أب كاهن' : 'Priest') : (meU && meU.leader) || session.leader ? (ar ? 'أمين خدمة' : 'Service lead') : (ar ? 'أستاذ' : 'Teacher');
+                        // What he is responsible for, his age and his contact data — read straight off his own
+                        // row in المستخدمين, so nothing here can disagree with the users screen.
+                        const myCls = String((meU && meU.cls) || session.cls || '');
+                        const clsRow: any = myCls ? clsOf(myCls) : null;
+                        const clsNm = clsRow ? (clsRow.name ? (clsRow.name[lang] || clsRow.name.ar) : String(clsRow.id)) : '';
+                        const clsStage = clsRow ? String(clsRow.stage || '') : '';
+                        const isLead = !!((session as any).leader || (meU && meU.leader));
+                        const leadStage = String((meU && meU.leaderStage) || (session as any).leaderStage || '');
+                        const leadSex = String((meU && meU.leaderSex) || (session as any).leaderSex || '');
+                        const scopeTxt = session.role === 'admin' ? (ar ? 'كل الأسر والمراحل' : 'All families and stages')
+                            : session.role === 'parent' ? (ar ? 'ابنه فقط' : 'His own child only')
+                            : (session as any).priest || (meU && meU.priest) ? (ar ? 'كل المراحل · قراءة فقط' : 'All stages · read only')
+                            : isLead ? ((leadStage ? (ar ? 'مرحلة ' : 'Stage ') + leadStage : (ar ? 'كل المراحل' : 'All stages')) + (leadStage === 'شباب' ? '' : (leadSex ? ' · ' + leadSex : '')))
+                            : (clsNm ? (ar ? 'أسرة ' : 'Family ') + clsNm + (clsStage ? ' · ' + clsStage : '') : (ar ? 'مفيش أسرة متسجلة' : 'No family on record'));
+                        const ageTxt = dob ? (() => { const d0 = new Date(dob + 'T00:00:00'); if (isNaN(d0.getTime())) return ''; const now = new Date(); let a = now.getFullYear() - d0.getFullYear(); const m = now.getMonth() - d0.getMonth(); if (m < 0 || (m === 0 && now.getDate() < d0.getDate())) a--; return a >= 0 && a < 120 ? num(a, lang) + (ar ? ' سنة' : ' years') : ''; })() : '';
+                        const phoneTxt = String((meU && (meU as any).phone) || '');
                         const save = async (k: string) => {
                             if (profE.busy) return;
                             const v = profE.v;
@@ -189,7 +208,16 @@ export function Topbar(s: TopbarProps) {
                                 setUsers(us => us.map(x => x.id === session.username ? ({ ...x, avatar: i } as any) : x));
                             } else setProfE({ ...profE, msg: ar ? 'ما اتحفظش. جرّب تاني.' : 'Not saved. Try again.' });
                         };
-                        const rows: [string, string, string, boolean][] = [['ar', ar ? 'الاسم بالعربي' : 'Name (Arabic)', nameAr, true], ['en', ar ? 'الاسم بالإنجليزي' : 'Name (English)', nameEn, true], ['email', ar ? 'الإيميل' : 'Email', session.username, false], ['dob', ar ? 'تاريخ الميلاد' : 'Date of birth', dob ? fmtDmy(dob) : '', true]];
+                        const rows: [string, string, string, boolean][] = [
+                            ['ar', ar ? 'الاسم بالعربي' : 'Name (Arabic)', nameAr, true],
+                            ['en', ar ? 'الاسم بالإنجليزي' : 'Name (English)', nameEn, true],
+                            ['role', ar ? 'الدور' : 'Role', roleTxt, false],
+                            ['scope', ar ? 'المسؤول عن' : 'Responsible for', scopeTxt, false],
+                            ['age', ar ? 'العمر' : 'Age', ageTxt, false],
+                            ['phone', ar ? 'الموبايل' : 'Mobile', phoneTxt, false],
+                            ['email', ar ? 'الإيميل' : 'Email', session.username, false],
+                            ['dob', ar ? 'تاريخ الميلاد' : 'Date of birth', dob ? fmtDmy(dob) : '', true],
+                        ];
                         return <div className="att-card prof-card" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <div className="prof-hero"><AvatarEdit name={nameAr} role={myRole} sex={mySex} seed={String(session.username || '')} chosen={myIdx} px={56} ar={ar} busy={avBusy !== null} onPick={pick} /><div><div data-testid="profile-name" className="att-title" style={{ fontSize: 18 }}>{(lang === 'en' && nameEn) || nameAr}</div><div data-testid="profile-role" className="att-sub">{roleTxt}</div></div></div>
                             

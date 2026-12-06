@@ -112,7 +112,7 @@ function lessonsNotif_(to, title, text, ref) {
 /** Router. Returns null for any action that is not ours (Code.gs keeps trying the others). */
 function lessonsHandle(b) {
     const a = b && b.action;
-    if (['lessonList', 'lessonAdd', 'lessonEdit', 'lessonArchive', 'lessonFile', 'lessonFileGet', 'lessonRestore', 'prepPlan'].indexOf(a) === -1) return null;
+    if (['lessonList', 'lessonFams', 'lessonAdd', 'lessonEdit', 'lessonArchive', 'lessonFile', 'lessonFileGet', 'lessonRestore', 'prepPlan'].indexOf(a) === -1) return null;
     const sess = auth(b);
     if (!sess) return { ok: false, error: 'not_logged_in' };
     if (sess.mustChange) return { ok: false, error: 'must_change' };
@@ -137,6 +137,16 @@ function lessonsHandle(b) {
             deleted: x.deleted, readonly: x.date < today, mine: x.by === sess.username,
         }));
         return { ok: true, today: today, lessons: list };
+    }
+
+    if (a === 'lessonFams') {
+        // The families this account may prepare for, and whether he may choose between them.
+        let ids;
+        if (sess.role === 'admin') ids = classesList().map(c => String(c.id));
+        else if (sess.leader) ids = classesList().filter(c => lessonsCanPrepare_(sess, String(c.id))).map(c => String(c.id));
+        else ids = lessonsFamsOf_(sess);
+        const fams = ids.map(id => lessonsCls_(id)).filter(Boolean);
+        return { ok: true, fams: fams, canPick: sess.role === 'admin' || !!sess.leader || fams.length > 1 };
     }
 
     if (a === 'prepPlan') {
