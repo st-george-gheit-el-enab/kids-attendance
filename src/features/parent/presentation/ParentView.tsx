@@ -16,6 +16,7 @@ import type { AddrRow } from '../../followup/domain/followup';
 import type { Role, Session } from '../../auth/domain/session';
 import type { Mark } from '../../attendance/domain/attendance';
 import { Avatar } from '../../../core/avatars/Avatar';
+import { AvatarEdit } from '../../../core/avatars/AvatarPicker';
 
 /** Screen markup for "parentView". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface ParentViewProps {
@@ -25,6 +26,7 @@ export interface ParentViewProps {
     bootstrap: (sess: Session, bg?: boolean, kid?: string) => Promise<void>;
     filesCall: (a: string, p?: Record<string, unknown>) => Promise<any>;
     flagNotMine: (code: string, nm: string) => void;
+    kidAvatarCtl?: { busy: boolean; onPick: (code: string, i: number) => void };
     guardReqs: { id: string; kind: "notmine" | "missing" | "addoffer" | "claim" | "delreq"; parent: string; kidCode?: string; kidName: string; kidAge?: string; famName?: string; done: boolean; status?: "waiting" | "accepted" | "declined"; propKid?: string; prop?: any; parentName?: string; kidsCount?: number; created?: string; }[];
     hiddenKids: string[];
     hymns: { id: string; name: string; }[];
@@ -108,7 +110,7 @@ export function ParentView(s: ParentViewProps) {
         </div>}
         {session && role === 'parent' && <ParentEvents lang={lang} call={(a2, p2) => apiCall(a2, { token: session.token, ...(p2 || {}) })} />}
         <div className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <Avatar name={String(pv.name || ' ')} role="kid" sex={pv.sex} seed={String(pv.code || pv.name)} px={54} color={pv.cls ? clsOf(pv.cls).color : 'var(--navy)'} />
+            {s.kidAvatarCtl ? <AvatarEdit name={String(pv.name || ' ')} role="kid" sex={pv.sex} seed={String(pv.code || pv.name)} chosen={(pv as any).avatar} px={54} color={pv.cls ? clsOf(pv.cls).color : 'var(--navy)'} busy={s.kidAvatarCtl.busy} ar={lang === 'ar'} onPick={(i2: number) => s.kidAvatarCtl!.onPick(String(pv.code || ''), i2)} /> : <Avatar name={String(pv.name || ' ')} role="kid" sex={pv.sex} seed={String(pv.code || pv.name)} chosen={(pv as any).avatar} px={54} color={pv.cls ? clsOf(pv.cls).color : 'var(--navy)'} />}
             <div style={{ flex: 1 }}>
                 <div style={{ fontWeight: 800, fontSize: 16 }}>{pv.name}</div>
                 <div className="att-sub">{pv.cls ? clsOf(pv.cls).name[lang] : ''}{pv.birthday ? ` · ${pv.birthday}` : ''}{(pv.coins || 0) > 0 ? ` · ${num(pv.coins, lang)} ${t('coinsLbl', lang)}` : ''}</div>

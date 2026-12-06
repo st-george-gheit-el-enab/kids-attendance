@@ -169,7 +169,7 @@ export function FollowScreen(s: FollowScreenProps) {
             const last = fuLastDone(k.id); const nxt = fuNextPlan(k.id);
             return <div className="att-card att-fu-card" key={k.id} onClick={fuSel !== null ? () => setFuSel(v => (v || []).includes(k.id) ? (v || []).filter(x => x !== k.id) : [...(v || []), k.id]) : () => setSelectedKid(k)} style={{ display: 'flex', flexDirection: 'column', gap: 8, cursor: 'pointer', ...(fuSel !== null ? { outline: fuSel.includes(k.id) ? '2px solid var(--orange)' : 'none' } : {}) }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <Avatar name={k.name[lang]} role="kid" sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} px={34} color={clsOf(k.cls).color} />
+                    <Avatar name={k.name[lang]} role="kid" sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={34} color={clsOf(k.cls).color} />
                     <div className="att-kidname" style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: 14.5 }}>{k.name[lang]}</div>
                         <div className="att-kidclass"><span className="att-dot" style={{ background: clsOf(k.cls).color, width: 7, height: 7 }} />{clsOf(k.cls).name[lang]}{k.streak >= alertThreshold ? (ar ? ` · غايب ${num(k.streak, lang)} مرات ورا بعض` : ` · missed ${k.streak} in a row`) : ''}</div>

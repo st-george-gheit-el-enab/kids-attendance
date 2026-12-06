@@ -98,7 +98,7 @@ export function DayLogScreen(s: DayLogScreenProps) {
                     {dayMarks.map(([code, st, by]) => { const kid = kids.find(k => k.id === code); if (!kid) return null; return (
                         <div key={code}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <Avatar name={kid.name[lang]} role="kid" sex={kid.sex} seed={kid.id} px={30} color={c.color} />
+                                <Avatar name={kid.name[lang]} role="kid" sex={kid.sex} seed={kid.id} chosen={(kid as any).avatar} px={30} color={c.color} />
                                 <div style={{ flex: 1, minWidth: 0, cursor: 'pointer' }} onClick={() => setSelectedKid(kid)}>
                                     <div style={{ fontWeight: 700, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{kid.name[lang]}</div>
                                     <div style={{ fontSize: 10, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('recByLbl', lang)}: {String(by).split(' · ')[0]}</div>

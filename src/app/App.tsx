@@ -1,6 +1,7 @@
 import { EB } from '../core/ui/ErrorBoundary';
 import { AppView } from './AppView';
 import { makeSubmitKidForm } from '../features/kids/domain/actions/submitKidForm';
+import { makeSaveKidAvatar } from '../features/kids/domain/actions/saveKidAvatar';
 
 import { makeCaSave } from '../features/competitions/domain/actions/caSave';
 import { makeCaApply } from '../features/competitions/domain/actions/caApply';
@@ -619,6 +620,8 @@ export function App() {
     const mutChainRef = useRef<Promise<any>>(Promise.resolve());
     const chainMut = makeChainMut({ mutChainRef });
     const runMut = makeRunMut({ flashErr, offline, session, setLsQueue, setOffline, srvErrKey, get confirmKick() { return confirmKick; }, get doKick() { return doKick; }, get refresh() { return refresh; } });
+    const [kidAvBusy, setKidAvBusy] = useState(false);
+    const saveKidAvatar = makeSaveKidAvatar({ flashErr, runMut, session, setKids, setKidAvBusy, setSelectedKid });
     const [coinBusy, setCoinBusy] = useState(false);
     const canManageCoins = makeCanManageCoins({ session, get effCan() { return effCan; } });
     const canEvalKid = makeCanEvalKid({ session, get effCan() { return effCan; }, get visibleClasses() { return visibleClasses; } });
@@ -1667,6 +1670,7 @@ export function App() {
 
     const compDetailScreen = CompDetailScreen({ bankCat, bumpComp, clsList, compCls, compDraft, compEdit, compKidDetail, compKids, compName, compOwnerDraft, compTab, compTypeDraft, compVisibleClasses, comps, curComp, delRoundArm, famMembers, famOf, flashErr, kidOrClsName, kids, lang, pickQ, ptsOf, qForm, qcatAdd, qcatBusy, qcatDraft, qcatEditName, qcatMgmt, qcatNew, qcatRename, qcats, questions, quizAwards, quizBusy, quizCat, quizCur, quizDiff, quizFailed, quizLeft, quizPend, quizPrefRef, quizQueue, quizRevealed, quizSaveErr, quizServed, quizShown, quizTotal, refresh, restartArm, role, roundExp, roundRes, roundsInfo, saveCompEdit, saveQuestion, session, setBankCat, setCompCls, setCompDraft, setCompEdit, setCompKidDetail, setCompOwnerDraft, setCompPts, setCompTab, setCompTimerDraft, setCompTypeDraft, setComps, setConfirmDel, setDelRoundArm, setOpenComp, setPickQ, setPoints, setQForm, setQcatDraft, setQcatEditName, setQcatMgmt, setQcatNew, setQuizAwards, setQuizBusy, setQuizCat, setQuizCur, setQuizDiff, setQuizFailed, setQuizPend, setQuizQueue, setQuizRevealed, setQuizSaveErr, setQuizServed, setQuizShown, setQuizTotal, setRestartArm, setRoundExp, setRoundRes, setRoundsInfo, setSelectedKid, setSubDraft, setSubSaveErr, subDraft, subSaveErr, visibleClasses });
 
+    const kidAvatarCtl = session ? { busy: kidAvBusy, onPick: saveKidAvatar } : undefined;
     const compScreen = <Contests2 lang={lang} session={session ? { token: session.token, role: session.role } : null} canManage={role === 'admin'} kids={kids.map(k => ({ id: k.id, cls: k.cls, name: k.name, sex: (k as any).sex }))} classes={clsList.map(c => ({ id: c.id, name: c.name, color: c.color, stage: (c as any).stage, sex: (c as any).sex }))} api={apiCall} num={num} ask={(fn, msg) => askConfirm('save', fn, msg)} askDel={(fn, msg) => askConfirm('del', fn, msg)} icons={{ trophy: I.trophy, warn: I.warn, trash: I.trash, pencil: I.pencil }} questions={questions as any} qcats={qcats} setQuestions={setQuestions as any} setQcats={setQcats} />;
 
     // ---- Hymns tracking ----
@@ -1780,7 +1784,7 @@ export function App() {
     </div> : attendanceFull;
     // ---- Parent view (read-only, own child only) ----
     const pv: any = role === 'parent' ? (session ? (parentKid ? {
-        code: parentKid.code, name: (lang === 'en' && parentKid.nameEn) ? parentKid.nameEn : parentKid.name, cls: parentKid.cls, sex: parentKid.sex || '',
+        code: parentKid.code, name: (lang === 'en' && parentKid.nameEn) ? parentKid.nameEn : parentKid.name, cls: parentKid.cls, sex: parentKid.sex || '', avatar: (parentKid as any).avatar ?? null,
         birthday: parentKid.birthday ? fmtDayY(String(parentKid.birthday), lang) : '',
         points: parentKid.points || 0, rank: parentKid.rank || 0,
         hist: parentKid.hist || [], hymnsDone: parentKid.hymnsDone || [], coins: parentKid.coins || 0,
@@ -1956,5 +1960,5 @@ export function App() {
     }, [session?.token]);
     const topbar = Topbar({ AL, alertCard, alertDetail, alertSheet, alertsSheet, chainMut, dark, dataAlerts, delReq, enablePush, greqCall, greqSyncRef, guardReqs, iosGuideN, kids, lang, loadMoreNotifs, localNotes, logoutAsk, lread, markNotifs, mustChange, nameKey, noteTarget, notifFresh, notifLoaded, notifMoreBusy, notifOpen, notifOpenedAt, notifs, parentMyKids, profE, profOpen, profPw, pushState, pv, readUpd, refresh, role, runMut, session, setAlertSheet, setDark, setDelReq, setGuardReqs, setIosGuideN, setLang, setLogoutAsk, setLread, setLsSession, setNotifOpen, setProfE, setProfOpen, setProfPw, setUsers, shownUnread, updNote, users });
 
-    return AppView({ LEADER_EFF, flashErr, ackBusy, ackConfirmId, ackContact, addrSave, addrs, admin, alertThreshold, allDates, allInClass, attKindRef, attRows, attendance, awardCoins, bdel, bdelTxt, bulkProg, bulkRun, canEvalKid, canManageCoins, changePw, clearCoins, clsList, coinBusy, compScreen, confirmDel, conflictN, dark, dayLogScreen, dir, doAddKid, doDelete, doSaveKid, evalBusy, famPlace, famTeachers, flashMsg, followScreen, greqCall, guardianAccts, hiddenKids, hymnKid, hymnProg, hymns, isAcked, kidDraft, kidForm, kids, lang, liveLogin, lsQueue, marks, missingName, missingOpen, missingSent, moveBusy, moveKidGuardian, mustChange, navigate, normDigits, notMineAsk, offline, parentMyKids, parentView, permKeys, phoneClash, pv, qcats, qrOpen, refresh, role, roleChipCls, roleChipLbl, roleChipStyle, rq, runBdel, saveAskId, saveEval, schedD, schedOpen, selectedKid, selectedUser, session, setAckConfirmId, setAdminView, setBdel, setBdelTxt, setConfirmDel, setConflictN, setDark, setEditKidId, setGuardReqs, setHiddenKids, setHymnKid, setKidAddOpen, setKidDraft, setKidForm, setKidGuardPick, setLang, setMarks, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setNotifOpen, setPhoneClash, setQrOpen, setRole, setSaveAskId, setSaved, setSchedD, setSchedOpen, setSelectedKid, setSelectedUser, setSyncMsg, setUpdToast, setWaDraft, sexLbl, stageLbl, stats, svcTypes, syncMsg, todayEvals, toggleHymn, topbar, unlinkKid, updToast, users, waDraft });
+    return AppView({ kidAvatarCtl, LEADER_EFF, flashErr, ackBusy, ackConfirmId, ackContact, addrSave, addrs, admin, alertThreshold, allDates, allInClass, attKindRef, attRows, attendance, awardCoins, bdel, bdelTxt, bulkProg, bulkRun, canEvalKid, canManageCoins, changePw, clearCoins, clsList, coinBusy, compScreen, confirmDel, conflictN, dark, dayLogScreen, dir, doAddKid, doDelete, doSaveKid, evalBusy, famPlace, famTeachers, flashMsg, followScreen, greqCall, guardianAccts, hiddenKids, hymnKid, hymnProg, hymns, isAcked, kidDraft, kidForm, kids, lang, liveLogin, lsQueue, marks, missingName, missingOpen, missingSent, moveBusy, moveKidGuardian, mustChange, navigate, normDigits, notMineAsk, offline, parentMyKids, parentView, permKeys, phoneClash, pv, qcats, qrOpen, refresh, role, roleChipCls, roleChipLbl, roleChipStyle, rq, runBdel, saveAskId, saveEval, schedD, schedOpen, selectedKid, selectedUser, session, setAckConfirmId, setAdminView, setBdel, setBdelTxt, setConfirmDel, setConflictN, setDark, setEditKidId, setGuardReqs, setHiddenKids, setHymnKid, setKidAddOpen, setKidDraft, setKidForm, setKidGuardPick, setLang, setMarks, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setNotifOpen, setPhoneClash, setQrOpen, setRole, setSaveAskId, setSaved, setSchedD, setSchedOpen, setSelectedKid, setSelectedUser, setSyncMsg, setUpdToast, setWaDraft, sexLbl, stageLbl, stats, svcTypes, syncMsg, todayEvals, toggleHymn, topbar, unlinkKid, updToast, users, waDraft });
 }

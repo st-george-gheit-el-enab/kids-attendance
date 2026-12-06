@@ -5,7 +5,7 @@ import { PICK_STAGES, clsOf, gradeText } from '../../families/domain/families';
 export interface Kid {
     id: string; cls: string; streak: number; note: boolean;
     name: { ar: string; en: string }; guardian: { ar: string; en: string };
-    birthday: { ar: string; en: string }; sex?: string; hist: Mark[];
+    birthday: { ar: string; en: string }; sex?: string; avatar?: number | null; hist: Mark[];
     phone?: string; noteText?: string; bdayIso?: string; pts?: number;
     motherName?: string; motherDob?: string; nameEnMissing?: boolean; motherPhone?: string; kidPhone?: string; coins?: number;
     guardianEmail?: string; guardianNameEn?: string; siblings?: { code: string; name: string }[];

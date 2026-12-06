@@ -140,7 +140,7 @@ export function AttendanceScreen(s: AttendanceScreenProps) {
             const c = clsOf(k.cls);
             const kidRec = currentCls === YOUTH_MIXED ? (mixedActive && effCan(k.cls, 'school', 'recAtt')) : canRecHere;
             return <div className="att-kid" key={k.id}>
-                <button type="button" className="att-avatar" style={{ background: c.color, padding: 0, overflow: 'hidden' }} onClick={() => setSelectedKid(k)}><Avatar name={k.name[lang]} role="kid" sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} px={44} color={c.color} /></button>
+                <button type="button" className="att-avatar" style={{ background: c.color, padding: 0, overflow: 'hidden' }} onClick={() => setSelectedKid(k)}><Avatar name={k.name[lang]} role="kid" sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={44} color={c.color} /></button>
                 <div className="att-kidname">
                     <button type="button" onClick={() => setSelectedKid(k)}>{k.name[lang]}</button><IdTag id={k.id} />
                     <div className="att-kidclass"><span className="att-dot" style={{ background: c.color, width: 7, height: 7 }} />{c.name[lang]}{k.streak >= alertThreshold ? ` · ⚠ ${num(k.streak, lang)}` : ''}</div>
