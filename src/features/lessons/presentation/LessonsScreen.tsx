@@ -94,6 +94,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
     const [write, setWrite] = React.useState(false);
 
     const dates = nextFour();
+    const today = iso(new Date());
     const mine = all.filter(l => l.svc === svc && l.cls === cls);
 
     // What he is allowed to see: his own always; other people's only with the switch on.
@@ -122,7 +123,6 @@ export function LessonsScreen(p: LessonsScreenProps) {
 
     // ---- the lesson itself (scene 4: teaching from it on the service day) ----
     if (opened) {
-        const today = iso(new Date());
         const passed = opened.date <= today;
         return <div className="att-shell">
             <Bar lang={lang} title={opened.title} sub={dayLabel(opened.date, lang) + ' · ' + opened.authorName} onBack={() => setOpen(null)} />
@@ -134,22 +134,30 @@ export function LessonsScreen(p: LessonsScreenProps) {
                     <span style={{ color: 'var(--muted)', fontSize: 12 }}>{Math.round(f.size / 1024)}KB</span>
                 </div>)}
             </div>}
-            {passed && <div className="att-banner">{opened.date === today
+            {passed && <div className="att-card" style={{ borderColor: 'var(--line)', background: 'var(--surface)', display: 'flex', gap: 9, alignItems: 'flex-start' }}>
+                <span style={{ fontSize: 15, lineHeight: '20px' }}>ℹ️</span>
+                <span style={{ fontSize: 13.5, lineHeight: 1.7, color: 'var(--title)' }}>{opened.date === today
                 ? (ar ? 'النهارده يوم الخدمة — الدرس قدامك، وبكرة هيتشال للمحذوفات.' : 'Today is the service day — the lesson is here, and tomorrow it moves to the archive.')
-                : (ar ? 'الخدمة عدّت — الدرس للقراءة بس.' : 'The service has passed — read-only.')}</div>}
+                : (ar ? 'الخدمة عدّت — الدرس للقراءة بس.' : 'The service has passed — read-only.')}</span></div>}
         </div>;
     }
 
     // ---- the bell (scene 3) ----
     if (showBell) {
-        const groups = mine.map(l => ({
-            l,
-            rows: [
-                { when: ar ? 'قبل الخدمة بأسبوع' : 'a week before', txt: ar ? `فاضل أسبوع على درس «${l.title}»` : `A week until «${l.title}»` },
-                { when: ar ? 'يوم الخدمة · قبلها بساعتين' : 'service day · 2h before', txt: ar ? `درس النهارده «${l.title}» — ساعتين وتفتحه` : `Today: «${l.title}» in 2 hours` },
-                { when: ar ? 'يوم الخدمة · قبلها بساعة' : 'service day · 1h before', txt: ar ? `فاضل ساعة على «${l.title}»` : `One hour to «${l.title}»` },
-            ],
-        }));
+        // Only the reminders that can really exist for that date: the same-day pair on the day
+        // itself, the week-before one during the week ahead of it.
+        const daysTo = (d: string) => Math.round((new Date(d + 'T00:00:00').getTime() - new Date(today + 'T00:00:00').getTime()) / 86400000);
+        const groups = mine.map(l => {
+            const d = daysTo(l.date);
+            const rows: { when: string; txt: string }[] = [];
+            if (d === 0) {
+                rows.push({ when: ar ? 'يوم الخدمة · قبلها بساعتين' : 'service day · 2h before', txt: ar ? `درس النهارده «${l.title}» — ساعتين وتفتحه` : `Today: «${l.title}» in 2 hours` });
+                rows.push({ when: ar ? 'يوم الخدمة · قبلها بساعة' : 'service day · 1h before', txt: ar ? `فاضل ساعة على «${l.title}»` : `One hour to «${l.title}»` });
+            } else if (d >= 7 && d < 14) {
+                rows.push({ when: ar ? 'قبل الخدمة بأسبوع' : 'a week before', txt: ar ? `فاضل أسبوع على درس «${l.title}»` : `A week until «${l.title}»` });
+            }
+            return { l, rows };
+        }).filter(g => g.rows.length > 0);
         return <div className="att-shell">
             <Bar lang={lang} title={ar ? 'تنبيهات الدروس' : 'Lesson reminders'} onBack={() => setShowBell(false)} />
             <div className="att-sub" style={{ margin: 0 }}>{ar ? 'دي التنبيهات اللي هتوصل في الجرس: واحد قبل الخدمة بأسبوع، واتنين يوم الخدمة.' : 'These land in the bell: one a week before, two on the service day.'}</div>
@@ -205,10 +213,13 @@ export function LessonsScreen(p: LessonsScreenProps) {
             <div className="att-field" style={{ margin: 0 }}><label>{ar ? 'الدرس' : 'The lesson'}</label><textarea rows={7} value={form.text} onChange={e => setForm({ ...form, text: e.target.value })} style={{ width: '100%', fontFamily: 'inherit', fontSize: 14, padding: 10, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--ink)' }} /></div>
             <div className="att-field" style={{ margin: 0 }}>
                 <label>{ar ? 'مرفقات (صورة أو PDF، لحد ٥ ميجا)' : 'Files (image or PDF, up to 5MB)'}</label>
-                <input type="file" accept="image/*,application/pdf" multiple onChange={e => {
-                    const fs = Array.from(e.target.files || []).slice(0, 3).map(f => ({ name: f.name, size: f.size }));
-                    setForm({ ...form, files: fs });
-                }} />
+                <div style={{ position: 'relative', display: 'inline-flex' }}>
+                    <button type="button" className="att-btn att-btn-ghost" style={{ width: 'auto', padding: '10px 16px', fontSize: 13.5 }}>📎 {ar ? 'اختار ملف' : 'Choose a file'}</button>
+                    <input type="file" accept="image/*,application/pdf" multiple onChange={e => {
+                        const fs = Array.from(e.target.files || []).slice(0, 3).map(f => ({ name: f.name, size: f.size }));
+                        setForm({ ...form, files: fs });
+                    }} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }} />
+                </div>
                 {form.files.map((f, i) => <div key={i} className="att-sub" style={{ margin: 0 }}>📎 {f.name} · {Math.round(f.size / 1024)}KB</div>)}
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'nowrap' }}>
