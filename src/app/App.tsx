@@ -1924,6 +1924,7 @@ export function App() {
         : adminView === 'dcheck' ? dcheckScreen
         : adminView === 'archive' ? archiveScreen
         : adminView === 'events' ? eventsScreen
+        : adminView === 'lessons' ? lessonsScreen
         : adminView === 'bdays' ? bdaysScreen
         : adminView === 'broadcast' ? broadcastScreen
         : adminView === 'points' ? pointsScreen

@@ -167,7 +167,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
 
     // ---- the section: four weeks (scenes 1 and 2) ----
     return <div className="att-shell">
-        <Bar lang={lang} title={ar ? 'تحضير الدروس' : 'Lesson preparation'} sub={ar ? 'جهّز درسك قبل الخدمة بأربع أسابيع' : 'Prepare up to four weeks ahead'} onBack={onBack}
+        <Bar lang={lang} title={ar ? 'الدروس والأنشطة' : 'Lessons'} sub={ar ? 'جهّز درسك قبل الخدمة بأربع أسابيع' : 'Prepare up to four weeks ahead'} onBack={onBack}
             right={<button type="button" className="att-mini" onClick={() => setShowBell(true)}>{ar ? 'التنبيهات 🔔' : '🔔 Reminders'}</button>} />
 
         <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
