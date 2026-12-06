@@ -37,16 +37,17 @@ export function AvatarEdit(props: {
             style={{ position: 'absolute', insetInlineEnd: -4, bottom: -4, width: badge, height: badge, borderRadius: '50%', border: '2px solid var(--orange)', background: '#fff', color: 'var(--orange)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, lineHeight: 1, fontSize: Math.round(badge * 0.55), fontWeight: 800, boxShadow: '0 1px 4px rgba(20,27,38,.18)' }}>✎</button>}
         {open && pool && <Sheet onClose={() => setOpen(false)}>
             <div data-testid="avatar-picker" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div className="att-title" style={{ fontSize: 17, textAlign: 'center' }}>{ar ? 'اختار الأفاتار' : 'Choose the avatar'}</div>
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 30 }}>
+                    <div className="att-title" style={{ fontSize: 17, textAlign: 'center' }}>{ar ? 'اختار الأفاتار' : 'Choose the avatar'}</div>
+                    <button type="button" data-testid="avatar-close" aria-label={ar ? 'إغلاق' : 'Close'} onClick={() => setOpen(false)}
+                        style={{ position: 'absolute', right: 0, top: 0, width: 30, height: 30, borderRadius: '50%', border: 'none', background: 'var(--chip)', color: 'var(--ink)', fontSize: 15, fontWeight: 800, cursor: 'pointer', lineHeight: 1, padding: 0 }}>✕</button>
+                </div>
                 <div className="av-grid" data-testid="avatar-grid">
                     {AVATAR_FILES[pool].map((_, i) => <button key={i} type="button" data-testid={'avatar-' + i} disabled={!!busy} className={'av-cell' + (i === sel ? ' av-on' : '')} onClick={() => setSel(i)}>
                         <Avatar name={name} role={role} sex={sex} seed={seed} chosen={i} px={46} />
                     </button>)}
                 </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                    <button type="button" data-testid="avatar-save" className="att-btn att-btn-primary" style={{ flex: 1 }} disabled={!!busy} onClick={() => { onPick(sel); setOpen(false); }}>{ar ? 'حفظ' : 'Save'}</button>
-                    <button type="button" className="att-btn att-btn-ghost" style={{ flex: 1 }} onClick={() => setOpen(false)}>{ar ? 'إلغاء' : 'Cancel'}</button>
-                </div>
+                <button type="button" data-testid="avatar-save" className="att-btn att-btn-primary" disabled={!!busy} onClick={() => { onPick(sel); setOpen(false); }}>{ar ? 'حفظ' : 'Save'}</button>
             </div>
         </Sheet>}
     </div>;
