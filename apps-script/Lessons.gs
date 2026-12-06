@@ -112,7 +112,10 @@ function lessonsHandle(b) {
         const to = String(b.to || '');
         const today = lessonsToday_();
         const canSeeOthers = sess.role === 'admin' || !!sess.leader || !!(sess.perms && sess.perms.othersLessons);
-        const list = lessonsRows_().filter(x => {
+        // A project that has never saved a lesson has no tab yet: an empty list, not an error.
+        let rows;
+        try { rows = lessonsRows_(); } catch (e) { return { ok: true, today: today, lessons: [] }; }
+        const list = rows.filter(x => {
             if (x.deleted && !b.withDeleted) return false;
             if (from && x.date < from) return false;
             if (to && x.date > to) return false;

@@ -1599,6 +1599,7 @@ export function App() {
         session: session as any,
         clsList: (clsList as any).filter((c: any) => !!c.stage),
         svcTypes: svcTypes.filter(s2 => !s2.archived),
+        call: (a: string, pl?: any) => apiCall(a, { token: session ? session.token : '', ...(pl || {}) }),
         onBack: () => setAdminView('home'),
         flashMsg,
     });
