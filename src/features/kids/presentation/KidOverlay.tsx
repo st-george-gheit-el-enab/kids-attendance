@@ -69,7 +69,7 @@ export function KidOverlay({ kid, lang, addrCard, onClose, dates, alertThreshold
             </div>
             <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <Avatar name={kid.name[lang]} role="kid" sex={kid.sex} seed={kid.id} px={54} color={c.color} />
+                    <Avatar name={kid.name[lang]} role="kid" sex={kid.sex || String(((clsOf(kid.cls) as any) || {}).sex || '')} seed={kid.id} px={54} color={c.color} />
                     <div style={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 18, color: 'var(--title)', lineHeight: 1.3, overflowWrap: 'anywhere' }}>{kid.name[lang]}</div>
                     {<div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, flexShrink: 0 }}>
                         <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--muted)', whiteSpace: 'nowrap' }}>{t('coinsBalanceLbl', lang)}</span>
