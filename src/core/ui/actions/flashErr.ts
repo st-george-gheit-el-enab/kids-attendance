@@ -4,9 +4,10 @@ import { t } from '../../i18n/strings';
 export interface makeFlashErrDeps {
     lang: "ar" | "en";
     setSyncMsg: (value: React.SetStateAction<string | null>) => void;
+    setSyncKind?: (value: React.SetStateAction<'ok' | 'err'>) => void;
 }
 
 export function makeFlashErr(s: makeFlashErrDeps) {
-    const { lang, setSyncMsg } = s;
-    return (key: string) => { const parts = key.split('|'); setSyncMsg(parts.length > 1 ? t(parts[0] as any, lang).replace('{s}', parts[1]) : t(key as any, lang)); setTimeout(() => setSyncMsg(null), key === 'connErr' ? 15000 : 4000); };
+    const { lang, setSyncMsg, setSyncKind } = s;
+    return (key: string) => { if (setSyncKind) setSyncKind('err'); const parts = key.split('|'); setSyncMsg(parts.length > 1 ? t(parts[0] as any, lang).replace('{s}', parts[1]) : t(key as any, lang)); setTimeout(() => setSyncMsg(null), key === 'connErr' ? 15000 : 4000); };
 }
