@@ -141,6 +141,19 @@ function avatarOf_(username) {
   return null;
 }
 
+// The same idea on the kids tab: one extra column, created the first time a kid's
+// avatar is actually picked. Rows without a value keep the derived index.
+const KID_AVATAR_HEAD = 'الأفاتار';
+function kidAvatarColIdx_(sh, create) {
+  const head = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0];
+  for (let i = 0; i < head.length; i++) if (String(head[i]).trim() === KID_AVATAR_HEAD) return i + 1;
+  if (!create) return -1;
+  let last = 0;
+  for (let i = 0; i < head.length; i++) if (String(head[i]).trim() !== '') last = i + 1;
+  const col = last + 1;
+  sh.getRange(1, col).setValue(KID_AVATAR_HEAD);
+  return col;
+}
 function avatarCell_(r, col) {
   if (!col || col < 1) return null;
   const v = String(r[col - 1] === undefined || r[col - 1] === null ? '' : r[col - 1]).trim();

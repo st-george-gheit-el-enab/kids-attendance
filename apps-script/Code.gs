@@ -1099,6 +1099,7 @@ function kidsForLive(sess) {
   });
   const nameByCode = {};
   t.data.forEach(r => { if (r[0]) nameByCode[String(r[0])] = String(r[1]); });
+  const kidAvCol = (function () { try { return kidAvatarColIdx_(sheet(TAB.kids), false); } catch (e) { return -1; } })();
   return t.data.filter(r => r[0] && (!visible || visible[String(r[0])])).map(r => {
     const code = String(r[0]);
     const hist = dates.map(d => (byKid[code] && byKid[code][d]) || null);
@@ -1110,6 +1111,7 @@ function kidsForLive(sess) {
       nameEn: String(r[14] || ''),
       cls: clsIdFromName(r[2]) || String(r[2]),
       sex: String(r[12] || ''),
+      avatar: avatarCell_(r, kidAvCol),
       birthday: r[3] instanceof Date ? Utilities.formatDate(r[3], 'Africa/Cairo', 'yyyy-MM-dd') : String(r[3]),
       guardianName: String(r[4]),
       points: (Number(r[6]) || 0) + (mainQuizPts[code] || 0),
@@ -1476,6 +1478,29 @@ function handleInner_(b) {
       }
     }
     return { ok: false, error: 'no_user' };
+  }
+  if (a === 'setKidAvatar') {
+    const s1 = auth(b);
+    if (!s1) return { ok: false, error: 'not_logged_in' };
+    if (s1.mustChange) return { ok: false, error: 'must_change' };
+    const idx = Math.floor(Number(b.idx));
+    if (!isFinite(idx) || idx < 0 || idx > 200) return { ok: false, error: 'bad_avatar' };
+    const code = String(b.kid || '');
+    if (!code) return { ok: false, error: 'bad_kid' };
+    const kt = table(TAB.kids);
+    let row = -1;
+    for (let i = 0; i < kt.data.length; i++) if (String(kt.data[i][0]) === code) { row = i; break; }
+    if (row < 0) return { ok: false, error: 'no_kid' };
+    // Whoever manages the kid may set it: his parent, or staff whose scope covers his family.
+    const kc = clsIdFromName(kt.data[row][2]) || String(kt.data[row][2]);
+    const isParentOf = (s1.kids || []).map(String).indexOf(code) !== -1;
+    const isStaffHere = s1.role === 'admin' || (s1.leader && s1.leaderStage && leaderCovers(s1, kc));
+    if (!isParentOf && !isStaffHere) return { ok: false, error: 'no_perm' };
+    const sh = sheet(TAB.kids);
+    const col = kidAvatarColIdx_(sh, true);
+    sh.getRange(row + 2, col).setValue(idx);
+    try { auditLog(s1.username, 'تغيير أفاتار طفل', code + ' · ' + String(idx)); } catch (e) {}
+    return { ok: true, avatar: idx };
   }
   if (a === 'notifRead') {
     const s = auth(b);
