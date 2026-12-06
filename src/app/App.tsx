@@ -1202,6 +1202,7 @@ export function App() {
         { id: 'dcheck', key: 'tileDcheck', icon: TI.dcheck, bg: 'var(--red-bg2)' },
         { id: 'archive', key: 'tileArchive', icon: I.trash, bg: 'var(--red-bg2)' },
         { id: 'events' as typeof adminView, key: 'tileEvents' as keyof typeof T, icon: TI.sched, bg: '#FFF3E2' },
+        { id: 'lessons' as typeof adminView, key: 'tileLessons' as keyof typeof T, icon: TI.names, bg: '#FFF3E2' },
         { id: 'bdays', key: 'tileBdays', icon: TI.bdays, bg: '#F1ECFA' },
         { id: 'broadcast', key: 'tileBroadcast', icon: TI.broadcast, bg: '#F6EBDD' },
         { id: 'points', key: 'tilePoints', icon: TI.points, bg: '#FFF3E2' },

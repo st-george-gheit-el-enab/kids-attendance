@@ -65,6 +65,8 @@ export function AdminHome(s: AdminHomeProps) {
                 dcheck: may('dcheck'),
                 archive: may('svcs'),
                 events: may('events'),
+                // تحضير الدروس: كل خادم بيجهّز درسه، والأمين والأدمن بيشوفوا الأوسع (بصلاحية).
+                lessons: r4 === 'admin' || r4 === 'leader' || r4 === 'teacher',
                 bdays: may('kidscls'),
                 broadcast: may('bcast') || may('msgs'),
                 points: may('bcast') || may('coins'),
@@ -77,7 +79,7 @@ export function AdminHome(s: AdminHomeProps) {
             const shown = adminTiles.filter(tile => !!tileOk[tile.id as string]);
             const groups: { k: string; ar: string; en: string; ids: string[] }[] = [
                 { k: 'p', ar: 'الأطفال والأسر', en: 'Kids and families', ids: ['kids', 'families', 'bdays'] },
-                { k: 's', ar: 'الخدمة', en: 'Service', ids: ['svcs', 'follow', 'dcheck', 'events', 'srvatt', 'points'] },
+                { k: 's', ar: 'الخدمة', en: 'Service', ids: ['svcs', 'lessons', 'follow', 'dcheck', 'events', 'srvatt', 'points'] },
                 { k: 'a', ar: 'الحسابات', en: 'Accounts', ids: ['users', 'compaccess', 'perms'] },
                 { k: 'y', ar: 'النظام', en: 'System', ids: ['reports', 'broadcast', 'names', 'settings'] },
             ];
