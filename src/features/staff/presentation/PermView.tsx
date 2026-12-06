@@ -125,7 +125,7 @@ export const PermView: React.FC<{ lang: Lang; policy?: Record<string, string[]>;
         {opts.length > 0 && <div className="att-card" data-testid="perm-save-bar" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div className="att-sub" style={{ margin: 0, fontWeight: 700 }}>{dirty ? (ar ? 'هيتغيّر: ' + summary : 'Will change: ' + summary) : (ar ? 'مفيش تغيير لسه' : 'No change yet')}</div>
             <button type="button" data-testid="perm-save" className="att-btn att-btn-orange" disabled={!dirty} style={!dirty ? { opacity: .5 } : {}} onClick={save}>{ar ? 'حفظ الصلاحيات' : 'Save permissions'}</button>
-            {savedMsg && <div className="att-saved" data-testid="perm-saved">{savedMsg}</div>}
+            <StatusToast msg={savedMsg} kind={/ما اتحفظتش|Not saved/.test(savedMsg) ? 'err' : 'ok'} testid="perm-saved" />
         </div>}
     </div>;
 };

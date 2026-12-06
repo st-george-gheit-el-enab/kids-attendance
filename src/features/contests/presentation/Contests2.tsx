@@ -113,7 +113,7 @@ export function Contests2(props: Ct2Props) {
             <div className="c2-hero-row"><span className="c2-hero-ic">{icons.trophy}</span><div style={{ flex: 1, minWidth: 0 }}><div className="c2-hero-t">{T(lang, 'المسابقات', 'Contests')}</div><div className="c2-hero-s">{T(lang, 'اختار مسابقة تلعبها أو شوف النتيجة', 'Pick a contest to play or see the results')}</div></div></div>
             {can.create && <button type="button" className="c2-hero-btn" data-testid="ct2-new" onClick={() => setEdit({ id: '', name: '', mode: classes.length >= 2 ? 'family' : 'individual', refs: [] })}>＋ {T(lang, 'مسابقة جديدة', 'New contest')}</button>}
         </div>
-        {err && <div className="att-banner">{icons.warn}<div style={{ flex: 1 }}>{err}</div></div>}
+        <StatusToast msg={err} kind="err" lang={lang} />
         {list === null && !err && <C2Skel lang={lang} n={3} ic={icons.trophy} />}
         {list && list.length === 0 && <div className="att-empty" data-testid="att-empty"><span className="att-empty-ic">{icons.trophy}</span><div>{T(lang, 'مفيش مسابقات لسه.', 'No contests yet.')}</div></div>}
         {(list || []).map(c => <div className="c2-card" key={c.id} data-testid="ct2-card" onClick={() => setOpen(c.id)}>
@@ -224,7 +224,7 @@ function Contest(p: Ct2Props & { sexOf: (ref: string) => string; id: string; lab
                 {finished && <span className="att-perm" style={{ background: 'var(--p-off-bg)', color: 'var(--green)', fontWeight: 800 }}>{T(lang, 'المسابقة خلصت', 'Finished')}</span>}
             </div>
         </div>
-        {err && <div className="att-banner">{icons.warn}<div style={{ flex: 1 }}>{err}</div></div>}
+        <StatusToast msg={err} kind="err" lang={lang} />
         {finished && <div className="att-card" style={{ borderColor: 'var(--orange)' }} data-testid="ct2-winners">
             <div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--orange)' }}>{icons.trophy}{T(lang, 'الفائزين', 'The winners')}</div>
             {winners.length ? <div style={{ fontWeight: 800, fontSize: 15, lineHeight: 1.8 }}>{winners.map(w => w.name).join(T(lang, ' و ', ' & '))} · {num(winners[0].pts, lang)} {T(lang, 'نقطة', 'pts')}</div> : <div className="att-sub">{T(lang, 'مفيش نقاط اتسجلت.', 'No points were recorded.')}</div>}
@@ -463,7 +463,7 @@ function Editor(p: Ct2Props & { edit: { id: string; name: string; mode: 'individ
             {items.length === 0 && <div className="att-sub">{T(lang, 'مفيش نتايج.', 'No results.')}</div>}
         </div>
         {session && ['admin', 'servant'].includes((session as any).role) && p.setQcats && <QBank lang={lang} token={session.token} api={api} num={num} ask={p.askDel || p.ask} icons={icons} qcats={p.qcats || []} setQcats={p.setQcats} />}
-        {err && <div className="att-banner">{icons.warn}<div style={{ flex: 1 }}>{err}</div></div>}
+        <StatusToast msg={err} kind="err" lang={lang} />
         <button type="button" className="att-btn att-btn-orange" data-testid="ct2-save" disabled={busy} onClick={save}>{T(lang, 'حفظ', 'Save')}</button>
     </div>;
 }

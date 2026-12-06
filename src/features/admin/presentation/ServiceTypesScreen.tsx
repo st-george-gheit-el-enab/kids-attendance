@@ -45,7 +45,7 @@ export interface ServiceTypesScreenProps {
 export function ServiceTypesScreen(s: ServiceTypesScreenProps) {
     const { aqBox, attRows, chainMut, hymnAtt, kindOfRow, lang, runMut, session, setAdminView, setConfirmDel, setSvcAddOpen, setSvcDraft, setSvcEdit, setSvcForm, setSvcSel, setSvcSelIds, setSvcTypes, svcAddOpen, svcBulk, svcBusy, svcDraft, svcEdit, svcErr, svcForm, svcSel, svcSelIds, svcShown, svcTypes } = s;
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileSvcTypes" subKey="svcSub">
-        {svcErr && <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{svcErr}</div></div>}
+        <StatusToast msg={svcErr} kind="err" lang={lang} />
         <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 10, border: '1.5px dashed var(--line)' }}>
             <button type="button" className="att-btn att-btn-orange" style={{ padding: '10px 14px', fontSize: 14 }} onClick={() => setSvcAddOpen(o => !o)}>{I.plus}{t('addSvcBtn', lang)}<span style={{ marginInlineStart: 8 }}>{svcAddOpen ? '▲' : '▼'}</span></button>
             {svcAddOpen && <>

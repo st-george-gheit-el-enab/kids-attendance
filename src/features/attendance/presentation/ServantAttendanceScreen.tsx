@@ -124,7 +124,7 @@ export function ServantAttendanceScreen(s: ServantAttendanceScreenProps) {
         </div>)}
         <PageBar lang={lang} testid="srv-pager" page={srvPgC} pages={srvPages} total={srvShown.length} onPage={setSrvPg} />
         {srvShown.length === 0 && <div className="att-card att-sub" style={{ textAlign: 'center' }}>{lang === 'ar' ? 'مفيش حد بالفلاتر دي' : 'Nobody matches these filters'}</div>}
-        {srvSaved && <div className="att-saved">{I.check}{t('savedOk', lang)}</div>}
+        <StatusToast msg={srvSaved ? t('savedOk', lang) : null} kind="ok" lang={lang} />
         {srvInfo && <div className="att-sub" data-testid="srv-saved-info" style={{ textAlign: 'center' }}>{lang === 'ar' ? `آخر حفظ: ${srvInfo.at}` : `Last saved: ${srvInfo.at}`}</div>}
         <button type="button" data-testid="srv-save" className="att-btn att-btn-orange" disabled={srvBusy || !srvLoaded} style={srvBusy || !srvLoaded ? { opacity: 0.6 } : {}} onClick={() => askConfirm('save', async () => {
             setSrvBusy(true);

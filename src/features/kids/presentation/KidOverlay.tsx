@@ -125,7 +125,7 @@ export function KidOverlay({ kid, lang, addrCard, onClose, dates, alertThreshold
                 <div className="att-field" style={{ margin: 0 }}><label>{t('evalNotePh', lang)}</label><input value={evalNote} onChange={e => setEvalNote(e.target.value)} /></div>
                 {rqInline('ev.')}
                 <button type="button" className="att-btn att-btn-orange" disabled={evalCtl.busy} onClick={() => { if (!reqCheck([['ev.level', 'مستوى التقييم', 'Evaluation level', !!evalLevel]], lang)) return; setEvalAsk(true); }}>{evalCtl.busy ? <span className="att-spinner" /> : I.check}{evalJustSaved ? t('savedOk', lang) : t('alertSave', lang)}</button>
-                {evalJustSaved && <div className="att-saved">{I.check}{t('evalSavedOk', lang)}</div>}
+                <StatusToast msg={evalJustSaved ? t('evalSavedOk', lang) : null} kind="ok" lang={lang} />
             </div>}
             {evalCtl && evalAsk && <Sheet onClose={() => setEvalAsk(false)}>
                 <div className="att-title" style={{ fontSize: 16 }}>{kid.name[lang]}</div>
@@ -147,7 +147,7 @@ export function KidOverlay({ kid, lang, addrCard, onClose, dates, alertThreshold
                     <button type="button" className="att-btn" style={{ flex: 1, background: 'var(--a-off-bg)', color: 'var(--red)' }} disabled={coinsCtl.busy} onClick={() => { if (!reqCheck([['co.amt', coinAmt > (kid.coins || 0) ? 'عدد العملات (أكبر من رصيد الطفل)' : 'عدد العملات (أكبر من صفر)', coinAmt > (kid.coins || 0) ? 'Number of coins (more than the child has)' : 'Number of coins (more than zero)', coinAmt > 0 && coinAmt <= (kid.coins || 0)]], lang)) return; setCoinCancelled(false); setCoinAsk(-1); }}>− {t('coinsSubB', lang)}</button>
                 </div>
                 <button type="button" className="att-mini att-mini-red" style={{ width: '100%', padding: '10px' }} disabled={coinsCtl.busy || (kid.coins || 0) <= 0} onClick={() => setCoinClearAsk(true)}>{t('coinsClearB', lang)}</button>
-                {coinJustSaved && <div className="att-saved">{I.check}{t('coinsOk', lang)}</div>}
+                <StatusToast msg={coinJustSaved ? t('coinsOk', lang) : null} kind="ok" lang={lang} />
                 {coinCancelled && <div className="att-sub" style={{ textAlign: 'center' }}>{t('coinsNotChanged', lang)}</div>}
             </div>}
             {coinsCtl && coinAsk && <Sheet onClose={() => { setCoinAsk(null); setCoinCancelled(true); }}>

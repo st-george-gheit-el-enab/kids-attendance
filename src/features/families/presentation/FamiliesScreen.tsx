@@ -68,7 +68,7 @@ export function FamiliesScreen(s: FamiliesScreenProps) {
     const { PALETTE, STAGE_NAMES, STAGE_YEARS, addFam, aq, aqBox, aqm, clsList, famAddOpen, famDraft, famEdit, famErr, famForm, famIncomplete, famItems, famNeed, famNewTimes, famPlace, famSecs, famTimesKey, famsMatched, famsPages, famsPgC, kfSwitch, kids, lang, nurseryOnly, saveFam, schedD, selBar, selChk, selKind, selToggle, session, setAdminView, setConfirmDel, setFamAddOpen, setFamDraft, setFamEdit, setFamErr, setFamForm, setFamsPg, setSchedD, svcTypes } = s;
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileKidsFams" subKey={nurseryOnly ? 'famSubNur' : 'famSub'}>
         {kfSwitch('families')}
-        {famErr && <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{famErr}</div></div>}
+        <StatusToast msg={famErr} kind="err" lang={lang} />
         {session && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <button type="button" className="att-btn att-btn-orange" style={{ padding: '10px 14px', fontSize: 14 }} onClick={() => { if (nurseryOnly) setFamForm((f: any) => ({ ...f, stage: 'حضانة', year: 1 })); setFamAddOpen(o => !o); }}>{I.plus}{t('addFam', lang)}<span style={{ marginInlineStart: 8 }}>{famAddOpen ? '▲' : '▼'}</span></button>
             {famAddOpen && <>

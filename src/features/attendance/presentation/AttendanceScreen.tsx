@@ -152,8 +152,8 @@ export function AttendanceScreen(s: AttendanceScreenProps) {
             </div>;
         })}
         {classKids.length === 0 && allInClass.length > 0 && <Empty ic={I.search || I.warn} text={t('noSearchResults', lang)} />}
-        {saved && currentCls !== '' && <div className="att-saved">{I.check}{t('savedOk', lang)} · {num(presentCount, lang)}/{num(allInClass.length, lang)}</div>}
-        {queued && currentCls !== '' && <div className="att-saved" style={{ background: 'var(--orange)' }}>{I.check}{t('queuedMsg', lang)}</div>}
+        <StatusToast msg={saved && currentCls !== '' ? `${t('savedOk', lang)} · ${num(presentCount, lang)}/${num(allInClass.length, lang)}` : null} kind="ok" lang={lang} />
+        <StatusToast msg={queued && currentCls !== '' ? t('queuedMsg', lang) : null} kind="ok" lang={lang} />
         {!isPast && currentCls !== '' && (currentCls === YOUTH_MIXED ? mixedActive : canRecHere) && <button type="button" className="att-btn att-btn-orange att-attsave" disabled={saveBusy} style={saveBusy ? { opacity: 0.6 } : {}} onClick={() => askConfirm('save', async () => {
             if (session) {
                 if (saveBusy) return;

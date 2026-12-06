@@ -330,7 +330,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                                     <span className="att-pick-box">{on ? '✓' : ''}</span><span className="att-pick-txt"><span className="att-pick-name">{x.name}</span>{x.sub ? <span className="att-pick-sub">{x.sub}</span> : null}</span>
                                 </button>; })}
                             </div>
-                            {subSaveErr && <div className="att-banner" style={{ background: 'var(--a-off-bg)', borderColor: 'var(--red)' }}><div style={{ flex: 1, fontWeight: 700 }}>{subSaveErr}</div></div>}
+                            <StatusToast msg={subSaveErr} kind="err" lang={lang} />
                             <div className="att-savebar">
                                 <div className="att-savecount"><b>{num(cur.length, lang)}</b> {lang === 'ar' ? (c.type === 'family' ? 'أسرة محددة' : 'مشترك محدد') : 'selected'}</div>
                                 <button type="button" className="att-btn att-btn-orange" disabled={!nChg} style={{ opacity: nChg ? 1 : 0.45, flex: '0 0 auto', width: 'auto', padding: '10px 22px' }} onClick={() => askConfirm('save', saveSubs, !nChg ? null : (lang === 'ar' ? `هتضيف ${num(adds.length, lang)} وتشيل ${num(dels.length, lang)} ${c.type === 'family' ? 'أسرة' : 'مشترك'} في المسابقة. متأكد؟` : `Add ${adds.length} and remove ${dels.length} in this contest. Sure?`))}>{lang === 'ar' ? (nChg ? 'حفظ' : 'مفيش تغييرات') : (nChg ? 'Save' : 'No changes')}</button>
@@ -599,7 +599,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                                         </button>; })}
                                     </div>
                                     {pendIds.length > 0 && <div className="att-sub" style={{ fontWeight: 700 }}>{lang === 'ar' ? `اتحدد ${num(pendIds.length, lang)}، لسه ما اتحفظوش` : `${pendIds.length} selected, not saved yet`}</div>}
-                                    {quizSaveErr && <div className="att-banner" style={{ background: 'var(--a-off-bg)', borderColor: 'var(--red)' }}><div style={{ flex: 1, fontWeight: 700 }}>{quizSaveErr}</div></div>}
+                                    <StatusToast msg={quizSaveErr} kind="err" lang={lang} />
                                     <button type="button" className="att-btn att-btn-orange" disabled={quizBusy} style={quizBusy ? { opacity: 0.5 } : {}} onClick={() => askConfirm('save', () => saveAnswers(pendIds), pendIds.length ? msgSave : msgSkip)}>{pendIds.length ? (lang === 'ar' ? `حفظ (${num(pendIds.length, lang)}) والسؤال اللي بعده` : `Save (${pendIds.length}) and next question`) : (lang === 'ar' ? 'السؤال اللي بعده' : 'Next question')}</button>
                                     {pendIds.length > 0 && <button type="button" className="att-btn att-btn-ghost" disabled={quizBusy} onClick={() => askConfirm('save', () => { setQuizPend(m => { const n = { ...m }; Object.keys(n).forEach(k0 => { if (k0.indexOf(qKey + '|') === 0) delete n[k0]; }); return n; }); goNext(); }, msgSkip)}>{lang === 'ar' ? 'محدش جاوب' : 'Nobody answered'}</button>}
                                     {pendIds.length === 0 && <button type="button" className="att-btn att-btn-ghost" disabled={quizBusy} onClick={() => askConfirm('save', goNext, msgSkip)}>{lang === 'ar' ? 'محدش جاوب' : 'Nobody answered'}</button>}

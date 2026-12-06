@@ -1468,7 +1468,7 @@ export function App() {
         })()}
         <textarea {...rbC('bc.text', 'att-textarea')} rows={4} placeholder={t('bcPh', lang)} value={bcText} onChange={e => { setBcText(e.target.value); setBcSent(false); }} />
         <div className="att-sub">{t('bcNote', lang)}</div>
-        {bcSent && <div className="att-saved">{I.check}{t('bcDone', lang)} · {bcCls ? clsOf(bcCls).name[lang] : t('bcAll', lang)}</div>}
+        <StatusToast msg={bcSent ? `${t('bcDone', lang)} · ${bcCls ? clsOf(bcCls).name[lang] : t('bcAll', lang)}` : null} kind="ok" lang={lang} />
         <button type="button" className="att-btn att-btn-orange" disabled={bcBusy || bcNeedFam} style={bcBusy || bcNeedFam ? { opacity: 0.6 } : {}} onClick={async () => {
             if (bcBusy || bcNeedFam) return;
             if (!reqCheck([['bc.text', 'نص الرسالة', 'Message text', !!bcText.trim()]], lang)) return;
