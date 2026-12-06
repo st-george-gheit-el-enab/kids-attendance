@@ -701,7 +701,7 @@ function stageYearOk(st, y) {
   if (!st) return true;
   if (STAGES.indexOf(st) === -1) return false;
   y = Number(y || 0) || 0;
-  if (st === 'شباب') return y === 0 || (y >= 1900 && y <= 2100); // شباب: «عام» or a cohort year (2020, 2021, ...)
+  if (st === 'شباب') return y === 0 || (y >= 1 && y <= 9999); // شباب: «عام» or a cohort number (558, 2020, ...): the cohort field takes up to 4 digits
   return y >= 1 && y <= STAGE_YEAR_MAX[st];
 }
 function clsStage(id) {
