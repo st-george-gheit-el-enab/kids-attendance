@@ -175,6 +175,9 @@ export const DayCompose: React.FC<{
         <span style={{ fontSize: 12.5, fontWeight: 800, color: n ? 'var(--orange)' : 'var(--muted)' }}>{n ? L(lang, `مختار: ${nm(n)}`, `Selected: ${n}`) : L(lang, 'مفيش اختيار (= الكل)', 'Nothing selected (= all)')}</span>
         <span style={{ display: 'flex', gap: 6 }}><button type="button" className="att-mini att-mini-ghost" onClick={all}>{L(lang, 'تحديد الكل', 'Select all')}</button><button type="button" className="att-mini att-mini-ghost" onClick={clear}>{L(lang, 'مسح', 'Clear')}</button></span>
     </div>;
+    // Step 1 (stages) is only drawn when the user covers more than one stage, so the
+    // numbers have to follow what is actually on screen instead of starting at 2.
+    const stepN = (n: number) => stageOpts.length > 1 ? n : n - 1;
     const sexSeg: Array<['' | 'ولاد' | 'بنات', string]> = [['', L(lang, 'الاتنين', 'Both')], ['ولاد', L(lang, 'أولاد', 'Boys')], ['بنات', L(lang, 'بنات', 'Girls')]];
     return <div className="att-card" data-testid="day-compose" style={cardDt}>
         <div><div className="att-title" style={{ fontSize: 16 }}>{L(lang, 'ملاحظة وملفات للأهل', 'Note and files for parents')}</div>
@@ -186,16 +189,16 @@ export const DayCompose: React.FC<{
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }} data-testid="dc-years">{yOpts.map(y => <button key={y.id} type="button" className={chip(yrs.indexOf(y.id) !== -1)} onClick={() => setFilter({ ...filter, years: toggleIn(yrs, y.id), fams: [] })}>{yrs.indexOf(y.id) !== -1 ? '✓ ' : ''}{y.label}</button>)}</div></>}
         {(new Set(scope.map(c => c.sex))).size > 1 && <><div style={lbl}>{L(lang, 'البنين / البنات', 'Boys / girls')}</div>
             <div style={{ display: 'flex', gap: 7 }} data-testid="dc-sex">{sexSeg.map(([v, l]) => <button key={v || 'b'} type="button" className={chip(filter.sex === v)} style={{ flex: 1, justifyContent: 'center' }} onClick={() => setFilter({ ...filter, sex: v, fams: [] })}>{l}</button>)}</div></>}
-        <div style={lbl}>{L(lang, '2. الأسر (تقدر تختار أكتر من أسرة)', '2. Families (pick one or more)')}</div>
+        <div style={lbl}>{L(lang, stepN(2) + '. الأسر (تقدر تختار أكتر من أسرة)', stepN(2) + '. Families (pick one or more)')}</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }} data-testid="dc-fams">{pool.map(c => <button key={c.id} type="button" className={chip(filter.fams.indexOf(c.id) !== -1)} onClick={() => setFilter({ ...filter, fams: toggleIn(filter.fams, c.id) })}>{filter.fams.indexOf(c.id) !== -1 ? '✓ ' : ''}{c.name[lang]}</button>)}{!pool.length && <span style={sub}>{L(lang, 'مفيش أسر بالاختيار ده', 'No families for this choice')}</span>}</div>
         {countLine(filter.fams.length, pool.length, () => setFilter({ ...filter, fams: [] }), () => setFilter({ ...filter, fams: pool.map(c => c.id) }))}
-        <div style={lbl}>{L(lang, '3. الملاحظة (اختياري)', '3. Note (optional)')}</div>
+        <div style={lbl}>{L(lang, stepN(3) + '. الملاحظة (اختياري)', stepN(3) + '. Note (optional)')}</div>
         <div style={{ display: 'flex', gap: 7 }}>
             <button type="button" className={chip(kind === 'school')} onClick={() => setKind('school')}>{L(lang, 'مدارس أحد', 'Sunday school')}</button>
             <button type="button" className={chip(kind === 'hymn')} onClick={() => setKind('hymn')}>{L(lang, 'الألحان', 'Hymns')}</button>
         </div>
         <textarea className="att-field sch-in" data-testid="dc-note" value={txt} onChange={e => setTxt(e.target.value)} rows={3} placeholder={L(lang, 'اكتب ملاحظة عن اليوم...', 'Write a note about the day...')} style={{ width: '100%', minHeight: 72, resize: 'vertical', fontFamily: 'inherit', fontSize: 14, padding: '12px 14px', borderRadius: 14, border: '1.5px solid var(--line)', background: 'var(--surface)', color: 'var(--ink)', boxSizing: 'border-box' }} />
-        <div style={lbl}>{L(lang, '4. الملفات (اختياري)', '4. Files (optional)')}</div>
+        <div style={lbl}>{L(lang, stepN(4) + '. الملفات (اختياري)', stepN(4) + '. Files (optional)')}</div>
         <input ref={inp} type="file" multiple accept={ACCEPT} onChange={e => pickFiles(e.target.files)} style={{ display: 'none' }} data-testid="files-input" />
         <button type="button" style={{ ...btn(false), borderStyle: 'dashed', padding: '14px 12px', borderRadius: 14 }} onClick={() => inp.current && inp.current.click()}>{L(lang, '+ اختار صور أو ملفات (لحد 8)', '+ Choose photos or files (up to 8)')}</button>
         {files.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{files.map((f, i) => <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}><Ico m={f.type} /><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', unicodeBidi: 'plaintext' }}>{f.name}</span><span style={sub}>{sizeTxt(f.size, lang)}</span><button type="button" style={btn(false)} onClick={() => setFiles(files.filter((_, j) => j !== i))}>{L(lang, 'إزالة', 'Remove')}</button></div>)}

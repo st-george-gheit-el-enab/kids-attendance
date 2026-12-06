@@ -1668,7 +1668,12 @@ export function App() {
     // ---- Day log: date-driven record of lessons, responsible, attendance, notes ----
     const dayLogDates = [...new Set([...attRows.filter(r => r[2] === 'p' && visCodes.has(r[1])).map(r => r[0]), ...hymnDatesFull])].sort();
     const dlEmpty: string[] = [];
-    const dlScope = clsList.filter(c => role === 'admin' || c.id === servantCls || famTeachers.some(x => x.cls === c.id && x.teacher === myUsername)).map(c => ({ id: c.id, name: c.name, color: c.color, year: (c as any).year, stage: (c as any).stage || '', sex: (c as any).sex || '' }));
+    // سجل اليوم has to follow the same scope as attendance: a leader (أمين خدمة) covers
+    // every family of his stage and branch, so his daylog/files scope is that whole
+    // set — the server already allows it (schedMine_ → leaderCovers). Before this,
+    // a leader opened سجل اليوم and was told he had no families at all.
+    const dlLeaderCovers = (c: any) => !!session?.leader && !!c.stage && c.stage === session.leaderStage && (session.leaderStage === 'شباب' || c.sex === session.leaderSex);
+    const dlScope = clsList.filter(c => role === 'admin' || c.id === servantCls || dlLeaderCovers(c) || famTeachers.some(x => x.cls === c.id && x.teacher === myUsername)).map(c => ({ id: c.id, name: c.name, color: c.color, year: (c as any).year, stage: (c as any).stage || '', sex: (c as any).sex || '' }));
     const dlStageOpts = PICK_STAGES.filter(x => dlScope.some(c => c.stage === x.ar)).map(x => ({ ar: x.ar, label: (x as any)[lang] as string }));
     const dlPoolC = dlScope.filter((c: any) => (!dlFilter.stages.length || dlFilter.stages.indexOf(c.stage) !== -1) && (!dlFilter.sex || c.sex === dlFilter.sex) && (!(dlFilter.years || []).length || (c.stage === 'حضانة' && dlFilter.stages.indexOf('حضانة') !== -1) || (dlFilter.years || []).indexOf(c.stage + '|' + (Number(c.year) || 0)) !== -1));
     const dlShown = clsList.filter(c => (dlFilter.fams.length ? dlFilter.fams.indexOf(c.id) !== -1 : true) && dlPoolC.some(x => x.id === c.id));
