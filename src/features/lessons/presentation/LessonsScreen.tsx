@@ -3,6 +3,7 @@ import { I } from '../../../core/i18n/icons';
 import { PdfView } from './PdfView';
 import { LessonsFilter } from './LessonsFilter';
 import { Sheet } from '../../../core/ui/Sheet';
+import { fmtT } from '../../schedule/presentation/Schedule';
 
 /**
  * تحضير الدروس — lesson preparation, on the real Sheet actions.
@@ -50,11 +51,14 @@ function iso(d: Date) {
     return d.getFullYear() + '-' + m + '-' + day;
 }
 
-/** The next four service days for a family: the same weekday, weekly, starting today. */
-function nextFour(from = new Date()): string[] {
+/** The next four service days for a family, taken from that family's own schedule:
+ *  the same weekday it actually meets on, weekly, starting with the coming one. */
+function nextFourFrom(day: number, from = new Date()): string[] {
     const out: string[] = [];
     const d = new Date(from.getFullYear(), from.getMonth(), from.getDate());
-    for (let i = 0; i < 4; i++) out.push(iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i * 7)));
+    const delta = ((day - d.getDay()) + 7) % 7;
+    const first = new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta);
+    for (let i = 0; i < 4; i++) out.push(iso(new Date(first.getFullYear(), first.getMonth(), first.getDate() + i * 7)));
     return out;
 }
 
@@ -96,7 +100,6 @@ export function LessonsScreen(p: LessonsScreenProps) {
     const me = session ? session.username : '';
     const myName = (session && (session.name || session.username)) || '';
     const today = iso(new Date());
-    const dates = nextFour();
 
     // The families this account may prepare for, from the server (his own family plus his assignments,
     // an أمين inside his stage+branch, an admin everywhere). A teacher holds one family: no picker.
@@ -111,6 +114,13 @@ export function LessonsScreen(p: LessonsScreenProps) {
         : clsList.filter(c => !!(c as any).stage).map(c => ({ id: c.id, label: c.name[lang], stage: String(c.stage || ''), sex: String((c as any).sex || '') }));
     const [svc, setSvc] = React.useState<string>((svcTypes[0] && svcTypes[0].id) || 'school');
     const [cls, setCls] = React.useState<string>(fams[0] ? fams[0].id : '');
+    // The family's saved service times (famSched, the same data the reminders read). The four weeks are
+    // generated from the family's own day and hour, so a family that meets on Friday never sees Sundays.
+    const [sched, setSched] = React.useState<Record<string, { svc: string; day: number; from: string; to: string }[]> | null>(null);
+    const slot = ((sched && sched[cls]) || []).find(x => x.svc === svc) || null;
+    const slotDay = slot ? slot.day : 0;
+    const dates = React.useMemo(() => nextFourFrom(slotDay), [slotDay, cls, svc]);
+    const dayHead = (d: string) => dayLabel(d, lang) + (slot ? ' · ' + fmtT(slot.from, lang) : '');
     const [all, setAll] = React.useState<Lesson[]>([]);
     // Tapping an attachment opens it: an image in a full-screen viewer, anything else (a PDF) in a
     // new tab through a blob URL, with the same viewer as the fallback when the tab is blocked.
@@ -166,9 +176,20 @@ export function LessonsScreen(p: LessonsScreenProps) {
             flashMsg(ar ? 'مش قادر أجيب الدروس' : 'Could not load the lessons', 'err');
         }
         setLoading(false);
+    }, [dates[0], dates[3]]);
+
+    React.useEffect(() => {
+        let live = true;
+        (async () => {
+            try {
+                const r = await call('schedGet', { _bg: true });
+                if (live && r && r.ok && r.fam) setSched(r.fam);
+            } catch (e) { /* the four weeks fall back to Sunday without an hour */ }
+        })();
+        return () => { live = false; };
     }, []);
 
-    React.useEffect(() => { void load(); }, []);
+    React.useEffect(() => { void load(); }, [dates[0]]);
 
     const errText = (code: string) => {
         const m: Record<string, string> = {
@@ -400,7 +421,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
             const l = lessonOn(d);
             return <div key={d} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, ...(l ? { borderColor: 'var(--green)' } : {}) }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 800, fontSize: 14 }}>{dayLabel(d, lang)}</div>
+                    <div style={{ fontWeight: 800, fontSize: 14 }}>{dayHead(d)}</div>
                     <div className="att-sub" style={{ margin: 0 }}>{l ? (ar ? 'جاهز · ' : 'Ready · ') + l.title + ' — ' + l.byName : (ar ? 'لسه فاضي' : 'Still empty')}</div>
                 </div>
                 {l
@@ -410,7 +431,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
         })}
 
         {write && <Sheet onClose={() => setWrite(false)}><div data-testid="lesson-form" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div className="att-section-t">{ar ? 'درس جديد' : 'New lesson'} · {form.date ? dayLabel(form.date, lang) : ''}</div>
+            <div className="att-section-t">{ar ? 'درس جديد' : 'New lesson'} · {form.date ? dayHead(form.date) : ''}</div>
             <div className="att-field" style={{ margin: 0 }}><label>{ar ? 'عنوان الدرس' : 'Title'}</label><input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} /></div>
             <div className="att-field" style={{ margin: 0 }}><label>{ar ? 'الدرس' : 'The lesson'}</label><textarea rows={7} value={form.text} onChange={e => setForm({ ...form, text: e.target.value })} style={{ width: '100%', fontFamily: 'inherit', fontSize: 14, padding: 10, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--ink)' }} /></div>
             <div className="att-field" style={{ margin: 0 }}>
