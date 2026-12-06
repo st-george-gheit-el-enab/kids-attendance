@@ -848,5 +848,929 @@ export const AVATAR_FILES: Record<string, AvatarFile[]> = {
             "96": "admin-female-15-96.png",
             "512": "admin-female-15-512.png"
         }
+    ],
+    "hasana-boy": [
+        {
+            "40": "hasana-boy-01-40.png",
+            "96": "hasana-boy-01-96.png",
+            "512": "hasana-boy-01-512.png"
+        },
+        {
+            "40": "hasana-boy-02-40.png",
+            "96": "hasana-boy-02-96.png",
+            "512": "hasana-boy-02-512.png"
+        },
+        {
+            "40": "hasana-boy-03-40.png",
+            "96": "hasana-boy-03-96.png",
+            "512": "hasana-boy-03-512.png"
+        },
+        {
+            "40": "hasana-boy-04-40.png",
+            "96": "hasana-boy-04-96.png",
+            "512": "hasana-boy-04-512.png"
+        },
+        {
+            "40": "hasana-boy-05-40.png",
+            "96": "hasana-boy-05-96.png",
+            "512": "hasana-boy-05-512.png"
+        },
+        {
+            "40": "hasana-boy-06-40.png",
+            "96": "hasana-boy-06-96.png",
+            "512": "hasana-boy-06-512.png"
+        },
+        {
+            "40": "hasana-boy-07-40.png",
+            "96": "hasana-boy-07-96.png",
+            "512": "hasana-boy-07-512.png"
+        },
+        {
+            "40": "hasana-boy-08-40.png",
+            "96": "hasana-boy-08-96.png",
+            "512": "hasana-boy-08-512.png"
+        },
+        {
+            "40": "hasana-boy-09-40.png",
+            "96": "hasana-boy-09-96.png",
+            "512": "hasana-boy-09-512.png"
+        },
+        {
+            "40": "hasana-boy-10-40.png",
+            "96": "hasana-boy-10-96.png",
+            "512": "hasana-boy-10-512.png"
+        },
+        {
+            "40": "hasana-boy-11-40.png",
+            "96": "hasana-boy-11-96.png",
+            "512": "hasana-boy-11-512.png"
+        },
+        {
+            "40": "hasana-boy-12-40.png",
+            "96": "hasana-boy-12-96.png",
+            "512": "hasana-boy-12-512.png"
+        },
+        {
+            "40": "hasana-boy-13-40.png",
+            "96": "hasana-boy-13-96.png",
+            "512": "hasana-boy-13-512.png"
+        },
+        {
+            "40": "hasana-boy-14-40.png",
+            "96": "hasana-boy-14-96.png",
+            "512": "hasana-boy-14-512.png"
+        },
+        {
+            "40": "hasana-boy-15-40.png",
+            "96": "hasana-boy-15-96.png",
+            "512": "hasana-boy-15-512.png"
+        }
+    ],
+    "hasana-girl": [
+        {
+            "40": "hasana-girl-01-40.png",
+            "96": "hasana-girl-01-96.png",
+            "512": "hasana-girl-01-512.png"
+        },
+        {
+            "40": "hasana-girl-02-40.png",
+            "96": "hasana-girl-02-96.png",
+            "512": "hasana-girl-02-512.png"
+        },
+        {
+            "40": "hasana-girl-03-40.png",
+            "96": "hasana-girl-03-96.png",
+            "512": "hasana-girl-03-512.png"
+        },
+        {
+            "40": "hasana-girl-04-40.png",
+            "96": "hasana-girl-04-96.png",
+            "512": "hasana-girl-04-512.png"
+        },
+        {
+            "40": "hasana-girl-05-40.png",
+            "96": "hasana-girl-05-96.png",
+            "512": "hasana-girl-05-512.png"
+        },
+        {
+            "40": "hasana-girl-06-40.png",
+            "96": "hasana-girl-06-96.png",
+            "512": "hasana-girl-06-512.png"
+        },
+        {
+            "40": "hasana-girl-07-40.png",
+            "96": "hasana-girl-07-96.png",
+            "512": "hasana-girl-07-512.png"
+        },
+        {
+            "40": "hasana-girl-08-40.png",
+            "96": "hasana-girl-08-96.png",
+            "512": "hasana-girl-08-512.png"
+        },
+        {
+            "40": "hasana-girl-09-40.png",
+            "96": "hasana-girl-09-96.png",
+            "512": "hasana-girl-09-512.png"
+        },
+        {
+            "40": "hasana-girl-10-40.png",
+            "96": "hasana-girl-10-96.png",
+            "512": "hasana-girl-10-512.png"
+        },
+        {
+            "40": "hasana-girl-11-40.png",
+            "96": "hasana-girl-11-96.png",
+            "512": "hasana-girl-11-512.png"
+        },
+        {
+            "40": "hasana-girl-12-40.png",
+            "96": "hasana-girl-12-96.png",
+            "512": "hasana-girl-12-512.png"
+        },
+        {
+            "40": "hasana-girl-13-40.png",
+            "96": "hasana-girl-13-96.png",
+            "512": "hasana-girl-13-512.png"
+        },
+        {
+            "40": "hasana-girl-14-40.png",
+            "96": "hasana-girl-14-96.png",
+            "512": "hasana-girl-14-512.png"
+        },
+        {
+            "40": "hasana-girl-15-40.png",
+            "96": "hasana-girl-15-96.png",
+            "512": "hasana-girl-15-512.png"
+        }
+    ],
+    "ebtedai-boy": [
+        {
+            "40": "ebtedai-boy-01-40.png",
+            "96": "ebtedai-boy-01-96.png",
+            "512": "ebtedai-boy-01-512.png"
+        },
+        {
+            "40": "ebtedai-boy-02-40.png",
+            "96": "ebtedai-boy-02-96.png",
+            "512": "ebtedai-boy-02-512.png"
+        },
+        {
+            "40": "ebtedai-boy-03-40.png",
+            "96": "ebtedai-boy-03-96.png",
+            "512": "ebtedai-boy-03-512.png"
+        },
+        {
+            "40": "ebtedai-boy-04-40.png",
+            "96": "ebtedai-boy-04-96.png",
+            "512": "ebtedai-boy-04-512.png"
+        },
+        {
+            "40": "ebtedai-boy-05-40.png",
+            "96": "ebtedai-boy-05-96.png",
+            "512": "ebtedai-boy-05-512.png"
+        },
+        {
+            "40": "ebtedai-boy-06-40.png",
+            "96": "ebtedai-boy-06-96.png",
+            "512": "ebtedai-boy-06-512.png"
+        },
+        {
+            "40": "ebtedai-boy-07-40.png",
+            "96": "ebtedai-boy-07-96.png",
+            "512": "ebtedai-boy-07-512.png"
+        },
+        {
+            "40": "ebtedai-boy-08-40.png",
+            "96": "ebtedai-boy-08-96.png",
+            "512": "ebtedai-boy-08-512.png"
+        },
+        {
+            "40": "ebtedai-boy-09-40.png",
+            "96": "ebtedai-boy-09-96.png",
+            "512": "ebtedai-boy-09-512.png"
+        },
+        {
+            "40": "ebtedai-boy-10-40.png",
+            "96": "ebtedai-boy-10-96.png",
+            "512": "ebtedai-boy-10-512.png"
+        },
+        {
+            "40": "ebtedai-boy-11-40.png",
+            "96": "ebtedai-boy-11-96.png",
+            "512": "ebtedai-boy-11-512.png"
+        },
+        {
+            "40": "ebtedai-boy-12-40.png",
+            "96": "ebtedai-boy-12-96.png",
+            "512": "ebtedai-boy-12-512.png"
+        },
+        {
+            "40": "ebtedai-boy-13-40.png",
+            "96": "ebtedai-boy-13-96.png",
+            "512": "ebtedai-boy-13-512.png"
+        },
+        {
+            "40": "ebtedai-boy-14-40.png",
+            "96": "ebtedai-boy-14-96.png",
+            "512": "ebtedai-boy-14-512.png"
+        },
+        {
+            "40": "ebtedai-boy-15-40.png",
+            "96": "ebtedai-boy-15-96.png",
+            "512": "ebtedai-boy-15-512.png"
+        }
+    ],
+    "ebtedai-girl": [
+        {
+            "40": "ebtedai-girl-01-40.png",
+            "96": "ebtedai-girl-01-96.png",
+            "512": "ebtedai-girl-01-512.png"
+        },
+        {
+            "40": "ebtedai-girl-02-40.png",
+            "96": "ebtedai-girl-02-96.png",
+            "512": "ebtedai-girl-02-512.png"
+        },
+        {
+            "40": "ebtedai-girl-03-40.png",
+            "96": "ebtedai-girl-03-96.png",
+            "512": "ebtedai-girl-03-512.png"
+        },
+        {
+            "40": "ebtedai-girl-04-40.png",
+            "96": "ebtedai-girl-04-96.png",
+            "512": "ebtedai-girl-04-512.png"
+        },
+        {
+            "40": "ebtedai-girl-05-40.png",
+            "96": "ebtedai-girl-05-96.png",
+            "512": "ebtedai-girl-05-512.png"
+        },
+        {
+            "40": "ebtedai-girl-06-40.png",
+            "96": "ebtedai-girl-06-96.png",
+            "512": "ebtedai-girl-06-512.png"
+        },
+        {
+            "40": "ebtedai-girl-07-40.png",
+            "96": "ebtedai-girl-07-96.png",
+            "512": "ebtedai-girl-07-512.png"
+        },
+        {
+            "40": "ebtedai-girl-08-40.png",
+            "96": "ebtedai-girl-08-96.png",
+            "512": "ebtedai-girl-08-512.png"
+        },
+        {
+            "40": "ebtedai-girl-09-40.png",
+            "96": "ebtedai-girl-09-96.png",
+            "512": "ebtedai-girl-09-512.png"
+        },
+        {
+            "40": "ebtedai-girl-10-40.png",
+            "96": "ebtedai-girl-10-96.png",
+            "512": "ebtedai-girl-10-512.png"
+        },
+        {
+            "40": "ebtedai-girl-11-40.png",
+            "96": "ebtedai-girl-11-96.png",
+            "512": "ebtedai-girl-11-512.png"
+        },
+        {
+            "40": "ebtedai-girl-12-40.png",
+            "96": "ebtedai-girl-12-96.png",
+            "512": "ebtedai-girl-12-512.png"
+        },
+        {
+            "40": "ebtedai-girl-13-40.png",
+            "96": "ebtedai-girl-13-96.png",
+            "512": "ebtedai-girl-13-512.png"
+        },
+        {
+            "40": "ebtedai-girl-14-40.png",
+            "96": "ebtedai-girl-14-96.png",
+            "512": "ebtedai-girl-14-512.png"
+        },
+        {
+            "40": "ebtedai-girl-15-40.png",
+            "96": "ebtedai-girl-15-96.png",
+            "512": "ebtedai-girl-15-512.png"
+        }
+    ],
+    "eadadi-boy": [
+        {
+            "40": "eadadi-boy-01-40.png",
+            "96": "eadadi-boy-01-96.png",
+            "512": "eadadi-boy-01-512.png"
+        },
+        {
+            "40": "eadadi-boy-02-40.png",
+            "96": "eadadi-boy-02-96.png",
+            "512": "eadadi-boy-02-512.png"
+        },
+        {
+            "40": "eadadi-boy-03-40.png",
+            "96": "eadadi-boy-03-96.png",
+            "512": "eadadi-boy-03-512.png"
+        },
+        {
+            "40": "eadadi-boy-04-40.png",
+            "96": "eadadi-boy-04-96.png",
+            "512": "eadadi-boy-04-512.png"
+        },
+        {
+            "40": "eadadi-boy-05-40.png",
+            "96": "eadadi-boy-05-96.png",
+            "512": "eadadi-boy-05-512.png"
+        },
+        {
+            "40": "eadadi-boy-06-40.png",
+            "96": "eadadi-boy-06-96.png",
+            "512": "eadadi-boy-06-512.png"
+        },
+        {
+            "40": "eadadi-boy-07-40.png",
+            "96": "eadadi-boy-07-96.png",
+            "512": "eadadi-boy-07-512.png"
+        },
+        {
+            "40": "eadadi-boy-08-40.png",
+            "96": "eadadi-boy-08-96.png",
+            "512": "eadadi-boy-08-512.png"
+        },
+        {
+            "40": "eadadi-boy-09-40.png",
+            "96": "eadadi-boy-09-96.png",
+            "512": "eadadi-boy-09-512.png"
+        },
+        {
+            "40": "eadadi-boy-10-40.png",
+            "96": "eadadi-boy-10-96.png",
+            "512": "eadadi-boy-10-512.png"
+        },
+        {
+            "40": "eadadi-boy-11-40.png",
+            "96": "eadadi-boy-11-96.png",
+            "512": "eadadi-boy-11-512.png"
+        },
+        {
+            "40": "eadadi-boy-12-40.png",
+            "96": "eadadi-boy-12-96.png",
+            "512": "eadadi-boy-12-512.png"
+        },
+        {
+            "40": "eadadi-boy-13-40.png",
+            "96": "eadadi-boy-13-96.png",
+            "512": "eadadi-boy-13-512.png"
+        },
+        {
+            "40": "eadadi-boy-14-40.png",
+            "96": "eadadi-boy-14-96.png",
+            "512": "eadadi-boy-14-512.png"
+        },
+        {
+            "40": "eadadi-boy-15-40.png",
+            "96": "eadadi-boy-15-96.png",
+            "512": "eadadi-boy-15-512.png"
+        }
+    ],
+    "eadadi-girl": [
+        {
+            "40": "eadadi-girl-01-40.png",
+            "96": "eadadi-girl-01-96.png",
+            "512": "eadadi-girl-01-512.png"
+        },
+        {
+            "40": "eadadi-girl-02-40.png",
+            "96": "eadadi-girl-02-96.png",
+            "512": "eadadi-girl-02-512.png"
+        },
+        {
+            "40": "eadadi-girl-03-40.png",
+            "96": "eadadi-girl-03-96.png",
+            "512": "eadadi-girl-03-512.png"
+        },
+        {
+            "40": "eadadi-girl-04-40.png",
+            "96": "eadadi-girl-04-96.png",
+            "512": "eadadi-girl-04-512.png"
+        },
+        {
+            "40": "eadadi-girl-05-40.png",
+            "96": "eadadi-girl-05-96.png",
+            "512": "eadadi-girl-05-512.png"
+        },
+        {
+            "40": "eadadi-girl-06-40.png",
+            "96": "eadadi-girl-06-96.png",
+            "512": "eadadi-girl-06-512.png"
+        },
+        {
+            "40": "eadadi-girl-07-40.png",
+            "96": "eadadi-girl-07-96.png",
+            "512": "eadadi-girl-07-512.png"
+        },
+        {
+            "40": "eadadi-girl-08-40.png",
+            "96": "eadadi-girl-08-96.png",
+            "512": "eadadi-girl-08-512.png"
+        },
+        {
+            "40": "eadadi-girl-09-40.png",
+            "96": "eadadi-girl-09-96.png",
+            "512": "eadadi-girl-09-512.png"
+        },
+        {
+            "40": "eadadi-girl-10-40.png",
+            "96": "eadadi-girl-10-96.png",
+            "512": "eadadi-girl-10-512.png"
+        },
+        {
+            "40": "eadadi-girl-11-40.png",
+            "96": "eadadi-girl-11-96.png",
+            "512": "eadadi-girl-11-512.png"
+        },
+        {
+            "40": "eadadi-girl-12-40.png",
+            "96": "eadadi-girl-12-96.png",
+            "512": "eadadi-girl-12-512.png"
+        },
+        {
+            "40": "eadadi-girl-13-40.png",
+            "96": "eadadi-girl-13-96.png",
+            "512": "eadadi-girl-13-512.png"
+        },
+        {
+            "40": "eadadi-girl-14-40.png",
+            "96": "eadadi-girl-14-96.png",
+            "512": "eadadi-girl-14-512.png"
+        },
+        {
+            "40": "eadadi-girl-15-40.png",
+            "96": "eadadi-girl-15-96.png",
+            "512": "eadadi-girl-15-512.png"
+        }
+    ],
+    "thanawy-boy": [
+        {
+            "40": "thanawy-boy-01-40.png",
+            "96": "thanawy-boy-01-96.png",
+            "512": "thanawy-boy-01-512.png"
+        },
+        {
+            "40": "thanawy-boy-02-40.png",
+            "96": "thanawy-boy-02-96.png",
+            "512": "thanawy-boy-02-512.png"
+        },
+        {
+            "40": "thanawy-boy-03-40.png",
+            "96": "thanawy-boy-03-96.png",
+            "512": "thanawy-boy-03-512.png"
+        },
+        {
+            "40": "thanawy-boy-04-40.png",
+            "96": "thanawy-boy-04-96.png",
+            "512": "thanawy-boy-04-512.png"
+        },
+        {
+            "40": "thanawy-boy-05-40.png",
+            "96": "thanawy-boy-05-96.png",
+            "512": "thanawy-boy-05-512.png"
+        },
+        {
+            "40": "thanawy-boy-06-40.png",
+            "96": "thanawy-boy-06-96.png",
+            "512": "thanawy-boy-06-512.png"
+        },
+        {
+            "40": "thanawy-boy-07-40.png",
+            "96": "thanawy-boy-07-96.png",
+            "512": "thanawy-boy-07-512.png"
+        },
+        {
+            "40": "thanawy-boy-08-40.png",
+            "96": "thanawy-boy-08-96.png",
+            "512": "thanawy-boy-08-512.png"
+        },
+        {
+            "40": "thanawy-boy-09-40.png",
+            "96": "thanawy-boy-09-96.png",
+            "512": "thanawy-boy-09-512.png"
+        },
+        {
+            "40": "thanawy-boy-10-40.png",
+            "96": "thanawy-boy-10-96.png",
+            "512": "thanawy-boy-10-512.png"
+        },
+        {
+            "40": "thanawy-boy-11-40.png",
+            "96": "thanawy-boy-11-96.png",
+            "512": "thanawy-boy-11-512.png"
+        },
+        {
+            "40": "thanawy-boy-12-40.png",
+            "96": "thanawy-boy-12-96.png",
+            "512": "thanawy-boy-12-512.png"
+        },
+        {
+            "40": "thanawy-boy-13-40.png",
+            "96": "thanawy-boy-13-96.png",
+            "512": "thanawy-boy-13-512.png"
+        },
+        {
+            "40": "thanawy-boy-14-40.png",
+            "96": "thanawy-boy-14-96.png",
+            "512": "thanawy-boy-14-512.png"
+        },
+        {
+            "40": "thanawy-boy-15-40.png",
+            "96": "thanawy-boy-15-96.png",
+            "512": "thanawy-boy-15-512.png"
+        }
+    ],
+    "thanawy-girl": [
+        {
+            "40": "thanawy-girl-01-40.png",
+            "96": "thanawy-girl-01-96.png",
+            "512": "thanawy-girl-01-512.png"
+        },
+        {
+            "40": "thanawy-girl-02-40.png",
+            "96": "thanawy-girl-02-96.png",
+            "512": "thanawy-girl-02-512.png"
+        },
+        {
+            "40": "thanawy-girl-03-40.png",
+            "96": "thanawy-girl-03-96.png",
+            "512": "thanawy-girl-03-512.png"
+        },
+        {
+            "40": "thanawy-girl-04-40.png",
+            "96": "thanawy-girl-04-96.png",
+            "512": "thanawy-girl-04-512.png"
+        },
+        {
+            "40": "thanawy-girl-05-40.png",
+            "96": "thanawy-girl-05-96.png",
+            "512": "thanawy-girl-05-512.png"
+        },
+        {
+            "40": "thanawy-girl-06-40.png",
+            "96": "thanawy-girl-06-96.png",
+            "512": "thanawy-girl-06-512.png"
+        },
+        {
+            "40": "thanawy-girl-07-40.png",
+            "96": "thanawy-girl-07-96.png",
+            "512": "thanawy-girl-07-512.png"
+        },
+        {
+            "40": "thanawy-girl-08-40.png",
+            "96": "thanawy-girl-08-96.png",
+            "512": "thanawy-girl-08-512.png"
+        },
+        {
+            "40": "thanawy-girl-09-40.png",
+            "96": "thanawy-girl-09-96.png",
+            "512": "thanawy-girl-09-512.png"
+        },
+        {
+            "40": "thanawy-girl-10-40.png",
+            "96": "thanawy-girl-10-96.png",
+            "512": "thanawy-girl-10-512.png"
+        },
+        {
+            "40": "thanawy-girl-11-40.png",
+            "96": "thanawy-girl-11-96.png",
+            "512": "thanawy-girl-11-512.png"
+        },
+        {
+            "40": "thanawy-girl-12-40.png",
+            "96": "thanawy-girl-12-96.png",
+            "512": "thanawy-girl-12-512.png"
+        },
+        {
+            "40": "thanawy-girl-13-40.png",
+            "96": "thanawy-girl-13-96.png",
+            "512": "thanawy-girl-13-512.png"
+        },
+        {
+            "40": "thanawy-girl-14-40.png",
+            "96": "thanawy-girl-14-96.png",
+            "512": "thanawy-girl-14-512.png"
+        },
+        {
+            "40": "thanawy-girl-15-40.png",
+            "96": "thanawy-girl-15-96.png",
+            "512": "thanawy-girl-15-512.png"
+        }
+    ],
+    "kollia-boy": [
+        {
+            "40": "kollia-boy-01-40.png",
+            "96": "kollia-boy-01-96.png",
+            "512": "kollia-boy-01-512.png"
+        },
+        {
+            "40": "kollia-boy-02-40.png",
+            "96": "kollia-boy-02-96.png",
+            "512": "kollia-boy-02-512.png"
+        },
+        {
+            "40": "kollia-boy-03-40.png",
+            "96": "kollia-boy-03-96.png",
+            "512": "kollia-boy-03-512.png"
+        },
+        {
+            "40": "kollia-boy-04-40.png",
+            "96": "kollia-boy-04-96.png",
+            "512": "kollia-boy-04-512.png"
+        },
+        {
+            "40": "kollia-boy-05-40.png",
+            "96": "kollia-boy-05-96.png",
+            "512": "kollia-boy-05-512.png"
+        },
+        {
+            "40": "kollia-boy-06-40.png",
+            "96": "kollia-boy-06-96.png",
+            "512": "kollia-boy-06-512.png"
+        },
+        {
+            "40": "kollia-boy-07-40.png",
+            "96": "kollia-boy-07-96.png",
+            "512": "kollia-boy-07-512.png"
+        },
+        {
+            "40": "kollia-boy-08-40.png",
+            "96": "kollia-boy-08-96.png",
+            "512": "kollia-boy-08-512.png"
+        },
+        {
+            "40": "kollia-boy-09-40.png",
+            "96": "kollia-boy-09-96.png",
+            "512": "kollia-boy-09-512.png"
+        },
+        {
+            "40": "kollia-boy-10-40.png",
+            "96": "kollia-boy-10-96.png",
+            "512": "kollia-boy-10-512.png"
+        },
+        {
+            "40": "kollia-boy-11-40.png",
+            "96": "kollia-boy-11-96.png",
+            "512": "kollia-boy-11-512.png"
+        },
+        {
+            "40": "kollia-boy-12-40.png",
+            "96": "kollia-boy-12-96.png",
+            "512": "kollia-boy-12-512.png"
+        },
+        {
+            "40": "kollia-boy-13-40.png",
+            "96": "kollia-boy-13-96.png",
+            "512": "kollia-boy-13-512.png"
+        },
+        {
+            "40": "kollia-boy-14-40.png",
+            "96": "kollia-boy-14-96.png",
+            "512": "kollia-boy-14-512.png"
+        },
+        {
+            "40": "kollia-boy-15-40.png",
+            "96": "kollia-boy-15-96.png",
+            "512": "kollia-boy-15-512.png"
+        }
+    ],
+    "kollia-girl": [
+        {
+            "40": "kollia-girl-01-40.png",
+            "96": "kollia-girl-01-96.png",
+            "512": "kollia-girl-01-512.png"
+        },
+        {
+            "40": "kollia-girl-02-40.png",
+            "96": "kollia-girl-02-96.png",
+            "512": "kollia-girl-02-512.png"
+        },
+        {
+            "40": "kollia-girl-03-40.png",
+            "96": "kollia-girl-03-96.png",
+            "512": "kollia-girl-03-512.png"
+        },
+        {
+            "40": "kollia-girl-04-40.png",
+            "96": "kollia-girl-04-96.png",
+            "512": "kollia-girl-04-512.png"
+        },
+        {
+            "40": "kollia-girl-05-40.png",
+            "96": "kollia-girl-05-96.png",
+            "512": "kollia-girl-05-512.png"
+        },
+        {
+            "40": "kollia-girl-06-40.png",
+            "96": "kollia-girl-06-96.png",
+            "512": "kollia-girl-06-512.png"
+        },
+        {
+            "40": "kollia-girl-07-40.png",
+            "96": "kollia-girl-07-96.png",
+            "512": "kollia-girl-07-512.png"
+        },
+        {
+            "40": "kollia-girl-08-40.png",
+            "96": "kollia-girl-08-96.png",
+            "512": "kollia-girl-08-512.png"
+        },
+        {
+            "40": "kollia-girl-09-40.png",
+            "96": "kollia-girl-09-96.png",
+            "512": "kollia-girl-09-512.png"
+        },
+        {
+            "40": "kollia-girl-10-40.png",
+            "96": "kollia-girl-10-96.png",
+            "512": "kollia-girl-10-512.png"
+        },
+        {
+            "40": "kollia-girl-11-40.png",
+            "96": "kollia-girl-11-96.png",
+            "512": "kollia-girl-11-512.png"
+        },
+        {
+            "40": "kollia-girl-12-40.png",
+            "96": "kollia-girl-12-96.png",
+            "512": "kollia-girl-12-512.png"
+        },
+        {
+            "40": "kollia-girl-13-40.png",
+            "96": "kollia-girl-13-96.png",
+            "512": "kollia-girl-13-512.png"
+        },
+        {
+            "40": "kollia-girl-14-40.png",
+            "96": "kollia-girl-14-96.png",
+            "512": "kollia-girl-14-512.png"
+        },
+        {
+            "40": "kollia-girl-15-40.png",
+            "96": "kollia-girl-15-96.png",
+            "512": "kollia-girl-15-512.png"
+        }
+    ],
+    "shabab-boy": [
+        {
+            "40": "shabab-boy-01-40.png",
+            "96": "shabab-boy-01-96.png",
+            "512": "shabab-boy-01-512.png"
+        },
+        {
+            "40": "shabab-boy-02-40.png",
+            "96": "shabab-boy-02-96.png",
+            "512": "shabab-boy-02-512.png"
+        },
+        {
+            "40": "shabab-boy-03-40.png",
+            "96": "shabab-boy-03-96.png",
+            "512": "shabab-boy-03-512.png"
+        },
+        {
+            "40": "shabab-boy-04-40.png",
+            "96": "shabab-boy-04-96.png",
+            "512": "shabab-boy-04-512.png"
+        },
+        {
+            "40": "shabab-boy-05-40.png",
+            "96": "shabab-boy-05-96.png",
+            "512": "shabab-boy-05-512.png"
+        },
+        {
+            "40": "shabab-boy-06-40.png",
+            "96": "shabab-boy-06-96.png",
+            "512": "shabab-boy-06-512.png"
+        },
+        {
+            "40": "shabab-boy-07-40.png",
+            "96": "shabab-boy-07-96.png",
+            "512": "shabab-boy-07-512.png"
+        },
+        {
+            "40": "shabab-boy-08-40.png",
+            "96": "shabab-boy-08-96.png",
+            "512": "shabab-boy-08-512.png"
+        },
+        {
+            "40": "shabab-boy-09-40.png",
+            "96": "shabab-boy-09-96.png",
+            "512": "shabab-boy-09-512.png"
+        },
+        {
+            "40": "shabab-boy-10-40.png",
+            "96": "shabab-boy-10-96.png",
+            "512": "shabab-boy-10-512.png"
+        },
+        {
+            "40": "shabab-boy-11-40.png",
+            "96": "shabab-boy-11-96.png",
+            "512": "shabab-boy-11-512.png"
+        },
+        {
+            "40": "shabab-boy-12-40.png",
+            "96": "shabab-boy-12-96.png",
+            "512": "shabab-boy-12-512.png"
+        },
+        {
+            "40": "shabab-boy-13-40.png",
+            "96": "shabab-boy-13-96.png",
+            "512": "shabab-boy-13-512.png"
+        },
+        {
+            "40": "shabab-boy-14-40.png",
+            "96": "shabab-boy-14-96.png",
+            "512": "shabab-boy-14-512.png"
+        },
+        {
+            "40": "shabab-boy-15-40.png",
+            "96": "shabab-boy-15-96.png",
+            "512": "shabab-boy-15-512.png"
+        }
+    ],
+    "shabab-girl": [
+        {
+            "40": "shabab-girl-01-40.png",
+            "96": "shabab-girl-01-96.png",
+            "512": "shabab-girl-01-512.png"
+        },
+        {
+            "40": "shabab-girl-02-40.png",
+            "96": "shabab-girl-02-96.png",
+            "512": "shabab-girl-02-512.png"
+        },
+        {
+            "40": "shabab-girl-03-40.png",
+            "96": "shabab-girl-03-96.png",
+            "512": "shabab-girl-03-512.png"
+        },
+        {
+            "40": "shabab-girl-04-40.png",
+            "96": "shabab-girl-04-96.png",
+            "512": "shabab-girl-04-512.png"
+        },
+        {
+            "40": "shabab-girl-05-40.png",
+            "96": "shabab-girl-05-96.png",
+            "512": "shabab-girl-05-512.png"
+        },
+        {
+            "40": "shabab-girl-06-40.png",
+            "96": "shabab-girl-06-96.png",
+            "512": "shabab-girl-06-512.png"
+        },
+        {
+            "40": "shabab-girl-07-40.png",
+            "96": "shabab-girl-07-96.png",
+            "512": "shabab-girl-07-512.png"
+        },
+        {
+            "40": "shabab-girl-08-40.png",
+            "96": "shabab-girl-08-96.png",
+            "512": "shabab-girl-08-512.png"
+        },
+        {
+            "40": "shabab-girl-09-40.png",
+            "96": "shabab-girl-09-96.png",
+            "512": "shabab-girl-09-512.png"
+        },
+        {
+            "40": "shabab-girl-10-40.png",
+            "96": "shabab-girl-10-96.png",
+            "512": "shabab-girl-10-512.png"
+        },
+        {
+            "40": "shabab-girl-11-40.png",
+            "96": "shabab-girl-11-96.png",
+            "512": "shabab-girl-11-512.png"
+        },
+        {
+            "40": "shabab-girl-12-40.png",
+            "96": "shabab-girl-12-96.png",
+            "512": "shabab-girl-12-512.png"
+        },
+        {
+            "40": "shabab-girl-13-40.png",
+            "96": "shabab-girl-13-96.png",
+            "512": "shabab-girl-13-512.png"
+        },
+        {
+            "40": "shabab-girl-14-40.png",
+            "96": "shabab-girl-14-96.png",
+            "512": "shabab-girl-14-512.png"
+        },
+        {
+            "40": "shabab-girl-15-40.png",
+            "96": "shabab-girl-15-96.png",
+            "512": "shabab-girl-15-512.png"
+        }
     ]
 };

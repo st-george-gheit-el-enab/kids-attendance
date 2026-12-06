@@ -15,7 +15,7 @@ const POOL: Record<string, string> = {
 
 /** Stage slugs the art side uses in its file names (hasana-boy-01.png). */
 const STAGE_SLUG: Record<string, string> = {
-    'حضانة': 'hasana', 'ابتدائي': 'ebteday', 'إعدادي': 'edady', 'ثانوي': 'thanawy', 'كلية': 'kollia', 'شباب': 'shabab',
+    'حضانة': 'hasana', 'ابتدائي': 'ebtedai', 'إعدادي': 'eadadi', 'ثانوي': 'thanawy', 'كلية': 'kollia', 'شباب': 'shabab',
 };
 
 /** The pool key for a person, or null when the role/sex combination has no art. */

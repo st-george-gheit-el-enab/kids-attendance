@@ -10,6 +10,10 @@ const src = process.argv[2] || '/downloads/avatars-final';
 const dest = process.argv[3] || 'test';
 const sizes = ['512', '96', '40'];
 const pools = ['boy', 'girl', 'teacher-m', 'teacher-f', 'servant-m', 'servant-f', 'parent-m', 'parent-f', 'priest', 'admin-male', 'admin-female'];
+// One pool per stage and gender for the kids (hasana-boy-01.png ...). A stage with no
+// art here simply keeps the plain boy/girl pool.
+const stagePools = ['hasana', 'ebtedai', 'eadadi', 'thanawy', 'kollia', 'shabab'].reduce((acc, st) => acc.concat([st + '-boy', st + '-girl']), []);
+stagePools.forEach(p => { if (!pools.includes(p)) pools.push(p); });
 
 const out = {};
 pools.forEach(p => { out[p] = []; });
