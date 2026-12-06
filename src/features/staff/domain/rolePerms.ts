@@ -50,7 +50,7 @@ export const GROUPS: { ar: string; en: string; rows: Row[] }[] = [
     ] },
     { ar: 'الدروس', en: 'Lessons', rows: [
         { key: 'prep', ar: 'تحضير الدروس', en: 'Prepare lessons', s: R('lock', 'lock', 'opt', 'never') },
-        { key: 'othersLessons', ar: 'دروس الآخرين', en: "Other teachers' lessons", s: R('lock', 'lock', 'opt', 'never', 'opt') },
+        { key: 'othersLessons', ar: 'دروس الآخرين', en: "Other teachers' lessons", s: R('lock', 'lock', 'never', 'never', 'opt') },
     ] },
     { ar: 'النظام (للأدمن فقط)', en: 'System (admin only)', rows: [
         { key: 'kidscls', ar: 'الأطفال والفصول', en: 'Kids and classes', s: R('lock', 'never', 'never', 'never') },

@@ -84,6 +84,19 @@ function lessonsCanPrepare_(sess, cls) {
     return !cls || mine.indexOf(cls) !== -1;
 }
 
+function lessonsSeesOther_(sess, x) {
+    if (sess.role === 'admin') return true;
+    if (sess.role === 'parent') return false;
+    if (sess.priest) return need(sess, 'othersLessons');
+    const c = lessonsCls_(x.cls);
+    if (!c) return false;
+    if (sess.leader) {
+        if (String(c.stage || '') !== String(sess.leaderStage || '')) return false;
+        return String(sess.leaderStage || '') === 'شباب' || String(c.sex || '') === String(sess.leaderSex || '');
+    }
+    return false;
+}
+
 function lessonsCls_(id) {
     const hit = classesList().filter(c => String(c.id) === String(id))[0];
     return hit ? { id: String(hit.id), name: String(hit.name || ''), stage: String(hit.stage || ''), sex: String(hit.sex || '') } : null;
@@ -121,7 +134,12 @@ function lessonsHandle(b) {
         const from = String(b.from || '');
         const to = String(b.to || '');
         const today = lessonsToday_();
-        const canSeeOthers = sess.role === 'admin' || !!sess.leader || !!(sess.perms && sess.perms.othersLessons);
+        // Who sees a lesson that is not his own (his rule, 6 Dec):
+        //   admin  → everything.
+        //   أب كاهن → everything, read only, and only when «دروس الآخرين» is granted to him.
+        //   أمين خدمة → only teachers inside his own stage (and branch), never another stage.
+        //   خادم   → his own only.
+        //   ولي أمر → nothing. The same rule feeds «كل الدروس», so the page cannot show more than this.
         // A project that has never saved a lesson has no tab yet: an empty list, not an error.
         let rows;
         try { rows = lessonsRows_(); } catch (e) { return { ok: true, today: today, lessons: [] }; }
@@ -130,7 +148,7 @@ function lessonsHandle(b) {
             if (from && x.date < from) return false;
             if (to && x.date > to) return false;
             if (x.by === sess.username) return true;
-            return canSeeOthers;
+            return lessonsSeesOther_(sess, x);
         }).map(x => ({
             id: x.id, svc: x.svc, cls: x.cls, date: x.date, title: x.title, text: x.text,
             files: lessonsFiles_(x.files), by: x.by, byName: x.byName, at: x.at,

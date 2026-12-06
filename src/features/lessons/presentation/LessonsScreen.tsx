@@ -100,6 +100,8 @@ export function LessonsScreen(p: LessonsScreenProps) {
     const [myFams, setMyFams] = React.useState<{ id: string; name: string; stage?: string; sex?: string }[] | null>(null);
     const [canPick, setCanPick] = React.useState(true);
     const [showAll, setShowAll] = React.useState(false);
+    const [fStage, setFStage] = React.useState('');
+    const [fFam, setFFam] = React.useState('');
     const fams = (myFams && myFams.length)
         ? myFams.map(f => ({ id: f.id, label: f.name, stage: f.stage || '' }))
         : clsList.filter(c => !!(c as any).stage).map(c => ({ id: c.id, label: c.name[lang], stage: String(c.stage || '') }));
@@ -298,13 +300,27 @@ export function LessonsScreen(p: LessonsScreenProps) {
         </div>;
     }
 
-    // ---- every lesson in the window ----
+    // ---- every lesson in the window, with a stage/family filter inside what this account may see ----
     if (showAll) {
         const famLbl = (id: string) => { const hit = fams.filter(f => f.id === id)[0]; return hit ? hit.label : id; };
+        const famStage = (id: string) => { const hit = fams.filter(f => f.id === id)[0]; return hit ? hit.stage : ''; };
+        const stages = Array.from(new Set(fams.map(f => f.stage).filter(Boolean))) as string[];
+        const shown = all.filter(l => (!fStage || famStage(l.cls) === fStage) && (!fFam || l.cls === fFam))
+            .slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
         return <div className="att-shell">
             <Bar lang={lang} title={ar ? 'كل الدروس' : 'All lessons'} sub={ar ? 'الأربع أسابيع الجاية' : 'The next four weeks'} onBack={() => setShowAll(false)} />
-            {all.length === 0 && <div className="att-card">{ar ? 'مفيش دروس محضّرة في الفترة دي.' : 'No lessons in this window yet.'}</div>}
-            {all.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map(l => <div key={l.id} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+            {(stages.length > 1 || fams.length > 1) && <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {stages.length > 1 && <div className="att-chips" data-testid="lessons-stage-filter">
+                    <button type="button" className={fStage ? 'att-chip' : 'att-chip on'} onClick={() => { setFStage(''); setFFam(''); }}>{ar ? 'كل المراحل' : 'All stages'}</button>
+                    {stages.map(st => <button key={st} type="button" className={fStage === st ? 'att-chip on' : 'att-chip'} onClick={() => { setFStage(st); setFFam(''); }}>{st}</button>)}
+                </div>}
+                {fams.length > 1 && <div className="att-chips" data-testid="lessons-family-filter">
+                    <button type="button" className={fFam ? 'att-chip' : 'att-chip on'} onClick={() => setFFam('')}>{ar ? 'كل الأسر' : 'All families'}</button>
+                    {fams.filter(f => !fStage || f.stage === fStage).map(f => <button key={f.id} type="button" className={fFam === f.id ? 'att-chip on' : 'att-chip'} onClick={() => setFFam(f.id)}>{f.label}</button>)}
+                </div>}
+            </div>}
+            {shown.length === 0 && <div className="att-card">{all.length === 0 ? (ar ? 'مفيش دروس محضّرة في الفترة دي.' : 'No lessons in this window yet.') : (ar ? 'مفيش دروس في الفلتر ده.' : 'Nothing in this filter.')}</div>}
+            {shown.map(l => <div key={l.id} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 800, fontSize: 14 }}>{l.title}</div>
                     <div className="att-sub" style={{ margin: 0 }}>{dayLabel(l.date, lang)} · {famLbl(l.cls)} · {l.byName}</div>
@@ -383,16 +399,15 @@ export function LessonsScreen(p: LessonsScreenProps) {
             </div>)}
         </div>}
 
-        <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
+        {canOthers && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
             <div className="att-section-t">{ar ? 'دروس الآخرين' : 'Other teachers’ lessons'}</div>
-            {!canOthers && <div className="att-sub" style={{ margin: 0 }}>{ar ? 'مقفول. الأدمن يفعّله من الإعدادات ← الصلاحيات ← «دروس الآخرين»، وبيتحفظ في حسابك مش في المتصفح.' : 'Locked. The admin switches it on in Settings → Permissions → "Other teachers’ lessons", and it is saved on your account, not in this browser.'}</div>}
-            {canOthers && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {<div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {visibleOthers.map(l => <div key={l.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <div style={{ flex: 1, minWidth: 0, fontSize: 14 }}>{l.title}<div className="att-sub" style={{ margin: 0 }}>{l.byName} · {dayLabel(l.date, lang)}</div></div>
                     <button type="button" className="att-mini" onClick={() => setOpen(l.id)}>{ar ? 'افتح' : 'Open'}</button>
                 </div>)}
                 {visibleOthers.length === 0 && <div className="att-sub" style={{ margin: 0 }}>{ar ? 'مفيش دروس تانية.' : 'No other lessons.'}</div>}
             </div>}
-        </div>
+        </div>}
     </div>;
 }
