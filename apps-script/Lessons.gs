@@ -1,0 +1,218 @@
+/**
+ * تحضير الدروس — lesson preparation.
+ *
+ * Additive module: nothing here runs unless the client asks for one of these actions, and no
+ * existing tab or action changes. Registered with one line in Code.gs handleInner_.
+ *
+ * One row per lesson in «تحضير الدروس». A lesson belongs to a service (مدارس أحد / الألحان) and a
+ * family (or none = every family), sits on a service date, and carries up to 3 attachments in
+ * Drive (images or PDF, 5 MB each). The day after its date a lesson stops being editable and the
+ * sweep marks it محذوف (soft: the row and its files stay, so it can be restored).
+ */
+
+const LESSONS_TAB = 'تحضير الدروس';
+const LESSONS_HEAD = ['id', 'الخدمة', 'الأسرة', 'التاريخ', 'العنوان', 'النص', 'المرفقات', 'بواسطة', 'الاسم', 'الوقت', 'محذوف'];
+const LESSONS_MAX_FILES = 3;
+const LESSONS_MAX_BYTES = 5 * 1024 * 1024;
+const LESSONS_MIME = /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/;
+
+function lessonsSheet_() { return ensureTab(LESSONS_TAB, LESSONS_HEAD); }
+
+function lessonsRows_() {
+    const t = table(LESSONS_TAB);
+    return t.data.map((r, i) => ({
+        row: i + 2,
+        id: String(r[0] || ''),
+        svc: String(r[1] || ''),
+        cls: String(r[2] || ''),
+        date: String(r[3] || ''),
+        title: String(r[4] || ''),
+        text: String(r[5] || ''),
+        files: String(r[6] || ''),
+        by: String(r[7] || ''),
+        byName: String(r[8] || ''),
+        at: String(r[9] || ''),
+        deleted: String(r[10] || '') === 'نعم',
+    })).filter(x => !!x.id);
+}
+
+function lessonsFiles_(raw) {
+    // Stored as "id|name|mime|size" joined by "\n". A broken row yields what it can.
+    return String(raw || '').split('\n').filter(Boolean).map(line => {
+        const p = line.split('|');
+        return { id: p[0] || '', name: p[1] || '', mime: p[2] || '', size: Number(p[3]) || 0 };
+    }).filter(f => !!f.id);
+}
+
+function lessonsFilesStr_(files) {
+    return (files || []).map(f => [f.id, f.name, f.mime, f.size].join('|')).join('\n');
+}
+
+function lessonsFolder_() {
+    const prop = PropertiesService.getScriptProperties();
+    const saved = prop.getProperty('LESSONS_FOLDER');
+    if (saved) { try { const f = DriveApp.getFolderById(saved); if (!f.isTrashed()) return f; } catch (e) {} }
+    const it = DriveApp.getFoldersByName('حضور الأطفال - تحضير الدروس');
+    const f = it.hasNext() ? it.next() : DriveApp.createFolder('حضور الأطفال - تحضير الدروس');
+    prop.setProperty('LESSONS_FOLDER', f.getId());
+    return f;
+}
+
+function lessonsToday_() { return Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd'); }
+
+function lessonsCanPrepare_(sess, cls) {
+    // An admin prepares anywhere; an أمين inside his stage+branch; a خادم in a family assigned to him.
+    if (sess.role === 'admin') return true;
+    if (sess.role === 'parent') return false;
+    if (sess.leader) {
+        const c = lessonsCls_(cls);
+        if (!c) return false;
+        return String(c.stage || '') === String(sess.leaderStage || '') &&
+            (String(sess.leaderStage || '') === 'شباب' || String(c.sex || '') === String(sess.leaderSex || ''));
+    }
+    const mine = lessonsFamsOf_(sess);
+    return !cls || mine.indexOf(cls) !== -1;
+}
+
+function lessonsCls_(id) {
+    const hit = classesList().filter(c => String(c.id) === String(id))[0];
+    return hit ? { id: String(hit.id), name: String(hit.name || ''), stage: String(hit.stage || ''), sex: String(hit.sex || '') } : null;
+}
+
+function lessonsFamsOf_(sess) {
+    // The same families the rest of the app says he holds: his own family plus every assignment
+    // in «تكليف الأسر» (teacherFamSet_ does this for an account row; here we work from the session).
+    const set = {};
+    if (sess.cls) set[String(sess.cls)] = true;
+    try { famTeachersList().forEach(x => { if (String(x.teacher) === String(sess.username)) set[x.cls] = true; }); } catch (e) {}
+    return Object.keys(set);
+}
+
+function lessonsNotif_(to, title, text, ref) {
+    // In-app bell row, deduped on the ref so an hourly trigger can never double a reminder.
+    try {
+        const sh = ensureTab(TAB_NOTIF, NOTIF_HEAD);
+        const t = table(TAB_NOTIF);
+        if (t.data.some(r => String(r[1]) === String(to) && String(r[5]) === String(ref))) return false;
+        sh.appendRow([Utilities.getUuid(), String(to), 'درس', title, text, String(ref), cairoNow('yyyy-MM-dd HH:mm'), '']);
+        return true;
+    } catch (e) { return false; }
+}
+
+/** Router. Returns null for any action that is not ours (Code.gs keeps trying the others). */
+function lessonsHandle(b) {
+    const a = b && b.action;
+    if (['lessonList', 'lessonAdd', 'lessonEdit', 'lessonArchive', 'lessonFile', 'lessonFileGet', 'lessonRestore'].indexOf(a) === -1) return null;
+    const sess = auth(b);
+    if (!sess) return { ok: false, error: 'not_logged_in' };
+    if (sess.mustChange) return { ok: false, error: 'must_change' };
+
+    if (a === 'lessonList') {
+        const from = String(b.from || '');
+        const to = String(b.to || '');
+        const today = lessonsToday_();
+        const canSeeOthers = sess.role === 'admin' || !!sess.leader || !!(sess.perms && sess.perms.othersLessons);
+        const list = lessonsRows_().filter(x => {
+            if (x.deleted && !b.withDeleted) return false;
+            if (from && x.date < from) return false;
+            if (to && x.date > to) return false;
+            if (x.by === sess.username) return true;
+            return canSeeOthers;
+        }).map(x => ({
+            id: x.id, svc: x.svc, cls: x.cls, date: x.date, title: x.title, text: x.text,
+            files: lessonsFiles_(x.files), by: x.by, byName: x.byName, at: x.at,
+            deleted: x.deleted, readonly: x.date < today, mine: x.by === sess.username,
+        }));
+        return { ok: true, today: today, lessons: list };
+    }
+
+    if (a === 'lessonFile') {
+        const mime = String(b.mime || '');
+        if (!LESSONS_MIME.test(mime)) return { ok: false, error: 'bad_type' };
+        let bytes;
+        try { bytes = Utilities.base64Decode(String(b.data || '')); } catch (e) { return { ok: false, error: 'bad_data' }; }
+        if (!bytes.length) return { ok: false, error: 'bad_data' };
+        if (bytes.length > LESSONS_MAX_BYTES) return { ok: false, error: 'too_big' };
+        if (!filesSniffOk_(mime, bytes)) return { ok: false, error: 'bad_type' };
+        const name = String(b.name || 'file').replace(/[\\\/:*?"<>|\r\n]/g, '_').slice(0, 80) || 'file';
+        const f = lessonsFolder_().createFile(Utilities.newBlob(bytes, mime, name));
+        return { ok: true, file: { id: f.getId(), name: name, mime: mime, size: bytes.length } };
+    }
+
+    if (a === 'lessonFileGet') {
+        const id = String(b.id || '');
+        try {
+            const bl = DriveApp.getFileById(id).getBlob();
+            return { ok: true, name: bl.getName(), mime: bl.getContentType(), data: Utilities.base64Encode(bl.getBytes()) };
+        } catch (e) { return { ok: false, error: 'file_missing' }; }
+    }
+
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+        if (a === 'lessonAdd') {
+            const svc = String(b.svc || '');
+            const cls = String(b.cls || '');
+            const date = String(b.date || '');
+            const title = String(b.title || '').trim().slice(0, 120);
+            const text = String(b.text || '').slice(0, 8000);
+            if (!svc) return { ok: false, error: 'bad_service' };
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, error: 'bad_date' };
+            if (date < lessonsToday_()) return { ok: false, error: 'past_date' };
+            if (!title) return { ok: false, error: 'bad_title' };
+            if (!lessonsCanPrepare_(sess, cls)) return { ok: false, error: 'no_permission' };
+            const files = (b.files || []).slice(0, LESSONS_MAX_FILES);
+            if ((b.files || []).length > LESSONS_MAX_FILES) return { ok: false, error: 'too_many_files' };
+            // One lesson per service + family + date: the second save is an edit, not a duplicate.
+            const dup = lessonsRows_().filter(x => !x.deleted && x.svc === svc && x.cls === cls && x.date === date)[0];
+            if (dup && dup.by !== sess.username && sess.role !== 'admin') return { ok: false, error: 'taken' };
+            const id = Utilities.getUuid();
+            if (dup) {
+                lessonsSheet_().getRange(dup.row, 5, 1, 6).setValues([[title, text, lessonsFilesStr_(files), sess.username, sess.name || sess.username, cairoNow('yyyy-MM-dd HH:mm')]]);
+                try { auditLog(sess.username, 'تعديل تحضير درس', title + ' · ' + date); } catch (e) {}
+                return { ok: true, id: dup.id, edited: true };
+            }
+            lessonsSheet_().appendRow([id, svc, cls, date, title, text, lessonsFilesStr_(files), sess.username, sess.name || sess.username, cairoNow('yyyy-MM-dd HH:mm'), '']);
+            try { auditLog(sess.username, 'تحضير درس', title + ' · ' + date); } catch (e) {}
+            return { ok: true, id: id };
+        }
+
+        const id = String(b.id || '');
+        const x = lessonsRows_().filter(r => r.id === id)[0];
+        if (!x) return { ok: false, error: 'not_found' };
+        const owner = x.by === sess.username;
+        if (!owner && sess.role !== 'admin') return { ok: false, error: 'no_permission' };
+
+        if (a === 'lessonEdit') {
+            if (x.date < lessonsToday_()) return { ok: false, error: 'past_date' };
+            const title = String(b.title || '').trim().slice(0, 120);
+            if (!title) return { ok: false, error: 'bad_title' };
+            const files = (b.files || []).slice(0, LESSONS_MAX_FILES);
+            lessonsSheet_().getRange(x.row, 5, 1, 3).setValues([[title, String(b.text || '').slice(0, 8000), lessonsFilesStr_(files)]]);
+            try { auditLog(sess.username, 'تعديل تحضير درس', title + ' · ' + x.date); } catch (e) {}
+            return { ok: true };
+        }
+
+        if (a === 'lessonArchive' || a === 'lessonRestore') {
+            const on = a === 'lessonArchive';
+            lessonsSheet_().getRange(x.row, 11).setValue(on ? 'نعم' : '');
+            try { auditLog(sess.username, on ? 'أرشفة درس' : 'استرجاع درس', x.title + ' · ' + x.date); } catch (e) {}
+            return { ok: true };
+        }
+    } finally { try { lock.releaseLock(); } catch (e) {} }
+    return { ok: false, error: 'unknown' };
+}
+
+/**
+ * Daily sweep (install a time-driven trigger, once a day, early morning): a lesson whose date has
+ * passed stops being editable and moves to المحذوفات. Soft: the row stays and can be restored.
+ */
+function lessonsSweep() {
+    const today = lessonsToday_();
+    const sh = lessonsSheet_();
+    let moved = 0;
+    lessonsRows_().forEach(x => {
+        if (!x.deleted && x.date < today) { sh.getRange(x.row, 11).setValue('نعم'); moved++; }
+    });
+    return { ok: true, moved: moved };
+}

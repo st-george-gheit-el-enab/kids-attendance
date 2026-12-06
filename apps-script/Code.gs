@@ -1451,6 +1451,7 @@ function handleInner_(b) {
   { const r = (typeof archHandle === 'function') ? archHandle(b) : null; if (r) return r; }
   { const r = (typeof pageHandle === 'function') ? pageHandle(b) : null; if (r) return r; }
     { const r = (typeof srvAttHandle === 'function') ? srvAttHandle(b) : null; if (r) return r; }
+  { const r = (typeof lessonsHandle === 'function') ? lessonsHandle(b) : null; if (r) return r; }
   if (a === 'notifList') {
     const s0 = auth(b);
     if (!s0) return { ok: false, error: 'not_logged_in' };
