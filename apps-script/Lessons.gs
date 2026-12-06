@@ -19,6 +19,8 @@ const LESSONS_MIME = /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/;
 function lessonsSheet_() { return ensureTab(LESSONS_TAB, LESSONS_HEAD); }
 
 function lessonsRows_() {
+    // The tab is created on first use: reading a project that has never saved a lesson must not throw.
+    if (!ss().getSheetByName(LESSONS_TAB)) lessonsSheet_();
     const t = table(LESSONS_TAB);
     return t.data.map((r, i) => ({
         row: i + 2,
