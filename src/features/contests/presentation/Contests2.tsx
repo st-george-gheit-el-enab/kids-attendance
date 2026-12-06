@@ -383,7 +383,7 @@ function QBank(p: { lang: Lang; token: string; api: Ct2Props['api']; num: Ct2Pro
     return <div className="att-card qb" data-testid="qb">
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><div className="att-section-t" style={{ flex: 1, margin: 0 }}>{T(lang, 'الفئات والأسئلة', 'Categories and questions')}</div><button type="button" className="att-mini att-mini-ghost" onClick={() => { setOpen(false); setQf(null); setCatForm(null); }}>{T(lang, 'إغلاق', 'Close')}</button></div>
         {pool === null && !loadErr && <C2Skel lang={lang} n={3} ic={icons.trophy} txt={['بنجيب الأسئلة', 'Getting the questions ready']} />}
-        {loadErr && <div className="att-banner">{icons.warn}<div style={{ flex: 1 }}>{T(lang, 'مقدرناش نجيب الأسئلة', 'Could not load the questions')}</div><button type="button" className="att-mini att-mini-ghost" onClick={() => loadPool()}>{T(lang, 'جرب تاني', 'Retry')}</button></div>}
+        <StatusToast msg={loadErr ? T(lang, 'مقدرناش نجيب الأسئلة', 'Could not load the questions') : null} kind="err" lang={lang} onRetry={() => loadPool()} />
         {pool !== null && <>
         <div className="att-chips" style={{ flexWrap: 'wrap' }}>
             {cats.map(c => <button key={c} type="button" className={c === cur ? 'att-chip on' : 'att-chip'} onClick={() => { setCat(c); setQf(null); }}>{c} ({num(cnt(c), lang)})</button>)}

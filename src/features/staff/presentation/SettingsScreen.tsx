@@ -23,11 +23,12 @@ export interface SettingsScreenProps {
     setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
     setAlertDraft: (value: React.SetStateAction<number>) => void;
     setAlertThreshold: (value: React.SetStateAction<number>) => void;
-    setSyncMsg: (value: React.SetStateAction<string | null>) => void;
+    flashMsg: (m: string, kind?: 'ok' | 'err') => void;
+    flashErr: (key: string) => void;
 }
 
 export function SettingsScreen(s: SettingsScreenProps) {
-    const { alertDirtyRef, alertDraft, alertsCard, doExport, exportView, gapsCard, lang, reportPanel, retentionCard, session, setAdminView, setAlertDraft, setAlertThreshold, setSyncMsg } = s;
+    const { alertDirtyRef, alertDraft, alertsCard, doExport, exportView, gapsCard, lang, reportPanel, retentionCard, session, setAdminView, setAlertDraft, setAlertThreshold, flashMsg, flashErr } = s;
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileSettings">
         {session && session.role !== 'parent' && alertsCard}
         {session && session.role === 'admin' && gapsCard}
@@ -41,7 +42,7 @@ export function SettingsScreen(s: SettingsScreenProps) {
                 <button type="button" className="att-mini" style={{ minWidth: 36, minHeight: 36, fontSize: 16 }} onClick={() => { alertDirtyRef.current = true; setAlertDraft(d => Math.min(10, d + 1)); }}>+</button>
                 <button type="button" className="att-btn att-btn-orange" style={{ padding: '8px 18px', fontSize: 13 }} onClick={() => askConfirm('save', async () => {
                     setAlertThreshold(alertDraft); alertDirtyRef.current = false;
-                    if (session) { try { const r = await staffData.setAlertThreshold({ token: session.token, value: alertDraft }); setSyncMsg(r.ok ? t('kidSaved', lang) : t('noPerms', lang)); } catch { setSyncMsg(t('connErr', lang)); } } else setSyncMsg(t('kidSaved', lang)); setTimeout(() => setSyncMsg(null), 4000);
+                    if (session) { try { const r = await staffData.setAlertThreshold({ token: session.token, value: alertDraft }); if (r && r.ok) flashMsg(t('kidSaved', lang)); else flashErr(r && r.error ? 'api|' + String(r.error) : 'noPerms'); } catch { flashErr('connErr'); } } else flashMsg(t('kidSaved', lang));
                 }, lang === 'ar' ? `هتغيّر حد التنبيه إلى ${num(Number(alertDraft), lang)} غيابات ورا بعض. متأكد؟` : `Set the alert threshold to ${alertDraft} absences in a row?`)}>{t('alertSave', lang)}</button>
             </div>
         </div>

@@ -218,7 +218,7 @@ export function AppView(s: AppViewProps) {
                 {topbar}
                 {conflictN > 0 && <div className="att-banner" data-testid="conflict-banner">{I.warn}<div style={{ flex: 1 }}>{t('conflictMsg', lang)}: {num(conflictN, lang)}{readConflicts().slice(-6).map((c: any, ix: number) => <div key={ix} className="att-sub" style={{ margin: '4px 0 0' }}>{(c.action === 'saveAttendance' || c.type === 'saveAttendance') ? (lang === 'ar' ? 'تسجيل حضور' : 'Attendance') : String(c.action || c.type || '')}{c.date ? ' ' + c.date : ''}: {c.error === 'no_permission' || String(c.error || '').indexOf('no_perm') === 0 ? (lang === 'ar' ? 'مفيش صلاحية' : 'no permission') : c.error === 'no_kid' || c.error === 'no_user' ? (lang === 'ar' ? 'السجل اتمسح' : 'record is gone') : (lang === 'ar' ? 'السيستم رفضه' : 'rejected')}</div>)}</div><button type="button" className="att-mini att-mini-ghost" onClick={() => { writeConflicts([]); setConflictN(0); }}>{t('conflictOk', lang)}</button></div>}
                 {offline && <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{t('offlineMsg', lang)}{lsQueue.length ? ` · ${num(lsQueue.length, lang)}` : ''}</div></div>}
-                {rq.msg && <div className="att-banner" role="alert" data-testid="req-banner" style={{ position: 'sticky', top: 8, zIndex: 60 }}>{I.warn}<div style={{ flex: 1 }}>{rq.msg}</div></div>}
+                <StatusToast msg={rq.msg} kind="err" lang={lang} onRetry={() => refresh(true)} testid="req-banner" />
                 <nav className="att-tabs" aria-label="app">
                     <NavLink to="/" end className="att-tab">{T.tabs.attendance[lang]}</NavLink>
                     <NavLink to="/comp" className="att-tab">{T.tabs.comp[lang]}</NavLink>

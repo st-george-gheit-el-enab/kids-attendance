@@ -1609,7 +1609,8 @@ export function App() {
     const schedScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileSched" subKey="schedSub">
         {schedD && <SchedPanel renderDate={(v: string, on: (x: string) => void, min?: string) => <DateInput value={v} min={min} onChange={e => on(e.target.value)} />} lang={lang} d={schedD} setD={setSchedD} classes={clsList as any} svcTypes={svcTypes} call={(a, p) => apiCall(a, { token: session ? session.token : '', ...(p || {}) })} role={role || ''} leader={!!(session && session.leader)} kids={kids as any} attRows={attRows as any} />}
     </AdminScreen>;
-    const settingsScreen = SettingsScreen({ alertDirtyRef, alertDraft, alertsCard, doExport, exportView, gapsCard, lang, reportPanel, retentionCard, session, setAdminView, setAlertDraft, setAlertThreshold, setSyncMsg });
+    const flashMsg = makeFlashMsg({ setSyncMsg, setSyncKind, setSyncRetry });
+    const settingsScreen = SettingsScreen({ alertDirtyRef, alertDraft, alertsCard, doExport, exportView, gapsCard, lang, reportPanel, retentionCard, session, setAdminView, setAlertDraft, setAlertThreshold, flashMsg, flashErr });
 
     const CLASS_ATT: Record<string, number> = classAtt || { sky: 92, mint: 78, yellow: 85, purple: 70 };
     const repMonthStart = todayLocalIso().slice(0, 7) + '-01';
@@ -1629,7 +1630,6 @@ export function App() {
 
     const toggleHymn = makeToggleHymn({ hymnProg, runMut, session, setHymnProg });
     const doSaveKid = makeDoSaveKid({ chainMut, famOf, flashErr, kidDraft, kidEmailAsk, nameKey, probKey, refresh, session, setEditKidId, setKidEmailAsk, setKids, setSaveAskId, setSibAskEdit, sibSkipEditRef, srvErrKey });
-    const flashMsg = makeFlashMsg({ setSyncMsg, setSyncKind, setSyncRetry });
     const doDelete = makeDoDelete({ bankCat, bootstrap, confirmDel, delBusy, flashErr, lang, openComp, session, setBankCat, setClsList, setComps, setConfirmDel, setDelBusy, setFamErr, setHymns, setKids, setOpenComp, setQcats, setQuestions, setSvcErr, setSvcTypes, setUsers });
 
     // ---- Competitions: list → contest (board / joined / question bank) ----

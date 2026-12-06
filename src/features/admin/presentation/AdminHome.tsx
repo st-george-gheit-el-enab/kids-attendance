@@ -5,6 +5,7 @@ import { num } from '../../../core/ui/pager';
 import type { Role, Session } from '../../auth/domain/session';
 import { useNavigate } from 'react-router-dom';
 import { canDo, role4Of } from '../../staff/domain/rolePerms';
+import { StatusToast } from '../../../core/ui/StatusToast';
 
 /** Screen markup for "adminHome". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface AdminHomeProps {
@@ -97,7 +98,7 @@ export function AdminHome(s: AdminHomeProps) {
             return <>
                 {shown.length >= 4 && search}
                 {shown.length >= 4 && <div className="att-chips adm-chips" data-testid="adm-chips">{chips.map(c => <button key={c.k} type="button" className={admChip === c.k ? 'att-chip on' : 'att-chip'} onClick={() => setAdmChip(c.k)}>{lang === 'ar' ? c.ar : c.en}{countsReady ? ` (${num(c.n, lang)})` : ''}</button>)}</div>}
-                {schedErr && <div className="att-banner" data-testid="sched-err" style={{ marginTop: 10 }}>{I.warn}<div style={{ flex: 1 }}>{lang === 'ar' ? 'مقدرتش أجيب مواعيد الخدمة، فشاشتين مش ظاهرين دلوقتي: الخدمة والرحلات.' : 'Could not load the service times, so two screens are hidden right now: Service and Trips.'}<button type="button" className="att-btn att-btn-ghost" style={{ marginTop: 8 }} onClick={onRetrySched}>{lang === 'ar' ? 'حاول تاني' : 'Try again'}</button></div></div>}
+                <StatusToast msg={schedErr ? (lang === 'ar' ? 'مقدرتش أجيب مواعيد الخدمة، فشاشتين مش ظاهرين دلوقتي: الخدمة والرحلات.' : 'Could not load the service times, so two screens are hidden right now: Service and Trips.') : null} kind="err" lang={lang} onRetry={onRetrySched} testid="sched-err" />
                 <div className="att-tiles att-tiles-9 adm-grid">{list.map(x => tileBtn(x, true))}</div>
                 {!list.length && <div className="att-sub" style={{ textAlign: 'center', padding: 14 }}>{t('noSearchResults', lang)}</div>}
             </>;
