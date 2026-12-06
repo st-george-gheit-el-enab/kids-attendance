@@ -13,13 +13,13 @@ export interface makeSaveKidAvatarDeps {
 
 export function makeSaveKidAvatar(s: makeSaveKidAvatarDeps) {
     const { flashErr, runMut, session, setKids, setKidAvBusy, setSelectedKid } = s;
-    return async (code: string, idx: number) => {
+    return async (code: string, idx: number, pool: string) => {
         if (!session) return;
         setKidAvBusy(true);
-        const r = await runMut('setKidAvatar', { kid: code, idx }, false);
+        const r = await runMut('setKidAvatar', { kid: code, idx, pool }, false);
         setKidAvBusy(false);
         if (!r || !r.ok) { flashErr(String((r && r.error) || 'errSave')); return; }
-        setKids(ks => ks.map((k: any) => (k.id === code ? { ...k, avatar: idx } : k)));
-        setSelectedKid((sk: any) => (sk && (sk as any).id === code ? ({ ...(sk as any), avatar: idx } as any) : sk));
+        setKids(ks => ks.map((k: any) => (k.id === code ? { ...k, avatar: idx, avatarPool: pool } : k)));
+        setSelectedKid((sk: any) => (sk && (sk as any).id === code ? ({ ...(sk as any), avatar: idx, avatarPool: pool } as any) : sk));
     };
 }

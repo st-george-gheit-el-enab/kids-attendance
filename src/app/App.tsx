@@ -1784,7 +1784,7 @@ export function App() {
     </div> : attendanceFull;
     // ---- Parent view (read-only, own child only) ----
     const pv: any = role === 'parent' ? (session ? (parentKid ? {
-        code: parentKid.code, name: (lang === 'en' && parentKid.nameEn) ? parentKid.nameEn : parentKid.name, cls: parentKid.cls, sex: parentKid.sex || '', avatar: (parentKid as any).avatar ?? null,
+        code: parentKid.code, name: (lang === 'en' && parentKid.nameEn) ? parentKid.nameEn : parentKid.name, cls: parentKid.cls, sex: parentKid.sex || '', avatar: (parentKid as any).avatar ?? null, avatarPool: (parentKid as any).avatarPool || null,
         birthday: parentKid.birthday ? fmtDayY(String(parentKid.birthday), lang) : '',
         points: parentKid.points || 0, rank: parentKid.rank || 0,
         hist: parentKid.hist || [], hymnsDone: parentKid.hymnsDone || [], coins: parentKid.coins || 0,

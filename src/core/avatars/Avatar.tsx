@@ -1,5 +1,6 @@
 import React from 'react';
 import { avatarUrl, poolFor, resolveIndex, type AvatarRole, type AvatarSize } from './index';
+import { AVATAR_FILES } from './manifest';
 
 /**
  * A person's avatar. Draws the approved art when the role/gender pool exists and
@@ -11,6 +12,7 @@ export function Avatar(props: {
     role: AvatarRole;
     sex?: string | null;
     stage?: string | null;
+    pool?: string | null;
     seed: string;
     chosen?: number | null;
     size?: AvatarSize;
@@ -20,8 +22,8 @@ export function Avatar(props: {
     style?: React.CSSProperties;
     title?: string;
 }) {
-    const { name, role, sex, stage, seed, chosen, size = '96', px, color, className, style, title } = props;
-    const pool = poolFor(role, sex, stage);
+    const { name, role, sex, stage, pool: poolProp, seed, chosen, size = '96', px, color, className, style, title } = props;
+    const pool = (poolProp && AVATAR_FILES[poolProp] && AVATAR_FILES[poolProp].length) ? poolProp : poolFor(role, sex, stage);
     const idx = resolveIndex(pool, seed, chosen);
     const url = avatarUrl(pool, idx, size);
     const [bad, setBad] = React.useState(false);
