@@ -101,7 +101,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
     const load = React.useCallback(async () => {
         setLoading(true);
         try {
-            const r = await call('lessonList', { from: dates[0], to: dates[3] });
+            const r = await safeCall('lessonList', { from: dates[0], to: dates[3] });
             if (r && r.ok) {
                 setAll((r.lessons || []).map((x: any) => ({
                     id: x.id, title: x.title, text: x.text, files: x.files || [], date: x.date, svc: x.svc, cls: x.cls,
@@ -128,8 +128,14 @@ export function LessonsScreen(p: LessonsScreenProps) {
             taken: ar ? 'الدرس ده محضّر بالفعل' : 'That lesson is already prepared',
             no_permission: ar ? 'مش من حقك تحضّر الأسرة دي' : 'You cannot prepare this family',
             not_found: ar ? 'الدرس مش موجود' : 'Lesson not found',
+            timeout: ar ? 'الطلب خد وقت أطول من المعتاد، جرّب تاني' : 'That took too long, try again',
         };
         return m[code] || (ar ? 'حصلت مشكلة، جرّب تاني' : 'Something went wrong, try again');
+    };
+
+    // A dropped or slow call must show a message, never take the whole screen down.
+    const safeCall = async (a: string, pl?: any) => {
+        try { return await call(a, pl); } catch (e) { return { ok: false, error: 'timeout' }; }
     };
 
     const pickFiles = async (list: FileList | null) => {
@@ -147,7 +153,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
                 rd.readAsDataURL(f);
             }).catch(() => '');
             if (!b64) { flashMsg(ar ? 'مش قادر أقرا الملف' : 'Could not read the file', 'err'); setBusy(false); return; }
-            const r = await call('lessonFile', { name: f.name, mime: f.type, data: b64 });
+            const r = await safeCall('lessonFile', { name: f.name, mime: f.type, data: b64 });
             if (!r || !r.ok) { flashMsg(errText(r && r.error), 'err'); setBusy(false); return; }
             out.push(r.file);
         }
@@ -159,7 +165,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
         if (busy) return;
         if (!form.title.trim()) { flashMsg(errText('bad_title'), 'err'); return; }
         setBusy(true);
-        const r = await call('lessonAdd', { svc, cls, date: form.date || dates[0], title: form.title.trim(), text: form.text, files: form.files });
+        const r = await safeCall('lessonAdd', { svc, cls, date: form.date || dates[0], title: form.title.trim(), text: form.text, files: form.files });
         setBusy(false);
         if (r && r.ok) {
             flashMsg(ar ? 'الدرس اتحفظ' : 'Lesson saved', 'ok');
@@ -173,7 +179,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
 
     const archive = async (id: string) => {
         setBusy(true);
-        const r = await call('lessonArchive', { id });
+        const r = await safeCall('lessonArchive', { id });
         setBusy(false);
         if (r && r.ok) { flashMsg(ar ? 'الدرس نزل المحذوفات' : 'Lesson moved to the archive', 'ok'); setOpen(null); void load(); }
         else flashMsg(errText(r && r.error), 'err');
