@@ -19,6 +19,7 @@ import type { Perms } from '../../staff/domain/permissions';
 import type { Role, Session } from '../../auth/domain/session';
 import type { SD } from '../../schedule/presentation/Schedule';
 import { Avatar } from '../../../core/avatars/Avatar';
+import { StatusToast } from '../../../core/ui/StatusToast';
 
 /** Screen markup for "attendanceFull". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface AttendanceScreenProps {

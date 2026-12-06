@@ -5,6 +5,7 @@ import { lockedKeys, optionalKeys, ROWS } from '../features/staff/domain/rolePer
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { T, t } from '../core/i18n/strings';
 import { I } from '../core/i18n/icons';
+import { StatusToast } from '../core/ui/StatusToast';
 import { num } from '../core/ui/pager';
 import { readConflicts, writeConflicts } from '../core/offline/offline';
 import { Perms } from '../features/staff/domain/permissions';
@@ -168,6 +169,8 @@ export interface AppViewProps {
     svcTypes: { id: string; name: string; archived?: boolean; }[];
     syncMsg: string | null;
     syncKind: 'ok' | 'err';
+    syncRetry: (() => void) | null;
+    setSyncRetry: (value: React.SetStateAction<(() => void) | null>) => void;
     todayEvals: { [x: string]: Record<string, string>; };
     toggleHymn: (kidId: string, hymnId: string) => Promise<void>;
     topbar: React.JSX.Element;
@@ -178,7 +181,7 @@ export interface AppViewProps {
 }
 
 export function AppView(s: AppViewProps) {
-    const { kidAvatarCtl, LEADER_EFF, flashErr, ackBusy, ackConfirmId, ackContact, addrSave, addrs, admin, alertThreshold, allDates, allInClass, attKindRef, attRows, attendance, awardCoins, bdel, bdelTxt, bulkProg, bulkRun, canEvalKid, canManageCoins, changePw, clearCoins, clsList, coinBusy, compScreen, confirmDel, conflictN, dark, dayLogScreen, dir, doAddKid, doDelete, doSaveKid, evalBusy, famPlace, famTeachers, flashMsg, followScreen, greqCall, guardianAccts, hiddenKids, hymnKid, hymnProg, hymns, isAcked, kidDraft, kidForm, kids, lang, liveLogin, lsQueue, marks, missingName, missingOpen, missingSent, moveBusy, moveKidGuardian, mustChange, navigate, normDigits, notMineAsk, offline, parentMyKids, parentView, permKeys, phoneClash, pv, qcats, qrOpen, refresh, role, roleChipCls, roleChipLbl, roleChipStyle, rq, runBdel, saveAskId, saveEval, schedD, schedOpen, selectedKid, selectedUser, session, setAckConfirmId, setAdminView, setBdel, setBdelTxt, setConfirmDel, setConflictN, setDark, setEditKidId, setGuardReqs, setHiddenKids, setHymnKid, setKidAddOpen, setKidDraft, setKidForm, setKidGuardPick, setLang, setMarks, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setNotifOpen, setPhoneClash, setQrOpen, setRole, setSaveAskId, setSaved, setSchedD, setSchedOpen, setSelectedKid, setSelectedUser, setSyncMsg, setUpdToast, setWaDraft, sexLbl, stageLbl, stats, svcTypes, syncKind, syncMsg, todayEvals, toggleHymn, topbar, unlinkKid, updToast, users, waDraft } = s;
+    const { syncRetry, setSyncRetry, kidAvatarCtl, LEADER_EFF, flashErr, ackBusy, ackConfirmId, ackContact, addrSave, addrs, admin, alertThreshold, allDates, allInClass, attKindRef, attRows, attendance, awardCoins, bdel, bdelTxt, bulkProg, bulkRun, canEvalKid, canManageCoins, changePw, clearCoins, clsList, coinBusy, compScreen, confirmDel, conflictN, dark, dayLogScreen, dir, doAddKid, doDelete, doSaveKid, evalBusy, famPlace, famTeachers, flashMsg, followScreen, greqCall, guardianAccts, hiddenKids, hymnKid, hymnProg, hymns, isAcked, kidDraft, kidForm, kids, lang, liveLogin, lsQueue, marks, missingName, missingOpen, missingSent, moveBusy, moveKidGuardian, mustChange, navigate, normDigits, notMineAsk, offline, parentMyKids, parentView, permKeys, phoneClash, pv, qcats, qrOpen, refresh, role, roleChipCls, roleChipLbl, roleChipStyle, rq, runBdel, saveAskId, saveEval, schedD, schedOpen, selectedKid, selectedUser, session, setAckConfirmId, setAdminView, setBdel, setBdelTxt, setConfirmDel, setConflictN, setDark, setEditKidId, setGuardReqs, setHiddenKids, setHymnKid, setKidAddOpen, setKidDraft, setKidForm, setKidGuardPick, setLang, setMarks, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setNotifOpen, setPhoneClash, setQrOpen, setRole, setSaveAskId, setSaved, setSchedD, setSchedOpen, setSelectedKid, setSelectedUser, setSyncMsg, setUpdToast, setWaDraft, sexLbl, stageLbl, stats, svcTypes, syncKind, syncMsg, todayEvals, toggleHymn, topbar, unlinkKid, updToast, users, waDraft } = s;
     const [claimOpen, setClaimOpen] = React.useState(false);
     const loc = useLocation();
     return <FileCard dir={dir} lang={lang}>
@@ -186,6 +189,7 @@ export function AppView(s: AppViewProps) {
         <div className={dark ? 'att-app att-dark' : 'att-app'}>
             <NetBar />
             <ConfirmHost lang={lang} />
+            <StatusToast msg={syncMsg} kind={syncKind} lang={lang} onRetry={() => { const f = syncRetry; setSyncMsg(null); setSyncRetry(null); if (f) f(); else refresh(true); }} onClose={() => { setSyncMsg(null); setSyncRetry(null); }} />
             <UpdateBanner lang={lang} />
             {session && !mustChange && updToast && <div data-testid="upd-toast" onClick={() => { setUpdToast(false); setNotifOpen(true); }} style={{ position: 'fixed', top: 10, insetInline: 12, zIndex: 90, maxWidth: 460, margin: '0 auto', background: 'var(--orange)', color: '#0b1a3a', borderRadius: 16, padding: '12px 16px', fontWeight: 800, fontSize: 14, boxShadow: '0 12px 30px rgba(0,0,0,.3)', animation: 'att-slide-down .5s cubic-bezier(.2,.9,.3,1)', cursor: 'pointer' }}>{t('updTitle', lang)}</div>}
             {session && !mustChange && !updToast && <InstallCard lang={lang} />}
@@ -193,7 +197,6 @@ export function AppView(s: AppViewProps) {
                 {topbar}
                 {conflictN > 0 && <div className="att-banner" data-testid="conflict-banner">{I.warn}<div style={{ flex: 1 }}>{t('conflictMsg', lang)}: {num(conflictN, lang)}{readConflicts().slice(-6).map((c: any, ix: number) => <div key={ix} className="att-sub" style={{ margin: '4px 0 0' }}>{(c.action === 'saveAttendance' || c.type === 'saveAttendance') ? (lang === 'ar' ? 'تسجيل حضور' : 'Attendance') : String(c.action || c.type || '')}{c.date ? ' ' + c.date : ''}: {c.error === 'no_permission' || String(c.error || '').indexOf('no_perm') === 0 ? (lang === 'ar' ? 'مفيش صلاحية' : 'no permission') : c.error === 'no_kid' || c.error === 'no_user' ? (lang === 'ar' ? 'السجل اتمسح' : 'record is gone') : (lang === 'ar' ? 'السيستم رفضه' : 'rejected')}</div>)}</div><button type="button" className="att-mini att-mini-ghost" onClick={() => { writeConflicts([]); setConflictN(0); }}>{t('conflictOk', lang)}</button></div>}
                 {offline && <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{t('offlineMsg', lang)}</div></div>}
-                {syncMsg && ((syncKind === 'err' || ['sendFailedRetry', 'connErr', 'connErrOld', 'noPermGen', 'noPerms', 'oneFamilyErr', 'coinsNoFunds', 'delErr', 'errKidSexReq', 'errStaffSexReq', 'errMismatch', 'errClassIncomplete', 'errBadDob', 'errNameArMissing', 'errNameArLang', 'errNameEnMissing', 'errNameEnLang'].some(k => syncMsg.startsWith(t(k as any, lang)))) ? <div className="att-banner" role="alert" style={{ position: 'sticky', top: 8, zIndex: 60 }}>{I.warn}<div style={{ flex: 1 }}>{syncMsg}</div>{syncMsg.startsWith(t('connErr' as any, lang)) ? <button type="button" className="att-banner-retry" onClick={() => { setSyncMsg(null); refresh(true); }}>{lang === 'ar' ? 'حاول تاني' : 'Retry'}</button> : null}</div> : <div className="att-saved">{I.check}{syncMsg}</div>)}
                 {<div style={{ display: 'flex', justifyContent: 'center', margin: '0 0 10px' }}>
                     <button type="button" data-testid="mykids-add" className="att-btn att-btn-ghost" style={{ width: 'auto' }} onClick={() => setClaimOpen(true)}>{t('myKidsAdd' as any, lang)}</button>
                 </div>}
@@ -216,7 +219,6 @@ export function AppView(s: AppViewProps) {
                 {conflictN > 0 && <div className="att-banner" data-testid="conflict-banner">{I.warn}<div style={{ flex: 1 }}>{t('conflictMsg', lang)}: {num(conflictN, lang)}{readConflicts().slice(-6).map((c: any, ix: number) => <div key={ix} className="att-sub" style={{ margin: '4px 0 0' }}>{(c.action === 'saveAttendance' || c.type === 'saveAttendance') ? (lang === 'ar' ? 'تسجيل حضور' : 'Attendance') : String(c.action || c.type || '')}{c.date ? ' ' + c.date : ''}: {c.error === 'no_permission' || String(c.error || '').indexOf('no_perm') === 0 ? (lang === 'ar' ? 'مفيش صلاحية' : 'no permission') : c.error === 'no_kid' || c.error === 'no_user' ? (lang === 'ar' ? 'السجل اتمسح' : 'record is gone') : (lang === 'ar' ? 'السيستم رفضه' : 'rejected')}</div>)}</div><button type="button" className="att-mini att-mini-ghost" onClick={() => { writeConflicts([]); setConflictN(0); }}>{t('conflictOk', lang)}</button></div>}
                 {offline && <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{t('offlineMsg', lang)}{lsQueue.length ? ` · ${num(lsQueue.length, lang)}` : ''}</div></div>}
                 {rq.msg && <div className="att-banner" role="alert" data-testid="req-banner" style={{ position: 'sticky', top: 8, zIndex: 60 }}>{I.warn}<div style={{ flex: 1 }}>{rq.msg}</div></div>}
-                {syncMsg && ((syncKind === 'err' || ['sendFailedRetry', 'connErr', 'connErrOld', 'noPermGen', 'noPerms', 'oneFamilyErr', 'coinsNoFunds', 'delErr', 'errKidSexReq', 'errStaffSexReq', 'errMismatch', 'errClassIncomplete', 'errBadDob', 'errNameArMissing', 'errNameArLang', 'errNameEnMissing', 'errNameEnLang'].some(k => syncMsg.startsWith(t(k as any, lang)))) ? <div className="att-banner" role="alert" style={{ position: 'sticky', top: 8, zIndex: 60 }}>{I.warn}<div style={{ flex: 1 }}>{syncMsg}</div>{syncMsg.startsWith(t('connErr' as any, lang)) ? <button type="button" className="att-banner-retry" onClick={() => { setSyncMsg(null); refresh(true); }}>{lang === 'ar' ? 'حاول تاني' : 'Retry'}</button> : null}</div> : <div className="att-saved">{I.check}{syncMsg}</div>)}
                 <nav className="att-tabs" aria-label="app">
                     <NavLink to="/" end className="att-tab">{T.tabs.attendance[lang]}</NavLink>
                     <NavLink to="/comp" className="att-tab">{T.tabs.comp[lang]}</NavLink>

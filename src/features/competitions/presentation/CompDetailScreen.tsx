@@ -17,6 +17,7 @@ import type { Comp } from '../domain/competitions';
 import type { Kid } from '../../kids/domain/kid';
 import type { Role, Session } from '../../auth/domain/session';
 import { Avatar } from '../../../core/avatars/Avatar';
+import { StatusToast } from '../../../core/ui/StatusToast';
 
 /** Screen markup for "compDetailScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface CompDetailScreenProps {

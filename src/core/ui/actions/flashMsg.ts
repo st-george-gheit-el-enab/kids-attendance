@@ -6,10 +6,12 @@ export type MsgKind = 'ok' | 'err';
 export interface makeFlashMsgDeps {
     setSyncMsg: (value: React.SetStateAction<string | null>) => void;
     setSyncKind?: (value: React.SetStateAction<MsgKind>) => void;
+    setSyncRetry?: (value: React.SetStateAction<(() => void) | null>) => void;
 }
 
 export function makeFlashMsg(s: makeFlashMsgDeps) {
-    const { setSyncMsg, setSyncKind } = s;
+    const { setSyncMsg, setSyncKind, setSyncRetry } = s;
     // The colour follows the real result, never the wording: a caller that knows it failed passes 'err'.
-    return (m: string, kind: MsgKind = 'ok') => { setSyncMsg(m); if (setSyncKind) setSyncKind(kind); setTimeout(() => setSyncMsg(null), 4000); };
+    // Green confirms a server answer and fades on its own; red stays until he retries or cancels.
+    return (m: string, kind: MsgKind = 'ok') => { if (setSyncRetry) setSyncRetry(null); setSyncMsg(m); if (setSyncKind) setSyncKind(kind); if (kind === 'ok') setTimeout(() => setSyncMsg(null), 2600); };
 }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { askConfirm } from '../../../core/ui/ConfirmHost';
 import { GROUPS as GROUPS_SRC } from '../domain/rolePerms';
+import { StatusToast } from '../../../core/ui/StatusToast';
 
 // Map of who can do what. Lines come from the rules he settled on 2026-12-04.
 // y = fixed for the role (nobody can change it), g = optional (an admin decides; the pending

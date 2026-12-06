@@ -8,5 +8,5 @@ export interface makeFlashNoteDeps {
 
 export function makeFlashNote(s: makeFlashNoteDeps) {
     const { lang, setSyncMsg } = s;
-    return (key: string) => { setSyncMsg(t(key as any, lang)); setTimeout(() => setSyncMsg(null), 4000); };
+    return (key: string) => { setSyncMsg(t(key as any, lang)); setTimeout(() => setSyncMsg(null), 2600); };
 }

@@ -16,6 +16,7 @@ import { DateInput } from '../../../core/ui/DateInput';
 import { WaComposer } from './WaComposer';
 import { Avatar } from '../../../core/avatars/Avatar';
 import { AvatarEdit } from '../../../core/avatars/AvatarPicker';
+import { StatusToast } from '../../../core/ui/StatusToast';
 
 export function KidOverlay({ kid, lang, addrCard, onClose, dates, alertThreshold, acked, onAck, coinsCtl, evalCtl, sibCtl, onOpenKid, avatarCtl }: { avatarCtl?: { busy: boolean; onPick: (i: number, pool: string) => void }; kid: Kid; lang: Lang; addrCard?: React.ReactNode; onClose: () => void; dates: string[]; alertThreshold?: number; acked?: boolean; onAck?: () => void; coinsCtl?: { busy: boolean; onSubmit: (delta: number, reason: string) => Promise<boolean>; onClearAll: (reason: string) => Promise<'ok' | 'changed' | 'fail'> }; evalCtl?: { kind: string; level: string; busy: boolean; onSave: (level: string, note: string) => Promise<boolean> }; sibCtl?: { canEdit: boolean; busy: boolean; guardians: GuardAcct[]; currentEmail: string; onMove: (email: string) => void; onAddKid: () => void; onUnlink?: (code: string) => void }; onOpenKid?: (code: string) => void }) {
     const alertAt = alertThreshold || 4;

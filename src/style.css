@@ -832,3 +832,20 @@ body{margin:0;background:#FFF8EC;}
 .av-cell img,.av-cell .att-avatar{border-radius:50%}
 /* The ring hugs the face: it sits on the avatar circle itself, not on the grid cell. */
 .av-on img,.av-on .att-avatar{box-shadow:0 0 0 3px var(--orange)}
+
+/* One status message for the whole app: green confirms and fades by itself, red blocks until he retries or closes. */
+.att-toast-layer{position:fixed; inset:0; z-index:9000; display:flex; align-items:center; justify-content:center; padding:20px; pointer-events:none;}
+.att-toast-layer-err{pointer-events:auto; background:rgba(18,26,40,.26);}
+.att-toast{display:flex; align-items:center; gap:10px; width:min(92vw,420px); padding:14px 16px; border-radius:18px; font-weight:800; font-size:14px; line-height:1.55; box-shadow:0 14px 38px rgba(16,26,44,.30); pointer-events:auto; animation:att-toast-in .16s ease-out;}
+@keyframes att-toast-in{from{opacity:0; transform:translateY(10px) scale(.97);} to{opacity:1; transform:none;}}
+.att-toast-ok{background:#E7EFE9; border:1.5px solid #A9CBB8; color:#2E7D5B;}
+.att-dark .att-toast-ok{background:#223A2E; border-color:#3C6A52; color:#6EDCA8;}
+.att-toast-err{background:#FDECEA; border:1.5px solid #F1B0A8; color:#C0392B;}
+.att-dark .att-toast-err{background:#3A2222; border-color:#5C3232; color:#F2A79E;}
+.att-toast-ic{flex:0 0 auto; display:inline-flex; width:22px; height:22px;}
+.att-toast-ic svg{width:22px; height:22px;}
+.att-toast-tx{flex:1; min-width:0; overflow-wrap:anywhere;}
+.att-toast-cancel{flex:0 0 auto; min-height:40px; padding:0 14px; border-radius:12px; border:1.5px solid currentColor; background:transparent; color:inherit; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; opacity:.85;}
+.att-toast-cancel:active{opacity:1; transform:scale(.97);}
+.att-toast .att-banner-retry{min-height:40px;}
+@media (max-width:380px){ .att-toast{width:min(94vw,380px); flex-wrap:wrap; row-gap:8px;} .att-toast .att-banner-retry{margin-inline-start:auto;} }

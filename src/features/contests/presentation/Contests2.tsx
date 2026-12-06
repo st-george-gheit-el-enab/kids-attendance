@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '../../../core/avatars/Avatar';
+import { StatusToast } from '../../../core/ui/StatusToast';
 
 type Lang = 'ar' | 'en';
 export const CT2_CATS: { ar: string; en: string }[] = [

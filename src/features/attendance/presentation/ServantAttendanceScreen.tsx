@@ -15,6 +15,7 @@ import type { Session } from '../../auth/domain/session';
 import type { SrvUser } from '../../staff/domain/permissions';
 import { Avatar } from '../../../core/avatars/Avatar';
 import { staffRole, staffSex } from '../../../core/avatars';
+import { StatusToast } from '../../../core/ui/StatusToast';
 
 /** Screen markup for "srvAttScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface ServantAttendanceScreenProps {

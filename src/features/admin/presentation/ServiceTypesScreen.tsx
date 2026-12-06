@@ -8,6 +8,7 @@ import { num } from '../../../core/ui/pager';
 import { AdminScreen } from '../../../core/ui/AdminScreen';
 import type { T } from '../../../core/i18n/strings';
 import type { Session } from '../../auth/domain/session';
+import { StatusToast } from '../../../core/ui/StatusToast';
 
 /** Screen markup for "svcTypesScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface ServiceTypesScreenProps {
