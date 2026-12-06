@@ -14,6 +14,7 @@ export function AvatarEdit(props: {
     name: string;
     role: AvatarRole;
     sex?: string | null;
+    stage?: string | null;
     seed: string;
     chosen?: number | null;
     px: number;
@@ -23,15 +24,15 @@ export function AvatarEdit(props: {
     onPick: (i: number) => void;
     style?: React.CSSProperties;
 }) {
-    const { name, role, sex, seed, chosen, px, color, busy, ar, onPick, style } = props;
+    const { name, role, sex, stage, seed, chosen, px, color, busy, ar, onPick, style } = props;
     const [open, setOpen] = React.useState(false);
-    const pool = poolFor(role, sex);
+    const pool = poolFor(role, sex, stage);
     const idx = resolveIndex(pool, seed, chosen);
     // Tapping a face only marks it; the حفظ button is what writes.
     const [sel, setSel] = React.useState<number>(idx);
     const badge = Math.max(18, Math.round(px * 0.34));
     return <div style={{ position: 'relative', display: 'inline-block', lineHeight: 0, ...style }}>
-        <Avatar name={name} role={role} sex={sex} seed={seed} chosen={chosen} px={px} color={color} />
+        <Avatar name={name} role={role} sex={sex} stage={stage} seed={seed} chosen={chosen} px={px} color={color} />
         {pool && <button type="button" data-testid="avatar-open" aria-label={ar ? 'غيّر الأفاتار' : 'Change avatar'}
             onClick={() => { setSel(idx); setOpen(true); }}
             style={{ position: 'absolute', insetInlineEnd: -4, bottom: -4, width: badge, height: badge, borderRadius: '50%', border: '2px solid var(--orange)', background: '#fff', color: 'var(--orange)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, lineHeight: 1, fontSize: Math.round(badge * 0.55), fontWeight: 800, boxShadow: '0 1px 4px rgba(20,27,38,.18)' }}>✎</button>}
@@ -44,7 +45,7 @@ export function AvatarEdit(props: {
                 </div>
                 <div className="av-grid" data-testid="avatar-grid">
                     {AVATAR_FILES[pool].map((_, i) => <button key={i} type="button" data-testid={'avatar-' + i} disabled={!!busy} className={'av-cell' + (i === sel ? ' av-on' : '')} onClick={() => setSel(i)}>
-                        <Avatar name={name} role={role} sex={sex} seed={seed} chosen={i} px={46} />
+                        <Avatar name={name} role={role} sex={sex} stage={stage} seed={seed} chosen={i} px={46} />
                     </button>)}
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>

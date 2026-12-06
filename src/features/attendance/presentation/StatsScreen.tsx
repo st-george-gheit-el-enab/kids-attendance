@@ -106,7 +106,7 @@ export function StatsScreen(s: StatsScreenProps) {
                     <span style={{ position: 'absolute', top: 12, left: '46%', color: 'rgba(245,185,33,.5)', fontSize: 11 }}>✦</span>
                     {seq.map(idx => { const { k, n } = pool[idx]; const m = pod[idx]; return <div key={k.id} onClick={() => setSelectedKid(k)} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', cursor: 'pointer', minWidth: 0 }}>
                         {m.crown && <svg width="40" height="26" viewBox="0 0 40 26" style={{ marginBottom: -2, filter: 'drop-shadow(0 2px 6px rgba(245,185,33,.8))' }}><path d="M3 22 L7 7 L14 14 L20 3 L26 14 L33 7 L37 22 Z" fill="#F5B921" stroke="#B8860B" strokeWidth="1.5" strokeLinejoin="round" /><rect x="3" y="22" width="34" height="3.5" rx="1.7" fill="#F5B921" stroke="#B8860B" /><circle cx="7" cy="5.5" r="2" fill="#FFE9A8" /><circle cx="20" cy="2" r="2.2" fill="#FFE9A8" /><circle cx="33" cy="5.5" r="2" fill="#FFE9A8" /></svg>}
-                        <Avatar name={k.name[lang]} role="kid" sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={m.av} color={clsOf(k.cls).color} style={{ margin: 0, border: '3px solid ' + m.medal, boxShadow: '0 0 0 2px rgba(255,255,255,.18), 0 0 16px 2px ' + m.medal + '99' }} />
+                        <Avatar name={k.name[lang]} role="kid" stage={String(((clsOf(k.cls) as any) || {}).stage || '')} sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={m.av} color={clsOf(k.cls).color} style={{ margin: 0, border: '3px solid ' + m.medal, boxShadow: '0 0 0 2px rgba(255,255,255,.18), 0 0 16px 2px ' + m.medal + '99' }} />
                         <div style={{ width: 26, height: 26, borderRadius: '50%', background: 'linear-gradient(180deg,' + m.medal + ',' + m.deep + ')', color: '#fff', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, marginTop: -13, border: '2px solid #fff', position: 'relative', zIndex: 1, boxShadow: '0 2px 5px rgba(0,0,0,.35)' }}>{num(idx + 1, lang)}</div>
                         <div style={{ fontWeight: 800, fontSize: 12.5, color: '#fff', marginTop: 4, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{k.name[lang]}</div>
                         <div style={{ fontSize: 9.5, color: 'rgba(255,255,255,.72)', textAlign: 'center', lineHeight: 1.3, maxWidth: '100%' }}>{kidWho(k, lang)}</div>
@@ -134,7 +134,7 @@ export function StatsScreen(s: StatsScreenProps) {
         <div className="att-card">
             <div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--orange)' }}>{I.warn}{t('bdTitle', lang)}</div>
             {birthdays.map(k => <div className="att-rowline" key={k.id}>
-                <Avatar name={k.name[lang]} role="kid" sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={34} color={clsOf(k.cls).color} />
+                <Avatar name={k.name[lang]} role="kid" stage={String(((clsOf(k.cls) as any) || {}).stage || '')} sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={34} color={clsOf(k.cls).color} />
                 <div style={{ flex: 1 }}>{k.name[lang]}</div>
                 <div style={{ color: 'var(--muted)', fontSize: 12 }}>{k.birthday[lang]} · {ageLabel(k.bdayIso, cairoTodayIso(), lang, n => num(n, lang))}</div>
             </div>)}
@@ -144,7 +144,7 @@ export function StatsScreen(s: StatsScreenProps) {
         <div className="att-card">
             <div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{I.gift}{t('bdMonth', lang)}</div>
             {monthBdays.filter(k => matchQ(k.name[lang], k.id, aq)).map(k => <div className="att-rowline" key={k.id}>
-                <Avatar name={k.name[lang]} role="kid" sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={34} color={clsOf(k.cls).color} />
+                <Avatar name={k.name[lang]} role="kid" stage={String(((clsOf(k.cls) as any) || {}).stage || '')} sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={34} color={clsOf(k.cls).color} />
                 <div style={{ flex: 1 }}>{k.name[lang]}</div>
                 <div style={{ color: 'var(--muted)', fontSize: 12 }}>{k.birthday[lang]} · {ageLabel(k.bdayIso, cairoTodayIso(), lang, n => num(n, lang))}</div>
             </div>)}

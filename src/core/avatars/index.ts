@@ -13,13 +13,27 @@ const POOL: Record<string, string> = {
     'admin|ولاد': 'admin-male', 'admin|بنات': 'admin-female',
 };
 
+/** Stage slugs the art side uses in its file names (hasana-boy-01.png). */
+const STAGE_SLUG: Record<string, string> = {
+    'حضانة': 'hasana', 'ابتدائي': 'ebteday', 'إعدادي': 'edady', 'ثانوي': 'thanawy', 'كلية': 'kollia', 'شباب': 'shabab',
+};
+
 /** The pool key for a person, or null when the role/sex combination has no art. */
-export function poolFor(role: AvatarRole, sex?: string | null): string | null {
+export function poolFor(role: AvatarRole, sex?: string | null, stage?: string | null): string | null {
     const s = String(sex || '');
     // The Sheet writes the singular for a kid ("ولد") and the plural on a family
     // ("ولاد"), so both spellings have to land on the same pool.
     const female = s === 'بنات' || s === 'بنت' || s === 'أنثى' || s === 'f' || s === 'F' || s === 'female';
     const male = s === 'ولاد' || s === 'ولد' || s === 'ذكر' || s === 'm' || s === 'M' || s === 'male';
+    // A kid gets the art for his own stage when that stage has been drawn, and the
+    // plain boy/girl art otherwise, so a stage without art never loses its face.
+    if (role === 'kid' && (female || male) && stage) {
+        const slug = STAGE_SLUG[String(stage).trim()];
+        if (slug) {
+            const sp = slug + '-' + (female ? 'girl' : 'boy');
+            if (AVATAR_FILES[sp] && AVATAR_FILES[sp].length) return sp;
+        }
+    }
     // The priest has one pool. Every other role must know the gender: showing a girl
     // a boy's face is worse than showing her the letter, so unknown falls back.
     const key = role === 'priest' ? 'priest|ولاد' : (role + '|' + (female ? 'بنات' : male ? 'ولاد' : ''));

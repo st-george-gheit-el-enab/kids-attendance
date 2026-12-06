@@ -60,7 +60,7 @@ export function PointsScreen(s: PointsScreenProps) {
         {aq.trim() && [...kids].filter(k => aqm(k.name[lang], k.id)).length === 0 && <Empty ic={I.search} text={t('noSearchResults', lang)} />}
         {ptsAll.slice((ptsPgC - 1) * PAGE_SIZE, ptsPgC * PAGE_SIZE).map((k, i) => <div className="att-kid" key={k.id} onClick={ptsSel !== null ? () => setPtsSel(v => (v || []).includes(k.id) ? (v || []).filter(x => x !== k.id) : [...(v || []), k.id]) : () => setSelectedKid(k)} style={ptsSel !== null ? { cursor: 'pointer', outline: (ptsSel || []).includes(k.id) ? '2px solid var(--orange)' : 'none', background: (ptsSel || []).includes(k.id) ? 'var(--soft, #FFF3E3)' : undefined } : { cursor: 'pointer' }}>
             <div style={{ width: 24, textAlign: 'center', fontWeight: 800, color: i < 3 ? 'var(--orange)' : 'var(--muted)', fontSize: 15 }}>{num(i + 1, lang)}</div>
-            <Avatar name={k.name[lang]} role="kid" sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={38} color={clsOf(k.cls).color} />
+            <Avatar name={k.name[lang]} role="kid" stage={String(((clsOf(k.cls) as any) || {}).stage || '')} sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={38} color={clsOf(k.cls).color} />
             <div className="att-kidname">
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{k.name[lang]}</div>
                 <div className="att-kidclass" style={{ whiteSpace: 'normal' }}>{kidWho(k, lang)}</div>

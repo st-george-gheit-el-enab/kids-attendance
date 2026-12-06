@@ -223,7 +223,7 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
         {adminKidsFiltered.slice((kidsPgC - 1) * PAGE_SIZE, kidsPgC * PAGE_SIZE).map(k => <div className="att-card" key={k.id} style={{ padding: 0, overflow: 'hidden' }}>
             <button type="button" onClick={() => { if (selKind === 'kid') { selToggle(k.id); return; } setSelectedKid(k); }}
                 style={{ all: 'unset', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 12px', cursor: 'pointer', width: '100%', boxSizing: 'border-box', minWidth: 0 }}>
-                {selChk('kid', k.id)}<Avatar name={k.name[lang]} role="kid" sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={38} color={clsOf(k.cls).color} />
+                {selChk('kid', k.id)}<Avatar name={k.name[lang]} role="kid" stage={String(((clsOf(k.cls) as any) || {}).stage || '')} sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={38} color={clsOf(k.cls).color} />
                 <div style={{ flex: 1, minWidth: 0, textAlign: 'start' }}>
                     <div style={{ fontWeight: 700, fontSize: 14 }}>{k.name[lang]}<IdTag id={k.id} /></div>
                     <div style={{ fontSize: 11, color: 'var(--muted)' }}>{clsOf(k.cls).name[lang]} · {genderKey(k.sex) ? t(genderKey(k.sex) === 'm' ? 'sexKidBoy' : 'sexKidGirl', lang) : (lang === 'ar' ? 'النوع غير محدد' : 'Gender not set')} · {t('ageLbl', lang)}: {ageLabel(k.bdayIso, cairoTodayIso(), lang, n => num(n, lang))}</div>

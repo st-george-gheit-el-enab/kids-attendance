@@ -10,6 +10,7 @@ export function Avatar(props: {
     name: string;
     role: AvatarRole;
     sex?: string | null;
+    stage?: string | null;
     seed: string;
     chosen?: number | null;
     size?: AvatarSize;
@@ -19,8 +20,8 @@ export function Avatar(props: {
     style?: React.CSSProperties;
     title?: string;
 }) {
-    const { name, role, sex, seed, chosen, size = '96', px, color, className, style, title } = props;
-    const pool = poolFor(role, sex);
+    const { name, role, sex, stage, seed, chosen, size = '96', px, color, className, style, title } = props;
+    const pool = poolFor(role, sex, stage);
     const idx = resolveIndex(pool, seed, chosen);
     const url = avatarUrl(pool, idx, size);
     const [bad, setBad] = React.useState(false);
