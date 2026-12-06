@@ -8,6 +8,7 @@ import type { Session } from '../../../auth/domain/session';
 /** Handler "setFollowStatus". It uses the feature's data calls; everything else it needs is passed in by the shell (app/App.tsx). */
 export interface makeSetFollowStatusDeps {
     flashNote: (key: string) => void;
+    flashErr: (key: string) => void;
     followBusy: boolean;
     lang: "ar" | "en";
     nowLine: { ar: string; en: string; };
@@ -23,7 +24,7 @@ export interface makeSetFollowStatusDeps {
 }
 
 export function makeSetFollowStatus(s: makeSetFollowStatusDeps) {
-    const { flashNote, followBusy, lang, nowLine, refresh, runStartOf, session, setAudit, setFollowBusy, setFollowSt, setLsQueue, setOffline, setSyncMsg } = s;
+    const { flashErr, flashNote, followBusy, lang, nowLine, refresh, runStartOf, session, setAudit, setFollowBusy, setFollowSt, setLsQueue, setOffline, setSyncMsg } = s;
     return async (k: Kid, fs: FollowStatus) => {
         const rs = runStartOf(k);
         if (!rs || followBusy) return;
@@ -32,8 +33,8 @@ export function makeSetFollowStatus(s: makeSetFollowStatusDeps) {
             try {
                 const r = await followupData.followSet({ token: session.token, code: k.id, runStart: rs, status: fs });
                 if (!r.ok) {
-                    if (r.error === 'stale_run') { flashNote('ackStale'); refresh(true); } else setSyncMsg(t('noPermGen', lang));
-                    setTimeout(() => setSyncMsg(null), 4000); setFollowBusy(false); return;
+                    if (r.error === 'stale_run') { flashNote('ackStale'); refresh(true); } else flashErr('noPermGen');
+                    setFollowBusy(false); return;
                 }
             } catch { setLsQueue(enqueue({ type: 'mut', action: 'followSet', payload: { code: k.id, runStart: rs, status: fs }, user: session.username })); setOffline(true); setSyncMsg(t('queuedMsg', lang)); setTimeout(() => setSyncMsg(null), 4000); }
         }

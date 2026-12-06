@@ -8,6 +8,7 @@ import type { Session } from '../../../auth/domain/session';
 export interface makeAckContactDeps {
     ackBusy: boolean;
     flashNote: (key: string) => void;
+    flashErr: (key: string) => void;
     lang: "ar" | "en";
     runStartOf: (k: Kid) => string;
     session: Session | null;
@@ -30,8 +31,8 @@ export function makeAckContact(s: makeAckContactDeps) {
             try {
                 const r = await attendanceData.ackAbsence({ token: session.token, code: k.id, runStart: rs });
                 if (!r.ok) {
-                    if (r.error === 'stale_run') { flashNote('ackStale'); s.refresh(true); } else setSyncMsg(t('noPermGen', lang));
-                    setTimeout(() => setSyncMsg(null), 4000); setAckBusy(false); return;
+                    if (r.error === 'stale_run') { flashNote('ackStale'); s.refresh(true); } else s.flashErr('noPermGen');
+                    setAckBusy(false); return;
                 }
             } catch { setLsQueue(enqueue({ type: 'mut', action: 'ackAbsence', payload: { code: k.id, runStart: rs }, user: session.username })); setOffline(true); setSyncMsg(t('queuedMsg', lang)); setTimeout(() => setSyncMsg(null), 4000); }
         }

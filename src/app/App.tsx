@@ -1037,7 +1037,7 @@ export function App() {
     const stepDay = makeStepDay({ isPast, pastDates, setViewDate, viewDate });
     const runStartOf = makeRunStartOf({ schoolDates });
     const isAcked = (k: Kid) => { const rs = runStartOf(k); const a = absenceAcks[k.id]; return rs !== '' && !!a && a.runStart === rs; };
-    const ackContact = makeAckContact({ ackBusy, flashNote, lang, runStartOf, session, setAbsenceAcks, setAckBusy, setAckConfirmId, setLsQueue, setOffline, setSyncMsg, get refresh() { return refresh; } });
+    const ackContact = makeAckContact({ ackBusy, flashErr, flashNote, lang, runStartOf, session, setAbsenceAcks, setAckBusy, setAckConfirmId, setLsQueue, setOffline, setSyncMsg, get refresh() { return refresh; } });
     const streakKids = kids.filter(k => k.streak >= alertThreshold && !isAcked(k));
     const absFromEff = absFrom || `${todayStr.slice(0, 7)}-01`;
     const absToEff = absTo || todayStr;
@@ -1383,7 +1383,7 @@ export function App() {
 
     const followKids = kids.filter(k => k.streak >= alertThreshold);
     const followStatusOf = makeFollowStatusOf({ followSt, runStartOf });
-    const setFollowStatus = makeSetFollowStatus({ flashNote, followBusy, lang, nowLine, refresh, runStartOf, session, setAudit, setFollowBusy, setFollowSt, setLsQueue, setOffline, setSyncMsg });
+    const setFollowStatus = makeSetFollowStatus({ flashErr, flashNote, followBusy, lang, nowLine, refresh, runStartOf, session, setAudit, setFollowBusy, setFollowSt, setLsQueue, setOffline, setSyncMsg });
     const fuAdd = makeFuAdd({ session, setFuRows });
     const fuEdit = makeFuEdit({ session, setFuRows });
     const fuDel = makeFuDel({ session, setFuRows });
