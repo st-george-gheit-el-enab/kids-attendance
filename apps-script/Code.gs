@@ -1462,13 +1462,16 @@ function handleInner_(b) {
     if (s1.mustChange) return { ok: false, error: 'must_change' };
     const idx = Math.floor(Number(b.idx));
     if (!isFinite(idx) || idx < 0 || idx > 200) return { ok: false, error: 'bad_avatar' };
+    // Anyone sets their own; an admin may set another account's (edit-user screen).
+    const tgt = b.target ? String(b.target) : String(s1.username);
+    if (tgt !== String(s1.username) && s1.role !== 'admin') return { ok: false, error: 'no_perm' };
     const sh = sheet(TAB.users);
     const col = avatarColIdx_(sh, true);
     const ut = table(TAB.users);
     for (let i = 0; i < ut.data.length; i++) {
-      if (String(ut.data[i][0]) === String(s1.username)) {
+      if (String(ut.data[i][0]) === tgt) {
         sh.getRange(i + 2, col).setValue(idx);
-        try { auditLog(s1.username, 'تغيير الأفاتار', String(idx)); } catch (e) {}
+        try { auditLog(s1.username, 'تغيير الأفاتار', tgt + ' · ' + String(idx)); } catch (e) {}
         return { ok: true, avatar: idx };
       }
     }

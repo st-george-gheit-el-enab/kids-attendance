@@ -26,6 +26,7 @@ import type { Kid } from '../../kids/domain/kid';
 import type { Session } from '../../auth/domain/session';
 import { Avatar } from '../../../core/avatars/Avatar';
 import { staffRole, staffSex } from '../../../core/avatars';
+import { AvatarEdit } from '../../../core/avatars/AvatarPicker';
 
 /** Screen markup for "usersScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface UsersScreenProps {
@@ -329,6 +330,16 @@ export function UsersScreen(s: UsersScreenProps) {
                 {selKind !== 'user' && canManageU(u) && !adminLocked(u) && !(session && u.id === session.username) && <span className="att-mini att-mini-red" role="button" aria-label={t('delUser', lang)} data-testid={'user-del-' + u.id} style={{ flexShrink: 0 }} onClick={e => { e.stopPropagation(); setConfirmDel({ kind: 'user', id: u.id, name: u.name[lang] }); }}>{I.trash}</span>}
             </button>
             {expandedUser === u.id && <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 10, borderTop: '1px solid var(--line)' }}>
+                {canManageU(u) && <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingTop: 10 }}>
+                    <AvatarEdit name={u.name[lang]} role={staffRole(u)} sex={staffSex(u)} seed={String(u.staffId || u.id)} chosen={(u as any).avatar} px={44} ar={lang === 'ar'} busy={uBusy === u.id + ':av'} onPick={async (i: number) => {
+                        if (uBusy) return;
+                        setUBusy(u.id + ':av');
+                        const r = await chainMut(() => runMut('setAvatar', { idx: i, target: u.id }, false));
+                        setUBusy(null);
+                        if (r && r.ok) setUsers(us => us.map(x => x.id === u.id ? ({ ...x, avatar: i } as any) : x));
+                    }} />
+                    <div className="att-sub">{lang === 'ar' ? 'أفاتار الحساب' : 'Account avatar'}</div>
+                </div>}
                 <div className="att-sub" style={{ paddingTop: 10, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>{lang === 'ar' ? 'الإيميل' : 'Email'}: <span dir="ltr" style={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{displayEmail(u)}</span><button {...copyBtnProps(() => String(displayEmail(u) || ''), lang, 'user-email-copy', 'نسخ الإيميل')}>{t('copy', lang)}</button></div>
                 {canManageU(u) && <div {...rbP('un.' + u.id + '.')} style={{ margin: 0 }}>
                     <label>{t('editName', lang)}{REQ}</label>
