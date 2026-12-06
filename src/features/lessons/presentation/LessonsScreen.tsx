@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { I } from '../../../core/i18n/icons';
+import { PdfView } from './PdfView';
 
 /**
  * تحضير الدروس — lesson preparation, on the real Sheet actions.
@@ -252,9 +253,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         const mime = String(r.mime || f.mime || 'application/octet-stream');
         const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
-        if (mime.indexOf('image/') === 0) { setViewer({ url, mime, name: f.name }); return; }
-        const w = window.open(url, '_blank');
-        if (!w) setViewer({ url, mime, name: f.name });
+        setViewer({ url, mime, name: f.name });
     };
 
     const mine = all.filter(l => l.svc === svc && l.cls === cls);
@@ -292,7 +291,9 @@ export function LessonsScreen(p: LessonsScreenProps) {
                 </div>
                 {viewer.mime.indexOf('image/') === 0
                     ? <img src={viewer.url} alt={viewer.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 12 }} />
-                    : <iframe src={viewer.url} title={viewer.name} style={{ flex: 1, border: 0, borderRadius: 12, background: '#fff' }} />}
+                    : viewer.mime.indexOf('pdf') !== -1
+                        ? <PdfView url={viewer.url} />
+                        : <iframe src={viewer.url} title={viewer.name} style={{ flex: 1, border: 0, borderRadius: 12, background: '#fff' }} />}
             </div>}
         </div>;
     }
