@@ -14,14 +14,14 @@ export interface AdminHomeProps {
     schedErr: boolean;
     countsReady: boolean;
     onRetrySched: () => void;
-    adminTiles: { id: "users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive"; key: keyof typeof T; icon: React.ReactNode; bg: string; }[];
+    adminTiles: { id: "users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "prep" | "prep" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive"; key: keyof typeof T; icon: React.ReactNode; bg: string; }[];
     ar: boolean;
     lang: "ar" | "en";
     role: Role | null;
     session: Session | null;
     setAdmChip: (value: React.SetStateAction<string>) => void;
     setAdmQ: (value: React.SetStateAction<string>) => void;
-    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "prep" | "prep" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
 }
 
 export function AdminHome(s: AdminHomeProps) {
@@ -67,6 +67,8 @@ export function AdminHome(s: AdminHomeProps) {
                 events: may('events'),
                 // تحضير الدروس: كل خادم بيجهّز درسه، والأمين والأدمن بيشوفوا الأوسع (بصلاحية).
                 lessons: r4 === 'admin' || r4 === 'leader' || r4 === 'teacher',
+                // تحضير الدروس: صفحته المستقلة (كتابة الدرس، الأربع أسابيع، التنبيهات، دروس الآخرين).
+                prep: r4 === 'admin' || r4 === 'leader' || r4 === 'teacher',
                 bdays: may('kidscls'),
                 broadcast: may('bcast') || may('msgs'),
                 points: may('bcast') || may('coins'),
@@ -79,7 +81,7 @@ export function AdminHome(s: AdminHomeProps) {
             const shown = adminTiles.filter(tile => !!tileOk[tile.id as string]);
             const groups: { k: string; ar: string; en: string; ids: string[] }[] = [
                 { k: 'p', ar: 'الأطفال والأسر', en: 'Kids and families', ids: ['kids', 'families', 'bdays'] },
-                { k: 's', ar: 'الخدمة', en: 'Service', ids: ['svcs', 'lessons', 'follow', 'dcheck', 'events', 'srvatt', 'points'] },
+                { k: 's', ar: 'الخدمة', en: 'Service', ids: ['svcs', 'lessons', 'prep', 'follow', 'dcheck', 'events', 'srvatt', 'points'] },
                 { k: 'a', ar: 'الحسابات', en: 'Accounts', ids: ['users', 'compaccess', 'perms'] },
                 { k: 'y', ar: 'النظام', en: 'System', ids: ['reports', 'broadcast', 'names', 'settings'] },
             ];

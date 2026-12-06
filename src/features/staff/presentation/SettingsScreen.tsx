@@ -20,7 +20,7 @@ export interface SettingsScreenProps {
     reportPanel: React.JSX.Element;
     retentionCard: React.JSX.Element;
     session: Session | null;
-    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "prep" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
     setAlertDraft: (value: React.SetStateAction<number>) => void;
     setAlertThreshold: (value: React.SetStateAction<number>) => void;
     flashMsg: (m: string, kind?: 'ok' | 'err') => void;

@@ -25,7 +25,7 @@ export interface ReportsScreenProps {
     repPrev: { from: string; to: string; };
     repTo: string;
     reportPanel: React.JSX.Element;
-    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "prep" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
     setRepFrom: (value: React.SetStateAction<string>) => void;
     setRepTo: (value: React.SetStateAction<string>) => void;
     topByPoints: Kid[];

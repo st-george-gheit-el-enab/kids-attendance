@@ -338,7 +338,7 @@ export function App() {
     const [audit, setAudit] = useState(INIT_AUDIT);
     const [, setNamesV] = useState(0);
     const [hymnLessons, setHymnLessons] = useState<string[]>([]);
-    const [adminView, setAdminView] = useState<'home' | 'names' | 'users' | 'kids' | 'families' | 'compaccess' | 'svcs' | 'srvatt' | 'lessons' | 'follow' | 'dcheck' | 'events' | 'bdays' | 'broadcast' | 'points' | 'settings' | 'reports' | 'sched' | 'files' | 'perms' | 'archive'>('home');
+    const [adminView, setAdminView] = useState<'home' | 'names' | 'users' | 'kids' | 'families' | 'compaccess' | 'svcs' | 'srvatt' | 'lessons' | 'prep' | 'follow' | 'dcheck' | 'events' | 'bdays' | 'broadcast' | 'points' | 'settings' | 'reports' | 'sched' | 'files' | 'perms' | 'archive'>('home');
     // Follow-up visits and addresses are only used by the follow-up screen, the address card on a
     // kid, and the parent's address card. Loading them on every open cost 9.6 s of server time on
     // screens that never show them (سجل اليوم، الحضور، الإحصائيات).
@@ -1203,6 +1203,7 @@ export function App() {
         { id: 'archive', key: 'tileArchive', icon: I.trash, bg: 'var(--red-bg2)' },
         { id: 'events' as typeof adminView, key: 'tileEvents' as keyof typeof T, icon: TI.sched, bg: '#FFF3E2' },
         { id: 'lessons' as typeof adminView, key: 'tileLessons' as keyof typeof T, icon: TI.names, bg: '#FFF3E2' },
+        { id: 'prep' as typeof adminView, key: 'tilePrep' as keyof typeof T, icon: TI.book, bg: '#E8F5EE' },
         { id: 'bdays', key: 'tileBdays', icon: TI.bdays, bg: '#F1ECFA' },
         { id: 'broadcast', key: 'tileBroadcast', icon: TI.broadcast, bg: '#F6EBDD' },
         { id: 'points', key: 'tilePoints', icon: TI.points, bg: '#FFF3E2' },
@@ -1896,6 +1897,27 @@ export function App() {
         const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
         window.addEventListener('beforeunload', h); return () => window.removeEventListener('beforeunload', h);
     }, [caCount]);
+    const lessonsScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileLessons">
+        {aqBox}
+        {lessons.filter(l => aqm(l.title[lang], l.cls ? clsOf(l.cls).name[lang] : '')).map(l => <div className="att-card" key={l.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ flex: 1, fontWeight: 800, fontSize: 14.5, color: 'var(--title)' }}>{l.title[lang]}</div>
+                <span className={l.done ? 'att-perm full' : 'att-perm'}>{l.done ? t('prepared', lang) : t('notYet', lang)}</span>
+            </div>
+            <div className="att-sub" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                {l.cls ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span className="att-dot" style={{ background: clsOf(l.cls).color, width: 8, height: 8 }} />{clsOf(l.cls).name[lang]}</span> : t('allClasses', lang)}
+                <span>·</span><span>{l.date[lang]}</span>
+            </div>
+            <div className="att-note" style={{ padding: '9px 11px' }}><span className="att-note-title">{t('prep', lang)}:</span> <span style={{ fontSize: 13 }}>{l.prep[lang]}</span></div>
+            <button type="button" className={l.done ? 'att-btn att-btn-ghost' : 'att-btn att-btn-navy'} style={{ padding: 10, fontSize: 13 }}
+                onClick={() => { setLessons(ls => ls.map(x => x.id === l.id ? { ...x, done: !x.done } : x)); setAudit(a => [{ ar: `${l.title.ar}: ${l.done ? 'اتفتح التحضير تاني' : 'اتحضّر'}`, en: `${l.title.en}: marked ${l.done ? 'pending' : 'prepared'}`, when: nowLine }, ...a]); }}>
+                {l.done ? t('notYet', lang) : t('prepared', lang)}
+            </button>
+        </div>)}
+        <button type="button" className="att-btn att-btn-orange" onClick={() => setDemoMsg(t('demoNote', lang))}>{I.plus}{t('addLesson', lang)}</button>
+        {demoMsg && <div className="att-sub" style={{ textAlign: 'center' }}>{demoMsg}</div>}
+    </AdminScreen>;
+
     const compAccessScreen = CompAccessScreen({ aqBox, aqm, caApply, caCount, caDraft, caKey, caOn, caPg, caSave, caSaving, caSel, caSelT, clsList, compAccess, famTeachers, lang, role, setAdminView, setCaDraft, setCaPg, setCaSel, setCaSelT, setSelectedUser, users, visibleClasses });
 
     // «الإعدادات» is the way into this area for every role. A خادم gets the same page without the
@@ -1913,7 +1935,8 @@ export function App() {
         : adminView === 'dcheck' ? dcheckScreen
         : adminView === 'archive' ? archiveScreen
         : adminView === 'events' ? eventsScreen
-        : adminView === 'lessons' ? <LessonsScreen lang={lang} session={session as any} clsList={(clsList as any).filter((c: any) => !!c.stage)} svcTypes={svcTypes.filter(s2 => !s2.archived)} call={(a: string, pl?: any) => apiCall(a, { token: session ? session.token : '', ...(pl || {}) })} onBack={() => setAdminView('home')} flashMsg={flashMsg} />
+        : adminView === 'lessons' ? lessonsScreen
+        : adminView === 'prep' ? <LessonsScreen lang={lang} session={session as any} clsList={(clsList as any).filter((c: any) => !!c.stage)} svcTypes={svcTypes.filter(s2 => !s2.archived)} call={(a: string, pl?: any) => apiCall(a, { token: session ? session.token : '', ...(pl || {}) })} onBack={() => setAdminView('home')} flashMsg={flashMsg} />
         : adminView === 'bdays' ? bdaysScreen
         : adminView === 'broadcast' ? broadcastScreen
         : adminView === 'points' ? pointsScreen

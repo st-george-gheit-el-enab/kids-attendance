@@ -25,7 +25,7 @@ export interface ServantAttendanceScreenProps {
     runMut: (action: string, payload: Record<string, unknown>, resyncOnFail?: boolean) => Promise<any | null>;
     scopeSecs: (secs: FSec[], keys: string[]) => FSec[];
     session: Session | null;
-    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "prep" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
     setSelectedUser: (value: React.SetStateAction<SrvUser | null>) => void;
     setSrvBusy: (value: React.SetStateAction<boolean>) => void;
     setSrvInfo: (value: React.SetStateAction<{ by: string; at: string; } | null>) => void;

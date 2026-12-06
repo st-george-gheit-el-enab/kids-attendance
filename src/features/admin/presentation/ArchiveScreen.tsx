@@ -28,7 +28,7 @@ export interface ArchiveScreenProps {
     lang: "ar" | "en";
     refresh: (bg?: boolean) => void;
     session: Session | null;
-    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "prep" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
     setArchBusy: (value: React.SetStateAction<boolean>) => void;
     setArchPg: (value: React.SetStateAction<number>) => void;
     setArchPurgeId: (value: React.SetStateAction<string | null>) => void;
