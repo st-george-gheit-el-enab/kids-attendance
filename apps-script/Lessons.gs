@@ -18,6 +18,12 @@ const LESSONS_MIME = /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/;
 
 function lessonsSheet_() { return ensureTab(LESSONS_TAB, LESSONS_HEAD); }
 
+function lessonsDateStr_(v) {
+    // The Sheet can hand the date back as a real date value; the list compares plain strings, so normalize.
+    if (v instanceof Date) return Utilities.formatDate(v, 'Africa/Cairo', 'yyyy-MM-dd');
+    return String(v || '').slice(0, 10);
+}
+
 function lessonsRows_() {
     // The tab is created on first use: reading a project that has never saved a lesson must not throw.
     if (!ss().getSheetByName(LESSONS_TAB)) lessonsSheet_();
@@ -27,13 +33,13 @@ function lessonsRows_() {
         id: String(r[0] || ''),
         svc: String(r[1] || ''),
         cls: String(r[2] || ''),
-        date: String(r[3] || ''),
+        date: lessonsDateStr_(r[3]),
         title: String(r[4] || ''),
         text: String(r[5] || ''),
         files: String(r[6] || ''),
         by: String(r[7] || ''),
         byName: String(r[8] || ''),
-        at: String(r[9] || ''),
+        at: r[9] instanceof Date ? Utilities.formatDate(r[9], 'Africa/Cairo', 'yyyy-MM-dd HH:mm') : String(r[9] || ''),
         deleted: String(r[10] || '') === 'نعم',
     })).filter(x => !!x.id);
 }
