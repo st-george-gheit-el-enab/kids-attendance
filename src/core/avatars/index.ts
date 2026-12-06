@@ -64,6 +64,7 @@ export function resolveIndex(pool: string | null, seed: string, chosen?: number 
 /** Which pool a staff row belongs to, from the fields the user list already carries. */
 export function staffRole(u: any): AvatarRole {
     if (!u) return 'teacher';
+    if (u.role === 'admin') return 'admin';
     if (u.priest) return 'priest';
     if (u.role === 'parent') return 'parent';
     if (u.leader) return 'servant';
