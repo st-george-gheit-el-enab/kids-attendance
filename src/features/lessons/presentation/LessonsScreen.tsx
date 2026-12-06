@@ -24,7 +24,7 @@ interface Lesson {
     authorName: string;
 }
 
-const KEY = 'att.lessons.demo';
+const KEY = 'att.lessons.demo.v2';
 
 function load(): Lesson[] {
     try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
@@ -173,7 +173,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
     // ---- the section: four weeks (scenes 1 and 2) ----
     return <div className="att-shell">
         <Bar lang={lang} title={ar ? 'الدروس والأنشطة' : 'Lessons'} sub={ar ? 'جهّز درسك قبل الخدمة بأربع أسابيع' : 'Prepare up to four weeks ahead'} onBack={onBack}
-            right={<button type="button" className="att-mini" onClick={() => setShowBell(true)}>{ar ? 'التنبيهات 🔔' : '🔔 Reminders'}</button>} />
+            right={<button type="button" className="att-iconbtn" aria-label={ar ? 'التنبيهات' : 'Reminders'} onClick={() => setShowBell(true)}>🔔</button>} />
 
         <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div className="att-section-t">{ar ? 'الخدمة' : 'Service'}</div>
