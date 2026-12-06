@@ -23,6 +23,7 @@ import type { AddrRow } from '../../followup/domain/followup';
 import type { GuardAcct, Kid } from '../domain/kid';
 import type { FSec } from '../../attendance/domain/attendance';
 import type { Role, Session } from '../../auth/domain/session';
+import { Avatar } from '../../../core/avatars/Avatar';
 
 /** Screen markup for "adminKidsScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface AdminKidsScreenProps {
@@ -222,7 +223,7 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
         {adminKidsFiltered.slice((kidsPgC - 1) * PAGE_SIZE, kidsPgC * PAGE_SIZE).map(k => <div className="att-card" key={k.id} style={{ padding: 0, overflow: 'hidden' }}>
             <button type="button" onClick={() => { if (selKind === 'kid') { selToggle(k.id); return; } setSelectedKid(k); }}
                 style={{ all: 'unset', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 12px', cursor: 'pointer', width: '100%', boxSizing: 'border-box', minWidth: 0 }}>
-                {selChk('kid', k.id)}<div className="att-avatar" style={{ width: 38, height: 38, fontSize: 14, background: clsOf(k.cls).color }}>{k.name[lang][0]}</div>
+                {selChk('kid', k.id)}<Avatar name={k.name[lang]} role="kid" sex={k.sex} seed={k.id} px={38} color={clsOf(k.cls).color} />
                 <div style={{ flex: 1, minWidth: 0, textAlign: 'start' }}>
                     <div style={{ fontWeight: 700, fontSize: 14 }}>{k.name[lang]}<IdTag id={k.id} /></div>
                     <div style={{ fontSize: 11, color: 'var(--muted)' }}>{clsOf(k.cls).name[lang]} · {genderKey(k.sex) ? t(genderKey(k.sex) === 'm' ? 'sexKidBoy' : 'sexKidGirl', lang) : (lang === 'ar' ? 'النوع غير محدد' : 'Gender not set')} · {t('ageLbl', lang)}: {ageLabel(k.bdayIso, cairoTodayIso(), lang, n => num(n, lang))}</div>

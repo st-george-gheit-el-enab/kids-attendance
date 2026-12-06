@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Avatar } from '../../../core/avatars/Avatar';
 
 type Lang = 'ar' | 'en';
 export const CT2_CATS: { ar: string; en: string }[] = [
@@ -54,7 +55,7 @@ function C2Skel(p: { lang: Lang; n: number; ic: React.ReactNode; txt?: [string, 
     </div>;
 }
 
-function Podium({ rows, lang, num, color, title }: { rows: P[]; lang: Lang; num: Ct2Props['num']; color: (p: P) => string; title?: React.ReactNode }) {
+function Podium({ rows, lang, num, color, title, sexOf }: { rows: P[]; lang: Lang; num: Ct2Props['num']; color: (p: P) => string; title?: React.ReactNode; sexOf: (ref: string) => string }) {
     const ranked = rows.map(p => ({ p, rk: 1 + rows.filter(o => o.pts > p.pts).length })).filter(x => x.rk <= 3 && x.p.pts > 0).slice(0, 3);
     if (!ranked.length) return null;
     const seq = [1, 0, 2].filter(i => ranked[i]);
@@ -65,7 +66,7 @@ function Podium({ rows, lang, num, color, title }: { rows: P[]; lang: Lang; num:
             <span style={{ position: 'absolute', top: 26, right: 18, color: 'rgba(255,255,255,.25)', fontSize: 10 }}>✦</span>
             {seq.map(idx => { const { p, rk } = ranked[idx]; const m = MEDALS[Math.min(rk, 3) - 1]; return <div key={p.ref} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', minWidth: 0 }}>
                 {m.crown && <svg width="40" height="26" viewBox="0 0 40 26" style={{ marginBottom: -2, filter: 'drop-shadow(0 2px 6px rgba(245,185,33,.8))' }}><path d="M3 22 L7 7 L14 14 L20 3 L26 14 L33 7 L37 22 Z" fill="#F5B921" stroke="#B8860B" strokeWidth="1.5" strokeLinejoin="round" /><rect x="3" y="22" width="34" height="3.5" rx="1.7" fill="#F5B921" stroke="#B8860B" /></svg>}
-                <div className="att-avatar" style={{ width: m.av, height: m.av, fontSize: Math.round(m.av * 0.4), margin: 0, background: color(p), border: '3px solid ' + m.medal, boxShadow: '0 0 0 2px rgba(255,255,255,.18), 0 0 16px 2px ' + m.medal + '99' }}>{(p.name || '?')[0]}</div>
+                <Avatar name={p.name || '?'} role="kid" sex={sexOf(p.ref)} seed={p.ref} px={m.av} color={color(p)} style={{ margin: 0, border: '3px solid ' + m.medal, boxShadow: '0 0 0 2px rgba(255,255,255,.18), 0 0 16px 2px ' + m.medal + '99' }} />
                 <div style={{ width: 26, height: 26, borderRadius: '50%', background: 'linear-gradient(180deg,' + m.medal + ',' + m.deep + ')', color: '#fff', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, marginTop: -13, border: '2px solid #fff', position: 'relative', zIndex: 1 }}>{num(rk, lang)}</div>
                 <div style={{ fontWeight: 800, fontSize: 12.5, color: '#fff', marginTop: 4, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', direction: lang === 'ar' ? 'rtl' : 'ltr' }}>{p.name}</div>
                 <div style={{ fontWeight: 800, fontSize: 13.5, color: m.medal }}>{num(p.pts, lang)} <span style={{ fontSize: 10, fontWeight: 600 }}>{T(lang, 'نقطة', 'pts')}</span></div>
@@ -84,6 +85,9 @@ const CT_CACHE: Record<string, any> = {};
 export function Contests2(props: Ct2Props) {
     const { lang, session, canManage, kids, api, num, ask, icons } = props;
     const classes = (session && (session as any).role === 'admin') ? props.classes : props.classes.filter(c => kids.some(k => k.cls === c.id));
+    // Avatars here are people when we can tell, families when the row is a family.
+    // Gender comes from the kid row first, else from the family record, else '' (letter).
+    const sexOfRef = (ref: string): string => ((kids.find(k => k.id === ref) || {} as any).sex) || ((classes.find(c => c.id === ref) || {} as any).sex) || '';
     const tok = session ? session.token : '';
     const [list, setList] = useState<any[] | null>(() => (CT_CACHE['list|' + (props.session ? props.session.token : '')] || {}).contests || null);
     const [can, setCan] = useState<any>(() => (CT_CACHE['list|' + (props.session ? props.session.token : '')] || {}).can || {});
@@ -102,7 +106,7 @@ export function Contests2(props: Ct2Props) {
     const modeLbl = (m: string) => m === 'family' ? T(lang, 'أسر ضد بعض', 'Families against each other') : T(lang, 'أفراد ضد بعض', 'Individuals against each other');
 
     if (edit) return <Editor {...props} edit={edit} onCancel={() => setEdit(null)} onSaved={id => { setEdit(null); if (id) setOpen(id); }} />;
-    if (open) return <Contest {...props} id={open} label={label} colorOf={colorOf} modeLbl={modeLbl} onBack={() => setOpen(null)} onEdit={(c, refs) => setEdit({ id: c.id, name: c.name, mode: c.mode, refs })} />;
+    if (open) return <Contest {...props} sexOf={sexOfRef} id={open} label={label} colorOf={colorOf} modeLbl={modeLbl} onBack={() => setOpen(null)} onEdit={(c, refs) => setEdit({ id: c.id, name: c.name, mode: c.mode, refs })} />;
     return <div className="att-shell c2" data-testid="ct2-list">
         <div className="c2-hero">
             <div className="c2-hero-row"><span className="c2-hero-ic">{icons.trophy}</span><div style={{ flex: 1, minWidth: 0 }}><div className="c2-hero-t">{T(lang, 'المسابقات', 'Contests')}</div><div className="c2-hero-s">{T(lang, 'اختار مسابقة تلعبها أو شوف النتيجة', 'Pick a contest to play or see the results')}</div></div></div>
@@ -122,7 +126,7 @@ export function Contests2(props: Ct2Props) {
     </div>;
 }
 
-function Contest(p: Ct2Props & { id: string; label: (mode: string, p: P) => P; colorOf: (mode: string) => (p: P) => string; modeLbl: (m: string) => string; onBack: () => void; onEdit: (c: any, refs: string[]) => void }) {
+function Contest(p: Ct2Props & { sexOf: (ref: string) => string; id: string; label: (mode: string, p: P) => P; colorOf: (mode: string) => (p: P) => string; modeLbl: (m: string) => string; onBack: () => void; onEdit: (c: any, refs: string[]) => void }) {
     const { lang, session, canManage, api, num, ask, icons, id, label, colorOf, modeLbl } = p;
     const tok = session ? session.token : '';
     const [d, setD] = useState<any>(() => CT_CACHE['board|' + id + '|' + (session ? session.token : '')] || null);
@@ -224,13 +228,13 @@ function Contest(p: Ct2Props & { id: string; label: (mode: string, p: P) => P; c
             <div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--orange)' }}>{icons.trophy}{T(lang, 'الفائزين', 'The winners')}</div>
             {winners.length ? <div style={{ fontWeight: 800, fontSize: 15, lineHeight: 1.8 }}>{winners.map(w => w.name).join(T(lang, ' و ', ' & '))} · {num(winners[0].pts, lang)} {T(lang, 'نقطة', 'pts')}</div> : <div className="att-sub">{T(lang, 'مفيش نقاط اتسجلت.', 'No points were recorded.')}</div>}
         </div>}
-        <Podium rows={rows} lang={lang} num={num} color={colorOf(c.mode)} title={<div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--orange)' }}>{icons.trophy}{T(lang, 'المنصة', 'The podium')}</div>} />
+        <Podium rows={rows} sexOf={p.sexOf} lang={lang} num={num} color={colorOf(c.mode)} title={<div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--orange)' }}>{icons.trophy}{T(lang, 'المنصة', 'The podium')}</div>} />
         <div className="att-card">
             <div className="att-section-t">{T(lang, 'الترتيب', 'Standings')} · {num(d.asked, lang)} {T(lang, 'سؤال اتسأل', 'questions asked')}</div>
             {rows.length === 0 && <div className="att-sub">{T(lang, 'لسه مفيش مشتركين. دوس تعديل وضيفهم.', 'No participants yet. Tap Edit and add them.')}</div>}
             {rows.map((x, i) => { const rk = 1 + rows.filter(o => o.pts > x.pts).length; return <div key={x.ref} data-testid="ct2-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: i ? '1px solid var(--line)' : 'none' }}>
                 <div style={{ width: 26, textAlign: 'center', fontWeight: 800, color: rk <= 3 && x.pts > 0 ? 'var(--orange)' : 'var(--muted)' }}>{num(rk, lang)}</div>
-                <div className="att-avatar" style={{ width: 34, height: 34, fontSize: 14, background: colorOf(c.mode)(x) }}>{(x.name || '?')[0]}</div>
+                <Avatar name={x.name || '?'} role="kid" sex={p.sexOf(x.ref)} seed={x.ref} px={34} color={colorOf(c.mode)(x)} />
                 <div style={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: 13.5 }}>{x.name}{x.kids != null && <span className="att-sub" style={{ fontSize: 11 }}> · {num(x.kids, lang)} {T(lang, 'طفل', 'kids')}</span>}</div>
                 <strong style={{ color: 'var(--title)', fontSize: 14 }}>{num(x.pts, lang)} {T(lang, 'نقطة', 'pts')}</strong>
             </div>; })}

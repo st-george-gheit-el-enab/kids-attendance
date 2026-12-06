@@ -36,6 +36,8 @@ import type { Lang, Role, Session } from '../features/auth/domain/session';
 import type { SD } from '../features/schedule/presentation/Schedule';
 import type { SrvUser } from '../features/staff/domain/permissions';
 import { KidClaimSheet } from '../features/kids/presentation/KidClaimSheet';
+import { Avatar } from '../core/avatars/Avatar';
+import { staffRole, staffSex } from '../core/avatars';
 
 /** The shell's page markup: routes, overlays, dialogs and banners. All state and handlers come from app/App.tsx through `s`. */
 export interface AppViewProps {
@@ -238,7 +240,7 @@ export function AppView(s: AppViewProps) {
                 const suKid = su.kid ? kids.find(k => k.id === su.kid) : undefined;
                 return <Sheet onClose={() => setSelectedUser(null)}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '4px 2px 12px' }}>
-                        <div className="att-avatar" style={{ width: 52, height: 52, fontSize: 20, background: su.blocked ? 'var(--muted)' : (su.cls ? clsOf(su.cls).color : 'var(--navy)') }}>{su.name[lang][0]}</div>
+                        <Avatar name={su.name[lang]} role={staffRole(su)} sex={staffSex(su)} seed={String(su.staffId || su.id)} px={52} color={su.blocked ? 'var(--muted)' : (su.cls ? clsOf(su.cls).color : 'var(--navy)')} />
                         <div style={{ flex: 1, minWidth: 0, textAlign: 'start' }}>
                             <div style={{ fontWeight: 800, fontSize: 17, color: 'var(--title)' }}>{su.name[lang]}</div>
                             <div style={{ marginTop: 4 }}><span className={roleChipCls(su)} style={roleChipStyle(su)}>{roleChipLbl(su)}</span>{su.blocked ? <span className="att-perm" style={{ background: 'var(--red-bg)', color: 'var(--red-t)', marginInlineStart: 6 }}>{t('blockedTag', lang)}</span> : null}</div>

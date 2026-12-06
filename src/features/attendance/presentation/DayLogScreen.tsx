@@ -11,6 +11,7 @@ import type { Perms } from '../../staff/domain/permissions';
 import type { Kid } from '../../kids/domain/kid';
 import type { Role, Session } from '../../auth/domain/session';
 import type { DayFilter } from '../../files/presentation/Files';
+import { Avatar } from '../../../core/avatars/Avatar';
 
 /** Screen markup for "dayLogScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface DayLogScreenProps {
@@ -97,7 +98,7 @@ export function DayLogScreen(s: DayLogScreenProps) {
                     {dayMarks.map(([code, st, by]) => { const kid = kids.find(k => k.id === code); if (!kid) return null; return (
                         <div key={code}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <div className="att-avatar" style={{ width: 30, height: 30, fontSize: 12, background: c.color, flexShrink: 0 }}>{kid.name[lang][0]}</div>
+                                <Avatar name={kid.name[lang]} role="kid" sex={kid.sex} seed={kid.id} px={30} color={c.color} />
                                 <div style={{ flex: 1, minWidth: 0, cursor: 'pointer' }} onClick={() => setSelectedKid(kid)}>
                                     <div style={{ fontWeight: 700, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{kid.name[lang]}</div>
                                     <div style={{ fontSize: 10, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('recByLbl', lang)}: {String(by).split(' · ')[0]}</div>

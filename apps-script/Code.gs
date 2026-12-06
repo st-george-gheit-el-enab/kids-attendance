@@ -1456,6 +1456,24 @@ function handleInner_(b) {
     // dailyNotifs (and the 30-day purge) run on bootstrap only: this call is polled every 2 minutes and paged, so it just reads.
     return Object.assign({ ok: true }, notifList(s0.username, b.offset, b.limit));
   }
+  if (a === 'setAvatar') {
+    const s1 = auth(b);
+    if (!s1) return { ok: false, error: 'not_logged_in' };
+    if (s1.mustChange) return { ok: false, error: 'must_change' };
+    const idx = Math.floor(Number(b.idx));
+    if (!isFinite(idx) || idx < 0 || idx > 200) return { ok: false, error: 'bad_avatar' };
+    const sh = sheet(TAB.users);
+    const col = avatarColIdx_(sh, true);
+    const ut = table(TAB.users);
+    for (let i = 0; i < ut.data.length; i++) {
+      if (String(ut.data[i][0]) === String(s1.username)) {
+        sh.getRange(i + 2, col).setValue(idx);
+        try { auditLog(s1.username, 'تغيير الأفاتار', String(idx)); } catch (e) {}
+        return { ok: true, avatar: idx };
+      }
+    }
+    return { ok: false, error: 'no_user' };
+  }
   if (a === 'notifRead') {
     const s = auth(b);
     if (!s) return { ok: false, error: 'not_logged_in' };

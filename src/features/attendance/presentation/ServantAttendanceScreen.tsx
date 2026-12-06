@@ -13,6 +13,8 @@ import { AttFilter } from './AttFilter';
 import type { FSec, Mark } from '../domain/attendance';
 import type { Session } from '../../auth/domain/session';
 import type { SrvUser } from '../../staff/domain/permissions';
+import { Avatar } from '../../../core/avatars/Avatar';
+import { staffRole, staffSex } from '../../../core/avatars';
 
 /** Screen markup for "srvAttScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface ServantAttendanceScreenProps {
@@ -111,7 +113,7 @@ export function ServantAttendanceScreen(s: ServantAttendanceScreenProps) {
             <button type="button" className="att-chip" onClick={() => setAll(null)}>{lang === 'ar' ? 'مسح الكل' : 'Clear all'}</button>
         </div>; })()}
         {srvShown.slice((srvPgC - 1) * PAGE_SIZE, srvPgC * PAGE_SIZE).map(u => <div className="att-kid" key={u.id} style={session && u.id === session.username ? { border: '2px solid var(--orange)' } : undefined}>
-            <div className="att-avatar" onClick={() => setSelectedUser(u)} style={{ width: 40, height: 40, fontSize: 14, background: u.cls ? clsOf(u.cls).color : 'var(--navy)', cursor: 'pointer' }}>{u.name[lang][0]}</div>
+            <div onClick={() => setSelectedUser(u)} style={{ cursor: 'pointer' }}><Avatar name={u.name[lang]} role={staffRole(u)} sex={staffSex(u)} seed={String(u.staffId || u.id)} px={40} color={u.cls ? clsOf(u.cls).color : 'var(--navy)'} /></div>
             <div className="att-kidname" onClick={() => setSelectedUser(u)} style={{ cursor: 'pointer' }}>
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{u.name[lang]}{session && u.id === session.username ? <span data-testid="srv-me" className="att-perm" style={{ background: 'var(--orange)', color: '#1b1204', fontWeight: 900, marginInlineStart: 6 }}>{lang === 'ar' ? 'أنت' : 'You'}</span> : null}</div>
                 <div className="att-kidclass">{u.role === 'admin' ? (lang === 'ar' ? 'مسؤول' : 'Admin') : u.role === 'parent' ? (lang === 'ar' ? 'ولي أمر' : 'Parent') : u.leader ? (lang === 'ar' ? 'أمين خدمة' : 'Leader') : (lang === 'ar' ? 'أستاذ' : 'Teacher')}{u.cls ? ' · ' + clsOf(u.cls).name[lang] : ''}</div>

@@ -16,6 +16,7 @@ import { Sheet } from '../../../core/ui/Sheet';
 import type { Comp } from '../domain/competitions';
 import type { Kid } from '../../kids/domain/kid';
 import type { Role, Session } from '../../auth/domain/session';
+import { Avatar } from '../../../core/avatars/Avatar';
 
 /** Screen markup for "compDetailScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface CompDetailScreenProps {
@@ -252,7 +253,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                 })()}
                 {rest.map((k, i) => <div className="att-kid" key={k.id} onClick={() => setCompKidDetail(k.id)} style={{ cursor: 'pointer' }}>
                     <div style={{ width: 26, textAlign: 'center', fontWeight: 800, color: 'var(--muted)', fontSize: 13 }}>{num(rkOf(k), lang)}</div>
-                    <div className="att-avatar" style={{ width: 36, height: 36, fontSize: 13, background: clsOf(k.cls).color }}>{k.name[lang][0]}</div>
+                    <Avatar name={k.name[lang]} role="kid" sex={(k as any).sex} seed={k.id} px={36} color={clsOf(k.cls).color} />
                     <div className="att-kidname">
                         <div style={{ fontWeight: 700, fontSize: 13.5 }}>{k.name[lang]}</div>
                         <div className="att-kidclass" style={{ whiteSpace: 'normal' }}><span className="att-dot" style={{ background: clsOf(k.cls).color, width: 7, height: 7 }} />{kidWho(k, lang)}</div>

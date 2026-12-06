@@ -14,6 +14,7 @@ import { ageFrom, fmtFull } from '../../../core/format/dates';
 import { phoneNat } from '../../../core/format/phone';
 import { DateInput } from '../../../core/ui/DateInput';
 import { WaComposer } from './WaComposer';
+import { Avatar } from '../../../core/avatars/Avatar';
 
 export function KidOverlay({ kid, lang, addrCard, onClose, dates, alertThreshold, acked, onAck, coinsCtl, evalCtl, sibCtl, onOpenKid }: { kid: Kid; lang: Lang; addrCard?: React.ReactNode; onClose: () => void; dates: string[]; alertThreshold?: number; acked?: boolean; onAck?: () => void; coinsCtl?: { busy: boolean; onSubmit: (delta: number, reason: string) => Promise<boolean>; onClearAll: (reason: string) => Promise<'ok' | 'changed' | 'fail'> }; evalCtl?: { kind: string; level: string; busy: boolean; onSave: (level: string, note: string) => Promise<boolean> }; sibCtl?: { canEdit: boolean; busy: boolean; guardians: GuardAcct[]; currentEmail: string; onMove: (email: string) => void; onAddKid: () => void; onUnlink?: (code: string) => void }; onOpenKid?: (code: string) => void }) {
     const alertAt = alertThreshold || 4;
@@ -68,7 +69,7 @@ export function KidOverlay({ kid, lang, addrCard, onClose, dates, alertThreshold
             </div>
             <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div className="att-avatar" style={{ width: 54, height: 54, fontSize: 22, background: c.color }}>{kid.name[lang][0]}</div>
+                    <Avatar name={kid.name[lang]} role="kid" sex={kid.sex} seed={kid.id} px={54} color={c.color} />
                     <div style={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 18, color: 'var(--title)', lineHeight: 1.3, overflowWrap: 'anywhere' }}>{kid.name[lang]}</div>
                     {<div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, flexShrink: 0 }}>
                         <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--muted)', whiteSpace: 'nowrap' }}>{t('coinsBalanceLbl', lang)}</span>

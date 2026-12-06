@@ -1551,7 +1551,14 @@ export function App() {
     </Sheet>;
     const openAlert = dataAlerts.find(a => a.key === alertOpenKey) || null;
     const closeAlertDetail = makeCloseAlertDetail({ alertFromBell, setAlertFromBell, setAlertOpenKey, setNotifOpen });
-    const alertDetail = AlertDetail({ AL, alertBusy, closeAlertDetail, decideAlert, openAlert });
+    // Gender for an alert row: the kid row first, else the family record. Empty means letter.
+    const alertSexOf = (code: string) => {
+        const k: any = kids.find(x => String(x.id) === String(code));
+        if (k && k.sex) return String(k.sex);
+        const c: any = clsList.find(x => String(x.id) === String((k && k.cls) || code));
+        return String((c && c.sex) || '');
+    };
+    const alertDetail = AlertDetail({ AL, alertBusy, closeAlertDetail, decideAlert, openAlert, sexOf: alertSexOf });
     const alertsCard = <div className="att-card" data-testid="data-alerts" style={{ display: 'flex', flexDirection: 'column', gap: 8, borderColor: 'var(--orange)' }}>
         <div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{I.warn}{lang === 'ar' ? `تنبيهات البيانات (${num(dataAlerts.length, lang)})` : `Data alerts (${dataAlerts.length})`}</div>
         <div className="att-sub" style={{ fontSize: 12 }}>{AL('كل تنبيه بيقول سببه. دوس عليه تشوف السجل وتقرر مرة واحدة: سيبه، أو بلّغ المسؤول، أو امسحه (لو عندك صلاحية).', 'Each alert says why. Tap it to see the record and decide once: keep it, report it, or delete it (if you have the right).')}</div>
@@ -1773,7 +1780,7 @@ export function App() {
     </div> : attendanceFull;
     // ---- Parent view (read-only, own child only) ----
     const pv: any = role === 'parent' ? (session ? (parentKid ? {
-        code: parentKid.code, name: (lang === 'en' && parentKid.nameEn) ? parentKid.nameEn : parentKid.name, cls: parentKid.cls,
+        code: parentKid.code, name: (lang === 'en' && parentKid.nameEn) ? parentKid.nameEn : parentKid.name, cls: parentKid.cls, sex: parentKid.sex || '',
         birthday: parentKid.birthday ? fmtDayY(String(parentKid.birthday), lang) : '',
         points: parentKid.points || 0, rank: parentKid.rank || 0,
         hist: parentKid.hist || [], hymnsDone: parentKid.hymnsDone || [], coins: parentKid.coins || 0,

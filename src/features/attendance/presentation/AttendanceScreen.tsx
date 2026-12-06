@@ -18,6 +18,7 @@ import type { Kid } from '../../kids/domain/kid';
 import type { Perms } from '../../staff/domain/permissions';
 import type { Role, Session } from '../../auth/domain/session';
 import type { SD } from '../../schedule/presentation/Schedule';
+import { Avatar } from '../../../core/avatars/Avatar';
 
 /** Screen markup for "attendanceFull". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface AttendanceScreenProps {
@@ -139,7 +140,7 @@ export function AttendanceScreen(s: AttendanceScreenProps) {
             const c = clsOf(k.cls);
             const kidRec = currentCls === YOUTH_MIXED ? (mixedActive && effCan(k.cls, 'school', 'recAtt')) : canRecHere;
             return <div className="att-kid" key={k.id}>
-                <button type="button" className="att-avatar" style={{ background: c.color }} onClick={() => setSelectedKid(k)}>{k.name[lang][0]}</button>
+                <button type="button" className="att-avatar" style={{ background: c.color, padding: 0, overflow: 'hidden' }} onClick={() => setSelectedKid(k)}><Avatar name={k.name[lang]} role="kid" sex={k.sex} seed={k.id} px={44} color={c.color} /></button>
                 <div className="att-kidname">
                     <button type="button" onClick={() => setSelectedKid(k)}>{k.name[lang]}</button><IdTag id={k.id} />
                     <div className="att-kidclass"><span className="att-dot" style={{ background: c.color, width: 7, height: 7 }} />{c.name[lang]}{k.streak >= alertThreshold ? ` · ⚠ ${num(k.streak, lang)}` : ''}</div>

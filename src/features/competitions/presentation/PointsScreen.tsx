@@ -10,6 +10,7 @@ import { Empty } from '../../../core/ui/Empty';
 import type { Kid } from '../../kids/domain/kid';
 import type { FSec } from '../../attendance/domain/attendance';
 import type { Session } from '../../auth/domain/session';
+import { Avatar } from '../../../core/avatars/Avatar';
 
 /** Screen markup for "pointsScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface PointsScreenProps {
@@ -59,7 +60,7 @@ export function PointsScreen(s: PointsScreenProps) {
         {aq.trim() && [...kids].filter(k => aqm(k.name[lang], k.id)).length === 0 && <Empty ic={I.search} text={t('noSearchResults', lang)} />}
         {ptsAll.slice((ptsPgC - 1) * PAGE_SIZE, ptsPgC * PAGE_SIZE).map((k, i) => <div className="att-kid" key={k.id} onClick={ptsSel !== null ? () => setPtsSel(v => (v || []).includes(k.id) ? (v || []).filter(x => x !== k.id) : [...(v || []), k.id]) : () => setSelectedKid(k)} style={ptsSel !== null ? { cursor: 'pointer', outline: (ptsSel || []).includes(k.id) ? '2px solid var(--orange)' : 'none', background: (ptsSel || []).includes(k.id) ? 'var(--soft, #FFF3E3)' : undefined } : { cursor: 'pointer' }}>
             <div style={{ width: 24, textAlign: 'center', fontWeight: 800, color: i < 3 ? 'var(--orange)' : 'var(--muted)', fontSize: 15 }}>{num(i + 1, lang)}</div>
-            <div className="att-avatar" style={{ width: 38, height: 38, fontSize: 14, background: clsOf(k.cls).color }}>{k.name[lang][0]}</div>
+            <Avatar name={k.name[lang]} role="kid" sex={k.sex} seed={k.id} px={38} color={clsOf(k.cls).color} />
             <div className="att-kidname">
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{k.name[lang]}</div>
                 <div className="att-kidclass" style={{ whiteSpace: 'normal' }}>{kidWho(k, lang)}</div>

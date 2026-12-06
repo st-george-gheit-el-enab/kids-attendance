@@ -13,6 +13,7 @@ import { BarDate } from './DayCalendar';
 import type { Kid } from '../../kids/domain/kid';
 import type { Role, Session } from '../../auth/domain/session';
 import type { SD } from '../../schedule/presentation/Schedule';
+import { Avatar } from '../../../core/avatars/Avatar';
 
 /** Screen markup for "stats". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface StatsScreenProps {
@@ -133,7 +134,7 @@ export function StatsScreen(s: StatsScreenProps) {
         <div className="att-card">
             <div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--orange)' }}>{I.warn}{t('bdTitle', lang)}</div>
             {birthdays.map(k => <div className="att-rowline" key={k.id}>
-                <div className="att-avatar" style={{ width: 34, height: 34, fontSize: 13, background: clsOf(k.cls).color }}>{k.name[lang][0]}</div>
+                <Avatar name={k.name[lang]} role="kid" sex={k.sex} seed={k.id} px={34} color={clsOf(k.cls).color} />
                 <div style={{ flex: 1 }}>{k.name[lang]}</div>
                 <div style={{ color: 'var(--muted)', fontSize: 12 }}>{k.birthday[lang]} · {ageLabel(k.bdayIso, cairoTodayIso(), lang, n => num(n, lang))}</div>
             </div>)}

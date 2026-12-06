@@ -15,6 +15,7 @@ import { DayCalendar } from '../../attendance/presentation/DayCalendar';
 import type { AddrRow } from '../../followup/domain/followup';
 import type { Role, Session } from '../../auth/domain/session';
 import type { Mark } from '../../attendance/domain/attendance';
+import { Avatar } from '../../../core/avatars/Avatar';
 
 /** Screen markup for "parentView". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface ParentViewProps {
@@ -107,7 +108,7 @@ export function ParentView(s: ParentViewProps) {
         </div>}
         {session && role === 'parent' && <ParentEvents lang={lang} call={(a2, p2) => apiCall(a2, { token: session.token, ...(p2 || {}) })} />}
         <div className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div className="att-avatar" style={{ width: 54, height: 54, fontSize: 20, background: pv.cls ? clsOf(pv.cls).color : 'var(--navy)' }}>{String(pv.name || ' ')[0]}</div>
+            <Avatar name={String(pv.name || ' ')} role="kid" sex={pv.sex} seed={String(pv.code || pv.name)} px={54} color={pv.cls ? clsOf(pv.cls).color : 'var(--navy)'} />
             <div style={{ flex: 1 }}>
                 <div style={{ fontWeight: 800, fontSize: 16 }}>{pv.name}</div>
                 <div className="att-sub">{pv.cls ? clsOf(pv.cls).name[lang] : ''}{pv.birthday ? ` · ${pv.birthday}` : ''}{(pv.coins || 0) > 0 ? ` · ${num(pv.coins, lang)} ${t('coinsLbl', lang)}` : ''}</div>

@@ -107,12 +107,54 @@ function pageUsersList_(sess, b) {
 // Extracted verbatim from the bootstrap users block (file_2) so both paths
 // build the exact same list: admin sees every account; others creator scope;
 // أمين/أمينة the ordinary servants of his stage+branch.
+
+// ===== Avatars (2026-12-06) =====
+// One extra column on المستخدمين holding the chosen avatar index inside the person's
+// role+gender pool. Additive: the column is created the first time somebody actually
+// picks one, and every row without a value keeps the index the client derives from the
+// account id, so nobody's avatar is stored twice and nothing is back-filled.
+const AVATAR_HEAD = 'الأفاتار';
+function avatarColIdx_(sh, create) {
+  const head = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0];
+  for (let i = 0; i < head.length; i++) if (String(head[i]).trim() === AVATAR_HEAD) return i + 1;
+  if (!create) return -1;
+  let last = 0;
+  for (let i = 0; i < head.length; i++) if (String(head[i]).trim() !== '') last = i + 1;
+  const col = last + 1;
+  sh.getRange(1, col).setValue(AVATAR_HEAD);
+  return col;
+}
+function avatarOf_(username) {
+  try {
+    const sh = sheet(TAB.users);
+    const col = avatarColIdx_(sh, false);
+    if (col < 0) return null;
+    const ut = table(TAB.users);
+    for (let i = 0; i < ut.data.length; i++) {
+      if (String(ut.data[i][0]) === String(username)) {
+        const v = String(ut.data[i][col - 1] === undefined ? '' : ut.data[i][col - 1]).trim();
+        const n = Number(v);
+        return v !== '' && isFinite(n) && n >= 0 ? Math.floor(n) : null;
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
+function avatarCell_(r, col) {
+  if (!col || col < 1) return null;
+  const v = String(r[col - 1] === undefined || r[col - 1] === null ? '' : r[col - 1]).trim();
+  const n = Number(v);
+  return v !== '' && isFinite(n) && n >= 0 ? Math.floor(n) : null;
+}
+
 function usersListFor_(sess) {
   const ut = table(TAB.users);
   const scopeCls = {};
   if (sess.leader && sess.leaderStage) classesList().forEach(c => { if (leaderCovers(sess, c.id)) scopeCls[c.id] = true; });
   const scopeTeachers = {};
   famTeachersList().forEach(x => { if (scopeCls[x.cls]) scopeTeachers[x.teacher] = true; });
+  const avCol = (function () { try { return avatarColIdx_(sheet(TAB.users), false); } catch (e) { return -1; } })();
   const attT2 = table(TAB.att);
   const actBy = {};
   attT2.data.forEach(r => { if (!r[0]) return; const nm = String(r[5] || '').split(' · ')[0]; if (!nm) return; const a2 = actBy[nm] = actBy[nm] || { marks: 0, last: '' }; a2.marks++; const d2 = isoDate(r[0]); if (d2 > a2.last) a2.last = d2; });
@@ -139,5 +181,6 @@ function usersListFor_(sess) {
     leader: String(r[11] || '') === 'نعم',
     leaderStage: String(r[12] || ''),
     leaderSex: String(r[13] || ''),
+    avatar: avatarCell_(r, avCol),
   }));
 }

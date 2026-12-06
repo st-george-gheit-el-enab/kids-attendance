@@ -24,6 +24,8 @@ import { FamilyPicker, IdTag } from '../../families/presentation/FamilyPicker';
 import type { SrvUser } from '../domain/permissions';
 import type { Kid } from '../../kids/domain/kid';
 import type { Session } from '../../auth/domain/session';
+import { Avatar } from '../../../core/avatars/Avatar';
+import { staffRole, staffSex } from '../../../core/avatars';
 
 /** Screen markup for "usersScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface UsersScreenProps {
@@ -301,7 +303,7 @@ export function UsersScreen(s: UsersScreenProps) {
         {usersMatched.slice((usersPgC - 1) * PAGE_SIZE, usersPgC * PAGE_SIZE).map(u => <div className="att-card" key={u.id} style={{ padding: 0, overflow: 'hidden' }}>
             <button type="button" onClick={() => { if (selKind === 'user') { if (userBulkOk(u)) selToggle(u.id); return; } setSelectedUser(u); }}
                 style={{ all: 'unset', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 12px', cursor: 'pointer', opacity: u.blocked ? .55 : 1, width: '100%', boxSizing: 'border-box', minWidth: 0 }}>
-                {selChk('user', u.id, userBulkOk(u))}<div className="att-avatar" style={{ flexShrink: 0, width: 38, height: 38, fontSize: 14, background: u.blocked ? 'var(--muted)' : (u.cls ? clsOf(u.cls).color : 'var(--navy)') }}>{u.name[lang][0]}</div>
+                {selChk('user', u.id, userBulkOk(u))}<Avatar name={u.name[lang]} role={staffRole(u)} sex={staffSex(u)} seed={String(u.staffId || u.id)} px={38} color={u.blocked ? 'var(--muted)' : (u.cls ? clsOf(u.cls).color : 'var(--navy)')} />
                 <div style={{ flex: 1, minWidth: 0, textAlign: 'start', overflowWrap: 'anywhere' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                         <div style={{ fontWeight: 700, fontSize: 14, minWidth: 0 }}>{u.name[lang]}</div>

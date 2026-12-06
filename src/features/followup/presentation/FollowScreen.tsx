@@ -18,6 +18,7 @@ import { FollowLogSheet } from './FollowLogSheet';
 import type { AddrRow, FuRow } from '../domain/followup';
 import type { Kid } from '../../kids/domain/kid';
 import type { FSec } from '../../attendance/domain/attendance';
+import { Avatar } from '../../../core/avatars/Avatar';
 
 /** Screen markup for "followScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface FollowScreenProps {
@@ -168,7 +169,7 @@ export function FollowScreen(s: FollowScreenProps) {
             const last = fuLastDone(k.id); const nxt = fuNextPlan(k.id);
             return <div className="att-card att-fu-card" key={k.id} onClick={fuSel !== null ? () => setFuSel(v => (v || []).includes(k.id) ? (v || []).filter(x => x !== k.id) : [...(v || []), k.id]) : () => setSelectedKid(k)} style={{ display: 'flex', flexDirection: 'column', gap: 8, cursor: 'pointer', ...(fuSel !== null ? { outline: fuSel.includes(k.id) ? '2px solid var(--orange)' : 'none' } : {}) }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div className="att-avatar" style={{ background: clsOf(k.cls).color, width: 34, height: 34, fontSize: 14 }}>{k.name[lang][0]}</div>
+                    <Avatar name={k.name[lang]} role="kid" sex={k.sex} seed={k.id} px={34} color={clsOf(k.cls).color} />
                     <div className="att-kidname" style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: 14.5 }}>{k.name[lang]}</div>
                         <div className="att-kidclass"><span className="att-dot" style={{ background: clsOf(k.cls).color, width: 7, height: 7 }} />{clsOf(k.cls).name[lang]}{k.streak >= alertThreshold ? (ar ? ` · غايب ${num(k.streak, lang)} مرات ورا بعض` : ` · missed ${k.streak} in a row`) : ''}</div>
