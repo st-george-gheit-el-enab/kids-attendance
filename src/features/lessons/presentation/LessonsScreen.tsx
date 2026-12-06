@@ -4,6 +4,7 @@ import { PdfView } from './PdfView';
 import { LessonsFilter } from './LessonsFilter';
 import { Sheet } from '../../../core/ui/Sheet';
 import { fmtT } from '../../schedule/presentation/Schedule';
+import { LoadingState } from '../../../core/ui/LoadingState';
 
 /**
  * تحضير الدروس — lesson preparation, on the real Sheet actions.
@@ -416,7 +417,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
 
         <div className="att-section-t" style={{ marginTop: 12 }}>{ar ? 'الأربع أسابيع الجاية' : 'The next four weeks'}</div>
         {!canPrep && <div className="att-card" style={{ marginBottom: 8 }}><div className="att-sub" style={{ margin: 0 }}>{ar ? 'حسابك مالوش صلاحية «تحضير الدروس». الأدمن يفعّلها من الإعدادات ← الصلاحيات.' : 'Your account does not hold the "Prepare lessons" permission. The admin switches it on in Settings → Permissions.'}</div></div>}
-        {loading && <div className="att-card">{ar ? 'بيحمّل...' : 'Loading...'}</div>}
+        {loading && <LoadingState lang={lang} />}
         {!loading && dates.map(d => {
             const l = lessonOn(d);
             return <div key={d} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, ...(l ? { borderColor: 'var(--green)' } : {}) }}>

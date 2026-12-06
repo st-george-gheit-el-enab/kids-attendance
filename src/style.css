@@ -206,6 +206,9 @@ body{margin:0;background:#FFF8EC;}
 .att-dark .att-mini-red{background:#5A3230;}
 .att-dark [style*="background: var(--a-off-bg)"]{background:#5A3230 !important; color:#FFB4A8 !important;}
 
+.att-loading{display:flex;align-items:center;justify-content:center;gap:10px;}
+.att-loading-plain{justify-content:flex-start;padding:6px 0;}
+.att-app.att-dark .att-loading .att-spinner{color:var(--orange,#F28C28);}
 .att-spinner{width:16px;height:16px;border:2.5px solid currentColor;border-top-color:transparent;border-radius:50%;display:inline-block;animation:attSpin .7s linear infinite;flex-shrink:0;}
 @keyframes attSpin{to{transform:rotate(360deg);}}
 .att-block{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(11,26,58,.42);animation:attFadeIn .2s ease-out;touch-action:none;overscroll-behavior:contain;}
