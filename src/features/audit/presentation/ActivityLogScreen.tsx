@@ -87,7 +87,7 @@ export function ActivityLogScreen({ lang, session, call, onBack }: ActivityLogPr
     const [quick, setQuick] = React.useState('7');
     const [open, setOpen] = React.useState<Row | null>(null);
     const reqRef = React.useRef(0);
-    const PAGE = 40;
+    const PAGE = 20;
 
     const load = React.useCallback(async (offset: number, append: boolean) => {
         const my = ++reqRef.current;
