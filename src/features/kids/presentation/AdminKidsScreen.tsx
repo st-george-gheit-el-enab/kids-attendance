@@ -24,6 +24,7 @@ import type { GuardAcct, Kid } from '../domain/kid';
 import type { FSec } from '../../attendance/domain/attendance';
 import type { Role, Session } from '../../auth/domain/session';
 import { Avatar } from '../../../core/avatars/Avatar';
+import { Txt } from '../../../core/ui/Txt';
 
 /** Screen markup for "adminKidsScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface AdminKidsScreenProps {
@@ -118,7 +119,7 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
             {kidAddOpen && <>
             {reqHint(lang)}
             <div className="att-sibbox" data-testid="kid-guard-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{ fontWeight: 800, fontSize: 14 }}>{t('guardWhoQ', lang)}</div>
+                <Txt  s={14} w={800}>{t('guardWhoQ', lang)}</Txt>
                 {<>
                     <div className="att-sub" style={{ margin: 0 }}>{t('guardWhoHint', lang)}</div>
                     <button type="button" className="att-mini att-mini-or" data-testid="kid-guard-open" onClick={() => setKidPickOpen(o => !o)}>{t('guardPickBtn', lang)}</button>
@@ -126,7 +127,7 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
                     {kidPickOpen && kidPickQ.trim() && (() => { const q2 = kidPickQ.trim().toLowerCase(); const qd2 = kidPickQ.trim().replace(/\D/g, ''); const rs = guardianAccts.filter(g => g.nameAr.indexOf(kidPickQ.trim()) !== -1 || g.nameEn.toLowerCase().indexOf(q2) !== -1 || g.email.indexOf(q2) !== -1 || g.phone.indexOf(kidPickQ.trim()) !== -1 || (!!qd2 && phoneNat(qd2) !== '' && phoneNat(g.phone).indexOf(phoneNat(qd2)) !== -1)).slice(0, 6); return <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                         {rs.length === 0 && <div className="att-sub" style={{ margin: 0 }}>{t('sibNoMatch', lang)}</div>}
                         {rs.map(g => <div key={g.email} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <div style={{ flex: 1, minWidth: 0, fontSize: 13.5 }}>{g.nameAr || g.nameEn}<div style={{ color: 'var(--muted)', fontSize: 12 }}>{g.kids.map(x => x.name).join(lang === 'ar' ? '، ' : ', ')}{g.phone ? ' · ' + g.phone : ''}</div></div>
+                            <Txt  s={13.5} style={{ flex: 1, minWidth: 0 }}>{g.nameAr || g.nameEn}<Txt  s={12} style={{ color: 'var(--muted)' }}>{g.kids.map(x => x.name).join(lang === 'ar' ? '، ' : ', ')}{g.phone ? ' · ' + g.phone : ''}</Txt></Txt>
                             <button type="button" className="att-mini att-mini-or" data-testid={'kid-guard-pick-' + g.email} onClick={() => { setKidGuardPick(g); setKidPickOpen(false); setKidPickQ(''); setKidForm({ ...kidForm, motherName: g.nameAr, motherNameEn: g.nameEn, motherPhone: g.phone, motherEmail: g.email }); }}>{t('guardUse', lang)}</button>
                         </div>)}
                     </div>; })()}
@@ -147,12 +148,12 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
             <div className="att-field"><label>{t('guardianEmailLbl', lang)}</label><input dir="ltr" style={{ textAlign: 'left' }} placeholder="marina.maged@gmail.com" value={kidForm.motherEmail} onChange={e => setKidForm({ ...kidForm, motherEmail: e.target.value })} />
             <div className="att-sub" data-testid="kid-login-hint" style={{ margin: '4px 0 0' }}>{lang === 'ar' ? (kidForm.motherEmail.trim() ? <>دخول ولي الأمر بالإيميل: <span dir="ltr">{kidForm.motherEmail.trim().toLowerCase()}</span></> : (loginPreview(kidForm.motherNameEn) ? <>لو سيبت الإيميل فاضي هيتعمل لوحده: <span dir="ltr">{loginPreview(kidForm.motherNameEn).replace(/\s+/g, '.') + '@gmail.com'}</span>، ولو محجوز هتتضاف أرقام قبل @</> : 'لو سيبت الإيميل فاضي هيتعمل لوحده من اسم ولي الأمر بالإنجليزي')) : (kidForm.motherEmail.trim() ? 'Guardian login: ' + kidForm.motherEmail.trim().toLowerCase() : 'Left empty, an email is generated from the guardian English name; digits are added if taken.')}{lang === 'ar' ? ' وكلمة السر بتتولد قوية وتظهر مرة واحدة بعد الحفظ، وبيغيرها أول مرة يدخل.' : ' A strong password is generated and shown once after saving; he changes it at first sign-in.'}</div></div>
             {kidEmailAsk && kidEmailAsk.ctx === 'add' && <div className="att-note" data-testid="email-ask" style={{ display: 'flex', flexDirection: 'column', gap: 8, border: '1.5px solid #E0A23B' }}>
-                <div style={{ fontWeight: 800 }}>{t('emailAskT', lang)}: <span dir="ltr">{kidEmailAsk.email}</span></div>
+                <Txt  w={800}>{t('emailAskT', lang)}: <span dir="ltr">{kidEmailAsk.email}</span></Txt>
                 {kidEmailAsk.owner && <>
-                    <div style={{ fontSize: 14 }}><b>{kidEmailAsk.owner.name}</b>{kidEmailAsk.owner.phone ? <span dir="ltr"> · {kidEmailAsk.owner.phone}</span> : null}</div>
-                    <div style={{ fontSize: 13, color: 'var(--muted)' }}>{t('emailAskKids', lang)}: {(kidEmailAsk.owner.kids || []).map((x: any) => x.name).join('، ') || '-'}</div>
+                    <Txt  s={14}><b>{kidEmailAsk.owner.name}</b>{kidEmailAsk.owner.phone ? <span dir="ltr"> · {kidEmailAsk.owner.phone}</span> : null}</Txt>
+                    <Txt  s={13} style={{ color: 'var(--muted)' }}>{t('emailAskKids', lang)}: {(kidEmailAsk.owner.kids || []).map((x: any) => x.name).join('، ') || '-'}</Txt>
                 </>}
-                <div style={{ fontSize: 14 }}>{t('emailAskQ', lang)}</div>
+                <Txt  s={14}>{t('emailAskQ', lang)}</Txt>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button type="button" data-testid="email-ask-yes" className="att-btn att-btn-orange" style={{ width: 'auto', padding: '9px 14px', fontSize: 13.5 }} disabled={kidBusy} onClick={() => doAddKid(true)}>{t('emailAskYes', lang)}</button>
                     <button type="button" data-testid="email-ask-no" className="att-mini att-mini-ghost" onClick={async () => {
@@ -172,9 +173,9 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
                     <button type="button" className="att-mini att-mini-ghost" data-testid="kid-guard-clear" onClick={() => setKidGuardPick(null)}>{t('guardPickedClear', lang)}</button>
                 </div>}
             {sibAskAdd && <div className="att-note" data-testid="sib-ask-add" style={{ display: 'flex', flexDirection: 'column', gap: 8, border: '1.5px dashed var(--orange)' }}>
-                <div style={{ fontWeight: 800 }}>{t('sibFoundT', lang)}</div>
-                <div style={{ fontSize: 14 }}><b>{sibAskAdd.name}</b> · {sibAskAdd.clsName}{sibAskAdd.age ? ` · ${sibAskAdd.age}` : ''}</div>
-                <div style={{ fontSize: 13, color: 'var(--muted)' }}>{t('sibFoundQ', lang)}</div>
+                <Txt  w={800}>{t('sibFoundT', lang)}</Txt>
+                <Txt  s={14}><b>{sibAskAdd.name}</b> · {sibAskAdd.clsName}{sibAskAdd.age ? ` · ${sibAskAdd.age}` : ''}</Txt>
+                <Txt  s={13} style={{ color: 'var(--muted)' }}>{t('sibFoundQ', lang)}</Txt>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button type="button" data-testid="sib-ask-add-yes" className="att-btn att-btn-orange" style={{ width: 'auto', padding: '9px 14px', fontSize: 13.5 }} onClick={() => { const m = sibAskAdd; setSibAskAdd(null); sibSkipAddRef.current = true; const k0: any = kids.find(x => x.id === m.code) || {}; const nf = { ...kidForm, motherEmail: m.email || k0.guardianEmail || kidForm.motherEmail, motherName: m.gname || kidForm.motherName, motherNameEn: m.gnameEn || k0.guardianNameEn || kidForm.motherNameEn, motherPhone: m.phone || k0.phone || kidForm.motherPhone }; setKidForm(nf); sibLinkedRef.current = true; }}>{t('sibLinkThem', lang)}</button>
                     <button type="button" data-testid="sib-ask-add-no" className="att-mini att-mini-ghost" onClick={() => { setSibAskAdd(null); sibSkipAddRef.current = true; submitKidForm(); }}>{t('sibKeepSep', lang)}</button>
@@ -182,10 +183,10 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
             </div>}
             <button type="button" data-testid="kid-add-btn" className="att-btn att-btn-orange" disabled={kidBusy} style={kidBusy ? { opacity: 0.6 } : {}} onClick={submitKidForm}>{I.plus}{kidBusy ? t('saving', lang) : t('addKidTitle', lang)}</button>
             {kidDone && <div className="att-note" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div style={{ fontWeight: 800, color: 'var(--green)' }}>{kidDone.linked ? t('emailLinkedNote', lang) : t('parentAutoNote', lang)}</div>
-                <div dir="ltr" style={{ textAlign: 'left', fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}><span>{lang === 'ar' ? 'الإيميل' : 'email'}: <b>{kidDone.username}</b></span><button {...copyBtnProps(() => String(kidDone.username || ''), lang, 'kid-email-copy', 'نسخ الإيميل')}>{t('copy', lang)}</button></div>
-                {!kidDone.linked && <div dir="ltr" style={{ textAlign: 'left', fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}><span>pass: <b>{kidDone.password}</b></span><button {...copyBtnProps(() => String(kidDone.password || ''), lang, 'kid-pass-copy', 'نسخ الباسورد')}>{t('copy', lang)}</button></div>}
-                {!kidDone.linked && <div style={{ fontSize: 12, opacity: .8 }}>{t('createdNote', lang)}</div>}
+                <Txt  w={800} style={{ color: 'var(--green)' }}>{kidDone.linked ? t('emailLinkedNote', lang) : t('parentAutoNote', lang)}</Txt>
+                <Txt dir="ltr"  s={14} style={{ textAlign: 'left', display: 'flex', alignItems: 'center', gap: 8 }}><span>{lang === 'ar' ? 'الإيميل' : 'email'}: <b>{kidDone.username}</b></span><button {...copyBtnProps(() => String(kidDone.username || ''), lang, 'kid-email-copy', 'نسخ الإيميل')}>{t('copy', lang)}</button></Txt>
+                {!kidDone.linked && <Txt dir="ltr"  s={14} style={{ textAlign: 'left', display: 'flex', alignItems: 'center', gap: 8 }}><span>pass: <b>{kidDone.password}</b></span><button {...copyBtnProps(() => String(kidDone.password || ''), lang, 'kid-pass-copy', 'نسخ الباسورد')}>{t('copy', lang)}</button></Txt>}
+                {!kidDone.linked && <Txt  s={12} style={{ opacity: .8 }}>{t('createdNote', lang)}</Txt>}
                 <button type="button" data-testid="kid-done-close" className="att-mini att-mini-ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setKidDone(null)}>{t('close', lang)}</button>
             </div>}
             </>}
@@ -197,16 +198,16 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
             {role === 'admin' && <button type="button" className="att-iconbtn" data-testid="kids-more" style={{ width: 46, height: 'auto', fontSize: 22, fontWeight: 800 }} aria-label={lang === 'ar' ? 'المزيد' : 'More'} onClick={() => setKidsMenu(v => !v)}>⋯</button>}
             {kidsMenu && <div className="att-popmenu" onClick={e => e.stopPropagation()}>
                 <button type="button" className="att-popitem red" disabled={selKind === 'kid' || adminKidsFiltered.length === 0} onClick={() => { setKidsMenu(false); setBulkTxt(''); setBulkProg({ done: 0, total: 0, failed: false }); setBulkOpen(true); }}>{I.trash}{lang === 'ar' ? `حذف كل الأطفال المعروضين (${num(adminKidsFiltered.length, lang)})` : `Delete all listed kids (${adminKidsFiltered.length})`}</button>
-                <div className="att-sub" style={{ margin: '4px 6px 2px', fontSize: 12 }}>{lang === 'ar' ? 'هيطلب منك تكتب العدد للتأكيد.' : 'You will be asked to type the count to confirm.'}</div>
+                <Txt className="att-sub"  s={12} style={{ margin: '4px 6px 2px' }}>{lang === 'ar' ? 'هيطلب منك تكتب العدد للتأكيد.' : 'You will be asked to type the count to confirm.'}</Txt>
             </div>}
         </div>
         {role === 'admin' && !!session && selBar('kid', adminKidsFiltered.map(k => k.id))}
         {bulkOpen && <Sheet onClose={() => { if (!bulkRun) setBulkOpen(false); }}>
-            <div className="att-title" style={{ fontSize: 16 }}>{lang === 'ar' ? 'حذف جماعي للأطفال' : 'Bulk delete kids'}</div>
+            <Txt className="att-title"  s={16}>{lang === 'ar' ? 'حذف جماعي للأطفال' : 'Bulk delete kids'}</Txt>
             <div className="att-card" style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 4, border: '2px solid var(--red)' }}>
                 <div className="att-sub">{lang === 'ar' ? 'النطاق اللي هيتحذف' : 'Scope to be deleted'}</div>
-                <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--title)' }}>{bulkScopeName}{kidsQ.trim() ? (lang === 'ar' ? ` · بحث: «${kidsQ.trim()}»` : ` · search: '${kidsQ.trim()}'`) : ''}</div>
-                <div style={{ fontWeight: 800, fontSize: 22, color: 'var(--red)' }}>{lang === 'ar' ? `${num(adminKidsFiltered.length, lang)} طفل` : `${adminKidsFiltered.length} kids`}</div>
+                <Txt  s={16} w={800} style={{ color: 'var(--title)' }}>{bulkScopeName}{kidsQ.trim() ? (lang === 'ar' ? ` · بحث: «${kidsQ.trim()}»` : ` · search: '${kidsQ.trim()}'`) : ''}</Txt>
+                <Txt  s={22} w={800} style={{ color: 'var(--red)' }}>{lang === 'ar' ? `${num(adminKidsFiltered.length, lang)} طفل` : `${adminKidsFiltered.length} kids`}</Txt>
                 <div className="att-sub">{adminKidsFiltered.slice(0, 5).map(k => k.name[lang]).join('، ')}{adminKidsFiltered.length > 5 ? (lang === 'ar' ? ` و${num(adminKidsFiltered.length - 5, lang)} آخرين` : ` and ${adminKidsFiltered.length - 5} more`) : ''}</div>
             </div>
             <div className="att-banner" style={{ background: 'color-mix(in srgb, var(--red) 16%, var(--bg))', borderColor: 'var(--red)', color: 'var(--title)' }}>{I.warn}<div style={{ flex: 1 }}>{lang === 'ar'
@@ -225,8 +226,8 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
                 style={{ all: 'unset', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 12px', cursor: 'pointer', width: '100%', boxSizing: 'border-box', minWidth: 0 }}>
                 {selChk('kid', k.id)}<Avatar name={k.name[lang]} role="kid" stage={String(((clsOf(k.cls) as any) || {}).stage || '')} sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={38} color={clsOf(k.cls).color} />
                 <div style={{ flex: 1, minWidth: 0, textAlign: 'start' }}>
-                    <div style={{ fontWeight: 700, fontSize: 14 }}>{k.name[lang]}<IdTag id={k.id} /></div>
-                    <div style={{ fontSize: 11, color: 'var(--muted)' }}>{clsOf(k.cls).name[lang]} · {genderKey(k.sex) ? t(genderKey(k.sex) === 'm' ? 'sexKidBoy' : 'sexKidGirl', lang) : (lang === 'ar' ? 'النوع غير محدد' : 'Gender not set')} · {t('ageLbl', lang)}: {ageLabel(k.bdayIso, cairoTodayIso(), lang, n => num(n, lang))}</div>
+                    <Txt  s={14} w={700}>{k.name[lang]}<IdTag id={k.id} /></Txt>
+                    <Txt  s={11} style={{ color: 'var(--muted)' }}>{clsOf(k.cls).name[lang]} · {genderKey(k.sex) ? t(genderKey(k.sex) === 'm' ? 'sexKidBoy' : 'sexKidGirl', lang) : (lang === 'ar' ? 'النوع غير محدد' : 'Gender not set')} · {t('ageLbl', lang)}: {ageLabel(k.bdayIso, cairoTodayIso(), lang, n => num(n, lang))}</Txt>
                 </div>
                 {selKind !== 'kid' && <span className="att-mini att-mini-ghost" onClick={e => { e.stopPropagation(); setEditKidId(editKidId === k.id ? null : k.id); setKidDraft({ sex: k.sex || '', name: k.name.ar, nameEn: k.nameEnMissing ? '' : k.name.en, motherDob: k.motherDob || '', cls: k.cls, birthday: k.bdayIso || '', guardianName: k.guardian?.[lang] || '', guardianNameEn: k.guardianNameEn || '', guardianEmail: k.guardianEmail || '', guardianPhone: k.phone || '', motherName: k.motherName || '', motherPhone: k.motherPhone || '', kidPhone: k.kidPhone || '' }); }}>{I.pencil}</span>}
                 {selKind !== 'kid' && <span className="att-mini att-mini-red" role="button" aria-label={t('delKid', lang)} data-testid={'kid-del-' + k.id} onClick={e => { e.stopPropagation(); setConfirmDel({ kind: 'kid', id: k.id, name: k.name[lang] }); }}>{I.trash}</span>}
@@ -242,12 +243,12 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
                 <div className="att-field"><label>{t('guardianEnLbl', lang)}</label><input dir="ltr" style={{ textAlign: 'left' }} value={kidDraft.guardianNameEn || ''} onChange={e => setKidDraft({ ...kidDraft, guardianNameEn: e.target.value })} /></div>
                 <div className="att-field"><label>{t('guardianEmailLbl', lang)}</label><input data-testid="kid-edit-email" dir="ltr" style={{ textAlign: 'left' }} value={kidDraft.guardianEmail || ''} onChange={e => setKidDraft({ ...kidDraft, guardianEmail: e.target.value })} />
                 {kidEmailAsk && kidEmailAsk.ctx === 'edit' && kidEmailAsk.kidId === k.id && <div className="att-note" data-testid="email-ask-edit" style={{ display: 'flex', flexDirection: 'column', gap: 8, border: '1.5px solid #E0A23B', marginTop: 6 }}>
-                    <div style={{ fontWeight: 800 }}>{t('emailAskT', lang)}: <span dir="ltr">{kidEmailAsk.email}</span></div>
+                    <Txt  w={800}>{t('emailAskT', lang)}: <span dir="ltr">{kidEmailAsk.email}</span></Txt>
                     {kidEmailAsk.owner && <>
-                        <div style={{ fontSize: 14 }}><b>{kidEmailAsk.owner.name}</b>{kidEmailAsk.owner.phone ? <span dir="ltr"> · {kidEmailAsk.owner.phone}</span> : null}</div>
-                        <div style={{ fontSize: 13, color: 'var(--muted)' }}>{t('emailAskKids', lang)}: {(kidEmailAsk.owner.kids || []).map((x: any) => x.name).join('، ') || '-'}</div>
+                        <Txt  s={14}><b>{kidEmailAsk.owner.name}</b>{kidEmailAsk.owner.phone ? <span dir="ltr"> · {kidEmailAsk.owner.phone}</span> : null}</Txt>
+                        <Txt  s={13} style={{ color: 'var(--muted)' }}>{t('emailAskKids', lang)}: {(kidEmailAsk.owner.kids || []).map((x: any) => x.name).join('، ') || '-'}</Txt>
                     </>}
-                    <div style={{ fontSize: 14 }}>{t('emailAskQ', lang)}</div>
+                    <Txt  s={14}>{t('emailAskQ', lang)}</Txt>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         <button type="button" data-testid="email-ask-edit-yes" className="att-btn att-btn-orange" style={{ width: 'auto', padding: '9px 14px', fontSize: 13.5 }} onClick={() => doSaveKid(k)}>{t('emailAskYes', lang)}</button>
                         <button type="button" data-testid="email-ask-edit-no" className="att-mini att-mini-ghost" onClick={async () => {
@@ -262,7 +263,7 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
                 </div>}</div>
 
                 {session && role !== 'parent' && (role === 'admin' || !!session?.perms?.['siblings']) && <div className="att-sibbox" data-testid="sib-edit-box" style={{ display: 'flex', flexDirection: 'column', gap: 8, color: 'var(--title)' }}>
-                    <div style={{ fontWeight: 800, fontSize: 13.5 }}>{t('kidSiblings', lang)}</div>
+                    <Txt  s={13.5} w={800}>{t('kidSiblings', lang)}</Txt>
                     {(k.siblings || []).length === 0 && <div className="att-sub" style={{ margin: 0 }}>{t('noSiblings', lang)}</div>}
                     {(k.siblings || []).map(s2 => <div key={s2.code} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <button type="button" data-testid={'sib-edit-open-' + s2.code} className="att-mini att-mini-ghost" style={{ flex: 1, textAlign: 'start' }} onClick={() => { const k2 = kids.find(x => x.id === s2.code); if (!k2) return; setEditKidId(k2.id); setSibPickId(null); setKidDraft({ sex: k2.sex || '', name: k2.name.ar, nameEn: k2.nameEnMissing ? '' : k2.name.en, motherDob: k2.motherDob || '', cls: k2.cls, birthday: k2.bdayIso || '', guardianName: k2.guardian?.[lang] || '', guardianNameEn: k2.guardianNameEn || '', guardianEmail: k2.guardianEmail || '', guardianPhone: k2.phone || '', motherName: k2.motherName || '', motherPhone: k2.motherPhone || '', kidPhone: k2.kidPhone || '' }); }}>{s2.name}</button>
@@ -278,7 +279,7 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
                             <div className="att-field" style={{ margin: 0 }}><input data-testid="sib-edit-search" placeholder={t('guardSearchPh', lang)} value={sibPickQ} onChange={e => setSibPickQ(e.target.value)} /></div>
                             {glist.length === 0 && <div className="att-sub" style={{ margin: 0 }}>{t('sibNoMatch', lang)}</div>}
                             {glist.map(g => <div key={g.email} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <div style={{ flex: 1, minWidth: 0, fontSize: 13.5 }}>{g.nameAr}<div style={{ color: 'var(--muted)', fontSize: 12 }}><span dir="ltr">{g.email}</span> · {t('guardOnAccount', lang)}: {g.kids.map(x => x.name).join('، ')}</div></div>
+                                <Txt  s={13.5} style={{ flex: 1, minWidth: 0 }}>{g.nameAr}<Txt  s={12} style={{ color: 'var(--muted)' }}><span dir="ltr">{g.email}</span> · {t('guardOnAccount', lang)}: {g.kids.map(x => x.name).join('، ')}</Txt></Txt>
                                 <button type="button" data-testid={'sib-edit-pick-' + g.email} className="att-mini att-mini-or" disabled={moveBusy} onClick={() => { setSibPickId(null); setSibPickQ(''); moveKidGuardian(k, g.email); }}>{t('moveGuardianHere', lang)}</button>
                             </div>)}
                         </div>;
@@ -290,9 +291,9 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
                 <div className="att-field"><label>{t('kidPh', lang)}</label><PhoneField lang={lang} value={kidDraft.kidPhone} onChange={v => setKidDraft({ ...kidDraft, kidPhone: v })} testId="draft-self" /></div>
                 <AddrEditor kid={k} lang={lang} addr={addrs.find(a => a.kid === k.id) || null} canEdit={true} onAddr={addrSave} />
                 {sibAskEdit && sibAskEdit.kid === k.id && <div className="att-note" data-testid="sib-ask-edit" style={{ display: 'flex', flexDirection: 'column', gap: 8, border: '1.5px dashed var(--orange)' }}>
-                    <div style={{ fontWeight: 800 }}>{t('sibFoundT', lang)}</div>
-                    <div style={{ fontSize: 14 }}><b>{sibAskEdit.m.name}</b> · {sibAskEdit.m.clsName}{sibAskEdit.m.age ? ` · ${sibAskEdit.m.age}` : ''}</div>
-                    <div style={{ fontSize: 13, color: 'var(--muted)' }}>{t('sibFoundQ', lang)}</div>
+                    <Txt  w={800}>{t('sibFoundT', lang)}</Txt>
+                    <Txt  s={14}><b>{sibAskEdit.m.name}</b> · {sibAskEdit.m.clsName}{sibAskEdit.m.age ? ` · ${sibAskEdit.m.age}` : ''}</Txt>
+                    <Txt  s={13} style={{ color: 'var(--muted)' }}>{t('sibFoundQ', lang)}</Txt>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         <button type="button" data-testid="sib-ask-edit-yes" className="att-btn att-btn-orange" style={{ width: 'auto', padding: '9px 14px', fontSize: 13.5 }} onClick={() => { const m = sibAskEdit.m; const k0: any = kids.find(x => x.id === m.code) || {}; setSibAskEdit(null); setKidDraft({ ...kidDraft, guardianEmail: m.email || k0.guardianEmail || kidDraft.guardianEmail, guardianName: m.gname || kidDraft.guardianName, guardianNameEn: m.gnameEn || k0.guardianNameEn || kidDraft.guardianNameEn, guardianPhone: m.phone || k0.phone || kidDraft.guardianPhone }); doSaveKid(k); }}>{t('sibLinkThem', lang)}</button>
                         <button type="button" data-testid="sib-ask-edit-no" className="att-mini att-mini-ghost" onClick={() => { setSibAskEdit(null); doSaveKid(k); }}>{t('sibKeepSep', lang)}</button>
@@ -301,8 +302,8 @@ export function AdminKidsScreen(s: AdminKidsScreenProps) {
                 <div className="att-coinrow">
                     <span className="att-coin-disc" style={{ width: 34, height: 34, borderRadius: '50%', background: 'linear-gradient(135deg,#F6A93B,#E07F10)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0 }}>{I.coin}</span>
                     <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted)' }}>{t('coinsBalanceLbl', lang)}</span>
-                        <span style={{ fontSize: 18, fontWeight: 800, color: 'var(--title)', lineHeight: 1.1 }}>{num(k.coins || 0, lang)} <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>{t('coinsLbl', lang)}</span></span>
+                        <Txt as="span"  s={11} w={600} style={{ color: 'var(--muted)' }}>{t('coinsBalanceLbl', lang)}</Txt>
+                        <Txt as="span"  s={18} w={800} style={{ color: 'var(--title)', lineHeight: 1.1 }}>{num(k.coins || 0, lang)} <Txt as="span"  s={12} w={700} style={{ color: 'var(--muted)' }}>{t('coinsLbl', lang)}</Txt></Txt>
                     </div>
                     <button type="button" className="att-btn att-btn-orange" style={{ padding: '10px 14px', fontSize: 13.5, width: 'auto', flex: '0 0 auto', whiteSpace: 'nowrap' }} onClick={() => setSelectedKid(k)}>{t('coinsManageB', lang)}</button>
                 </div>
