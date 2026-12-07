@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { confirm } from '../../../core/ui/Confirm';
 import { Btn } from '../../../core/ui/Btn';
 import { Snack } from '../../../core/ui/Snack';
+import { Txt } from '../../../core/ui/Txt';
 
 // Parents' files: staff upload photos/PDFs for a child or a family, parents download theirs.
 // Everything is optional. Files live in a private Drive folder owned by the app owner;
@@ -52,7 +53,7 @@ export async function saveFile(call: Call, id: string): Promise<boolean> {
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     return true;
 }
-const Ico: React.FC<{ m: string }> = ({ m }) => <span aria-hidden="true" style={{ flex: 'none', width: 34, height: 34, borderRadius: 10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(242,140,40,.14)', color: 'var(--orange)', fontSize: 11, fontWeight: 900 }}>{isImg(m) ? 'IMG' : /pdf/.test(m) ? 'PDF' : /audio/.test(m) ? 'MP3' : 'DOC'}</span>;
+const Ico: React.FC<{ m: string }> = ({ m }) => <Txt as="span" aria-hidden="true"  s={11} w={900} style={{ flex: 'none', width: 34, height: 34, borderRadius: 10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(242,140,40,.14)', color: 'var(--orange)' }}>{isImg(m) ? 'IMG' : /pdf/.test(m) ? 'PDF' : /audio/.test(m) ? 'MP3' : 'DOC'}</Txt>;
 
 // ---------------- Staff: day-log composer + history ----------------
 export const FilesStaff: React.FC<{ lang: Lang; call: Call; date: string; kids: KidL[]; classes: ClsL[]; admin: boolean; onPickDate?: (d: string) => void }> = ({ lang, call, date, kids, classes, admin, onPickDate }) => {
@@ -85,13 +86,13 @@ export const FilesStaff: React.FC<{ lang: Lang; call: Call; date: string; kids: 
     const del = async (x: FRow) => { if (!(await confirm({ msg: L(lang, 'تحذف الملف ده؟', 'Delete this file?'), danger: true, confirmLabel: L(lang, 'امسح', 'Delete') }))) return; const r = await call('fileDel', { id: x.id }); if (r && r.ok) load(); };
     const dayList = Object.keys(days).sort().reverse().slice(0, 14);
     return <div className="att-card" data-testid="files-staff" style={card}>
-        <div className="att-title" style={{ fontSize: 16 }}>{L(lang, 'اللي اتحفظ اليوم ده (ملفات)', 'Saved today (files)')}</div>
+        <Txt className="att-title"  s={16}>{L(lang, 'اللي اتحفظ اليوم ده (ملفات)', 'Saved today (files)')}</Txt>
         <div style={{ borderTop: '1px solid var(--line, #E3E8F0)', paddingTop: 10 }}>
             
             {rows == null ? <div style={sub}>…</div> : rows.length === 0 ? <div className="att-empty" data-testid="att-empty"><span className="att-empty-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M3 9h18M3 15h18M9 3v18M15 3v18" /></svg></span><div>{L(lang, 'مفيش ملفات في اليوم ده', 'No files on this day')}</div></div> : rows.map(x => <div key={x.id} style={{ padding: '10px 0', borderTop: '1px solid var(--line, #E3E8F0)', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <Ico m={x.mime} />
-                    <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 13.5, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', unicodeBidi: 'plaintext' }}>{x.name}</div><div style={sub}>{nameOf(x)} · {sizeTxt(x.size, lang)} · {x.by}</div></div>
+                    <div style={{ flex: 1, minWidth: 0 }}><Txt  s={13.5} w={800} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', unicodeBidi: 'plaintext' }}>{x.name}</Txt><div style={sub}>{nameOf(x)} · {sizeTxt(x.size, lang)} · {x.by}</div></div>
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {!x.vis && <Btn variant="pill" accent="#2E9E6B" onClick={() => toggle(x)}>{L(lang, 'مخفي (قديم) · إظهار للأهل', 'Hidden (old) · show to parents')}</Btn>}
@@ -100,7 +101,7 @@ export const FilesStaff: React.FC<{ lang: Lang; call: Call; date: string; kids: 
                 </div>
             </div>)}
         </div>
-        {dayList.length > 0 && onPickDate && <div><div style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>{L(lang, 'أيام فيها ملفات', 'Days with files')}</div><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{dayList.map(d => <Btn key={d} on={d === date} variant="pill" onClick={() => onPickDate(d)}>{nd(d.slice(8, 10) + '/' + d.slice(5, 7), lang)} · {nd(days[d], lang)}</Btn>)}</div></div>}
+        {dayList.length > 0 && onPickDate && <div><Txt  s={12} w={800} style={{ marginBottom: 6 }}>{L(lang, 'أيام فيها ملفات', 'Days with files')}</Txt><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{dayList.map(d => <Btn key={d} on={d === date} variant="pill" onClick={() => onPickDate(d)}>{nd(d.slice(8, 10) + '/' + d.slice(5, 7), lang)} · {nd(days[d], lang)}</Btn>)}</div></div>}
     </div>;
 };
 
@@ -174,7 +175,7 @@ export const DayCompose: React.FC<{
     };
     const chip = (on: boolean) => on ? 'att-chip on' : 'att-chip';
     const countLine = (n: number, total: number, clear: () => void, all: () => void) => <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <span style={{ fontSize: 12.5, fontWeight: 800, color: n ? 'var(--orange)' : 'var(--muted)' }}>{n ? L(lang, `مختار: ${nm(n)}`, `Selected: ${n}`) : L(lang, 'مفيش اختيار (= الكل)', 'Nothing selected (= all)')}</span>
+        <Txt as="span"  s={12.5} w={800} style={{ color: n ? 'var(--orange)' : 'var(--muted)' }}>{n ? L(lang, `مختار: ${nm(n)}`, `Selected: ${n}`) : L(lang, 'مفيش اختيار (= الكل)', 'Nothing selected (= all)')}</Txt>
         <span style={{ display: 'flex', gap: 6 }}><button type="button" className="att-mini att-mini-ghost" onClick={all}>{L(lang, 'تحديد الكل', 'Select all')}</button><button type="button" className="att-mini att-mini-ghost" onClick={clear}>{L(lang, 'مسح', 'Clear')}</button></span>
     </div>;
     // Step 1 (stages) is only drawn when the user covers more than one stage, so the
@@ -182,7 +183,7 @@ export const DayCompose: React.FC<{
     const stepN = (n: number) => stageOpts.length > 1 ? n : n - 1;
     const sexSeg: Array<['' | 'ولاد' | 'بنات', string]> = [['', L(lang, 'الاتنين', 'Both')], ['ولاد', L(lang, 'أولاد', 'Boys')], ['بنات', L(lang, 'بنات', 'Girls')]];
     return <div className="att-card" data-testid="day-compose" style={cardDt}>
-        <div><div className="att-title" style={{ fontSize: 16 }}>{L(lang, 'ملاحظة وملفات للأهل', 'Note and files for parents')}</div>
+        <div><Txt className="att-title"  s={16}>{L(lang, 'ملاحظة وملفات للأهل', 'Note and files for parents')}</Txt>
             <div style={sub}>{L(lang, 'اكتب ملاحظة أو ارفع ملفات أو الاتنين. الأهل بيشوفوا كل حاجة دايمًا.', 'Write a note, upload files, or both. Parents always see everything.')}</div></div>
         {stageOpts.length > 1 && <><div style={lbl}>{L(lang, '1. المراحل (تقدر تختار أكتر من مرحلة)', '1. Stages (pick one or more)')}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }} data-testid="dc-stages">{stageOpts.map(s => <button key={s.ar} type="button" className={chip(filter.stages.indexOf(s.ar) !== -1)} onClick={() => setFilter({ ...filter, stages: toggleIn(filter.stages, s.ar), years: [], fams: [] })}>{filter.stages.indexOf(s.ar) !== -1 ? '✓ ' : ''}{s.label}</button>)}</div>
@@ -203,13 +204,13 @@ export const DayCompose: React.FC<{
         <div style={lbl}>{L(lang, stepN(4) + '. الملفات (اختياري)', stepN(4) + '. Files (optional)')}</div>
         <input ref={inp} type="file" multiple accept={ACCEPT} onChange={e => pickFiles(e.target.files)} style={{ display: 'none' }} data-testid="files-input" />
         <Btn variant="pill" style={{ borderStyle: 'dashed', padding: '14px 12px', borderRadius: 14 }} onClick={() => inp.current && inp.current.click()}>{L(lang, '+ اختار صور أو ملفات (لحد 8)', '+ Choose photos or files (up to 8)')}</Btn>
-        {files.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{files.map((f, i) => <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}><Ico m={f.type} /><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', unicodeBidi: 'plaintext' }}>{f.name}</span><span style={sub}>{sizeTxt(f.size, lang)}</span><Btn variant="pill" onClick={() => setFiles(files.filter((_, j) => j !== i))}>{L(lang, 'إزالة', 'Remove')}</Btn></div>)}
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 700 }}><input type="checkbox" checked={kidMode} onChange={e => setKidMode(e.target.checked)} style={{ width: 18, height: 18 }} data-testid="dc-kidmode" />{L(lang, 'الملفات لأطفال محددين بدل الأسرة كلها', 'Files for specific kids instead of the whole family')}</label>
+        {files.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{files.map((f, i) => <Txt key={i}  s={13} style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Ico m={f.type} /><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', unicodeBidi: 'plaintext' }}>{f.name}</span><span style={sub}>{sizeTxt(f.size, lang)}</span><Btn variant="pill" onClick={() => setFiles(files.filter((_, j) => j !== i))}>{L(lang, 'إزالة', 'Remove')}</Btn></Txt>)}
+            <Txt as="label"  s={12.5} w={700} style={{ display: 'flex', alignItems: 'center', gap: 8 }}><input type="checkbox" checked={kidMode} onChange={e => setKidMode(e.target.checked)} style={{ width: 18, height: 18 }} data-testid="dc-kidmode" />{L(lang, 'الملفات لأطفال محددين بدل الأسرة كلها', 'Files for specific kids instead of the whole family')}</Txt>
             {kidMode && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }} data-testid="dc-kids">{poolKids.map(k => <button key={k.id} type="button" className={chip(kidSel.indexOf(k.id) !== -1)} onClick={() => setKidSel(toggleIn(kidSel, k.id))}>{kidSel.indexOf(k.id) !== -1 ? '✓ ' : ''}{k.name[lang]}</button>)}</div>}
         </div>}
         <button type="button" className="att-savebtn" data-testid="dc-save" disabled={!ready} onClick={save}>{busy || (picked.length ? L(lang, `حفظ لـ ${cntTxt(picked.length)}`, `Save for ${cntTxt(picked.length)}`) : L(lang, 'حفظ', 'Save'))}</button>
         <div style={{ ...sub, textAlign: 'center' }}>{L(lang, 'ملاحظة بس؟ ملفات بس؟ أو الاتنين؟ كله شغال.', 'Only a note, only files, or both all work.')}</div>
-        {msg && <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--title)' }} role="status" data-testid="dc-msg">{msg}</div>}
+        {msg && <Txt  s={12.5} w={700} style={{ color: 'var(--title)' }}>{msg}</Txt>}
     </div>;
 };
 
@@ -227,18 +228,18 @@ export const FilesParent: React.FC<{ lang: Lang; call: Call; kidName: string }> 
     const dlAll = async (fs: FRow[]) => { for (let i = 0; i < fs.length; i++) { setBusy(fs[i].id); await saveFile(call, fs[i].id); await new Promise(r => setTimeout(r, 500)); } setBusy(''); };
     return <div className="att-card" data-testid="files-parent" style={card}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div className="att-title" style={{ fontSize: 16, flex: 1 }}>{L(lang, 'ملفات ' + kidName, 'Files for ' + kidName)}</div>
+            <Txt className="att-title"  s={16} style={{ flex: 1 }}>{L(lang, 'ملفات ' + kidName, 'Files for ' + kidName)}</Txt>
             <Btn variant="pill" disabled={!!busy} onClick={() => dlAll(list)}>{L(lang, 'نزّل الكل', 'Download all')}</Btn>
         </div>
         {fresh.length > 0 && <div style={{ background: 'rgba(242,140,40,.14)', border: '1px solid var(--orange)', borderRadius: 12, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ flex: 1, fontSize: 13, fontWeight: 800 }}>{L(lang, `جديد لـ ${kidName}: ${nd(fresh.length, lang)} ملف`, `New for ${kidName}: ${fresh.length} file(s)`)}</div>
+            <Txt  s={13} w={800} style={{ flex: 1 }}>{L(lang, `جديد لـ ${kidName}: ${nd(fresh.length, lang)} ملف`, `New for ${kidName}: ${fresh.length} file(s)`)}</Txt>
             <Btn variant="pill" onClick={markSeen}>{L(lang, 'تمام', 'OK')}</Btn>
         </div>}
         {Object.keys(groups).map(d => <div key={d}>
-            <div style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--muted)', marginBottom: 4 }}>{dTxt(d, lang)}</div>
+            <Txt  s={12.5} w={800} style={{ color: 'var(--muted)', marginBottom: 4 }}>{dTxt(d, lang)}</Txt>
             {groups[d].map(x => <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: '1px solid var(--line, #E3E8F0)' }}>
                 <Ico m={x.mime} />
-                <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 13.5, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', unicodeBidi: 'plaintext' }}>{x.name}{x.at > seen ? <span style={{ marginInlineStart: 6, fontSize: 10.5, color: 'var(--orange)' }}>{L(lang, 'جديد', 'NEW')}</span> : null}</div><div style={sub}>{x.kind === 'family' ? L(lang, 'لكل الأسرة', 'For the whole family') : L(lang, 'ليه لوحده', 'Just for your child')} · {sizeTxt(x.size, lang)}</div></div>
+                <div style={{ flex: 1, minWidth: 0 }}><Txt  s={13.5} w={800} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', unicodeBidi: 'plaintext' }}>{x.name}{x.at > seen ? <Txt as="span"  s={10.5} style={{ marginInlineStart: 6, color: 'var(--orange)' }}>{L(lang, 'جديد', 'NEW')}</Txt> : null}</Txt><div style={sub}>{x.kind === 'family' ? L(lang, 'لكل الأسرة', 'For the whole family') : L(lang, 'ليه لوحده', 'Just for your child')} · {sizeTxt(x.size, lang)}</div></div>
                 <Btn variant="pill" disabled={busy === x.id} onClick={() => dl(x)}>{busy === x.id ? '…' : L(lang, 'نزّل', 'Download')}</Btn>
             </div>)}
         </div>)}
@@ -281,7 +282,7 @@ export const FilesAdmin: React.FC<{ lang: Lang; call: Call }> = ({ lang, call })
     const shorter = valid && months < cur;
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }} data-testid="files-admin">
         <div className="att-card" style={card}>
-            <div className="att-title" style={{ fontSize: 16 }}>{L(lang, 'مدة حفظ الملفات', 'How long files are kept')}</div>
+            <Txt className="att-title"  s={16}>{L(lang, 'مدة حفظ الملفات', 'How long files are kept')}</Txt>
             <div style={sub}>{L(lang, 'دلوقتي بنحتفظ بالملفات: ', 'Right now files are kept for: ')}<b>{info ? mTxt(cur) : '—'}</b></div>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'nowrap' }}>
                 <div style={{ flex: '0 0 84px', width: 84 }}><input className="sch-in" data-testid="ret-num" type="text" inputMode="numeric" pattern="[0-9]*" value={info || touched ? num : ''} placeholder="—" onChange={e => { setTouched(true); setNum(e.target.value.replace(/[^0-9]/g, '').slice(0, 3)); setAsk(false); }} style={{ width: '100%', minWidth: 0, textAlign: 'center' }} aria-label={L(lang, 'المدة', 'Length')} /></div>
@@ -290,19 +291,19 @@ export const FilesAdmin: React.FC<{ lang: Lang; call: Call }> = ({ lang, call })
                     <Btn variant="pill" ariaPressed={unit === 'y'} on={unit === 'y'} style={{ whiteSpace: 'nowrap', minWidth: 76 }} onClick={() => { setTouched(true); setUnit('y'); setAsk(false); }}>{L(lang, 'سنين', 'Years')}</Btn>
                 </div>
             </div>
-            {!valid && <div style={{ fontSize: 12.5, color: '#dc2626', fontWeight: 700 }}>{L(lang, 'من شهر لحد 10 سنين', 'From 1 month up to 10 years')}</div>}
-            {valid && info && <div style={{ fontSize: 13, fontWeight: 700, background: 'rgba(242,140,40,.10)', borderRadius: 12, padding: '10px 12px' }}>{info.old ? L(lang, `هيتمسح ${nd(info.old, lang)} ملف (${sizeTxt(info.oldBytes, lang)}) من اللي اترفع قبل ${mTxt(months)}. التنضيف كل يوم 3 الفجر.`, `${info.old} file(s) (${sizeTxt(info.oldBytes, lang)}) uploaded more than ${mTxt(months)} ago will be deleted. Cleanup runs every day at 3 AM.`) : L(lang, 'مفيش ملفات هتتمسح بالمدة دي. التنضيف كل يوم 3 الفجر.', 'No files would be deleted with this length. Cleanup runs every day at 3 AM.')}</div>}
-            {shorter && ask && <div style={{ border: '1px solid #dc2626', borderRadius: 12, padding: 12, fontSize: 13, fontWeight: 700 }}>{L(lang, 'قصّرت المدة: الملفات الأقدم هتتمسح في التنضيف الجاي ومفيش استرجاع. متأكد؟', 'You are shortening the period: older files are deleted at the next cleanup and cannot be restored. Sure?')}</div>}
+            {!valid && <Txt  s={12.5} w={700} style={{ color: '#dc2626' }}>{L(lang, 'من شهر لحد 10 سنين', 'From 1 month up to 10 years')}</Txt>}
+            {valid && info && <Txt  s={13} w={700} style={{ background: 'rgba(242,140,40,.10)', borderRadius: 12, padding: '10px 12px' }}>{info.old ? L(lang, `هيتمسح ${nd(info.old, lang)} ملف (${sizeTxt(info.oldBytes, lang)}) من اللي اترفع قبل ${mTxt(months)}. التنضيف كل يوم 3 الفجر.`, `${info.old} file(s) (${sizeTxt(info.oldBytes, lang)}) uploaded more than ${mTxt(months)} ago will be deleted. Cleanup runs every day at 3 AM.`) : L(lang, 'مفيش ملفات هتتمسح بالمدة دي. التنضيف كل يوم 3 الفجر.', 'No files would be deleted with this length. Cleanup runs every day at 3 AM.')}</Txt>}
+            {shorter && ask && <Txt  s={13} w={700} style={{ border: '1px solid #dc2626', borderRadius: 12, padding: 12 }}>{L(lang, 'قصّرت المدة: الملفات الأقدم هتتمسح في التنضيف الجاي ومفيش استرجاع. متأكد؟', 'You are shortening the period: older files are deleted at the next cleanup and cannot be restored. Sure?')}</Txt>}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {shorter && !ask ? <button type="button" className="att-savebtn" onClick={() => setAsk(true)}>{L(lang, 'احفظ', 'Save')}</button> : <button type="button" className="att-savebtn" disabled={!info || !valid || months === cur && !shorter} onClick={save} style={{ opacity: !info || !valid || months === cur ? .55 : 1 }}>{shorter ? L(lang, 'أيوه، احفظ', 'Yes, save') : L(lang, 'احفظ', 'Save')}</button>}
                 {ask && <Btn variant="pill" style={{ whiteSpace: 'nowrap' }} onClick={() => setAsk(false)}>{L(lang, 'إلغاء', 'Cancel')}</Btn>}
             </div>
-            {msg && <div style={{ fontSize: 12.5, fontWeight: 700 }} role="status">{msg}</div>}
+            {msg && <Txt  s={12.5} w={700}>{msg}</Txt>}
         </div>
         <div className="att-card" style={card}>
-            <div style={{ fontSize: 13.5, fontWeight: 800 }}>{L(lang, 'إيه اللي بيتمسح', 'What gets deleted')}</div>
+            <Txt  s={13.5} w={800}>{L(lang, 'إيه اللي بيتمسح', 'What gets deleted')}</Txt>
             <div style={sub}>{L(lang, 'أي ملف متخزن في التطبيق (أي نوع) ومر عليه أكتر من المدة. مفيش استرجاع.', 'Any file stored in the app (every type) that is older than the period. No restore.')}</div>
-            <div style={{ fontSize: 13.5, fontWeight: 800 }}>{L(lang, 'إيه اللي مبيتلمسش أبدًا', 'What is never touched')}</div>
+            <Txt  s={13.5} w={800}>{L(lang, 'إيه اللي مبيتلمسش أبدًا', 'What is never touched')}</Txt>
             <div style={sub}>{L(lang, 'الأطفال، الحضور، المستخدمين، أي ملف تاني في درايفك، والنسخ الاحتياطية.', 'Children, attendance, users, any other file in your Drive, and the backups.')}</div>
             {info && <div style={sub}>{L(lang, `محفوظ دلوقتي: ${nd(info.total, lang)} ملف (${sizeTxt(info.bytes, lang)})`, `Stored now: ${info.total} file(s) (${sizeTxt(info.bytes, lang)})`)}</div>}
         </div>
