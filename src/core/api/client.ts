@@ -4,7 +4,7 @@ export const API_URL = 'https://script.google.com/macros/s/AKfycbxPScek2Y-m_NC8_
 // write still in flight (double tap) reuses the first call instead of being sent twice.
 export const DL_CACHE: Record<string, any> = {};
 
-export const READ_ACTIONS = new Set(['bootstrap', 'dayLog', 'daylogAll', 'kidDay', 'exportReport', 'login', 'retentionPreview', 'session', 'fileList', 'fileGet', 'fileDays', 'fileRetGet', 'getRolePerms', 'lessonList', 'lessonFams', 'lessonFileGet', 'myCard', 'auditList']);
+export const READ_ACTIONS = new Set(['bootstrap', 'dayLog', 'daylogAll', 'kidDay', 'exportReport', 'login', 'retentionPreview', 'session', 'fileList', 'fileGet', 'fileDays', 'fileRetGet', 'getRolePerms', 'lessonList', 'lessonFams', 'lessonTeachers', 'lessonFileGet', 'myCard', 'auditList']);
 
 export const inflightWrites = new Map<string, Promise<any>>();
 

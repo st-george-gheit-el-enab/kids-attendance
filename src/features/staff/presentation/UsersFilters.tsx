@@ -93,14 +93,15 @@ export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelS
         { key: 'role', testid: 'f-role', label: L.role, items: roleItems, sel: selRoles, toggle: id => setSelRoles(flip(selRoles, id)), clear: () => setSelRoles([]), btnRef: btnRole },
         { key: 'fam', testid: 'f-fam', label: L.fam, items: fams, sel: selFams, toggle: id => setSelFams(flip(selFams, id)), clear: () => setSelFams([]), btnRef: btnFam },
     ];
-    const active = groups.find(g => g.key === open);
+    const live = groups.filter(g => g.items.length > 0);
+    const active = live.find(g => g.key === open);
     const panelStyle: React.CSSProperties = narrow
         ? { position: 'static', marginTop: 8, background: 'var(--surface)', border: '1.5px solid var(--line)', borderRadius: 14, padding: 10, boxShadow: '0 6px 16px rgba(31,58,95,.10)' }
         : { position: 'absolute', top: pos.top, left: pos.left, zIndex: 40, minWidth: 210, maxWidth: 280, background: 'var(--surface)', border: '1.5px solid var(--line)', borderRadius: 14, padding: 10, boxShadow: '0 10px 26px rgba(31,58,95,.16)' };
 
     return <div data-testid="users-filter-wrap" ref={wrapRef} style={{ marginBottom: 8, position: 'relative' }}>
         <div ref={rowRef} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            {groups.map(g => <Group key={g.key} testid={g.testid} open={open === g.key} setOpen={v => setOpen(v ? g.key : '')}
+            {live.map(g => <Group key={g.key} testid={g.testid} open={open === g.key} setOpen={v => setOpen(v ? g.key : '')}
                 items={g.items} sel={g.sel} lang={lang} btnRef={g.btnRef} empty={A[g.key]} />)}
         </div>
         {active && <div ref={panelRef} data-testid={active.testid + '-panel'} style={panelStyle}>

@@ -125,7 +125,7 @@ function lessonsNotif_(to, title, text, ref) {
 /** Router. Returns null for any action that is not ours (Code.gs keeps trying the others). */
 function lessonsHandle(b) {
     const a = b && b.action;
-    if (['lessonList', 'lessonFams', 'lessonAdd', 'lessonEdit', 'lessonArchive', 'lessonFile', 'lessonFileGet', 'lessonRestore', 'prepPlan'].indexOf(a) === -1) return null;
+    if (['lessonList', 'lessonFams', 'lessonTeachers', 'lessonAdd', 'lessonEdit', 'lessonArchive', 'lessonFile', 'lessonFileGet', 'lessonRestore', 'prepPlan'].indexOf(a) === -1) return null;
     const sess = auth(b);
     if (!sess) return { ok: false, error: 'not_logged_in' };
     if (sess.mustChange) return { ok: false, error: 'must_change' };
@@ -155,6 +155,34 @@ function lessonsHandle(b) {
             deleted: x.deleted, readonly: x.date < today, mine: x.by === sess.username,
         }));
         return { ok: true, today: today, lessons: list };
+    }
+
+    if (a === 'lessonTeachers') {
+        // The oversight roster: every خادم this account may watch, with his family, the family's
+        // stage and branch, and his own gender. Read only. A priest's bootstrap carries no user
+        // list, so this is how his oversight screen gets names at all.
+        const mayAll = sess.role === 'admin' || (!!sess.priest && need(sess, 'othersLessons'));
+        if (!mayAll && !sess.leader) return { ok: true, teachers: [] };
+        const out = [];
+        try {
+            table(TAB.users).data.forEach(r => {
+                if (!r[0]) return;
+                const roleAr = String(r[2] || '');
+                const lead = String(r[11] || '') === 'نعم';
+                if (roleAr !== 'خادم' && !lead) return;
+                if (String(r[5] || '') !== 'نشط') return;
+                const fam = clsIdFromName(String(r[3] || '')) || '';
+                const c = fam ? lessonsCls_(fam) : null;
+                const stage = String((c && c.stage) || r[12] || '');
+                const sex = String((c && c.sex) || r[13] || '');
+                if (!mayAll && sess.leader) {
+                    if (String(stage) !== String(sess.leaderStage || '')) return;
+                    if (String(sess.leaderStage || '') !== 'شباب' && String(sex) !== String(sess.leaderSex || '')) return;
+                }
+                out.push({ id: String(r[0]), name: String(r[1] || r[0]), fam: fam, stage: stage, sex: sex, g: String(r[15] || '') });
+            });
+        } catch (e) { return { ok: true, teachers: [] }; }
+        return { ok: true, teachers: out };
     }
 
     if (a === 'lessonFams') {

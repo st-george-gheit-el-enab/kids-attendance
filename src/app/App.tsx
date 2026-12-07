@@ -1946,7 +1946,7 @@ export function App() {
             const hit = ((famTeachers as any[]) || []).filter((ft: any) => keys.indexOf(String(ft.teacher || '').trim().toLowerCase()) !== -1)[0];
             const fam = String(u.cls || (hit && hit.cls) || '');
             const f = (clsList as any[]).filter((c: any) => c.id === fam)[0] as any;
-            return { id: String(u.email || u.id), name: (u.name && u.name[lang]) || String(u.name || ''), fam, stage: String((f && f.stage) || u.leaderStage || ''), sex: String((f && f.sex) || u.leaderSex || '') };
+            return { id: String(u.email || u.id), name: (u.name && u.name[lang]) || String(u.name || ''), fam, stage: String((f && f.stage) || u.leaderStage || ''), sex: String((f && f.sex) || u.leaderSex || ''), g: String(u.sex || '') };
         })} call={(a: string, pl?: any) => apiCall(a, { token: session ? session.token : '', ...(pl || {}) })} onBack={() => setAdminView('home')} flashMsg={flashMsg} />
         : adminView === 'bdays' ? bdaysScreen
         : adminView === 'broadcast' ? broadcastScreen
