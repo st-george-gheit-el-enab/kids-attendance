@@ -41,7 +41,7 @@ export function PointsScreen(s: PointsScreenProps) {
     const { aq, aqBox, aqm, kids, lang, points, ptsAll, ptsBusy, ptsPages, ptsPgC, ptsSecs, ptsSel, runMut, session, setAdminView, setPoints, setPtsBusy, setPtsPg, setPtsSel, setSelectedKid } = s;
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tilePoints" subKey="pointsSub">
         {aqBox}
-        <AttFilter lang={lang} testid="pts-filter" chips secs={ptsSecs} />
+        <AttFilter lang={lang} testid="pts-filter" secs={ptsSecs} />
         {(() => { const list = ptsAll; const ar = lang === 'ar';
             if (ptsSel === null) return <div className="att-chips"><button type="button" className="att-chip" onClick={() => setPtsSel([])}>{ar ? 'تحديد أكتر من طفل' : 'Select several'}</button></div>;
             const ids = list.map(k => k.id);

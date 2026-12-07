@@ -98,7 +98,7 @@ export function ServantAttendanceScreen(s: ServantAttendanceScreenProps) {
                 setSvFams(pruneSel(svFams, facetMap(rows, { ...s2, stage: stages, year: years }, 'fam')));
                 setSrvSaved(false);
             };
-            return <AttFilter lang={lang} testid="srv-filter" chips secs={scopeSecs([
+            return <AttFilter lang={lang} testid="srv-filter" secs={scopeSecs([
                 { key: 'stage', label: lang === 'ar' ? 'المرحلة' : 'Stage', allLabel: lang === 'ar' ? 'كل المراحل' : 'All stages', allOn: svStages.length === 0, onAll: () => { setSvStages([]); setSvYears([]); setSvFams([]); setSrvSaved(false); }, opts: Array.from(new Set((clsList as any[]).map(c => String(c.stage || '')).filter(Boolean))).filter(st => fStage.has(st)).map(st => ({ id: st, label: st, count: fStage.get(st) })), sel: svStages, onToggle: tStage },
                 { key: 'gnd', label: lang === 'ar' ? 'النوع' : 'Gender', allLabel: lang === 'ar' ? 'الكل' : 'All', allOn: svGnd === 'all', onAll: () => setSvGnd('all'), opts: [{ id: 'm', label: lang === 'ar' ? 'ذكر' : 'Male' }, { id: 'f', label: lang === 'ar' ? 'أنثى' : 'Female' }].filter(o => fGnd.has(o.id)).map(o => ({ ...o, count: fGnd.get(o.id) })), sel: svGnd === 'all' ? [] : [svGnd], onToggle: tGnd },
                 ...(noYearStage ? [] : [ySec]),

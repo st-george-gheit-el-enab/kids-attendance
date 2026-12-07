@@ -229,7 +229,6 @@ import { EMAIL_RE, displayEmail, gmailOk, loginPreview } from '../features/auth/
 import { AdminScreen } from '../core/ui/AdminScreen';
 import { copyBtnProps } from '../core/ui/clipboard';
 import { Login } from '../features/auth/presentation/Login';
-import { AttFilter } from '../features/attendance/presentation/AttFilter';
 import { MonthCal } from '../features/followup/presentation/MonthCal';
 import { FollowLogSheet } from '../features/followup/presentation/FollowLogSheet';
 import { Sheet } from '../core/ui/Sheet';

@@ -163,7 +163,7 @@ export function BirthdaysScreen(s: BirthdaysScreenProps) {
             <button type="button" className="att-mini att-mini-ghost" data-testid="bd-whole-year" onClick={() => { const y = cairoTodayIso().slice(0, 4); setBdFrom(y + '-01-01'); setBdTo(y + '-12-31'); }}>{ar ? 'السنة كلها' : 'The whole year'}</button>
             </div>
         </div>
-        <AttFilter lang={lang} testid="bd-filter" chips secs={scopeSecs([
+        <AttFilter lang={lang} testid="bd-filter" secs={scopeSecs([
             { key: 'stage', label: ar ? 'المرحلة' : 'Stage', allLabel: ar ? 'كل المراحل' : 'All stages', allOn: bdStages.length === 0, onAll: () => { setBdStages([]); setBdYears([]); setBdFams([]); }, opts: stageList.filter(st => fStage.has(st)).map(st => ({ id: st, label: st, count: fStage.get(st) })), sel: bdStages, onToggle: toggleStage },
             { key: 'gnd', label: ar ? 'النوع' : 'Gender', allLabel: ar ? 'الكل' : 'All', allOn: bdGnd === 'all', onAll: () => setBdGnd('all'), opts: [{ id: 'm', label: ar ? 'ولاد' : 'Boys' }, { id: 'f', label: ar ? 'بنات' : 'Girls' }].filter(o => fGnd.has(o.id)).map(o => ({ ...o, count: fGnd.get(o.id) })), sel: bdGnd === 'all' ? [] : [bdGnd], onToggle: toggleGnd },
             ...(noYearStage ? [] : [ySec]),

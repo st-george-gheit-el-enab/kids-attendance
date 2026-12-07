@@ -135,7 +135,7 @@ export function FollowScreen(s: FollowScreenProps) {
                 setFuYears(years);
                 setFuFams(pruneSel(fuFams, facetMap(rows, { ...s2, year: years }, 'fam')));
             };
-            return <AttFilter lang={lang} testid="fu-filter" chips secs={scopeSecs([
+            return <AttFilter lang={lang} testid="fu-filter" secs={scopeSecs([
                 { key: 'stage', label: ar ? 'المرحلة' : 'Stage', allLabel: ar ? 'كل المراحل' : 'All stages', allOn: fuStages.length === 0, onAll: () => { setFuStages([]); setFuYears([]); setFuFams([]); }, opts: Array.from(new Set((clsList as any[]).map(c => String(c.stage || '')).filter(Boolean))).filter(st => fStage.has(st)).map(st => ({ id: st, label: st, count: fStage.get(st) })), sel: fuStages, onToggle: tStage },
                 { key: 'gnd', label: ar ? 'النوع' : 'Gender', allLabel: ar ? 'الكل' : 'All', allOn: fuGnd === 'all', onAll: () => setFuGnd('all'), opts: [{ id: 'm', label: ar ? 'ولاد' : 'Boys' }, { id: 'f', label: ar ? 'بنات' : 'Girls' }].filter(o => fGnd.has(o.id)).map(o => ({ ...o, count: fGnd.get(o.id) })), sel: fuGnd === 'all' ? [] : [fuGnd], onToggle: tGnd },
                 ...(noYearStage ? [] : [ySec]),

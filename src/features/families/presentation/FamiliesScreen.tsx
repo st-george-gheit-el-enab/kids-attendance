@@ -97,7 +97,7 @@ export function FamiliesScreen(s: FamiliesScreenProps) {
             <button type="button" className="att-btn att-btn-orange" onClick={() => { if (!reqCheck(famItems(famForm, 'fa'), lang)) return; if (!famNewTimes.current.l.length) { setFamErr(lang === 'ar' ? 'لازم تضيف ميعاد خدمة واحد على الأقل (اليوم والساعة) قبل ما تحفظ الأسرة.' : 'Add at least one service time (day and hour) before saving the family.'); return; } askConfirm('add', addFam, famForm.name.trim() && famIncomplete(famForm) ? (setFamErr(famNeed), null) : famForm.name.trim() ? (lang === 'ar' ? `هتضيف الأسرة «${famForm.name.trim()}». متأكد؟` : `Add the family '${famForm.name.trim()}'?`) : null); }}>{I.plus}{t('addFam', lang)}</button>
             </>}
         </div>}
-        <AttFilter lang={lang} testid="fam-filter" chips secs={famSecs} />
+        <AttFilter lang={lang} testid="fam-filter" secs={famSecs} />
         {aqBox}
         {!nurseryOnly && selBar('cls', clsList.filter(c => aqm(c.name[lang], c.name.ar + ' ' + c.name.en)).map(c => c.id))}
         {aq.trim() && clsList.filter(c => (!nurseryOnly || (c as any).stage === 'حضانة') && aqm(c.name[lang], c.name.ar + ' ' + c.name.en)).length === 0 && <Empty ic={I.search} text={t('noSearchResults', lang)} />}
