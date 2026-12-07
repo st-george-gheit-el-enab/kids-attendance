@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { apiCall } from '../../../core/api/client';
 import { ModeButtons } from '../../../core/ui/ModeButtons';
+import { Txt } from '../../../core/ui/Txt';
 import type { Lang } from '../../auth/domain/session';
 import { EMAIL_RE } from '../../auth/domain/validation';
 import { OWNER_IMG } from '../../../core/assets/ownerImg';
@@ -92,7 +93,7 @@ export function ContactForm({ lang }: { lang: Lang }) {
         setBusy(false);
     };
     const redBox = (k: string): React.CSSProperties | undefined => errs[k] ? { border: '2px solid var(--red)', borderRadius: 12, background: 'color-mix(in srgb, var(--red) 10%, transparent)' } : undefined;
-    const errLine = (k: string) => errs[k] ? <div data-testid={'contact-err-' + k} style={{ color: 'var(--red)', fontWeight: 700, fontSize: 12.5 }}>{errs[k]}</div> : null;
+    const errLine = (k: string) => errs[k] ? <Txt data-testid={'contact-err-' + k} s={12.5} w={700} color="var(--red)">{errs[k]}</Txt> : null;
     const sp = splitPhone(phone);
     const phDisp = '+' + (countryOf(sp.iso)?.cc ?? '') + ' ' + sp.nat;
     const box: React.CSSProperties = { width: '100%', boxSizing: 'border-box', background: 'var(--bg)', border: '1.5px solid var(--line)', borderRadius: 12, padding: '12px 14px', fontFamily: 'inherit', fontSize: 15, color: 'var(--ink)', outline: 'none' };
@@ -124,17 +125,17 @@ export function ContactForm({ lang }: { lang: Lang }) {
         </div>
         {!review && <button type="button" data-testid="contact-send" className="att-btn att-btn-orange" disabled={busy} onClick={next}>{ar ? 'إرسال' : 'Send'}</button>}
         {review && <div data-testid="contact-modal" onClick={() => { if (!busy) setReview(false); }} style={{ position: 'fixed', inset: 0, zIndex: 300000, background: 'rgba(8,14,28,.62)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}><div data-testid="contact-review" role="dialog" aria-modal="true" dir={ar ? 'rtl' : 'ltr'} onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: 420, maxHeight: '86vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--surface)', color: 'var(--ink)', border: '1.5px solid var(--orange)', borderRadius: 18, padding: 16, boxShadow: '0 18px 50px rgba(0,0,0,.45)' }}>
-            <div style={{ fontWeight: 800, fontSize: 15, color: 'var(--title)' }}>{ar ? 'راجع بياناتك قبل الإرسال' : 'Review before sending'}</div>
-            {([[ar ? 'الاسم' : 'Name', name.trim()], [ar ? 'الإيميل' : 'Email', email.trim()], [ar ? 'السن' : 'Age', age.trim()], [ar ? 'رقم التليفون' : 'Phone number', phDisp], [ar ? 'رسالتك' : 'Message', msg.trim()]] as [string, string][]).map(([l, v]) => <div key={l}><div className="att-sub" style={{ fontSize: 12 }}>{l}</div><div style={{ fontWeight: 700, textAlign: 'start', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}><bdi dir={/^[\x00-\x7F]*$/.test(v) ? 'ltr' : 'auto'}>{v}</bdi></div></div>)}
-            <div style={{ fontWeight: 700 }}>{ar ? 'دي بياناتك صح؟ متأكد إنك عايز تبعت الرسالة؟' : 'Are these your details? Send this message?'}</div>
+            <Txt s={15} w={800} color="var(--title)">{ar ? 'راجع بياناتك قبل الإرسال' : 'Review before sending'}</Txt>
+            {([[ar ? 'الاسم' : 'Name', name.trim()], [ar ? 'الإيميل' : 'Email', email.trim()], [ar ? 'السن' : 'Age', age.trim()], [ar ? 'رقم التليفون' : 'Phone number', phDisp], [ar ? 'رسالتك' : 'Message', msg.trim()]] as [string, string][]).map(([l, v]) => <div key={l}><Txt className="att-sub" s={12}>{l}</Txt><Txt w={700} style={{ textAlign: 'start', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}><bdi dir={/^[\x00-\x7F]*$/.test(v) ? 'ltr' : 'auto'}>{v}</bdi></Txt></div>)}
+            <Txt w={700}>{ar ? 'دي بياناتك صح؟ متأكد إنك عايز تبعت الرسالة؟' : 'Are these your details? Send this message?'}</Txt>
             <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" data-testid="contact-confirm" className="att-btn att-btn-orange" style={{ flex: 1 }} disabled={busy} onClick={send}>{busy ? (ar ? 'بنرسل...' : 'Sending...') : (ar ? 'أيوه، ابعت' : 'Yes, send')}</button>
                 <button type="button" data-testid="contact-edit" className="att-btn att-btn-ghost" style={{ flex: "0 0 auto", whiteSpace: "nowrap", width: "auto", padding: "0 18px" }} disabled={busy} onClick={() => setReview(false)}>{ar ? 'تعديل' : 'Edit'}</button>
             </div>
         </div></div>}
-        {state === 'ok' && <div data-testid="contact-ok" style={{ color: 'var(--green, #2e7d32)', fontWeight: 700, fontSize: 13 }}>{ar ? 'وصلتنا رسالتك. اسمك وإيميلك وصلوا معاها، وهنرد عليك على الإيميل ده.' : 'We got your message, with your name and email. We will reply to that address.'}</div>}
-        {state === 'err' && <div data-testid="contact-err" style={{ color: 'var(--red)', fontWeight: 700, fontSize: 13 }}>{errTxt}</div>}
-        <div className="att-sub" style={{ fontSize: 12 }}>{ar ? 'الرسالة بتروح لمسؤولي الخدمة على بريدهم، ومش بتتحفظ في التطبيق.' : 'Your message is emailed to the service leaders; nothing is stored in the app.'}</div>
+        {state === 'ok' && <Txt data-testid="contact-ok" s={13} w={700} color="var(--green, #2e7d32)">{ar ? 'وصلتنا رسالتك. اسمك وإيميلك وصلوا معاها، وهنرد عليك على الإيميل ده.' : 'We got your message, with your name and email. We will reply to that address.'}</Txt>}
+        {state === 'err' && <Txt data-testid="contact-err" s={13} w={700} color="var(--red)">{errTxt}</Txt>}
+        <Txt className="att-sub" s={12}>{ar ? 'الرسالة بتروح لمسؤولي الخدمة على بريدهم، ومش بتتحفظ في التطبيق.' : 'Your message is emailed to the service leaders; nothing is stored in the app.'}</Txt>
     </div>;
 }
 
@@ -142,7 +143,7 @@ function Page({ lang, dark, setDark, setLang, title, onBack, center, maxW, child
     return <div data-testid="info-page" dir={lang === 'ar' ? 'rtl' : 'ltr'} style={{ position: 'fixed', inset: 0, zIndex: 200000, background: 'var(--bg)', color: 'var(--ink)', overflowY: 'auto', padding: '14px 14px 28px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, maxWidth: maxW ?? (center ? 560 : 680), margin: '0 auto 12px', width: '100%' }}>
             <button type="button" className="att-iconbtn" data-testid="info-back" aria-label={lang === 'ar' ? 'رجوع' : 'Back'} onClick={onBack} style={{ fontSize: 18, fontWeight: 800 }}>‹</button>
-            <div className="att-title" style={{ fontSize: 18, flex: 1 }}>{title}</div>
+            <Txt className="att-title" s={18} style={{ flex: 1 }}>{title}</Txt>
             <ModeButtons dark={dark} setDark={setDark} lang={lang} setLang={setLang} />
         </div>
         <div className="att-shell" style={{ gap: 12, padding: 0, maxWidth: maxW ?? (center ? 560 : 680), margin: '0 auto', width: '100%', justifyContent: center ? 'center' : undefined, minHeight: center ? 'calc(100vh - 96px)' : undefined }}>{children}</div>
@@ -205,18 +206,18 @@ export function AboutScreen({ lang, dark, setDark, setLang, onBack }: { lang: La
                 {ABOUT_SECTIONS.map((sec, i) => <section key={sec.h} data-testid={'about-sec-' + (i + 1)} style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
                         <span className="about-sec-ic">{sec.ic}</span>
-                        <div className="att-title" style={{ fontSize: 16 }}>{sec.h}</div>
+                        <Txt className="att-title" s={16}>{sec.h}</Txt>
                     </div>
-                    {sec.p && <div style={{ fontSize: 14.5, lineHeight: 1.95 }}>{sec.p}</div>}
+                    {sec.p && <Txt s={14.5} style={{ lineHeight: 1.95 }}>{sec.p}</Txt>}
                     {sec.li && <ul style={{ margin: 0, paddingInlineStart: 20, display: 'flex', flexDirection: 'column', gap: 7, fontSize: 14.5, lineHeight: 1.85 }}>
                         {sec.li.map(t => <li key={t}>{t}</li>)}
                     </ul>}
                 </section>)}
             </div>
             : <div className="att-card" data-testid="about-screen" style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div className="att-title" style={{ fontSize: 17 }}>Kids service app, St George Church, Gheit El Enab</div>
-                <div style={{ fontSize: 14.5, lineHeight: 1.9 }}>Installable mobile web app for a church kids' service: attendance, follow-up visits, a daily log, statistics, contests, and a parent view. Arabic and English, light and dark, works offline.</div>
-                <div className="att-sub" style={{ fontSize: 12.5 }}>Every leader and teacher sees only what belongs to them.</div>
+                <Txt className="att-title" s={17}>Kids service app, St George Church, Gheit El Enab</Txt>
+                <Txt s={14.5} style={{ lineHeight: 1.9 }}>Installable mobile web app for a church kids' service: attendance, follow-up visits, a daily log, statistics, contests, and a parent view. Arabic and English, light and dark, works offline.</Txt>
+                <Txt className="att-sub" s={12.5}>Every leader and teacher sees only what belongs to them.</Txt>
             </div>}
     </Page>;
 }
@@ -229,8 +230,8 @@ export function OwnerScreen({ lang, dark, setDark, setLang, onBack }: { lang: La
         <div className="att-card" data-testid="owner-screen" style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', textAlign: 'center' }}>
             <img data-testid="owner-photo" src={OWNER_IMG} alt={ar ? 'بيشوي عادل' : 'Beshoy Adel'} style={{ width: 112, height: 112, borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--orange)', boxShadow: '0 8px 20px rgba(31,58,95,.22)' }} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <div className="att-title" style={{ fontSize: 22 }}>{ar ? 'بيشوي عادل' : 'Beshoy Adel'}</div>
-                <div style={{ color: 'var(--orange)', fontWeight: 800, fontSize: 14 }}>Flutter Developer</div>
+                <Txt className="att-title" s={22}>{ar ? 'بيشوي عادل' : 'Beshoy Adel'}</Txt>
+                <Txt s={14} w={800} color="var(--orange)">Flutter Developer</Txt>
             </div>
             <div dir={ar ? 'rtl' : 'ltr'} style={{ fontSize: 14, lineHeight: 1.9, textAlign: ar ? 'right' : 'left', display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {ar
