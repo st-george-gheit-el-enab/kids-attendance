@@ -96,11 +96,14 @@ export interface LessonsScreenProps {
     call: (action: string, payload?: any) => Promise<any>;
     onBack: () => void;
     flashMsg: (m: string, kind?: 'ok' | 'err') => void;
+    /** Stage code to its display name («أولى ابتدائي»), so a row reads year and family together. */
+    stageLbl?: (s: string) => string;
 }
 
 export function LessonsScreen(p: LessonsScreenProps) {
     const { lang, session, clsList, svcTypes, teachers, call, onBack, flashMsg } = p;
     const ar = lang === 'ar';
+    const stageLbl = p.stageLbl || ((x: string) => x);
     const me = session ? session.username : '';
     const myName = (session && (session.name || session.username)) || '';
     const today = iso(new Date());
@@ -473,13 +476,15 @@ export function LessonsScreen(p: LessonsScreenProps) {
         // only earns its place when the chosen stage holds more than one family (حضانة، شباب).
         const wide = !session || session.role === 'admin' || isPriest;
         const stageOpts: { id: string; label: string }[] = [];
-        if (wide) (clsList || []).forEach(c => { const st = String((c as any).stage || ''); if (st && !stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: st }); });
-        else scoped.forEach(t => { const st = String(t.stage || ''); if (st && !stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: st }); });
+        if (wide) (clsList || []).forEach(c => { const st = String((c as any).stage || ''); if (st && !stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: stageLbl(st) }); });
+        else scoped.forEach(t => { const st = String(t.stage || ''); if (st && !stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: stageLbl(st) }); });
         const gndItems = wide ? [{ id: 'ذكر', label: ar ? 'ذكر' : 'Male' }, { id: 'أنثى', label: ar ? 'أنثى' : 'Female' }] : [];
-        const famIds: string[] = [];
-        scoped.forEach(t => { if (!hasFam(t)) return; if (!wide && ovStages.length && ovStages.indexOf(t.stage) === -1) return; if (famIds.indexOf(t.fam) === -1) famIds.push(t.fam); });
-        const famList = wide ? fams.map(f => ({ id: f.id, label: f.label })) : famIds.map(id => ({ id, label: famName(id) }));
-        const famShow = wide || (ovStages.length === 1 && famList.length > 1);
+        // One family in a stage means the family name already says the year, so the family dropdown
+        // only appears when the stage (or the pick so far) holds more than one.
+        const famsInStage = (st: string) => fams.filter(f => f.stage === st).length;
+        const famPool = ovStages.length ? fams.filter(f => ovStages.indexOf(f.stage) !== -1) : fams;
+        const famList = famPool.map(f => ({ id: f.id, label: f.label }));
+        const famShow = famList.length > 1;
         // A family picked under one stage stops counting once he switches to a stage it does not sit in.
         const famActive = ovFams.filter(f => famList.some(x => x.id === f));
         const oneRow = !wide;
@@ -540,7 +545,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
                 return <div key={t.id} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, ...(c >= 4 ? { borderColor: 'var(--green)' } : {}) }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: 14 }}>{t.name}</div>
-                        <div className="att-sub" style={{ margin: 0 }}>{(hasFam(t) ? famName(t.fam) : (ar ? 'مفيش أسرة متسجلة' : 'No family assigned')) + (!hasFam(t) || ovRows === null ? '' : ' · ' + (ar ? 'جهّز ' + c + ' من ٤' : c + ' of 4'))}</div>
+                        <div className="att-sub" style={{ margin: 0 }}>{[(t.stage && famsInStage(t.stage) > 1) ? stageLbl(t.stage) : '', hasFam(t) ? famName(t.fam) : (ar ? 'مفيش أسرة متسجلة' : 'No family assigned')].filter(Boolean).join(' · ') + (!hasFam(t) || ovRows === null ? '' : ' · ' + (ar ? 'جهّز ' + c + ' من ٤' : c + ' of 4'))}</div>
                     </div>
                     <button type="button" className="att-mini" onClick={() => setTSel(t.id)}>{ar ? 'افتح' : 'Open'}</button>
                 </div>;

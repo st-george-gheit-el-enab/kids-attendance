@@ -1942,7 +1942,7 @@ export function App() {
                 {demoMsg && <div className="att-sub" style={{ textAlign: 'center' }}>{demoMsg}</div>}
             </AdminScreen>
         : adminView === 'actlog' ? <ActivityLogScreen lang={lang} session={session as any} call={(a: string, pl?: any) => apiCall(a, { token: session ? session.token : '', ...(pl || {}) })} onBack={() => setAdminView('home')} />
-        : adminView === 'prep' ? <LessonsScreen lang={lang} session={session as any} clsList={(clsList as any).filter((c: any) => !!c.stage)} svcTypes={svcTypes.filter(s2 => !s2.archived)} teachers={(users as any[]).filter((u: any) => !u.blocked && (role4Of(u) === 'teacher' || role4Of(u) === 'leader')).map((u: any) => {
+        : adminView === 'prep' ? <LessonsScreen lang={lang} stageLbl={stageLbl} session={session as any} clsList={(clsList as any).filter((c: any) => !!c.stage)} svcTypes={svcTypes.filter(s2 => !s2.archived)} teachers={(users as any[]).filter((u: any) => !u.blocked && (role4Of(u) === 'teacher' || role4Of(u) === 'leader')).map((u: any) => {
             // A خادم's family is on his user row when it was set there, and otherwise in the
             // family→teacher table the families screen writes. The first one wins.
             const keys = [u.email, u.id, u.name && u.name.ar, u.name && u.name.en].map((v: any) => String(v || '').trim().toLowerCase()).filter(Boolean);
