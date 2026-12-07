@@ -103,6 +103,7 @@ export const T = {
     tileDcheck: { ar: 'مراجعة البيانات', en: 'Data check' },
     dcheckSub: { ar: 'تسجيلات غريبة بتحتاج مراجعة', en: 'Odd records to review' },
     tileArchive: { ar: 'المحذوفات', en: 'Deletion archive' },
+    tileActLog: { ar: 'سجل الحركة', en: 'Activity log' },
     archiveSub: { ar: 'العناصر المحذوفة بتتسجل هنا وينفع ترجعها في أي وقت. الحذف النهائي بيشيلها تمامًا ومش بيتراجع فيه.', en: 'Deleted items are kept here and can be restored any time. Final deletion removes them for good.' },
     alertsTitle: { ar: 'تنبيهات البيانات', en: 'Data alerts' },
     alertsSub: { ar: 'كل تنبيه بيقول السبب — راجعه وقرر', en: 'Each alert shows the reason — review and decide' },

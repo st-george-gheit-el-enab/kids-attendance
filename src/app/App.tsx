@@ -1,6 +1,7 @@
 import { EB } from '../core/ui/ErrorBoundary';
 import { AppView } from './AppView';
 import { LessonsScreen } from '../features/lessons/presentation/LessonsScreen';
+import { ActivityLogScreen } from '../features/audit/presentation/ActivityLogScreen';
 import { makeSubmitKidForm } from '../features/kids/domain/actions/submitKidForm';
 import { makeSaveKidAvatar } from '../features/kids/domain/actions/saveKidAvatar';
 
@@ -338,7 +339,7 @@ export function App() {
     const [audit, setAudit] = useState(INIT_AUDIT);
     const [, setNamesV] = useState(0);
     const [hymnLessons, setHymnLessons] = useState<string[]>([]);
-    const [adminView, setAdminView] = useState<'home' | 'names' | 'users' | 'kids' | 'families' | 'compaccess' | 'svcs' | 'srvatt' | 'lessons' | 'prep' | 'follow' | 'dcheck' | 'events' | 'bdays' | 'broadcast' | 'points' | 'settings' | 'reports' | 'sched' | 'files' | 'perms' | 'archive'>('home');
+    const [adminView, setAdminView] = useState<'home' | 'names' | 'users' | 'kids' | 'families' | 'compaccess' | 'svcs' | 'srvatt' | 'lessons' | 'prep' | 'follow' | 'dcheck' | 'events' | 'bdays' | 'broadcast' | 'points' | 'settings' | 'reports' | 'sched' | 'files' | 'perms' | 'archive' | 'actlog'>('home');
     // Follow-up visits and addresses are only used by the follow-up screen, the address card on a
     // kid, and the parent's address card. Loading them on every open cost 9.6 s of server time on
     // screens that never show them (سجل اليوم، الحضور، الإحصائيات).
@@ -1204,6 +1205,7 @@ export function App() {
         { id: 'events' as typeof adminView, key: 'tileEvents' as keyof typeof T, icon: TI.sched, bg: '#FFF3E2' },
         { id: 'lessons' as typeof adminView, key: 'tileLessons' as keyof typeof T, icon: TI.names, bg: '#FFF3E2' },
         { id: 'prep' as typeof adminView, key: 'tilePrep' as keyof typeof T, icon: TI.book, bg: '#E8F5EE' },
+        { id: 'actlog' as typeof adminView, key: 'tileActLog' as keyof typeof T, icon: TI.follow, bg: '#F6EBDD' },
         { id: 'bdays', key: 'tileBdays', icon: TI.bdays, bg: '#F1ECFA' },
         { id: 'broadcast', key: 'tileBroadcast', icon: TI.broadcast, bg: '#F6EBDD' },
         { id: 'points', key: 'tilePoints', icon: TI.points, bg: '#FFF3E2' },
@@ -1936,6 +1938,7 @@ export function App() {
                 <button type="button" className="att-btn att-btn-orange" onClick={() => setDemoMsg(t('demoNote', lang))}>{I.plus}{t('addLesson', lang)}</button>
                 {demoMsg && <div className="att-sub" style={{ textAlign: 'center' }}>{demoMsg}</div>}
             </AdminScreen>
+        : adminView === 'actlog' ? <ActivityLogScreen lang={lang} session={session as any} call={(a: string, pl?: any) => apiCall(a, { token: session ? session.token : '', ...(pl || {}) })} onBack={() => setAdminView('home')} />
         : adminView === 'prep' ? <LessonsScreen lang={lang} session={session as any} clsList={(clsList as any).filter((c: any) => !!c.stage)} svcTypes={svcTypes.filter(s2 => !s2.archived)} call={(a: string, pl?: any) => apiCall(a, { token: session ? session.token : '', ...(pl || {}) })} onBack={() => setAdminView('home')} flashMsg={flashMsg} />
         : adminView === 'bdays' ? bdaysScreen
         : adminView === 'broadcast' ? broadcastScreen

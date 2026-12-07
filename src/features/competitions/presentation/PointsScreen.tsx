@@ -28,7 +28,7 @@ export interface PointsScreenProps {
     ptsSel: string[] | null;
     runMut: (action: string, payload: Record<string, unknown>, resyncOnFail?: boolean) => Promise<any | null>;
     session: Session | null;
-    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "prep" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "prep" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive" | "actlog">) => void;
     setPoints: (value: React.SetStateAction<Record<string, number>>) => void;
     setPtsBusy: (value: React.SetStateAction<string | null>) => void;
     setPtsPg: (value: React.SetStateAction<number>) => void;

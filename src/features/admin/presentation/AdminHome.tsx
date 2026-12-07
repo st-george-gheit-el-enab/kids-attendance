@@ -14,14 +14,14 @@ export interface AdminHomeProps {
     schedErr: boolean;
     countsReady: boolean;
     onRetrySched: () => void;
-    adminTiles: { id: "users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "prep" | "prep" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive"; key: keyof typeof T; icon: React.ReactNode; bg: string; }[];
+    adminTiles: { id: "users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "prep" | "prep" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive" | "actlog"; key: keyof typeof T; icon: React.ReactNode; bg: string; }[];
     ar: boolean;
     lang: "ar" | "en";
     role: Role | null;
     session: Session | null;
     setAdmChip: (value: React.SetStateAction<string>) => void;
     setAdmQ: (value: React.SetStateAction<string>) => void;
-    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "prep" | "prep" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+    setAdminView: (value: React.SetStateAction<"users" | "home" | "names" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "prep" | "prep" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive" | "actlog">) => void;
 }
 
 export function AdminHome(s: AdminHomeProps) {

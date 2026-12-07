@@ -28,7 +28,7 @@ export interface CompAccessScreenProps {
     famTeachers: { cls: string; kind: string; teacher: string; perms?: string; }[];
     lang: "ar" | "en";
     role: Role | null;
-    setAdminView: (value: React.SetStateAction<"home" | "names" | "users" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "prep" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive">) => void;
+    setAdminView: (value: React.SetStateAction<"home" | "names" | "users" | "kids" | "families" | "compaccess" | "svcs" | "srvatt" | "lessons" | "prep" | "follow" | "dcheck" | "events" | "bdays" | "broadcast" | "points" | "settings" | "reports" | "sched" | "files" | "perms" | "archive" | "actlog">) => void;
     setCaDraft: (value: React.SetStateAction<Record<string, boolean>>) => void;
     setCaPg: (value: React.SetStateAction<number>) => void;
     setCaSel: (value: React.SetStateAction<boolean>) => void;
