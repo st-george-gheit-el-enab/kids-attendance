@@ -2,7 +2,7 @@ import React from 'react';
 import { num } from '../../../core/ui/pager';
 
 type Item = { id: string; label: string; count?: number };
-type GroupKey = 'stage' | 'role' | 'fam';
+type GroupKey = 'stage' | 'role' | 'fam' | 'year';
 
 /** One filter group: a button that opens a checkbox list. Multi-select, no page reload. */
 function Group({ testid, open, setOpen, items, sel, lang, btnRef, empty }: {
@@ -27,7 +27,7 @@ function Group({ testid, open, setOpen, items, sel, lang, btnRef, empty }: {
     </div>;
 }
 
-export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelStages, selRoles, setSelRoles, selFams, setSelFams, roleLabel, labels, allLabels, quick, lead }: {
+export function UsersFilters({ lang, stages, fams, years = [], roleItems, selStages, setSelStages, selRoles, setSelRoles, selFams, setSelFams, selYears = [], setSelYears, roleLabel, labels, allLabels, quick, lead, order }: {
     lang: 'ar' | 'en';
     stages: { id: string; label: string }[];
     fams: { id: string; label: string }[];
@@ -44,10 +44,16 @@ export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelS
     quick?: { id: string; label: string }[];
     /** A control that shares the filter row itself (a name search), so the bar stays one compact line. */
     lead?: React.ReactNode;
+    /** The year inside a stage, shown by the wide view only. */
+    years?: Item[];
+    selYears?: string[];
+    setSelYears?: (v: string[]) => void;
+    /** Which groups, and in what order. Defaults to stage, role, families. */
+    order?: GroupKey[];
 }) {
     const ar = lang === 'ar';
-    const L = { stage: ar ? 'المرحلة' : 'Stage', role: ar ? 'الدور' : 'Role', fam: ar ? 'الأسر' : 'Families', ...(labels || {}) };
-    const A = { stage: ar ? 'كل المراحل' : 'All stages', role: ar ? 'كل الأدوار' : 'All roles', fam: ar ? 'كل الأسر' : 'All families', ...(allLabels || {}) };
+    const L = { stage: ar ? 'المرحلة' : 'Stage', role: ar ? 'الدور' : 'Role', fam: ar ? 'الأسر' : 'Families', year: ar ? 'السنة' : 'Year', ...(labels || {}) };
+    const A = { stage: ar ? 'كل المراحل' : 'All stages', role: ar ? 'كل الأدوار' : 'All roles', fam: ar ? 'كل الأسر' : 'All families', year: ar ? 'كل السنوات' : 'All years', ...(allLabels || {}) };
     const [open, setOpen] = React.useState<'' | GroupKey>('');
     const flip = (arr: string[], id: string) => arr.indexOf(id) === -1 ? arr.concat([id]) : arr.filter(x => x !== id);
     const stLabel = (id: string) => (stages.find(s => s.id === id) || { label: id }).label;
@@ -59,6 +65,7 @@ export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelS
     const btnStage = React.useRef<HTMLButtonElement | null>(null);
     const btnRole = React.useRef<HTMLButtonElement | null>(null);
     const btnFam = React.useRef<HTMLButtonElement | null>(null);
+    const btnYear = React.useRef<HTMLButtonElement | null>(null);
     const [narrow, setNarrow] = React.useState(typeof window !== 'undefined' ? window.innerWidth <= 640 : false);
     const [pos, setPos] = React.useState({ top: 0, left: 0 });
 
@@ -74,14 +81,14 @@ export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelS
         if (!open || narrow) return;
         const wrap = wrapRef.current, row = rowRef.current, panel = panelRef.current;
         if (!wrap || !row || !panel) return;
-        const btn = open === 'stage' ? btnStage.current : open === 'role' ? btnRole.current : btnFam.current;
+        const btn = open === 'stage' ? btnStage.current : open === 'role' ? btnRole.current : open === 'year' ? btnYear.current : btnFam.current;
         const wrapRect = wrap.getBoundingClientRect();
         const panelW = panel.offsetWidth || 210;
         const anchor = btn ? btn.getBoundingClientRect().left - wrapRect.left : 0;
         const maxLeft = Math.max(0, wrapRect.width - panelW);
         const left = Math.min(Math.max(0, anchor), maxLeft);
         setPos({ top: row.getBoundingClientRect().height + 6, left });
-    }, [open, narrow, stages.length, fams.length, roleItems.length]);
+    }, [open, narrow, stages.length, fams.length, roleItems.length, years.length]);
 
     const chipX = (key: string, label: string, onX: () => void) => <button key={key} type="button" data-testid={'fx-' + key} onClick={onX}
         style={{ background: 'var(--chip)', border: '1.5px solid var(--line)', borderRadius: 999, padding: '6px 10px', fontSize: 11, fontWeight: 700, fontFamily: 'inherit', color: 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -94,8 +101,9 @@ export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelS
         { key: 'stage', testid: 'f-stage', label: L.stage, items: stages, sel: selStages, toggle: id => setSelStages(flip(selStages, id)), clear: () => setSelStages([]), btnRef: btnStage },
         { key: 'role', testid: 'f-role', label: L.role, items: roleItems, sel: selRoles, toggle: id => setSelRoles(flip(selRoles, id)), clear: () => setSelRoles([]), btnRef: btnRole },
         { key: 'fam', testid: 'f-fam', label: L.fam, items: fams, sel: selFams, toggle: id => setSelFams(flip(selFams, id)), clear: () => setSelFams([]), btnRef: btnFam },
+        { key: 'year', testid: 'f-year', label: L.year, items: years, sel: selYears, toggle: id => (setSelYears || (() => { }))(flip(selYears, id)), clear: () => (setSelYears || (() => { }))([]), btnRef: btnYear },
     ];
-    const live = groups.filter(g => g.items.length > 0);
+    const live = (order ? order.map(k => groups.find(g => g.key === k)!).filter(Boolean) : groups).filter(g => g.items.length > 0);
     const active = live.find(g => g.key === open);
     const panelStyle: React.CSSProperties = narrow
         ? { position: 'static', marginTop: 8, background: 'var(--surface)', border: '1.5px solid var(--line)', borderRadius: 14, padding: 10, boxShadow: '0 6px 16px rgba(31,58,95,.10)' }
@@ -129,6 +137,7 @@ export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelS
             {selStages.map(id => chipX('st-' + id, stLabel(id), () => setSelStages(selStages.filter(x => x !== id))))}
             {selRoles.map(id => chipX('ro-' + id, roleLabel(id), () => setSelRoles(selRoles.filter(x => x !== id))))}
             {selFams.map(id => chipX('fa-' + id, famLabel(id), () => setSelFams(selFams.filter(x => x !== id))))}
+            {selYears.map(id => chipX('ye-' + id, (years.find(y => y.id === id) || { label: id }).label, () => (setSelYears || (() => { }))(selYears.filter(x => x !== id))))}
             {quick
                 ? quick.filter(qi => selRoles.indexOf(qi.id) === -1).map(qi => quickChip(qi.id, qi.label, () => setSelRoles(selRoles.concat([qi.id]))))
                 : <>

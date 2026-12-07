@@ -96,14 +96,17 @@ export interface LessonsScreenProps {
     call: (action: string, payload?: any) => Promise<any>;
     onBack: () => void;
     flashMsg: (m: string, kind?: 'ok' | 'err') => void;
-    /** Stage code to its display name («أولى ابتدائي»), so a row reads year and family together. */
+    /** Stage code to its display name («ابتدائي»). */
     stageLbl?: (s: string) => string;
+    /** Year inside a stage to its display name («أولى ابتدائي»). */
+    yearLbl?: (y: any, st: string) => string;
 }
 
 export function LessonsScreen(p: LessonsScreenProps) {
     const { lang, session, clsList, svcTypes, teachers, call, onBack, flashMsg } = p;
     const ar = lang === 'ar';
     const stageLbl = p.stageLbl || ((x: string) => x);
+    const yearLbl = p.yearLbl || ((_y: any, st: string) => stageLbl(st));
     const me = session ? session.username : '';
     const myName = (session && (session.name || session.username)) || '';
     const today = iso(new Date());
@@ -124,6 +127,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
     const [ovStages, setOvStages] = React.useState<string[]>([]);
     const [ovRoles, setOvRoles] = React.useState<string[]>([]);
     const [ovFams, setOvFams] = React.useState<string[]>([]);
+    const [ovYears, setOvYears] = React.useState<string[]>([]);
     const fams = (myFams && myFams.length)
         ? myFams.map(f => ({ id: f.id, label: f.name, stage: f.stage || '', sex: f.sex || '' }))
         : clsList.filter(c => !!(c as any).stage).map(c => ({ id: c.id, label: c.name[lang], stage: String(c.stage || ''), sex: String((c as any).sex || '') }));
@@ -472,18 +476,27 @@ export function LessonsScreen(p: LessonsScreenProps) {
             }
         }
 
-        // An أمين filters by stage: the stage is the year he is looking up. The family dropdown
-        // only earns its place when the chosen stage holds more than one family (حضانة، شباب).
+        // The wide view (admin, أب كاهن) narrows by gender, then stage, then the year inside that
+        // stage, then the family. An أمين already holds one stage, so he gets the search plus his own
+        // families and years: never a stage picker, never a gender picker.
         const wide = !session || session.role === 'admin' || isPriest;
+        const famsInStage = (st: string) => fams.filter(f => f.stage === st).length;
+        const clsOfFam = (id: string) => ((clsList || []).filter(c => c.id === id)[0] || {}) as any;
+        const yearOfFam = (id: string) => String(clsOfFam(id).year === undefined ? '' : clsOfFam(id).year);
+        // A stage with one family already says the year in the family name, so a label only carries
+        // the year when that stage holds more than one family (حضانة، ابتدائي، شباب).
+        const famLabelOf = (f: { id: string; label: string; stage: string }) => famsInStage(f.stage) > 1
+            ? [yearLbl(yearOfFam(f.id), f.stage) || stageLbl(f.stage), f.label].filter(Boolean).join(' · ')
+            : f.label;
         const stageOpts: { id: string; label: string }[] = [];
         if (wide) (clsList || []).forEach(c => { const st = String((c as any).stage || ''); if (st && !stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: stageLbl(st) }); });
-        else scoped.forEach(t => { const st = String(t.stage || ''); if (st && !stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: stageLbl(st) }); });
         const gndItems = wide ? [{ id: 'ذكر', label: ar ? 'ذكر' : 'Male' }, { id: 'أنثى', label: ar ? 'أنثى' : 'Female' }] : [];
-        // One family in a stage means the family name already says the year, so the family dropdown
-        // only appears when the stage (or the pick so far) holds more than one.
-        const famsInStage = (st: string) => fams.filter(f => f.stage === st).length;
-        const famPool = ovStages.length ? fams.filter(f => ovStages.indexOf(f.stage) !== -1) : fams;
-        const famList = famPool.map(f => ({ id: f.id, label: f.label }));
+        const yearIds: string[] = [];
+        (clsList || []).filter(c => !ovStages.length || ovStages.indexOf(String((c as any).stage || '')) !== -1)
+            .forEach(c => { const y = String((c as any).year === undefined ? '' : (c as any).year); if (y && yearIds.indexOf(y) === -1) yearIds.push(y); });
+        const yearOpts = (wide && yearIds.length > 1) ? yearIds.map(y => ({ id: y, label: yearLbl(y, ovStages[0] || '') })) : [];
+        const famPool = fams.filter(f => (!ovStages.length || ovStages.indexOf(f.stage) !== -1) && (!ovYears.length || ovYears.indexOf(yearOfFam(f.id)) !== -1));
+        const famList = famPool.map(f => ({ id: f.id, label: famLabelOf(f) }));
         const famShow = famList.length > 1;
         // A family picked under one stage stops counting once he switches to a stage it does not sit in.
         const famActive = ovFams.filter(f => famList.some(x => x.id === f));
@@ -497,6 +510,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
             if (q && t.name.toLowerCase().indexOf(q) === -1 && String(t.id).toLowerCase().indexOf(q) === -1) return false;
             if (ovStages.length && ovStages.indexOf(t.stage) === -1) return false;
             if (famActive.length && famActive.indexOf(t.fam) === -1) return false;
+            if (ovYears.length && ovYears.indexOf(yearOfFam(t.fam)) === -1) return false;
             const gsel = ovRoles.filter(x => x !== 'behind');
             if (gsel.length && gsel.indexOf(String(t.g || '')) === -1) return false;
             if (ovRoles.indexOf('behind') !== -1 && cover(t).n >= 4) return false;
@@ -527,12 +541,15 @@ export function LessonsScreen(p: LessonsScreenProps) {
             {!oneRow && <div className="att-field" style={{ margin: '0 0 8px' }}>{searchEl(false)}</div>}
             <UsersFilters lang={lang}
                 lead={oneRow ? <div className="att-search" style={{ margin: 0, padding: '0 12px', borderRadius: 999, height: 36, boxSizing: 'border-box' }}>{searchEl(true)}</div> : undefined}
-                stages={stageOpts}
+                stages={wide ? stageOpts : []}
                 fams={famShow ? famList : []}
+                years={yearOpts}
                 roleItems={gndItems}
+                order={wide ? ['role', 'stage', 'year', 'fam'] : ['fam']}
                 selStages={ovStages} setSelStages={setOvStages}
                 selRoles={ovRoles} setSelRoles={setOvRoles}
                 selFams={famActive} setSelFams={setOvFams}
+                selYears={ovYears} setSelYears={setOvYears}
                 roleLabel={id => id}
                 labels={{ role: ar ? 'النوع' : 'Gender' }}
                 allLabels={{ role: ar ? 'كل الأنواع' : 'All genders' }}
@@ -545,7 +562,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
                 return <div key={t.id} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, ...(c >= 4 ? { borderColor: 'var(--green)' } : {}) }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: 14 }}>{t.name}</div>
-                        <div className="att-sub" style={{ margin: 0 }}>{[(t.stage && famsInStage(t.stage) > 1) ? stageLbl(t.stage) : '', hasFam(t) ? famName(t.fam) : (ar ? 'مفيش أسرة متسجلة' : 'No family assigned')].filter(Boolean).join(' · ') + (!hasFam(t) || ovRows === null ? '' : ' · ' + (ar ? 'جهّز ' + c + ' من ٤' : c + ' of 4'))}</div>
+                        <div className="att-sub" style={{ margin: 0 }}>{[(t.stage && famsInStage(t.stage) > 1) ? (yearLbl(yearOfFam(t.fam), t.stage) || stageLbl(t.stage)) : '', hasFam(t) ? famName(t.fam) : (ar ? 'مفيش أسرة متسجلة' : 'No family assigned')].filter(Boolean).join(' · ') + (!hasFam(t) || ovRows === null ? '' : ' · ' + (ar ? 'جهّز ' + c + ' من ٤' : c + ' of 4'))}</div>
                     </div>
                     <button type="button" className="att-mini" onClick={() => setTSel(t.id)}>{ar ? 'افتح' : 'Open'}</button>
                 </div>;
