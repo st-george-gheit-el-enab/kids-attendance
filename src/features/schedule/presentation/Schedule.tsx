@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Txt } from '../../../core/ui/Txt';
 
 // Family service times, today's service (view only), cancelled days, not-recorded report.
 // Optional: with no schedule saved, attendance works exactly as before and every piece here stays quiet.
@@ -54,7 +55,7 @@ const chipS = (c: string, on = true): React.CSSProperties => ({ fontSize: 12, fo
 const Seg: React.FC<{ items: string[]; on: number; set: (i: number) => void }> = ({ items, on, set }) => <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{items.map((x, i) => <button key={i} type="button" className={i === on ? 'att-chip on' : 'att-chip'} style={{ flex: '1 1 0', justifyContent: 'center' }} onClick={() => set(i)}>{x}</button>)}</div>;
 const Row: React.FC<{ name: string; sub: string; chip: React.ReactNode; dim?: boolean; dot?: string }> = ({ name, sub, chip, dim, dot }) => <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderTop: '1px solid var(--line)', opacity: dim ? 0.6 : 1 }}>
     {dot && <span style={{ flex: 'none', width: 12, height: 12, borderRadius: '50%', background: dot }} />}
-    <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 14, fontWeight: 800, color: 'var(--title)' }}>{name}</div><div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 3 }}>{sub}</div></div>{chip}</div>;
+    <div style={{ flex: 1, minWidth: 0 }}><Txt s={14} w={800} style={{ color: 'var(--title)' }}>{name}</Txt><Txt s={12} style={{ color: 'var(--muted)', marginTop: 3 }}>{sub}</Txt></div>{chip}</div>;
 
 const sexTxt = (s: string | undefined, lang: Lang) => s === 'ولاد' ? L(lang, 'ولاد بس', 'Boys only') : s === 'بنات' ? L(lang, 'بنات بس', 'Girls only') : L(lang, 'ولاد وبنات', 'Boys and girls');
 
@@ -77,16 +78,16 @@ const TodayTab: React.FC<{ lang: Lang; d: SD; classes: Cls[]; svcTypes: SvcT[]; 
     const chipOn = <span style={chipS('#16a34a')}>✓ {L(lang, 'النهاردة', 'Today')}</span>;
     const chipOff = (canc: boolean) => <span style={chipS(canc ? '#dc2626' : '#9aa3b2', false)} className={canc ? 'nsv' : ''}>{canc ? L(lang, 'اتلغت', 'Cancelled') : L(lang, 'مفيش خدمة', 'No service')}</span>;
     return <div className="att-card" style={card}>
-        <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}>{L(lang, 'النهاردة · ', 'Today · ')}{dayN(d.dow, lang)} {nd(d.today.slice(8), lang).replace(/^[00]/, '')}/{nd(d.today.slice(5, 7), lang)}</div>
+        <Txt s={12.5} w={700} style={{ color: 'var(--muted)' }}>{L(lang, 'النهاردة · ', 'Today · ')}{dayN(d.dow, lang)} {nd(d.today.slice(8), lang).replace(/^[00]/, '')}/{nd(d.today.slice(5, 7), lang)}</Txt>
         {svcs.length > 1 && <Seg items={svcs.map(s => s.name)} on={si} set={setSi} />}
         <Seg items={[L(lang, 'حسب المراحل', 'By stage'), L(lang, 'حسب الأسر', 'By family')]} on={mode} set={setMode} />
-        <div style={{ padding: 12, borderRadius: 14, background: 'rgba(242,140,40,.12)', border: '1px solid var(--orange)', display: 'flex', gap: 10, alignItems: 'center' }}><span style={{ fontSize: 20, fontWeight: 800, color: 'var(--title)' }}>{nd(mode === 0 ? nStageOn : nOn, lang)}</span><span style={{ fontSize: 13, fontWeight: 800, color: 'var(--title)' }}>{mode === 0 ? L(lang, 'مراحل عندها خدمة النهاردة', 'stages have service today') : L(lang, 'أسرة عندها خدمة النهاردة', 'families have service today')}</span></div>
+        <div style={{ padding: 12, borderRadius: 14, background: 'rgba(242,140,40,.12)', border: '1px solid var(--orange)', display: 'flex', gap: 10, alignItems: 'center' }}><Txt as="span" s={20} w={800} style={{ color: 'var(--title)' }}>{nd(mode === 0 ? nStageOn : nOn, lang)}</Txt><Txt as="span" s={13} w={800} style={{ color: 'var(--title)' }}>{mode === 0 ? L(lang, 'مراحل عندها خدمة النهاردة', 'stages have service today') : L(lang, 'أسرة عندها خدمة النهاردة', 'families have service today')}</Txt></div>
         <div>
             {mode === 0 ? stageRows.map((r, i) => <Row key={i} name={r.nm} sub={r.sub} dim={!r.on} chip={r.on ? chipOn : chipOff(r.canc)} />)
                 : info.map(x => <Row key={x.c.id} dot={x.c.color} name={x.c.name[lang]} dim={!x.on} sub={x.on ? rng(x.it as SItem, lang) + ' · ' + sexTxt(x.c.sex, lang) : x.ex ? L(lang, 'اتلغت', 'Cancelled') + (x.ex.reason ? ' · ' + x.ex.reason : '') : days(x.it)} chip={x.on ? chipOn : chipOff(!!x.ex)} />)}
-            {!info.length && <div style={{ fontSize: 13, color: 'var(--muted)' }}>{L(lang, 'مفيش أسر', 'No families')}</div>}
+            {!info.length && <Txt s={13} style={{ color: 'var(--muted)' }}>{L(lang, 'مفيش أسر', 'No families')}</Txt>}
         </div>
-        <div style={{ fontSize: 11.5, color: 'var(--muted)', lineHeight: 1.7 }}>{L(lang, 'بتتحسب لوحدها من مواعيد كل أسرة. للتعديل، عدّل ميعاد الأسرة من تبويب «مواعيد الأسر».', 'Worked out from each family\'s saved times. To change it, edit the family times tab.')}</div>
+        <Txt s={11.5} style={{ color: 'var(--muted)', lineHeight: 1.7 }}>{L(lang, 'بتتحسب لوحدها من مواعيد كل أسرة. للتعديل، عدّل ميعاد الأسرة من تبويب «مواعيد الأسر».', 'Worked out from each family\'s saved times. To change it, edit the family times tab.')}</Txt>
     </div>;
 };
 
@@ -108,21 +109,21 @@ export const FamTimes: React.FC<{ lang: Lang; cls: Cls; items: SItem[]; svcTypes
     const save = async () => { if (err || busy) return; setBusy(true); setMsg(''); try { const r = await call('schedSet', { cls: cls.id, items: list.map(({ svc, day, from, to }) => ({ svc, day, from, to })) }); if (r && r.ok) { onSaved(r.fam); setMsg(L(lang, 'اتحفظ', 'Saved')); } else setMsg(r && r.error === 'no_permission' ? L(lang, 'مفيش صلاحية', 'No permission') : L(lang, 'مااتحفظش. جرّب تاني.', 'Not saved. Try again.')); } catch { setMsg(L(lang, 'مفيش اتصال', 'No connection')); } setBusy(false); };
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {list.map((it, i) => <div key={i} style={{ border: '1px solid var(--line)', borderRadius: 14, padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><b style={{ fontSize: 13.5 }}>{L(lang, 'الخدمة', 'Service')}</b>{canEdit && <button type="button" className="att-mini att-mini-red" onClick={() => setList(list.filter((_, k) => k !== i))}>{L(lang, 'شيل', 'Remove')}</button>}</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><Txt as="b" s={13.5}>{L(lang, 'الخدمة', 'Service')}</Txt>{canEdit && <button type="button" className="att-mini att-mini-red" onClick={() => setList(list.filter((_, k) => k !== i))}>{L(lang, 'شيل', 'Remove')}</button>}</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{svcs.map(sv => { const used = list.some((x, k) => k !== i && x.svc === sv.id); return <button key={sv.id} type="button" disabled={!canEdit || used} className={it.svc === sv.id ? 'att-chip on' : 'att-chip'} style={{ padding: '7px 12px', fontSize: 12.5, opacity: used ? 0.4 : 1 }} onClick={() => upd(i, { svc: sv.id })}>{sv.name}</button>; })}</div>
             <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>{[0, 1, 2, 3, 4, 5, 6].map(dd => <button key={dd} type="button" disabled={!canEdit} className={it.day === dd ? 'att-chip on' : 'att-chip'} style={{ padding: '6px 9px', fontSize: 12 }} onClick={() => upd(i, { day: dd })}>{dayN(dd, lang)}</button>)}</div>
             <div style={{ display: 'flex', gap: 10 }}>
-                <label style={{ flex: '1 1 0', minWidth: 0, fontSize: 12 }}>{L(lang, 'من', 'From')}<input className="sch-in" type="time" disabled={!canEdit} value={it.from} onChange={e => upd(i, { from: e.target.value })} style={{ width: '100%' }} /></label>
-                <label style={{ flex: '1 1 0', minWidth: 0, fontSize: 12 }}>{L(lang, 'إلى', 'To')}<input className="sch-in" type="time" disabled={!canEdit} value={it.to} onChange={e => upd(i, { to: e.target.value })} style={{ width: '100%' }} /></label>
+                <Txt as="label" s={12} style={{ flex: '1 1 0', minWidth: 0 }}>{L(lang, 'من', 'From')}<input className="sch-in" type="time" disabled={!canEdit} value={it.from} onChange={e => upd(i, { from: e.target.value })} style={{ width: '100%' }} /></Txt>
+                <Txt as="label" s={12} style={{ flex: '1 1 0', minWidth: 0 }}>{L(lang, 'إلى', 'To')}<input className="sch-in" type="time" disabled={!canEdit} value={it.to} onChange={e => upd(i, { to: e.target.value })} style={{ width: '100%' }} /></Txt>
             </div>
         </div>)}
-        {!list.length && <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{L(lang, 'مفيش ميعاد. الأسرة بتاخد حضور في أي وقت زي الأول.', 'No time set. This family takes attendance any time, as before.')}</div>}
+        {!list.length && <Txt s={12.5} style={{ color: 'var(--muted)' }}>{L(lang, 'مفيش ميعاد. الأسرة بتاخد حضور في أي وقت زي الأول.', 'No time set. This family takes attendance any time, as before.')}</Txt>}
         {err && <div style={{ ...chipS('#dc2626', false), whiteSpace: 'normal', borderRadius: 12, padding: '8px 10px', lineHeight: 1.6 }} className="nsv">{err}</div>}
         {canEdit && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {free.length > 0 && <button type="button" className="att-mini" onClick={() => setList([...list, { svc: free[0].id, day: 5, from: '17:00', to: '19:00' }])}>+ {L(lang, 'أضف خدمة', 'Add a service')}</button>}
             {!onChange && <button type="button" className="att-btn att-btn-orange" style={{ padding: '9px 14px', fontSize: 13.5, opacity: err ? 0.5 : 1 }} disabled={!!err || busy} onClick={save}>{L(lang, 'احفظ مواعيد الأسرة', 'Save family times')}</button>}
         </div>}
-        {msg && <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{msg}</div>}
+        {msg && <Txt s={12.5} style={{ color: 'var(--muted)' }}>{msg}</Txt>}
     </div>;
 };
 const TimesTab: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; classes: Cls[]; svcTypes: SvcT[]; call: Call; role: string }> = ({ lang, d, setD, classes, svcTypes, call, role }) => {
@@ -134,11 +135,11 @@ const TimesTab: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; classes: Cl
         {cl.map(c => { const its = d.fam[c.id] || []; return <div key={c.id} style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
             <button type="button" onClick={() => setOpen(open === c.id ? '' : c.id)} style={{ all: 'unset', cursor: 'pointer', display: 'flex', gap: 12, alignItems: 'center', width: '100%' }}>
                 <span style={{ width: 12, height: 12, borderRadius: '50%', background: c.color }} />
-                <span style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 14, fontWeight: 800, color: 'var(--title)' }}>{c.name[lang]}</div><div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 3 }}>{its.length ? its.map(x => ((svcTypes.find(s => s.id === x.svc) || { name: x.svc }).name) + ': ' + dayN(x.day, lang) + ' ' + rng(x, lang)).join(' · ') : L(lang, 'مفيش ميعاد', 'No time set')}</div></span>
+                <span style={{ flex: 1, minWidth: 0 }}><Txt s={14} w={800} style={{ color: 'var(--title)' }}>{c.name[lang]}</Txt><Txt s={12} style={{ color: 'var(--muted)', marginTop: 3 }}>{its.length ? its.map(x => ((svcTypes.find(s => s.id === x.svc) || { name: x.svc }).name) + ': ' + dayN(x.day, lang) + ' ' + rng(x, lang)).join(' · ') : L(lang, 'مفيش ميعاد', 'No time set')}</Txt></span>
                 <span className="att-mini att-mini-ghost">{open === c.id ? '▲' : '✎'}</span></button>
             {open === c.id && <div style={{ marginTop: 10 }}><FamTimes key={c.id + JSON.stringify(its)} lang={lang} cls={c} items={its} svcTypes={svcTypes} call={call} canEdit onSaved={fam => setD({ ...d, fam })} /></div>}
         </div>; })}
-        {!cl.length && <div style={{ fontSize: 13, color: 'var(--muted)' }}>{L(lang, 'مفيش أسر ليك.', 'No families for you.')}</div>}
+        {!cl.length && <Txt s={13} style={{ color: 'var(--muted)' }}>{L(lang, 'مفيش أسر ليك.', 'No families for you.')}</Txt>}
     </div>;
 };
 
@@ -158,35 +159,35 @@ const CancelTab: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; classes: C
     const canDel = (x: Exc) => role === 'admin' || (!x.all && x.cls.every(c => d.mine.indexOf(c) !== -1));
     return <div className="att-card" style={card}>
         <span style={{ ...chipS('var(--orange)', false), alignSelf: 'flex-start', whiteSpace: 'normal' }}>{role === 'admin' ? L(lang, 'أنت أدمن: تلغي لأي مرحلة أو أسرة', 'You are admin: you can cancel any stage or family') : L(lang, 'تلغي لأسرتك أو مراحلك بس', 'You can cancel for your own families only')}</span>
-        {svcs.length > 1 && <div><div style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>{L(lang, 'الخدمة', 'Service')}</div><Seg items={svcs.map(s => s.name)} on={si} set={setSi} /></div>}
-        <div><div style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>{L(lang, 'اليوم', 'Day')}</div>{renderDate ? renderDate(date, setDate, d.today) : <input className="sch-in" type="date" min={d.today} value={date} onChange={e => setDate(e.target.value)} style={{ width: '100%' }} />}</div>
-        <div><div style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>{L(lang, 'مين', 'Who')}</div>
+        {svcs.length > 1 && <div><Txt s={12} w={800} style={{ marginBottom: 6 }}>{L(lang, 'الخدمة', 'Service')}</Txt><Seg items={svcs.map(s => s.name)} on={si} set={setSi} /></div>}
+        <div><Txt s={12} w={800} style={{ marginBottom: 6 }}>{L(lang, 'اليوم', 'Day')}</Txt>{renderDate ? renderDate(date, setDate, d.today) : <input className="sch-in" type="date" min={d.today} value={date} onChange={e => setDate(e.target.value)} style={{ width: '100%' }} />}</div>
+        <div><Txt s={12} w={800} style={{ marginBottom: 6 }}>{L(lang, 'مين', 'Who')}</Txt>
             {role === 'admin' && <Seg items={[L(lang, 'كل الأسر', 'All families'), L(lang, 'أسر بعينها', 'Chosen families')]} on={all ? 0 : 1} set={i => setAll(i === 0)} />}
             {!all && <div style={{ marginTop: role === 'admin' ? 8 : 0 }}>
-                <div style={{ fontSize: 11.5, fontWeight: 800, margin: '0 0 4px' }}>{L(lang, 'المرحلة', 'Stage')}</div>
+                <Txt s={11.5} w={800} style={{ margin: '0 0 4px' }}>{L(lang, 'المرحلة', 'Stage')}</Txt>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{Array.from(new Set(mineCl.map(c => c.stage || ''))).filter(Boolean).map(st => <button key={st} type="button" className={cStage === st ? 'att-chip on' : 'att-chip'} onClick={() => { setCStage(cStage === st ? '' : st); setCYear(null); }}>{st}</button>)}</div>
-                {cStage && cStage !== 'حضانة' && <><div style={{ fontSize: 11.5, fontWeight: 800, margin: '8px 0 4px' }}>{cStage === 'شباب' ? L(lang, 'الدفعة', 'Cohort') : L(lang, 'السنة', 'Year')}</div>
+                {cStage && cStage !== 'حضانة' && <><Txt s={11.5} w={800} style={{ margin: '8px 0 4px' }}>{cStage === 'شباب' ? L(lang, 'الدفعة', 'Cohort') : L(lang, 'السنة', 'Year')}</Txt>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{Array.from(new Set(mineCl.filter(c => c.stage === cStage).map(c => Number(c.year) || 0))).sort((a, b) => a - b).map(n => <button key={n} type="button" className={cYear === n ? 'att-chip on' : 'att-chip'} onClick={() => setCYear(cYear === n ? null : n)}>{n ? nd(n, lang) : L(lang, 'عام', 'General')}</button>)}</div></>}
-                {cStage && (cStage === 'حضانة' || cYear !== null) && <><div style={{ fontSize: 11.5, fontWeight: 800, margin: '8px 0 4px' }}>{L(lang, 'الأسرة', 'Family')}</div>
+                {cStage && (cStage === 'حضانة' || cYear !== null) && <><Txt s={11.5} w={800} style={{ margin: '8px 0 4px' }}>{L(lang, 'الأسرة', 'Family')}</Txt>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{mineCl.filter(c => c.stage === cStage && (cStage === 'حضانة' || (Number(c.year) || 0) === cYear) || pick.indexOf(c.id) !== -1 && false).map(c => <button key={c.id} type="button" className={pick.indexOf(c.id) !== -1 ? 'att-chip on' : 'att-chip'} onClick={() => setPick(pick.indexOf(c.id) !== -1 ? pick.filter(x => x !== c.id) : [...pick, c.id])}>{c.name[lang]}</button>)}</div></>}
                 {pick.length > 0 && <div className="att-sub" style={{ marginTop: 6 }}>{L(lang, 'اتختار: ', 'Selected: ')}{pick.map(id => (mineCl.find(c => c.id === id) || { name: { ar: id, en: id } } as any).name[lang]).join('، ')}</div>}</div>}
         </div>
-        <div><div style={{ fontSize: 12, fontWeight: 800, marginBottom: 6 }}>{L(lang, 'السبب (اختياري)', 'Reason (optional)')}</div><input className="sch-in" value={reason} maxLength={80} onChange={e => setReason(e.target.value)} style={{ width: '100%' }} />
+        <div><Txt s={12} w={800} style={{ marginBottom: 6 }}>{L(lang, 'السبب (اختياري)', 'Reason (optional)')}</Txt><input className="sch-in" value={reason} maxLength={80} onChange={e => setReason(e.target.value)} style={{ width: '100%' }} />
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>{[L(lang, 'عشية', 'Vespers'), L(lang, 'نهضة', 'Revival'), L(lang, 'عيد', 'Feast')].map(x => <button key={x} type="button" className="att-chip" style={{ fontSize: 12 }} onClick={() => setReason(x)}>{x}</button>)}</div></div>
-        <div style={{ fontSize: 12.5, lineHeight: 1.8, padding: 12, borderRadius: 12, background: 'rgba(22,163,74,.12)' }}><b>{L(lang, 'اللي هيحصل:', 'What happens:')}</b><br />{L(lang, '· مفيش تذكيرات اليوم ده', '· No reminders that day')}<br />{L(lang, '· الأسر مش بتتحسب «لسه متسجلتش»', '· Families are not counted as "Not recorded"')}<br />{L(lang, '· الحضور لسه ينفع يتسجل لو حد عايز', '· Attendance can still be taken if someone wants')}</div>
+        <Txt s={12.5} style={{ lineHeight: 1.8, padding: 12, borderRadius: 12, background: 'rgba(22,163,74,.12)' }}><b>{L(lang, 'اللي هيحصل:', 'What happens:')}</b><br />{L(lang, '· مفيش تذكيرات اليوم ده', '· No reminders that day')}<br />{L(lang, '· الأسر مش بتتحسب «لسه متسجلتش»', '· Families are not counted as "Not recorded"')}<br />{L(lang, '· الحضور لسه ينفع يتسجل لو حد عايز', '· Attendance can still be taken if someone wants')}</Txt>
         <button type="button" className="att-btn att-btn-orange" disabled={!canSave} style={{ opacity: canSave ? 1 : 0.5 }} onClick={save}>{L(lang, 'احفظ: مفيش خدمة', 'Save: no service')}</button>
-        {msg && <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{msg}</div>}
-        {upcoming.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="exc-list"><div style={{ fontSize: 15, fontWeight: 800, color: 'var(--title)' }}>{L(lang, 'خدمات اتلغت جاية', 'Upcoming cancelled services')} <span style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}>({nd(String(upcoming.length), lang)})</span></div>
+        {msg && <Txt s={12.5} style={{ color: 'var(--muted)' }}>{msg}</Txt>}
+        {upcoming.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="exc-list"><Txt s={15} w={800} style={{ color: 'var(--title)' }}>{L(lang, 'خدمات اتلغت جاية', 'Upcoming cancelled services')} <Txt as="span" s={12.5} w={700} style={{ color: 'var(--muted)' }}>({nd(String(upcoming.length), lang)})</Txt></Txt>
             {upcoming.map(x => { const byEv = String(x.id).indexOf('ev:') === 0 || (x as any).by === 'event' || !!(x as any).evId; return <div key={x.id} className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 6, border: '1.5px solid var(--line)', boxShadow: 'none' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}><b style={{ color: 'var(--title)', fontSize: 15 }}>{dayN(dowOf(x.date), lang) + ' ' + nd(x.date.slice(8), lang) + '/' + nd(x.date.slice(5, 7), lang)}</b><span style={{ ...chipS('var(--orange)', true), padding: '3px 10px', fontSize: 12 }}>{(svcs.find(s => s.id === x.svc) || { name: x.svc }).name}</span></div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}><Txt as="b" s={15} style={{ color: 'var(--title)' }}>{dayN(dowOf(x.date), lang) + ' ' + nd(x.date.slice(8), lang) + '/' + nd(x.date.slice(5, 7), lang)}</Txt><Txt as="span" s={12} style={{ ...chipS('var(--orange)', true), padding: '3px 10px' }}>{(svcs.find(s => s.id === x.svc) || { name: x.svc }).name}</Txt></div>
                     {canDel(x) && !byEv && <button type="button" className="att-mini att-mini-red" onClick={() => del(x.id)}>{L(lang, 'حذف', 'Delete')}</button>}
                 </div>
-                <div style={{ fontSize: 12.5, color: 'var(--muted)', lineHeight: 1.6 }}>{nameOf(x)}</div>
-                {x.reason ? <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{L(lang, 'السبب: ', 'Reason: ')}<b style={{ color: 'var(--ink)' }}>{x.reason}</b></div> : null}
-                <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{byEv ? L(lang, 'فعالية: ', 'Event: ') + (x.reason || '') : L(lang, 'اتلغت بواسطة: ', 'Cancelled by: ') + String((x as any).byName || (x as any).by || '')}</div>
+                <Txt s={12.5} style={{ color: 'var(--muted)', lineHeight: 1.6 }}>{nameOf(x)}</Txt>
+                {x.reason ? <Txt s={12.5} style={{ color: 'var(--muted)' }}>{L(lang, 'السبب: ', 'Reason: ')}<b style={{ color: 'var(--ink)' }}>{x.reason}</b></Txt> : null}
+                <Txt s={12.5} style={{ color: 'var(--muted)' }}>{byEv ? L(lang, 'فعالية: ', 'Event: ') + (x.reason || '') : L(lang, 'اتلغت بواسطة: ', 'Cancelled by: ') + String((x as any).byName || (x as any).by || '')}</Txt>
             </div>; })}
-            <div style={{ fontSize: 12, color: 'var(--muted)' }}>{L(lang, 'اللي تاريخها عدّى بتختفي من القايمة تاني يوم.', 'Past ones leave this list the next day.')}</div></div>}
+            <Txt s={12} style={{ color: 'var(--muted)' }}>{L(lang, 'اللي تاريخها عدّى بتختفي من القايمة تاني يوم.', 'Past ones leave this list the next day.')}</Txt></div>}
     </div>;
 };
 
@@ -224,19 +225,19 @@ const ReportTab: React.FC<{ lang: Lang; d: SD; classes: Cls[]; kids: any[]; attR
     const dIn = (v: string, on: (x: string) => void) => renderDate ? renderDate(v, on) : <input type="date" className="sch-in" value={v} onChange={e => on(e.target.value)} />;
     const label = isDef ? L(lang, 'أسر ماتسجلتش (آخر 3 شهور)', 'Families not recorded (last 3 months)') : okR ? L(lang, `أسر ماتسجلتش (من ${fmtD(from, lang)} إلى ${fmtD(to, lang)})`, `Families not recorded (${fmtD(from, lang)} to ${fmtD(to, lang)})`) : L(lang, 'أسر ماتسجلتش', 'Families not recorded');
     return <div className="att-card" style={card}>
-        <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }} data-testid="nr-label">{label}</div>
+        <Txt s={12.5} w={700} color="var(--muted)" data-testid="nr-label">{label}</Txt>
         <div data-testid="nr-range" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11.5, color: 'var(--muted)', fontWeight: 700, minWidth: 0 }}>{L(lang, 'من', 'From')}{dIn(from, setFrom)}</label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11.5, color: 'var(--muted)', fontWeight: 700, minWidth: 0 }}>{L(lang, 'إلى', 'To')}{dIn(to, setTo)}</label>
+            <Txt as="label" s={11.5} w={700} style={{ display: 'flex', flexDirection: 'column', gap: 4, color: 'var(--muted)', minWidth: 0 }}>{L(lang, 'من', 'From')}{dIn(from, setFrom)}</Txt>
+            <Txt as="label" s={11.5} w={700} style={{ display: 'flex', flexDirection: 'column', gap: 4, color: 'var(--muted)', minWidth: 0 }}>{L(lang, 'إلى', 'To')}{dIn(to, setTo)}</Txt>
         </div>
         {!isDef && <button type="button" className="att-chip" style={{ alignSelf: 'flex-start', fontSize: 12 }} onClick={() => { setFrom(def); setTo(d.today); }}>{L(lang, 'رجّع آخر 3 شهور', 'Back to last 3 months')}</button>}
-        {!okR && <div style={{ fontSize: 12.5, color: '#dc2626', fontWeight: 700 }}>{L(lang, 'اختار تاريخ "من" قبل تاريخ "إلى"', 'Pick a "From" date before the "To" date')}</div>}
-        {okR && !dates.length && <div style={{ fontSize: 13, color: 'var(--muted)' }}>{L(lang, 'مفيش أيام فيها أسرة ماتسجلتش.', 'No day with a family not recorded.')}</div>}
+        {!okR && <Txt s={12.5} w={700} style={{ color: '#dc2626' }}>{L(lang, 'اختار تاريخ "من" قبل تاريخ "إلى"', 'Pick a "From" date before the "To" date')}</Txt>}
+        {okR && !dates.length && <Txt s={13} style={{ color: 'var(--muted)' }}>{L(lang, 'مفيش أيام فيها أسرة ماتسجلتش.', 'No day with a family not recorded.')}</Txt>}
         {dates.length > 0 && <>
-            <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>{L(lang, 'الأيام اللي فيها أسر ماتسجلتش بس:', 'Only days with families not recorded:')}</div>
+            <Txt s={11.5} style={{ color: 'var(--muted)' }}>{L(lang, 'الأيام اللي فيها أسر ماتسجلتش بس:', 'Only days with families not recorded:')}</Txt>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{dates.slice(0, 24).map(x => <button key={x} type="button" className={cur === x ? 'att-chip on' : 'att-chip'} style={{ fontSize: 12 }} onClick={() => setSel(x)}>{dayN(dowOf(x), lang)} {nd(x.slice(8), lang)}/{nd(x.slice(5, 7), lang)}</button>)}</div>
             <div>{list.filter(x => x.date === cur).map(x => { const c = classes.find(k => k.id === x.cls); const it = (d.fam[x.cls] || []).find(i => i.svc === x.svc); return <Row key={x.cls + x.svc} dot={c?.color} name={c ? c.name[lang] : x.cls} sub={it ? rng(it, lang) : ''} chip={<span style={chipS('#9aa3b2', false)}>{L(lang, 'لسه متسجلتش', 'Not recorded')}</span>} />; })}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>{L(lang, 'مش بتتحسب غياب ومابتأثرش على النسب.', 'Not counted as absent and does not change percentages.')}</div></>}
+            <Txt s={11.5} style={{ color: 'var(--muted)' }}>{L(lang, 'مش بتتحسب غياب ومابتأثرش على النسب.', 'Not counted as absent and does not change percentages.')}</Txt></>}
     </div>;
 };
 
@@ -247,14 +248,14 @@ const TeacherEvents: React.FC<{ lang: Lang; call: Call; classes: Cls[] }> = ({ l
     const cn = (id: string) => { const c = classes.find(k => k.id === id); return c ? c.name[lang] : id; };
     const list = (evs || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
     return <div className="att-card" style={card} data-testid="teacher-events">
-        <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}>{L(lang, 'فعاليات أسرتك (للقراءة بس)', 'Your families\' events (read only)')}</div>
-        {evs === null && <div style={{ fontSize: 13, color: 'var(--muted)' }}>{L(lang, 'بنحمّل...', 'Loading...')}</div>}
-        {evs !== null && !list.length && <div style={{ fontSize: 13, color: 'var(--muted)' }}>{L(lang, 'مفيش فعاليات لأسرتك.', 'No events for your families.')}</div>}
+        <Txt s={12.5} w={700} style={{ color: 'var(--muted)' }}>{L(lang, 'فعاليات أسرتك (للقراءة بس)', 'Your families\' events (read only)')}</Txt>
+        {evs === null && <Txt s={13} style={{ color: 'var(--muted)' }}>{L(lang, 'بنحمّل...', 'Loading...')}</Txt>}
+        {evs !== null && !list.length && <Txt s={13} style={{ color: 'var(--muted)' }}>{L(lang, 'مفيش فعاليات لأسرتك.', 'No events for your families.')}</Txt>}
         {list.map(e => <div key={e.id} style={{ border: '1px solid var(--line)', borderRadius: 14, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 4, opacity: e.cancelled ? 0.6 : 1 }}>
-            <div style={{ fontWeight: 800, fontSize: 14 }}>{e.name}{e.cancelled ? L(lang, ' (ملغية)', ' (cancelled)') : ''}</div>
-            <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{fmtD(e.date, lang)} · {fmtT(e.from, lang)} - {fmtT(e.to, lang)}</div>
-            <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{(e.cls || []).map(cn).join('، ')}</div>
-            {e.desc ? <div style={{ fontSize: 12.5 }}>{e.desc}</div> : null}
+            <Txt s={14} w={800}>{e.name}{e.cancelled ? L(lang, ' (ملغية)', ' (cancelled)') : ''}</Txt>
+            <Txt s={12.5} style={{ color: 'var(--muted)' }}>{fmtD(e.date, lang)} · {fmtT(e.from, lang)} - {fmtT(e.to, lang)}</Txt>
+            <Txt s={12.5} style={{ color: 'var(--muted)' }}>{(e.cls || []).map(cn).join('، ')}</Txt>
+            {e.desc ? <Txt s={12.5}>{e.desc}</Txt> : null}
         </div>)}
     </div>;
 };
@@ -268,7 +269,7 @@ export const SchedPanel: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; cl
     const tabs = [L(lang, 'النهاردة', 'Today'), L(lang, 'مواعيد الأسر', 'Family times'), L(lang, 'إلغاء خدمة', 'Cancel'), L(lang, 'ماتسجلتش', 'Not recorded'), L(lang, 'الفعاليات', 'Events')];
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{tabs.map((x, i) => ((noFam && (i === 1 || i === 2)) || (i === 4 && !isT)) ? null : <button key={i} type="button" className={tab === i ? 'att-chip on' : 'att-chip'} onClick={() => setTab(i)}>{x}</button>)}</div>
-        {noFam && !isT && <div style={{ fontSize: 12, color: 'var(--muted)' }}>{L(lang, 'مفيش أسر ليك، فمواعيد الأسر وإلغاء الخدمة مش ظاهرين.', 'You have no families, so family times and cancelling are hidden.')}</div>}
+        {noFam && !isT && <Txt s={12} style={{ color: 'var(--muted)' }}>{L(lang, 'مفيش أسر ليك، فمواعيد الأسر وإلغاء الخدمة مش ظاهرين.', 'You have no families, so family times and cancelling are hidden.')}</Txt>}
         {tab === 0 && <TodayTab lang={lang} d={d} classes={classes} svcTypes={svcTypes} scope={scope} />}
         {tab === 1 && !noFam && <TimesTab lang={lang} d={d} setD={setD} classes={classes} svcTypes={svcTypes} call={call} role={role} />}
         {tab === 2 && !noFam && <CancelTab lang={lang} d={d} setD={setD} classes={classes} svcTypes={svcTypes} call={call} role={role} renderDate={renderDate} />}
@@ -289,17 +290,17 @@ export const TodayBanner: React.FC<{ lang: Lang; d: SD; classes: Cls[]; role: st
     const svcLabel = kind === 'hymn' ? L(lang, 'الألحان', 'Hymns') : kind === 'school' ? L(lang, 'مدارس أحد', 'Sunday school') : (svcName || kind);
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {active.length > 0 && <div className="att-card att-today-card" style={{ borderColor: 'var(--orange)', background: 'rgba(242,140,40,.10)', display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}>{role === 'admin' ? L(lang, 'النهاردة فيه خدمة', 'Service today') : L(lang, 'النهاردة بتاخد حضور', 'Today you take attendance')}</div>
+            <Txt s={12.5} w={700} style={{ color: 'var(--muted)' }}>{role === 'admin' ? L(lang, 'النهاردة فيه خدمة', 'Service today') : L(lang, 'النهاردة بتاخد حضور', 'Today you take attendance')}</Txt>
             {active.slice(0, role === 'admin' ? 3 : 6).map((r, ix) => <div key={r.id} style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: ix ? 10 : 0, borderTop: ix ? '1px solid var(--line)' : 'none' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
-                    <span style={{ fontSize: 15.5, fontWeight: 800, color: 'var(--title)', minWidth: 0 }}>{nm(r.id)}</span>
+                    <Txt as="span" s={15.5} w={800} style={{ color: 'var(--title)', minWidth: 0 }}>{nm(r.id)}</Txt>
                     <span style={chipS(recSet.has(r.id) ? '#16a34a' : '#9aa3b2', false)}>{recSet.has(r.id) ? L(lang, 'اتسجل الحضور', 'Recorded') : L(lang, 'لسه مسجلش حضور', 'Not recorded yet')}</span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}><span style={{ fontSize: 11.5, fontWeight: 800, padding: '2px 8px', borderRadius: 999, background: 'rgba(242,140,40,.18)', color: 'var(--orange)', whiteSpace: 'nowrap' }}>{svcLabel}</span><span style={{ whiteSpace: 'nowrap' }}>{L(lang, 'الساعة ', 'at ')}{rng(r.it, lang)}</span></div>
+                <Txt s={12.5} w={700} style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--muted)' }}><Txt as="span" s={11.5} w={800} style={{ padding: '2px 8px', borderRadius: 999, background: 'rgba(242,140,40,.18)', color: 'var(--orange)', whiteSpace: 'nowrap' }}>{svcLabel}</Txt><span style={{ whiteSpace: 'nowrap' }}>{L(lang, 'الساعة ', 'at ')}{rng(r.it, lang)}</span></Txt>
             </div>)}
-            {role === 'admin' && active.length > 3 && <div style={{ fontSize: 12, color: 'var(--muted)' }}>+{nd(active.length - 3, lang)}</div>}
+            {role === 'admin' && active.length > 3 && <Txt s={12} style={{ color: 'var(--muted)' }}>+{nd(active.length - 3, lang)}</Txt>}
         </div>}
-        {active.length === 0 && canc.length > 0 && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><b style={{ fontSize: 13.5 }}>{L(lang, 'النهاردة مفيش خدمة', 'No service today')}{canc[0].ex?.reason ? ' · ' + canc[0].ex.reason : ''}</b><span style={{ fontSize: 12, color: 'var(--muted)' }}>{L(lang, 'لسه تقدر تسجل حضور لو عايز.', 'You can still take attendance if you want.')}</span></div>}
+        {active.length === 0 && canc.length > 0 && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><Txt as="b" s={13.5}>{L(lang, 'النهاردة مفيش خدمة', 'No service today')}{canc[0].ex?.reason ? ' · ' + canc[0].ex.reason : ''}</Txt><Txt as="span" s={12} style={{ color: 'var(--muted)' }}>{L(lang, 'لسه تقدر تسجل حضور لو عايز.', 'You can still take attendance if you want.')}</Txt></div>}
         <button type="button" className="att-mini att-mini-ghost" style={{ alignSelf: 'flex-start' }} onClick={onOpen}>{L(lang, 'خدمة النهاردة ومواعيد الأسر', 'Today\'s service and family times')}</button>
     </div>;
 };
@@ -318,14 +319,14 @@ export const NotRecStats: React.FC<{ lang: Lang; d: SD; classes: Cls[]; kids: an
     nr.forEach(x => rows.push({ date: x.date, cls: x.cls, st: 'nr' }));
     Object.keys(perDay).forEach(k => { const [dt, c] = k.split('|'); if (!d.fam[c]) return; rows.push({ date: dt, cls: c, st: perDay[k].a > 0 ? 'a' : 'p' }); });
     rows.sort((x, y) => x.date < y.date ? 1 : x.date > y.date ? -1 : 0);
-    const tile = (n: number, lab: string, unit: string, c: string) => <div style={{ flex: 1, minWidth: 0, borderRadius: 14, padding: '10px 8px', textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--line)', borderTop: '4px solid ' + c }}><div style={{ fontSize: 22, fontWeight: 800, color: 'var(--title)', lineHeight: 1.1 }}>{nd(n, lang)}</div><div style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--title)', marginTop: 5 }}>{lab}</div><div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>{unit}</div></div>;
-    const dot = (c: string, t1: string, t2: string) => <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12.5, lineHeight: 1.6 }}><span style={{ flex: 'none', width: 10, height: 10, borderRadius: '50%', background: c, marginTop: 6 }} /><span><b>{t1}</b> {t2}</span></div>;
+    const tile = (n: number, lab: string, unit: string, c: string) => <div style={{ flex: 1, minWidth: 0, borderRadius: 14, padding: '10px 8px', textAlign: 'center', background: 'var(--surface)', border: '1px solid var(--line)', borderTop: '4px solid ' + c }}><Txt s={22} w={800} style={{ color: 'var(--title)', lineHeight: 1.1 }}>{nd(n, lang)}</Txt><Txt s={12.5} w={800} style={{ color: 'var(--title)', marginTop: 5 }}>{lab}</Txt><Txt s={11} style={{ color: 'var(--muted)', marginTop: 2 }}>{unit}</Txt></div>;
+    const dot = (c: string, t1: string, t2: string) => <Txt s={12.5} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', lineHeight: 1.6 }}><span style={{ flex: 'none', width: 10, height: 10, borderRadius: '50%', background: c, marginTop: 6 }} /><span><b>{t1}</b> {t2}</span></Txt>;
     const cn = (id: string) => (classes.find(c => c.id === id) || { name: { ar: id, en: id } }).name[lang];
     const chip = (st: string) => st === 'a' ? <span className="nsv abs" style={chipS('#dc2626', false)}>{L(lang, 'غايب', 'Absent')}</span> : st === 'nr' ? <span style={chipS('#9aa3b2', false)}>{L(lang, 'لسه متسجلتش', 'Not recorded')}</span> : <span style={chipS('#16a34a', false)}>{L(lang, 'حاضر', 'Present')}</span>;
     return <div className="att-card" style={card} data-testid="stats-notrec">
         <div style={{ display: 'flex', gap: 8 }}>{tile(p, L(lang, 'حاضر', 'Present'), L(lang, 'مرة', 'records'), '#16a34a')}{tile(a, L(lang, 'غايب', 'Absent'), L(lang, 'مرة', 'records'), '#dc2626')}{tile(nr.length, L(lang, 'لسه متسجلتش', 'Not recorded'), L(lang, 'أسرة/يوم', 'family-days'), '#9aa3b2')}</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>{dot('#dc2626', L(lang, 'غايب:', 'Absent:'), L(lang, 'حد سجّل الحضور والطفل مكانش موجود.', 'someone took attendance and the child was not there.'))}{dot('#9aa3b2', L(lang, 'لسه متسجلتش:', 'Not recorded:'), L(lang, 'محدش سجّل حضور الأسرة دي في يوم خدمتها. مش بيتحسب غياب.', 'nobody took attendance for this family on its service day. It is not counted as absent.'))}</div>
-        {rows.length > 0 && <div><div style={{ fontSize: 13, fontWeight: 800, color: 'var(--title)' }}>{L(lang, 'كل يوم', 'Each day')}</div>
+        {rows.length > 0 && <div><Txt s={13} w={800} style={{ color: 'var(--title)' }}>{L(lang, 'كل يوم', 'Each day')}</Txt>
             {rows.slice(0, 8).map((r, i) => <Row key={i} dot={(classes.find(c => c.id === r.cls) || {} as any).color} name={dayN(dowOf(r.date), lang) + ' ' + nd(r.date.slice(8), lang) + '/' + nd(r.date.slice(5, 7), lang)} sub={cn(r.cls)} chip={chip(r.st)} />)}</div>}
     </div>;
 };
