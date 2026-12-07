@@ -469,12 +469,29 @@ export function LessonsScreen(p: LessonsScreenProps) {
             }
         }
 
+        // An أمين filters by stage: the stage is the year he is looking up. The family dropdown
+        // only earns its place when the chosen stage holds more than one family (حضانة، شباب).
+        const wide = !session || session.role === 'admin' || isPriest;
+        const stageOpts: { id: string; label: string }[] = [];
+        if (wide) (clsList || []).forEach(c => { const st = String((c as any).stage || ''); if (st && !stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: st }); });
+        else scoped.forEach(t => { const st = String(t.stage || ''); if (st && !stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: st }); });
+        const gndItems = wide ? [{ id: 'ذكر', label: ar ? 'ذكر' : 'Male' }, { id: 'أنثى', label: ar ? 'أنثى' : 'Female' }] : [];
+        const famIds: string[] = [];
+        scoped.forEach(t => { if (!hasFam(t)) return; if (!wide && ovStages.length && ovStages.indexOf(t.stage) === -1) return; if (famIds.indexOf(t.fam) === -1) famIds.push(t.fam); });
+        const famList = wide ? fams.map(f => ({ id: f.id, label: f.label })) : famIds.map(id => ({ id, label: famName(id) }));
+        const famShow = wide || (ovStages.length === 1 && famList.length > 1);
+        // A family picked under one stage stops counting once he switches to a stage it does not sit in.
+        const famActive = ovFams.filter(f => famList.some(x => x.id === f));
+        const oneRow = !wide;
+        const searchEl = (compact: boolean) => <input data-testid="teachers-search" value={ovQ} onChange={e => setOvQ(e.target.value)} dir={ar ? 'rtl' : 'ltr'}
+            placeholder={ar ? 'دوّر باسم الأستاذ' : 'Search by name'} aria-label={ar ? 'دوّر باسم الأستاذ' : 'Search by name'}
+            style={compact ? { fontSize: 12, fontWeight: 700, textAlign: ar ? 'center' : 'start' } : undefined} />;
         const sorted = scoped.slice().sort((a, b) => cover(a).n - cover(b).n || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
         const q = ovQ.trim().toLowerCase();
         const shown = sorted.filter(t => {
             if (q && t.name.toLowerCase().indexOf(q) === -1 && String(t.id).toLowerCase().indexOf(q) === -1) return false;
             if (ovStages.length && ovStages.indexOf(t.stage) === -1) return false;
-            if (ovFams.length && ovFams.indexOf(t.fam) === -1) return false;
+            if (famActive.length && famActive.indexOf(t.fam) === -1) return false;
             const gsel = ovRoles.filter(x => x !== 'behind');
             if (gsel.length && gsel.indexOf(String(t.g || '')) === -1) return false;
             if (ovRoles.indexOf('behind') !== -1 && cover(t).n >= 4) return false;
@@ -483,15 +500,6 @@ export function LessonsScreen(p: LessonsScreenProps) {
         const behind = shown.filter(t => cover(t).n < 4).length;
         // An أمين's stage and branch already decide his list, so his bar is search + family only;
         // admin and أب كاهن get النوع and المرحلة as well, each picking more than one option.
-        const wide = !session || session.role === 'admin' || isPriest;
-        const stageOpts: { id: string; label: string }[] = [];
-        if (wide) (clsList || []).forEach(c => { const st = String((c as any).stage || ''); if (st && !stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: st }); });
-        const gndItems = wide ? [{ id: 'ذكر', label: ar ? 'ذكر' : 'Male' }, { id: 'أنثى', label: ar ? 'أنثى' : 'Female' }] : [];
-        // With a single filter group (an أمين) the search shares the row with it, so the bar is one compact line.
-        const oneRow = stageOpts.length === 0 && gndItems.length === 0;
-        const searchEl = (compact: boolean) => <input data-testid="teachers-search" value={ovQ} onChange={e => setOvQ(e.target.value)} dir={ar ? 'rtl' : 'ltr'}
-            placeholder={ar ? 'دوّر باسم الأستاذ' : 'Search by name'} aria-label={ar ? 'دوّر باسم الأستاذ' : 'Search by name'}
-            style={compact ? { fontSize: 12, fontWeight: 700, textAlign: ar ? 'center' : 'start' } : undefined} />;
         return <div className="att-shell">
             <Bar lang={lang} title={ar ? 'متابعة الدروس' : 'Lesson oversight'}
                 sub={session && session.leader
@@ -515,11 +523,11 @@ export function LessonsScreen(p: LessonsScreenProps) {
             <UsersFilters lang={lang}
                 lead={oneRow ? <div className="att-search" style={{ margin: 0, padding: '0 12px', borderRadius: 999, height: 36, boxSizing: 'border-box' }}>{searchEl(true)}</div> : undefined}
                 stages={stageOpts}
-                fams={fams.map(f => ({ id: f.id, label: f.label }))}
+                fams={famShow ? famList : []}
                 roleItems={gndItems}
                 selStages={ovStages} setSelStages={setOvStages}
                 selRoles={ovRoles} setSelRoles={setOvRoles}
-                selFams={ovFams} setSelFams={setOvFams}
+                selFams={famActive} setSelFams={setOvFams}
                 roleLabel={id => id}
                 labels={{ role: ar ? 'النوع' : 'Gender' }}
                 allLabels={{ role: ar ? 'كل الأنواع' : 'All genders' }}
