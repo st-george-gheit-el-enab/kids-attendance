@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { SItem, fmtT } from '../../schedule/presentation/Schedule';
 import { confirm } from '../../../core/ui/Confirm';
 import { PageBar, PAGE_SIZE } from '../../../core/ui/pager';
+import { Txt } from '../../../core/ui/Txt';
 
 
 // Events: trips, contests, holidays. Families, their own times, price and who paid.
@@ -91,8 +92,8 @@ export const EventsPage: React.FC<{ lang: Lang; call: Call; role: string; mine: 
     const field = (lab: string, el: React.ReactNode) => <div><div className="k-lab">{lab}</div>{el}</div>;
     const inp = (v: string, on: (x: string) => void, ph?: string) => <input className="k-in" style={{ width: '100%', boxSizing: 'border-box' }} value={v} placeholder={ph} onChange={e => on(e.target.value)} />;
     const timeRow = (a: string, b: string, oa: (x: string) => void, ob: (x: string) => void) => <div style={{ display: 'flex', gap: 10 }}>
-        <label style={{ flex: '1 1 0', minWidth: 0, fontSize: 12 }}>{L(lang, 'من', 'From')}<input className="sch-in" type="time" value={a} onChange={e => oa(e.target.value)} style={{ width: '100%' }} /></label>
-        <label style={{ flex: '1 1 0', minWidth: 0, fontSize: 12 }}>{L(lang, 'إلى', 'To')}<input className="sch-in" type="time" value={b} onChange={e => ob(e.target.value)} style={{ width: '100%' }} /></label>
+        <Txt as="label"  s={12} style={{ flex: '1 1 0', minWidth: 0 }}>{L(lang, 'من', 'From')}<input className="sch-in" type="time" value={a} onChange={e => oa(e.target.value)} style={{ width: '100%' }} /></Txt>
+        <Txt as="label"  s={12} style={{ flex: '1 1 0', minWidth: 0 }}>{L(lang, 'إلى', 'To')}<input className="sch-in" type="time" value={b} onChange={e => ob(e.target.value)} style={{ width: '100%' }} /></Txt>
     </div>;
 
     const formEl = form && <div className="k-card" data-testid="ev-form">
@@ -106,21 +107,21 @@ export const EventsPage: React.FC<{ lang: Lang; call: Call; role: string; mine: 
         {form.stages.filter(st => st !== 'حضانة' && yearsOf(st).length > 0).map(st => <div key={'y' + st}>{field(L(lang, 'السنة: ' + st, 'Year: ' + st), <div className="att-chips">{yearsOf(st).map(n => <button type="button" key={n} className={yOpen.indexOf(st + '|' + n) !== -1 ? 'att-chip on' : 'att-chip'} onClick={() => toggleYear(st, n)}>{yName(st, n)}</button>)}</div>)}</div>)}
         {field(L(lang, 'الأسر المشاركة (المرحلة ← السنة ← الأسرة)', 'Families (stage > year > family)'), <div className="att-chips">{allowed.filter(c => form.stages.indexOf(stageOf(c)) !== -1 && (stageOf(c) === 'حضانة' || yOpen.indexOf(stageOf(c) + '|' + (Number(c.year) || 0)) !== -1 || form.cls.indexOf(c.id) !== -1)).map(c => <button type="button" key={c.id} className={form.cls.indexOf(c.id) !== -1 ? 'att-chip on' : 'att-chip'} onClick={() => toggleCls(c.id)}>{c.name[lang]}</button>)}{form.stages.length === 0 && <span className="att-sub">{L(lang, 'اختار المرحلة الأول', 'Pick a stage first')}</span>}</div>)}
         {form.cls.map(c => <div key={c} style={{ border: '1.5px solid var(--line)', borderRadius: 14, padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <b style={{ fontSize: 13.5 }}>{clsName(c)}</b>
+            <Txt as="b"  s={13.5}>{clsName(c)}</Txt>
             {(fam[c] || []).length > 0 && <div className="k-sub">{L(lang, 'الخدمة العادية: ', 'Regular service: ')}{(fam[c] || []).map(it => svcN(it.svc) + ' · ' + ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][it.day] + ' ' + fmtT(it.from, lang) + ' - ' + fmtT(it.to, lang)).join(' | ')}</div>}
             {form.times[c] ? <>{timeRow(form.times[c].from, form.times[c].to, v => setCT(c, { from: v }), v => setCT(c, { to: v }))}<button type="button" className="att-mini" style={{ alignSelf: 'flex-start' }} onClick={() => clearCT(c)}>{L(lang, 'ارجع لوقت الفعالية', 'Use the event time')}</button></>
                 : <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><span className="k-sub" style={{ margin: 0 }}>{L(lang, 'نفس وقت الفعالية', 'Same as the event time')}</span><button type="button" className="att-mini" onClick={() => setCT(c, {})}>{L(lang, 'وقت مختلف', 'Different time')}</button></div>}
         </div>)}
-        {confAll.length > 0 && <div style={{ background: conf.length ? 'var(--cf-bg, rgba(192,57,43,.12))' : 'rgba(46,158,107,.14)', border: '1.5px solid ' + (conf.length ? 'rgba(192,57,43,.5)' : 'rgba(46,158,107,.55)'), borderRadius: 14, padding: '10px 12px', fontSize: 12.5, lineHeight: 1.7, fontWeight: 700, color: 'var(--title)', display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="ev-conflict">
+        {confAll.length > 0 && <Txt  s={12.5} w={700} style={{ background: conf.length ? 'var(--cf-bg, rgba(192,57,43,.12))' : 'rgba(46,158,107,.14)', border: '1.5px solid ' + (conf.length ? 'rgba(192,57,43,.5)' : 'rgba(46,158,107,.55)'), borderRadius: 14, padding: '10px 12px', lineHeight: 1.7, color: 'var(--title)', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div>{conf.length ? L(lang, 'فيه خدمة عادية في نفس الوقت. غيّر الوقت، أو شيل الأسرة، أو الغي الخدمة دي لليوم ده:', 'A regular service is at the same time. Change the time, remove the family, or cancel that service for this day:') : L(lang, 'تمام. الخدمات دي هتتلغي في اليوم ده لما تحفظ:', 'OK. These services will be cancelled for this day when you save:')}</div>
             {confAll.map(x => { const on = cxl.indexOf(x.key) !== -1; return <div key={x.key} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div style={{ fontWeight: 800 }}>{on ? '✓ ' : '• '}{x.text}</div>
+                <Txt  w={800}>{on ? '✓ ' : '• '}{x.text}</Txt>
                 <button type="button" className="k-b" style={{ justifyContent: 'center', padding: 9, fontSize: 13, background: 'transparent', border: '1.5px solid currentColor', color: 'var(--title)', fontWeight: 800 }} onClick={() => tgl(x.key)}>{on ? L(lang, 'رجّع الخدمة دي', 'Keep this service') : L(lang, 'الغي الخدمة دي ليوم ', 'Cancel this service for ') + dayCnt(form.date) + L(lang, ' وكمّل', ' and continue')}</button></div>; })}
-            <div className="k-sub" style={{ margin: 0 }}>{L(lang, 'هيتبعت إشعار إلغاء لأولياء الأمور والأساتذة وأمناء الخدمة، وسببه اسم الفعالية.', 'A cancel notice goes to parents, teachers and service leaders, with the event name as the reason.')}</div></div>}
-        {cf.done.length > 0 && <div style={{ background: 'rgba(46,158,107,.14)', border: '1.5px solid rgba(46,158,107,.55)', borderRadius: 14, padding: '10px 12px', fontSize: 12.5, lineHeight: 1.7, fontWeight: 700, color: 'var(--title)' }}>{cf.done.map((x, i) => <div key={i}>✓ {x}{L(lang, ' ملغية اليوم ده من قبل، فمفيش تعارض والفعالية مكانها.', ' is already cancelled this day, so no conflict and the event takes its place.')}</div>)}</div>}
+            <div className="k-sub" style={{ margin: 0 }}>{L(lang, 'هيتبعت إشعار إلغاء لأولياء الأمور والأساتذة وأمناء الخدمة، وسببه اسم الفعالية.', 'A cancel notice goes to parents, teachers and service leaders, with the event name as the reason.')}</div></Txt>}
+        {cf.done.length > 0 && <Txt  s={12.5} w={700} style={{ background: 'rgba(46,158,107,.14)', border: '1.5px solid rgba(46,158,107,.55)', borderRadius: 14, padding: '10px 12px', lineHeight: 1.7, color: 'var(--title)' }}>{cf.done.map((x, i) => <div key={i}>✓ {x}{L(lang, ' ملغية اليوم ده من قبل، فمفيش تعارض والفعالية مكانها.', ' is already cancelled this day, so no conflict and the event takes its place.')}</div>)}</Txt>}
         {form.type === 'trip' && field(L(lang, 'السعر للفرد (جنيه)', 'Price per person (EGP)'), <input className="k-in" inputMode="numeric" style={{ width: '100%', boxSizing: 'border-box' }} value={form.price ? String(form.price) : ''} placeholder="0" onChange={e => setF({ price: Math.min(100000, Number(e.target.value.replace(/\D/g, '')) || 0) })} />)}
         <div className="k-sub">{L(lang, 'هيتبعت إشعار لأولياء الأمور والأساتذة وأمناء الخدمة للأسر المشاركة. من غير أسماء أطفال.', 'A notice goes to the parents, teachers and service leaders of the families taking part. No child names.')}</div>
-        {(bad || msg) && <div className="nsv" style={{ color: '#C0392B', fontWeight: 700, fontSize: 12.5 }}>{bad || msg}</div>}
+        {(bad || msg) && <Txt className="nsv"  s={12.5} w={700} style={{ color: '#C0392B' }}>{bad || msg}</Txt>}
         <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" className="k-b o" style={{ justifyContent: 'center', padding: 12, flex: 2, opacity: bad || conf.length ? .5 : 1 }} disabled={!!bad || conf.length > 0 || busy} onClick={save}>{form.id ? L(lang, 'حفظ التعديلات', 'Save changes') : L(lang, 'حفظ وإرسال الإشعار', 'Save and notify')}</button>
             <button type="button" className="k-b" style={{ justifyContent: 'center', padding: 12, flex: 1 }} onClick={() => { setForm(null); setMsg(''); }}>{L(lang, 'إلغاء', 'Close')}</button>
@@ -133,12 +134,12 @@ export const EventsPage: React.FC<{ lang: Lang; call: Call; role: string; mine: 
         fams.forEach(c => kids.filter(k => k.cls === c).forEach(k => { if (e.off[k.id]) return; going++; got += Math.min(e.pay[k.id] || 0, e.price || 0); rest += Math.max(0, (e.price || 0) - (e.pay[k.id] || 0)); }));
         return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {e.type === 'trip' && e.price > 0 && <div style={{ display: 'flex', gap: 8 }}>
-                <div className="k-item" style={{ flex: 1, flexDirection: 'column', gap: 2 }}><span className="k-sub">{L(lang, 'اتحصّل', 'Collected')}</span><b style={{ fontSize: 18 }}>{money(got, lang)}</b></div>
-                <div className="k-item" style={{ flex: 1, flexDirection: 'column', gap: 2 }}><span className="k-sub">{L(lang, 'الباقي', 'Remaining')}</span><b style={{ fontSize: 18 }}>{money(rest, lang)}</b></div>
+                <div className="k-item" style={{ flex: 1, flexDirection: 'column', gap: 2 }}><span className="k-sub">{L(lang, 'اتحصّل', 'Collected')}</span><Txt as="b"  s={18}>{money(got, lang)}</Txt></div>
+                <div className="k-item" style={{ flex: 1, flexDirection: 'column', gap: 2 }}><span className="k-sub">{L(lang, 'الباقي', 'Remaining')}</span><Txt as="b"  s={18}>{money(rest, lang)}</Txt></div>
             </div>}
             <div className="k-sub">{L(lang, 'رايحين: ', 'Going: ')}{nd(going, lang)}</div>
             {fams.map(c => <div key={c} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div className="k-sub" style={{ fontWeight: 800 }}>{clsName(c)}</div>
+                <Txt className="k-sub"  w={800}>{clsName(c)}</Txt>
                 {kids.filter(k => k.cls === c).map(k => <KidRow key={k.id} e={e} k={k} lang={lang} onPay={pay} />)}
                 {!kids.some(k => k.cls === c) && <div className="k-sub">{L(lang, 'مفيش أطفال في الأسرة دي', 'No kids in this family')}</div>}
             </div>)}
@@ -151,16 +152,16 @@ export const EventsPage: React.FC<{ lang: Lang; call: Call; role: string; mine: 
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {!form && allowed.length > 0 && <button type="button" className="att-btn att-btn-orange" style={{ padding: '11px 14px' }} data-testid="ev-new" onClick={() => { setForm(emptyForm(today)); setMsg(''); }}>+ {L(lang, 'فعالية جديدة', 'New event')}</button>}
         {formEl}
-        {msg && !form && <div className="nsv" style={{ color: '#C0392B', fontWeight: 700, fontSize: 12.5 }}>{msg}</div>}
+        {msg && !form && <Txt className="nsv"  s={12.5} w={700} style={{ color: '#C0392B' }}>{msg}</Txt>}
         {evs === null && <div className="k-sub">...</div>}
         {evs && !evs.length && <div className="k-sub" style={{ textAlign: 'center', padding: 10 }}>{L(lang, 'مفيش فعاليات لسه', 'No events yet')}</div>}
         {evSorted.slice((evPgC - 1) * PAGE_SIZE, evPgC * PAGE_SIZE).map(e => {
             const canEdit = role === 'admin' || e.cls.every(c => mine.indexOf(c) !== -1);
             return <div className="k-card" key={e.id} data-testid="ev-item" style={e.cancelled ? { opacity: .65 } : undefined}>
-                <div className="k-h"><div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 15 }}>{e.name}</b>{e.desc ? <div className="k-sub">{e.desc}</div> : null}
+                <div className="k-h"><div style={{ flex: 1, minWidth: 0 }}><Txt as="b"  s={15}>{e.name}</Txt>{e.desc ? <div className="k-sub">{e.desc}</div> : null}
                     <div className="k-sub">{tName(e.type, lang)} · {dTxt(e.date, lang)} · {fmtT(e.from, lang)} - {fmtT(e.to, lang)}{e.price ? ' · ' + money(e.price, lang) : ''}</div>
                     <div className="k-sub">{e.cls.map(clsName).join('، ')}</div>
-                    {e.cancelled && <div className="k-sub" style={{ color: '#C0392B', fontWeight: 800 }}>{L(lang, 'اتلغت', 'Cancelled')}{e.reason ? ' · ' + e.reason : ''}</div>}</div></div>
+                    {e.cancelled && <Txt className="k-sub"  w={800} style={{ color: '#C0392B' }}>{L(lang, 'اتلغت', 'Cancelled')}{e.reason ? ' · ' + e.reason : ''}</Txt>}</div></div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button type="button" className="att-mini" onClick={() => setOpen(open === e.id ? null : e.id)}>{open === e.id ? L(lang, 'اقفل', 'Hide') : L(lang, 'الأطفال والدفع', 'Kids and payments')}</button>
                     {canEdit && !e.cancelled && <button type="button" className="att-mini" onClick={() => { setForm({ ...e, pay: {}, off: {} }); setMsg(''); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{L(lang, 'تعديل', 'Edit')}</button>}
@@ -186,8 +187,8 @@ const KidRow: React.FC<{ e: Ev; k: any; lang: Lang; onPay: (e: Ev, kid: string, 
     const label = st === 'full' ? L(lang, 'مدفوع كامل', 'Paid in full') : st === 'part' ? L(lang, 'جزئي', 'Partial') : st === 'none' ? L(lang, 'لسه ما دفعش', 'Not paid') : st === 'off' ? L(lang, 'مش رايح', 'Not going') : '';
     return <div style={{ border: '1.5px solid var(--line)', borderRadius: 14, padding: '9px 12px', display: 'flex', flexDirection: 'column', gap: 8, opacity: off ? .7 : 1 }} data-testid="ev-kid">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <div style={{ minWidth: 0 }}><b style={{ fontSize: 13.5, color: 'var(--title)' }}>{k.name[lang]}</b>{trip && !off && <div className="k-sub" style={{ margin: 0 }}>{nd(paid, lang)} {L(lang, 'من', 'of')} {nd(price, lang)}{paid < price ? ' · ' + L(lang, 'باقي ', 'left ') + nd(price - paid, lang) : ''}</div>}</div>
-            {label && <span style={{ ...cs, borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap' }}>{label}</span>}
+            <div style={{ minWidth: 0 }}><Txt as="b"  s={13.5} style={{ color: 'var(--title)' }}>{k.name[lang]}</Txt>{trip && !off && <div className="k-sub" style={{ margin: 0 }}>{nd(paid, lang)} {L(lang, 'من', 'of')} {nd(price, lang)}{paid < price ? ' · ' + L(lang, 'باقي ', 'left ') + nd(price - paid, lang) : ''}</div>}</div>
+            {label && <Txt as="span"  s={12} w={800} style={{ ...cs, borderRadius: 999, padding: '3px 10px', whiteSpace: 'nowrap' }}>{label}</Txt>}
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <button type="button" className="att-mini" onClick={() => onPay(e, k.id, { going: off })}>{off ? L(lang, 'رايح', 'Mark going') : L(lang, 'مش رايح', 'Not going')}</button>
@@ -208,13 +209,13 @@ export const ParentEvents: React.FC<{ lang: Lang; call: Call }> = ({ lang, call 
     const up = useMemo(() => list.slice().sort((a, b) => (a.date < b.date ? -1 : 1)), [list]);
     if (!up.length) return null;
     return <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="par-events">
-        <div style={{ fontWeight: 800 }}>{L(lang, 'الفعاليات والرحلات', 'Events and trips')}</div>
+        <Txt  w={800}>{L(lang, 'الفعاليات والرحلات', 'Events and trips')}</Txt>
         {up.map(e => <div key={e.id} style={{ border: '1.5px solid var(--line)', borderRadius: 14, padding: '9px 12px', display: 'flex', flexDirection: 'column', gap: 3, opacity: e.cancelled ? .65 : 1 }}>
-            <b style={{ fontSize: 14 }}>{e.name}</b>
+            <Txt as="b"  s={14}>{e.name}</Txt>
             {e.desc ? <div className="att-sub" style={{ margin: 0 }}>{e.desc}</div> : null}
             <div className="att-sub" style={{ margin: 0 }}>{dTxt(e.date, lang)} · {fmtT(e.from, lang)} - {fmtT(e.to, lang)}</div>
-            {e.cancelled ? <div style={{ color: '#C0392B', fontWeight: 800, fontSize: 13 }}>{L(lang, 'اتلغت', 'Cancelled')}{e.reason ? ' · ' + e.reason : ''}</div>
-                : <div style={{ fontSize: 13, fontWeight: 700 }}>{e.going ? L(lang, 'رايح', 'Going') : L(lang, 'مش رايح', 'Not going')}{e.going && e.type === 'trip' && e.price > 0 ? ' · ' + (e.paid >= e.price ? L(lang, 'مدفوع كامل', 'Paid in full') + ' (' + money(e.paid, lang) + ')' : e.paid > 0 ? L(lang, 'مدفوع جزئي: ', 'Partly paid: ') + money(e.paid, lang) + L(lang, ' من ', ' of ') + money(e.price, lang) + L(lang, ' · باقي ', ' · left ') + money(e.price - e.paid, lang) : L(lang, 'لسه ما اتدفعش · المطلوب ', 'Not paid yet · due ') + money(e.price, lang)) : ''}</div>}
+            {e.cancelled ? <Txt  s={13} w={800} style={{ color: '#C0392B' }}>{L(lang, 'اتلغت', 'Cancelled')}{e.reason ? ' · ' + e.reason : ''}</Txt>
+                : <Txt  s={13} w={700}>{e.going ? L(lang, 'رايح', 'Going') : L(lang, 'مش رايح', 'Not going')}{e.going && e.type === 'trip' && e.price > 0 ? ' · ' + (e.paid >= e.price ? L(lang, 'مدفوع كامل', 'Paid in full') + ' (' + money(e.paid, lang) + ')' : e.paid > 0 ? L(lang, 'مدفوع جزئي: ', 'Partly paid: ') + money(e.paid, lang) + L(lang, ' من ', ' of ') + money(e.price, lang) + L(lang, ' · باقي ', ' · left ') + money(e.price - e.paid, lang) : L(lang, 'لسه ما اتدفعش · المطلوب ', 'Not paid yet · due ') + money(e.price, lang)) : ''}</Txt>}
         </div>)}
     </div>;
 };
