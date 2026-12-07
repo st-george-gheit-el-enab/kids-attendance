@@ -28,7 +28,6 @@ export const WEEK_LABELS = {
 
 export type FSec = { key: string; label: string; allLabel: string; allOn: boolean; onAll: () => void; opts: { id: string; label: string; color?: string; count?: number }[]; sel: string[]; onToggle: (id: string) => void; locked?: boolean; allHidden?: boolean };
 
-export const ATT_FILTER_VARIANT: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' = 'g';
 
 export function gndSec(lang: Lang, val: 'all' | 'm' | 'f', set: (v: 'all' | 'm' | 'f') => void, maleLabel?: string, femaleLabel?: string): FSec {
     const ar = lang === 'ar';
