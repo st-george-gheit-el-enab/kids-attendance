@@ -14,6 +14,7 @@ import type { Kid } from '../../kids/domain/kid';
 import type { Role, Session } from '../../auth/domain/session';
 import type { SD } from '../../schedule/presentation/Schedule';
 import { Avatar } from '../../../core/avatars/Avatar';
+import { Txt } from '../../../core/ui/Txt';
 
 /** Screen markup for "stats". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface StatsScreenProps {
@@ -65,7 +66,7 @@ export interface StatsScreenProps {
 export function StatsScreen(s: StatsScreenProps) {
     const { absFrom, absFromEff, absTo, absToEff, alertThreshold, aq, ar, attCountOf, attRows, attTopCls, bestShown, birthdays, clsList, kids, lang, monthBdays, mostAbsent, periodCut, periodEnd, reportBody, reportOpen, role, schedD, session, setAbsFrom, setAbsTo, setAckConfirmId, setAq, setAttTopCls, setReportOpen, setSelectedKid, setStFrom, setStTo, setStatsPeriod, setWaDraft, stFrom, stTo, statsPeriod, streakKids, todayStr, visibleClasses, week, weekLabels } = s;
     return <div className="att-shell">
-        <div className="att-topbar"><div className="att-title" style={{ fontSize: 20 }}>{t('stats', lang)}</div>{role === 'admin' && <span className="att-chip" style={{ border: 'none', background: 'var(--chip)' }}>{I.sheet}{t('sheetBadge', lang)}</span>}</div>
+        <div className="att-topbar"><Txt className="att-title" s={20}>{t('stats', lang)}</Txt>{role === 'admin' && <span className="att-chip" style={{ border: 'none', background: 'var(--chip)' }}>{I.sheet}{t('sheetBadge', lang)}</span>}</div>
         {role !== 'parent' && <FollowUpSection kids={kids} attRows={attRows as any} lang={lang} clsInfo={(id: string) => ({ name: clsOf(id).name, color: clsOf(id).color })} num={(n: number | string) => num(n, lang)} who={session ? (session.name || session.username) : ''} />}
         <div className="att-chips" data-testid="stats-period">{([['month', lang === 'ar' ? 'الشهر ده' : 'This month'], ['3m', lang === 'ar' ? 'آخر 3 شهور' : 'Last 3 months'], ['year', lang === 'ar' ? 'السنة' : 'This year'], ['all', lang === 'ar' ? 'كل الفترات' : 'All time'], ['custom', lang === 'ar' ? 'فترة مخصصة' : 'Custom range']] as const).map(([v, l]) => <button key={v} type="button" className={statsPeriod === v ? 'att-chip on' : 'att-chip'} data-testid={'stp-' + v} onClick={() => setStatsPeriod(v)}>{l}</button>)}</div>
         {statsPeriod === 'custom' && <div className="att-card" data-testid="stats-custom" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -77,7 +78,7 @@ export function StatsScreen(s: StatsScreenProps) {
             {(stFrom || stTo) && <button type="button" className="att-chip" data-testid="stats-custom-clear" onClick={() => { setStFrom(''); setStTo(''); }}>{lang === 'ar' ? 'مسح' : 'Clear'}</button>}
         </div>}
         <div className="att-stats3">
-            <div className="att-stat">{week.length > 0 ? <div className="att-stat-v" style={{ color: 'var(--green)' }}>{num(week[week.length - 1], lang)}</div> : <div className="att-stat-v" style={{ color: 'var(--muted)', fontSize: 15, lineHeight: '30px' }}>{ar ? 'لسه مفيش تسجيل' : 'Nothing recorded yet'}</div>}<div className="att-stat-l">{ar ? 'حضروا آخر مرة' : 'Present last time'}</div>{week.length > 0 && <div className="att-stat-s">{week[week.length - 1] <= kids.length ? (ar ? `من ${num(kids.length, lang)} مسجل` : `of ${kids.length} registered`) : (ar ? 'في كل الخدمات' : 'across all services')}</div>}</div>
+            <div className="att-stat">{week.length > 0 ? <div className="att-stat-v" style={{ color: 'var(--green)' }}>{num(week[week.length - 1], lang)}</div> : <Txt className="att-stat-v" s={15} color="var(--muted)" style={{ lineHeight: '30px' }}>{ar ? 'لسه مفيش تسجيل' : 'Nothing recorded yet'}</Txt>}<div className="att-stat-l">{ar ? 'حضروا آخر مرة' : 'Present last time'}</div>{week.length > 0 && <div className="att-stat-s">{week[week.length - 1] <= kids.length ? (ar ? `من ${num(kids.length, lang)} مسجل` : `of ${kids.length} registered`) : (ar ? 'في كل الخدمات' : 'across all services')}</div>}</div>
             <div className="att-stat"><div className="att-stat-v" style={{ color: 'var(--title)' }}>{num(kids.length, lang)}</div><div className="att-stat-l">{t('kidsCount', lang)}</div></div>
             <div className="att-stat"><div className="att-stat-v" style={{ color: 'var(--orange)' }}>{num(streakKids.length, lang)}</div><div className="att-stat-l">{t('alertCount', lang)}</div><div className="att-stat-s">{ar ? 'غابوا مرات ورا بعض' : 'missed in a row'}</div></div>
         </div>
@@ -98,22 +99,22 @@ export function StatsScreen(s: StatsScreenProps) {
             const seq = [1, 0, 2].filter(i => pool[i]);
             return <div className="att-card" style={{ padding: 12 }}>
                 <div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--orange)' }}>{I.trophy}{t('attBestTitle', lang)}</div>
-                <div style={{ fontSize: 10, color: 'var(--muted)', marginTop: -4, marginBottom: 8 }}>{t('attBestSub', lang)}</div>
+                <Txt s={10} color="var(--muted)" style={{ marginTop: -4, marginBottom: 8 }}>{t('attBestSub', lang)}</Txt>
                 <div style={{ marginBottom: 10 }}><FamTree lang={lang} testid="best-tree" value={attTopCls} onChange={setAttTopCls} fams={visibleClasses as any} allLabel={t('allClasses', lang)} countOf={id => kids.filter(k => k.cls === id).length} /></div>
                 <div style={{ background: 'linear-gradient(180deg,#24385A 0%,#15263F 70%,#101E33 100%)', borderRadius: 20, padding: '18px 8px 0', display: 'flex', alignItems: 'flex-end', gap: 4, position: 'relative', overflow: 'hidden', boxShadow: '0 6px 18px rgba(16,30,51,.35)' }}>
-                    <span style={{ position: 'absolute', top: 8, left: 14, color: 'rgba(255,255,255,.35)', fontSize: 13 }}>✦</span>
-                    <span style={{ position: 'absolute', top: 26, right: 18, color: 'rgba(255,255,255,.25)', fontSize: 10 }}>✦</span>
-                    <span style={{ position: 'absolute', top: 12, left: '46%', color: 'rgba(245,185,33,.5)', fontSize: 11 }}>✦</span>
+                    <Txt as="span" s={13} style={{ position: 'absolute', top: 8, left: 14, color: 'rgba(255,255,255,.35)' }}>✦</Txt>
+                    <Txt as="span" s={10} style={{ position: 'absolute', top: 26, right: 18, color: 'rgba(255,255,255,.25)' }}>✦</Txt>
+                    <Txt as="span" s={11} style={{ position: 'absolute', top: 12, left: '46%', color: 'rgba(245,185,33,.5)' }}>✦</Txt>
                     {seq.map(idx => { const { k, n } = pool[idx]; const m = pod[idx]; return <div key={k.id} onClick={() => setSelectedKid(k)} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', cursor: 'pointer', minWidth: 0 }}>
                         {m.crown && <svg width="40" height="26" viewBox="0 0 40 26" style={{ marginBottom: -2, filter: 'drop-shadow(0 2px 6px rgba(245,185,33,.8))' }}><path d="M3 22 L7 7 L14 14 L20 3 L26 14 L33 7 L37 22 Z" fill="#F5B921" stroke="#B8860B" strokeWidth="1.5" strokeLinejoin="round" /><rect x="3" y="22" width="34" height="3.5" rx="1.7" fill="#F5B921" stroke="#B8860B" /><circle cx="7" cy="5.5" r="2" fill="#FFE9A8" /><circle cx="20" cy="2" r="2.2" fill="#FFE9A8" /><circle cx="33" cy="5.5" r="2" fill="#FFE9A8" /></svg>}
                         <Avatar name={k.name[lang]} role="kid" stage={String(((clsOf(k.cls) as any) || {}).stage || '')} sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={m.av} color={clsOf(k.cls).color} style={{ margin: 0, border: '3px solid ' + m.medal, boxShadow: '0 0 0 2px rgba(255,255,255,.18), 0 0 16px 2px ' + m.medal + '99' }} />
-                        <div style={{ width: 26, height: 26, borderRadius: '50%', background: 'linear-gradient(180deg,' + m.medal + ',' + m.deep + ')', color: '#fff', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, marginTop: -13, border: '2px solid #fff', position: 'relative', zIndex: 1, boxShadow: '0 2px 5px rgba(0,0,0,.35)' }}>{num(idx + 1, lang)}</div>
-                        <div style={{ fontWeight: 800, fontSize: 12.5, color: '#fff', marginTop: 4, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{k.name[lang]}</div>
-                        <div style={{ fontSize: 9.5, color: 'rgba(255,255,255,.72)', textAlign: 'center', lineHeight: 1.3, maxWidth: '100%' }}>{kidWho(k, lang)}</div>
-                        <div style={{ fontWeight: 800, fontSize: 13.5, color: m.medal }}>{num(n, lang)} <span style={{ fontSize: 10, fontWeight: 600 }}>{t('attDaysUnit', lang)}</span></div>
-                        <div style={{ fontSize: 10.5, fontWeight: 700, color: m.medal, opacity: .85 }}>{m.lbl}</div>
+                        <Txt s={14} w={800} style={{ width: 26, height: 26, borderRadius: '50%', background: 'linear-gradient(180deg,' + m.medal + ',' + m.deep + ')', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: -13, border: '2px solid #fff', position: 'relative', zIndex: 1, boxShadow: '0 2px 5px rgba(0,0,0,.35)' }}>{num(idx + 1, lang)}</Txt>
+                        <Txt s={12.5} w={800} style={{ color: '#fff', marginTop: 4, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{k.name[lang]}</Txt>
+                        <Txt s={9.5} style={{ color: 'rgba(255,255,255,.72)', textAlign: 'center', lineHeight: 1.3, maxWidth: '100%' }}>{kidWho(k, lang)}</Txt>
+                        <Txt s={13.5} w={800} style={{ color: m.medal }}>{num(n, lang)} <Txt as="span" s={10} w={600}>{t('attDaysUnit', lang)}</Txt></Txt>
+                        <Txt s={10.5} w={700} style={{ color: m.medal, opacity: .85 }}>{m.lbl}</Txt>
                         <div style={{ width: '86%', height: m.ped, marginTop: 6, borderRadius: '10px 10px 0 0', background: 'linear-gradient(180deg,' + m.medal + '59,' + m.medal + '1A)', border: '1px solid ' + m.medal + '66', borderBottom: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <span style={{ fontSize: m.crown ? 26 : 20, fontWeight: 800, color: 'rgba(255,255,255,.9)', textShadow: '0 1px 3px rgba(0,0,0,.4)' }}>{num(idx + 1, lang)}</span>
+                            <Txt as="span" s={m.crown ? 26 : 20} w={800} style={{ color: 'rgba(255,255,255,.9)', textShadow: '0 1px 3px rgba(0,0,0,.4)' }}>{num(idx + 1, lang)}</Txt>
                         </div>
                     </div>; })}
                 </div>
@@ -136,7 +137,7 @@ export function StatsScreen(s: StatsScreenProps) {
             {birthdays.map(k => <div className="att-rowline" key={k.id}>
                 <Avatar name={k.name[lang]} role="kid" stage={String(((clsOf(k.cls) as any) || {}).stage || '')} sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={34} color={clsOf(k.cls).color} />
                 <div style={{ flex: 1 }}>{k.name[lang]}</div>
-                <div style={{ color: 'var(--muted)', fontSize: 12 }}>{k.birthday[lang]} · {ageLabel(k.bdayIso, cairoTodayIso(), lang, n => num(n, lang))}</div>
+                <Txt s={12} color="var(--muted)">{k.birthday[lang]} · {ageLabel(k.bdayIso, cairoTodayIso(), lang, n => num(n, lang))}</Txt>
             </div>)}
             {birthdays.length === 0 && <div className="att-sub">{t('noBdaysWeek', lang)}</div>}
         </div>
@@ -146,7 +147,7 @@ export function StatsScreen(s: StatsScreenProps) {
             {monthBdays.filter(k => matchQ(k.name[lang], k.id, aq)).map(k => <div className="att-rowline" key={k.id}>
                 <Avatar name={k.name[lang]} role="kid" stage={String(((clsOf(k.cls) as any) || {}).stage || '')} sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={34} color={clsOf(k.cls).color} />
                 <div style={{ flex: 1 }}>{k.name[lang]}</div>
-                <div style={{ color: 'var(--muted)', fontSize: 12 }}>{k.birthday[lang]} · {ageLabel(k.bdayIso, cairoTodayIso(), lang, n => num(n, lang))}</div>
+                <Txt s={12} color="var(--muted)">{k.birthday[lang]} · {ageLabel(k.bdayIso, cairoTodayIso(), lang, n => num(n, lang))}</Txt>
             </div>)}
             {monthBdays.length === 0 && <div className="att-sub">{t('noBdays30', lang)}</div>}
         </div>
@@ -165,7 +166,7 @@ export function StatsScreen(s: StatsScreenProps) {
         </div>
         <div className="att-card">
             <div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{I.chart}{t('mostAbsent', lang)}</div>
-            <div style={{ fontSize: 10, color: 'var(--muted)', marginTop: -4 }}>{t('mostAbsentSub', lang)}</div>
+            <Txt s={10} color="var(--muted)" style={{ marginTop: -4 }}>{t('mostAbsentSub', lang)}</Txt>
             <div style={{ display: 'flex', gap: 8, margin: '2px 0 8px' }}>
                 <div className="att-field" style={{ flex: 1 }}><label>{t('periodFrom', lang)}</label><DateInput value={absFrom} max={absToEff} onChange={e => setAbsFrom(e.target.value)} /></div>
                 <div className="att-field" style={{ flex: 1 }}><label>{t('periodTo', lang)}</label><DateInput value={absTo} min={absFromEff} max={todayStr} onChange={e => setAbsTo(e.target.value)} /></div>

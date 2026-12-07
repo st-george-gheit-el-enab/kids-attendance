@@ -14,7 +14,7 @@ import * as React from 'react';
  *   <Txt s={14} w={800}>اسم الأسرة</Txt>
  *   <Txt className="att-sub" s={12}>آخر تحديث</Txt>
  */
-export const TXT_SIZES = [10, 10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 14.5, 15, 16, 17, 18, 19, 20, 22] as const;
+export const TXT_SIZES = [9, 9.5, 10, 10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 14.5, 15, 15.5, 16, 17, 18, 19, 20, 22, 24, 26] as const;
 export type TxtSize = typeof TXT_SIZES[number];
 export type TxtWeight = 400 | 600 | 700 | 800 | 900;
 

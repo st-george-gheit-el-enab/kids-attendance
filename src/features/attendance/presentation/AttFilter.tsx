@@ -4,6 +4,7 @@ import { ATT_FILTER_VARIANT } from '../domain/attendance';
 import type { FSec } from '../domain/attendance';
 import { num } from '../../../core/ui/pager';
 import { FilterBlock } from '../../../core/ui/FilterBlock';
+import { Txt } from '../../../core/ui/Txt';
 
 export function AttFilter({ lang, secs, testid, chips }: { lang: Lang; secs: FSec[]; testid: string; chips?: boolean }) {
     const ar = lang === 'ar';
@@ -68,11 +69,11 @@ export function AttFilter({ lang, secs, testid, chips }: { lang: Lang; secs: FSe
         {secs.map(s => { const open = openKey === s.key; const one = s.sel.length === 1 ? s.opts.find(o => o.id === s.sel[0]) : undefined; return <div className="att-fam" key={s.key}>
             {s.locked ? <div className="att-fam-card" data-testid={testid + '-' + s.key} data-locked="1" style={{ opacity: .92 }}>
                 <span className="att-fam-b" style={{ background: one && one.color ? one.color : 'linear-gradient(135deg,#F28C28,#f4b942)' }}>{s.allOn ? '★' : (s.sel.length ? num(s.sel.length, lang) : '★')}</span>
-                <span style={{ flex: 1, textAlign: 'start', minWidth: 0 }}><span className="att-fam-l">{s.label}</span><b style={{ display: 'block', fontSize: 16, overflowWrap: 'anywhere' }}>{summary(s)}</b></span>
+                <span style={{ flex: 1, textAlign: 'start', minWidth: 0 }}><span className="att-fam-l">{s.label}</span><Txt as="b" s={16} style={{ display: 'block', overflowWrap: 'anywhere' }}>{summary(s)}</Txt></span>
                 <span className="att-fam-chev" style={{ opacity: .45 }}>🔒</span>
             </div> : <button type="button" className={open ? 'att-fam-card open' : 'att-fam-card'} onClick={() => setOpenKey(open ? '' : s.key)} aria-expanded={open} data-testid={testid + '-' + s.key}>
                 <span className="att-fam-b" style={{ background: one && one.color ? one.color : 'linear-gradient(135deg,#F28C28,#f4b942)' }}>{s.allOn ? '★' : (s.sel.length ? num(s.sel.length, lang) : '★')}</span>
-                <span style={{ flex: 1, textAlign: 'start', minWidth: 0 }}><span className="att-fam-l">{s.label}</span><b style={{ display: 'block', fontSize: 16, overflowWrap: 'anywhere' }}>{summary(s)}</b></span>
+                <span style={{ flex: 1, textAlign: 'start', minWidth: 0 }}><span className="att-fam-l">{s.label}</span><Txt as="b" s={16} style={{ display: 'block', overflowWrap: 'anywhere' }}>{summary(s)}</Txt></span>
                 <span className="att-fam-chev">{open ? '▴' : '▾'}</span>
             </button>}
             {open && !s.locked && <div className="att-fam-list" style={{ maxHeight: 'none', overflowY: 'visible' }}>
@@ -105,7 +106,7 @@ export function AttFilter({ lang, secs, testid, chips }: { lang: Lang; secs: FSe
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid={testid}>
         {secs.map(s => { const open = openKey === s.key; return <div key={s.key} className={open ? 'att-fam-card open' : 'att-fam-card'} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
             <button type="button" onClick={() => setOpenKey(open ? '' : s.key)} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 0, color: 'inherit', font: 'inherit', padding: 0, cursor: 'pointer', textAlign: 'start', width: '100%' }}>
-                <span style={{ flex: 1, minWidth: 0 }}><span className="att-fam-l">{s.label}</span><b style={{ display: 'block', fontSize: 15, overflowWrap: 'anywhere' }}>{summary(s)}</b></span>
+                <span style={{ flex: 1, minWidth: 0 }}><span className="att-fam-l">{s.label}</span><Txt as="b" s={15} style={{ display: 'block', overflowWrap: 'anywhere' }}>{summary(s)}</Txt></span>
                 <span className="att-fam-chev">{open ? '▴' : '▾'}</span>
             </button>
             {open && chipRow(s)}
