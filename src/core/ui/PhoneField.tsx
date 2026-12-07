@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Lang } from '../../features/auth/domain/session';
 import { ALL_COUNTRIES, countryOf, flagOf, maxNat, nameOf, onlyDigits, splitPhone, type Country } from '../format/phone';
 import { t } from '../i18n/strings';
+import { Txt } from './Txt';
 
 // Countries that sit at the top of the picker because the service actually uses
 // them; everything else is one search away.
@@ -85,19 +86,19 @@ export function PhoneField({ value, onChange, lang, testId, red }: { value: stri
 
     const rowBtn = (x: Country) => <button key={x.iso} type="button" data-testid={tid + '-cc-' + x.iso} onClick={() => pick(x.iso)}
         style={{ display: 'flex', alignItems: 'center', gap: 9, width: '100%', boxSizing: 'border-box', padding: '10px 10px', border: 'none', borderRadius: 10, background: x.iso === st.iso ? 'var(--chip)' : 'transparent', color: 'var(--ink)', fontFamily: 'inherit', fontSize: 14, fontWeight: x.iso === st.iso ? 800 : 600, cursor: 'pointer', textAlign: 'start' }}>
-        <span style={{ fontSize: 17, lineHeight: 1 }}>{flagOf(x.iso)}</span>
+        <Txt as="span"  s={17} style={{ lineHeight: 1 }}>{flagOf(x.iso)}</Txt>
         <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(x, lang)}</span>
-        <span dir="ltr" style={{ fontSize: 12, color: 'var(--muted)', fontWeight: 700 }}>+{x.cc}</span>
-        {x.iso === st.iso ? <span style={{ color: 'var(--green)', fontWeight: 900 }}>✓</span> : null}
+        <Txt as="span" dir="ltr"  s={12} w={700} style={{ color: 'var(--muted)' }}>+{x.cc}</Txt>
+        {x.iso === st.iso ? <Txt as="span"  w={900} style={{ color: 'var(--green)' }}>✓</Txt> : null}
     </button>;
 
     return <div>
         <div style={{ display: 'flex', gap: 6, direction: 'ltr' }}>
             <button type="button" data-testid={tid + '-cc'} aria-label={ar ? 'الدولة' : 'Country'} onClick={() => setOpen(true)}
                 style={{ flex: '0 0 auto', maxWidth: 148, display: 'flex', alignItems: 'center', gap: 6, padding: '12px 10px', borderRadius: 12, border: '1.5px solid var(--line)', background: 'var(--bg)', color: 'var(--title)', fontWeight: 700, fontFamily: 'inherit', fontSize: 14, cursor: 'pointer', ...(red ? { border: '2px solid var(--red)', background: 'color-mix(in srgb, var(--red) 10%, transparent)' } : {}) }}>
-                <span style={{ fontSize: 16, lineHeight: 1 }}>{isOther ? '🌐' : flagOf(st.iso)}</span>
+                <Txt as="span"  s={16} style={{ lineHeight: 1 }}>{isOther ? '🌐' : flagOf(st.iso)}</Txt>
                 <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
-                <span style={{ fontSize: 10, opacity: .65 }}>▾</span>
+                <Txt as="span"  s={10} style={{ opacity: .65 }}>▾</Txt>
             </button>
             <input dir="ltr" inputMode="tel" autoComplete="tel-national" data-testid={tid + '-phone'} value={st.nat} placeholder={`+${c ? c.cc : ''}`}
                 style={{ flex: 1, minWidth: 0, ...(red ? { border: '2px solid var(--red)', borderRadius: 12, background: 'color-mix(in srgb, var(--red) 10%, transparent)' } : {}) }}
@@ -109,7 +110,7 @@ export function PhoneField({ value, onChange, lang, testId, red }: { value: stri
             the number is reachable or belongs to anyone. Red = too many digits,
             which is only reachable after a country switch (digits are never
             dropped silently). */}
-        <div data-testid={tid + '-phone-count'} className="att-sub" style={{ fontSize: 12, marginTop: 4, color: over ? 'var(--red)' : complete && c && !c.general ? 'var(--green)' : undefined }}>
+        <Txt data-testid={tid + '-phone-count'} className="att-sub"  s={12} style={{ marginTop: 4, color: over ? 'var(--red)' : complete && c && !c.general ? 'var(--green)' : undefined }}>
             {over
                 ? (ar ? 'زيادة ' + (st.nat.length - cap) + ' رقم' : (st.nat.length - cap) + ' digit(s) too many')
                 : c && c.general
@@ -121,22 +122,22 @@ export function PhoneField({ value, onChange, lang, testId, red }: { value: stri
                         ? (ar ? 'الرقم كامل ✓' : 'Number complete ✓')
                         : (ar ? 'باقي ' + left + ' رقم' : left + ' digit' + (left === 1 ? '' : 's') + ' left')}
             {st.iso === 'EG' ? (ar ? ' (بعد +20، من غير الصفر)' : ' (after +20, without the leading 0)') : ''}
-        </div>
+        </Txt>
         {open && <div data-testid={tid + '-cc-panel'} onClick={() => setOpen(false)}
             style={{ position: 'fixed', inset: 0, zIndex: 300000, background: 'rgba(8,14,28,.62)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
             <div role="dialog" aria-modal="true" dir={ar ? 'rtl' : 'ltr'} onClick={e => e.stopPropagation()}
                 style={{ width: '100%', maxWidth: 420, maxHeight: '86vh', display: 'flex', flexDirection: 'column', gap: 10, background: 'var(--surface)', color: 'var(--ink)', border: '1.5px solid var(--line)', borderRadius: 18, padding: 14, boxShadow: '0 18px 50px rgba(0,0,0,.45)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <div className="att-title" style={{ fontSize: 15, flex: 1 }}>{ar ? 'اختار الدولة' : 'Choose country'}</div>
+                    <Txt className="att-title"  s={15} style={{ flex: 1 }}>{ar ? 'اختار الدولة' : 'Choose country'}</Txt>
                     <button type="button" className="att-iconbtn" data-testid={tid + '-cc-close'} aria-label={ar ? 'إغلاق' : 'Close'} onClick={() => setOpen(false)}>✕</button>
                 </div>
                 <input data-testid={tid + '-cc-search'} value={q} onChange={e => setQ(e.target.value)} placeholder={ar ? 'ابحث باسم الدولة أو الكود' : 'Search by country name or code'} />
                 <div style={{ overflowY: 'auto', flex: 1, minHeight: 0 }}>
-                    {top.length > 0 && <div className="att-sub" style={{ fontSize: 11.5, fontWeight: 800, padding: '2px 10px 4px' }}>{ar ? 'الأكتر استخدامًا' : 'Most used'}</div>}
+                    {top.length > 0 && <Txt className="att-sub"  s={11.5} w={800} style={{ padding: '2px 10px 4px' }}>{ar ? 'الأكتر استخدامًا' : 'Most used'}</Txt>}
                     {top.map(rowBtn)}
-                    {top.length > 0 && <div className="att-sub" style={{ fontSize: 11.5, fontWeight: 800, padding: '10px 10px 4px' }}>{ar ? 'كل الدول' : 'All countries'}</div>}
+                    {top.length > 0 && <Txt className="att-sub"  s={11.5} w={800} style={{ padding: '10px 10px 4px' }}>{ar ? 'كل الدول' : 'All countries'}</Txt>}
                     {rest.map(rowBtn)}
-                    {rest.length === 0 && <div className="att-sub" style={{ padding: 12, fontSize: 13 }}>{ar ? 'مفيش دولة بالاسم ده.' : 'No country by that name.'}</div>}
+                    {rest.length === 0 && <Txt className="att-sub"  s={13} style={{ padding: 12 }}>{ar ? 'مفيش دولة بالاسم ده.' : 'No country by that name.'}</Txt>}
                 </div>
             </div>
         </div>}
