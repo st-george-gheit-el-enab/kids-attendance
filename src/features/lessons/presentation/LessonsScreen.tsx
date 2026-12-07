@@ -490,7 +490,9 @@ export function LessonsScreen(p: LessonsScreenProps) {
             : f.label;
         const stageOpts: { id: string; label: string }[] = [];
         if (wide) (clsList || []).forEach(c => { const st = String((c as any).stage || ''); if (st && !stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: stageLbl(st) }); });
-        const gndItems = wide ? [{ id: 'ذكر', label: ar ? 'ذكر' : 'Male' }, { id: 'أنثى', label: ar ? 'أنثى' : 'Female' }] : [];
+        // A male servant is «أستاذ», a female one «تاسوني». Same permissions, different word.
+        const gndItems = wide ? [{ id: 'ذكر', label: ar ? 'أستاذ' : 'Teacher (m)' }, { id: 'أنثى', label: ar ? 'تاسوني' : 'Teacher (f)' }] : [];
+        const isSister = (t: { g?: string; sex?: string }) => t.g === 'أنثى' || (!t.g && String(t.sex || '').indexOf('بنات') !== -1);
         const yearIds: string[] = [];
         (clsList || []).filter(c => !ovStages.length || ovStages.indexOf(String((c as any).stage || '')) !== -1)
             .forEach(c => { const y = String((c as any).year === undefined ? '' : (c as any).year); if (y && yearIds.indexOf(y) === -1) yearIds.push(y); });
@@ -502,7 +504,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
         const famActive = ovFams.filter(f => famList.some(x => x.id === f));
         const oneRow = !wide;
         const searchEl = (compact: boolean) => <input data-testid="teachers-search" value={ovQ} onChange={e => setOvQ(e.target.value)} dir={ar ? 'rtl' : 'ltr'}
-            placeholder={ar ? 'دوّر باسم الأستاذ' : 'Search by name'} aria-label={ar ? 'دوّر باسم الأستاذ' : 'Search by name'}
+            placeholder={ar ? 'دوّر بالاسم' : 'Search by name'} aria-label={ar ? 'دوّر بالاسم' : 'Search by name'}
             style={compact ? { fontSize: 12, fontWeight: 700, textAlign: ar ? 'center' : 'start' } : undefined} />;
         const sorted = scoped.slice().sort((a, b) => cover(a).n - cover(b).n || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
         const q = ovQ.trim().toLowerCase();
@@ -555,13 +557,16 @@ export function LessonsScreen(p: LessonsScreenProps) {
                 allLabels={{ role: ar ? 'كل الأنواع' : 'All genders' }}
                 quick={[{ id: 'behind', label: ar ? 'ناقص تحضير' : 'Behind' }]} />
             {ovRows === null && shown.length > 0 && <div className="att-sub" style={{ margin: '0 0 8px' }}>{ar ? 'بيجيب الأسابيع…' : 'Loading the weeks…'}</div>}
-            {ovRows !== null && scoped.length === 0 && <div className="att-card">{ar ? 'مفيش أساتذة في نطاقك.' : 'No teachers in your scope.'}</div>}
-            {scoped.length > 0 && shown.length === 0 && <div className="att-card">{ar ? 'مفيش أستاذ مطابق للفلتر.' : 'No teacher matches this filter.'}</div>}
+            {ovRows !== null && scoped.length === 0 && <div className="att-card">{ar ? 'مفيش حد في نطاقك.' : 'Nobody in your scope.'}</div>}
+            {scoped.length > 0 && shown.length === 0 && <div className="att-card">{ar ? 'مفيش حد مطابق للفلتر.' : 'Nobody matches this filter.'}</div>}
             {shown.map(t => {
                 const c = cover(t).n;
                 return <div key={t.id} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, ...(c >= 4 ? { borderColor: 'var(--green)' } : {}) }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 800, fontSize: 14 }}>{t.name}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                            <div style={{ fontWeight: 800, fontSize: 14 }}>{t.name}</div>
+                            <span className="att-perm" style={{ fontSize: 10, flexShrink: 0 }}>{isSister(t) ? (ar ? 'تاسوني' : 'Sister') : (ar ? 'أستاذ' : 'Teacher')}</span>
+                        </div>
                         <div className="att-sub" style={{ margin: 0 }}>{[(t.stage && famsInStage(t.stage) > 1) ? (yearLbl(yearOfFam(t.fam), t.stage) || stageLbl(t.stage)) : '', hasFam(t) ? famName(t.fam) : (ar ? 'مفيش أسرة متسجلة' : 'No family assigned')].filter(Boolean).join(' · ') + (!hasFam(t) || ovRows === null ? '' : ' · ' + (ar ? 'جهّز ' + c + ' من ٤' : c + ' of 4'))}</div>
                     </div>
                     <button type="button" className="att-mini" onClick={() => setTSel(t.id)}>{ar ? 'افتح' : 'Open'}</button>
