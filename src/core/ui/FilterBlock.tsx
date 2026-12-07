@@ -2,6 +2,7 @@ import React from 'react';
 import type { Lang } from '../../features/auth/domain/session';
 import type { FSec } from '../../features/attendance/domain/attendance';
 import { num, lat } from './pager';
+import { FilterPanel } from './FilterPanel';
 
 /**
  * The users-screen filter shape: one row of multi-select dropdowns, every choice as its own
@@ -22,10 +23,8 @@ export function FilterBlock({ lang, secs, testid, search, quick, sizeToContent }
     const [open, setOpen] = React.useState<string>('');
     const wrapRef = React.useRef<HTMLDivElement | null>(null);
     const rowRef = React.useRef<HTMLDivElement | null>(null);
-    const panelRef = React.useRef<HTMLDivElement | null>(null);
     const btnRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
     const [narrow, setNarrow] = React.useState(typeof window !== 'undefined' ? window.innerWidth <= 640 : false);
-    const [pos, setPos] = React.useState({ top: 0, left: 0 });
 
     React.useEffect(() => {
         const onResize = () => setNarrow(window.innerWidth <= 640);
@@ -33,18 +32,6 @@ export function FilterBlock({ lang, secs, testid, search, quick, sizeToContent }
         return () => window.removeEventListener('resize', onResize);
     }, []);
 
-    React.useLayoutEffect(() => {
-        if (!open || narrow) return;
-        const wrap = wrapRef.current, row = rowRef.current, panel = panelRef.current;
-        if (!wrap || !row || !panel) return;
-        const btn = btnRefs.current[open];
-        const wrapRect = wrap.getBoundingClientRect();
-        const panelW = panel.offsetWidth || 210;
-        const anchor = btn ? btn.getBoundingClientRect().left - wrapRect.left : 0;
-        const maxLeft = Math.max(0, wrapRect.width - panelW);
-        const left = Math.min(Math.max(0, anchor), maxLeft);
-        setPos({ top: row.getBoundingClientRect().height + 6, left });
-    }, [open, narrow, secs.map(s => s.opts.length + ':' + s.sel.join(',')).join('|')]);
 
     const labelOf = (s: FSec, id: string) => (s.opts.find(o => o.id === id) || { label: id }).label;
     const summary = (s: FSec) => {
@@ -55,9 +42,6 @@ export function FilterBlock({ lang, secs, testid, search, quick, sizeToContent }
     const active = secs.find(s => s.key === open);
     const anySel = secs.some(s => !s.allOn && s.sel.length > 0);
 
-    const panelStyle: React.CSSProperties = narrow
-        ? { position: 'static', marginTop: 8, background: 'var(--surface)', border: '1.5px solid var(--line)', borderRadius: 14, padding: 10, boxShadow: '0 6px 16px rgba(31,58,95,.10)' }
-        : { position: 'absolute', top: pos.top, left: pos.left, zIndex: 40, minWidth: 210, maxWidth: 280, background: 'var(--surface)', border: '1.5px solid var(--line)', borderRadius: 14, padding: 10, boxShadow: '0 10px 26px rgba(31,58,95,.16)' };
 
     return <div data-testid={testid} ref={wrapRef} style={{ marginBottom: 8, position: 'relative' }}>
         <div ref={rowRef} style={{ display: 'flex', gap: 8, alignItems: 'stretch', flexWrap: narrow ? 'wrap' : 'nowrap', justifyContent: sizeToContent ? 'flex-start' : 'stretch' }}>
@@ -82,9 +66,11 @@ export function FilterBlock({ lang, secs, testid, search, quick, sizeToContent }
                 </div>;
             })}
         </div>
-        {active && <div ref={panelRef} data-testid={testid + '-' + active.key + '-panel'} style={panelStyle}>
-            <div className="att-sub" style={{ fontWeight: 800, margin: '0 0 6px' }}>{active.label}</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 260, overflowY: 'auto' }}>
+        {active && <FilterPanel testid={testid + '-' + active.key + '-panel'} title={active.label} onClose={() => setOpen('')} footer={<>
+            <button type="button" data-testid={testid + '-' + active.key + '-clear'} className="att-chip" style={{ flex: 1, justifyContent: 'center', fontSize: 12, padding: '7px 10px' }} onClick={() => active.onAll()}>{ar ? 'مسح' : 'Clear'}</button>
+            <button type="button" data-testid={testid + '-' + active.key + '-done'} className="att-chip on" style={{ flex: 1, justifyContent: 'center', fontSize: 12, padding: '7px 10px' }} onClick={() => setOpen('')}>{ar ? 'تم' : 'Done'}</button>
+        </>}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {!active.allHidden && <button type="button" data-testid={testid + '-' + active.key + '-all'} onClick={() => active.onAll()}
                     style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, padding: '7px 6px', borderRadius: 10, background: active.allOn ? 'var(--chip)' : 'transparent', fontFamily: 'inherit', fontSize: 13, fontWeight: 800, color: 'var(--ink)' }}>
                     <span style={{ width: 18, height: 18, borderRadius: 6, border: '1.5px solid ' + (active.allOn ? 'var(--navy)' : 'var(--line)'), background: active.allOn ? 'var(--navy)' : 'var(--surface)', color: '#fff', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{active.allOn ? '✓' : ''}</span>
@@ -101,11 +87,8 @@ export function FilterBlock({ lang, secs, testid, search, quick, sizeToContent }
                     </button>;
                 })}
             </div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                <button type="button" data-testid={testid + '-' + active.key + '-clear'} className="att-chip" style={{ flex: 1, justifyContent: 'center', fontSize: 12, padding: '7px 10px' }} onClick={() => active.onAll()}>{ar ? 'مسح' : 'Clear'}</button>
-                <button type="button" data-testid={testid + '-' + active.key + '-done'} className="att-chip on" style={{ flex: 1, justifyContent: 'center', fontSize: 12, padding: '7px 10px' }} onClick={() => setOpen('')}>{ar ? 'تم' : 'Done'}</button>
-            </div>
-        </div>}
+
+        </FilterPanel>}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }} data-testid={testid + '-active'}>
             {secs.map(s => s.sel.map(id => <button key={s.key + id} type="button" data-testid={testid + '-x-' + s.key + '-' + id}
                 onClick={() => { if (s.sel.length === 1) s.onAll(); else s.onToggle(id); }}

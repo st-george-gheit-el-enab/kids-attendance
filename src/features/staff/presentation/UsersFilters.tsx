@@ -1,5 +1,6 @@
 import React from 'react';
 import { num } from '../../../core/ui/pager';
+import { FilterPanel } from '../../../core/ui/FilterPanel';
 
 type Item = { id: string; label: string; count?: number };
 type GroupKey = 'stage' | 'role' | 'fam' | 'year';
@@ -61,34 +62,10 @@ export function UsersFilters({ lang, stages, fams, years = [], roleItems, selSta
 
     const wrapRef = React.useRef<HTMLDivElement | null>(null);
     const rowRef = React.useRef<HTMLDivElement | null>(null);
-    const panelRef = React.useRef<HTMLDivElement | null>(null);
     const btnStage = React.useRef<HTMLButtonElement | null>(null);
     const btnRole = React.useRef<HTMLButtonElement | null>(null);
     const btnFam = React.useRef<HTMLButtonElement | null>(null);
     const btnYear = React.useRef<HTMLButtonElement | null>(null);
-    const [narrow, setNarrow] = React.useState(typeof window !== 'undefined' ? window.innerWidth <= 640 : false);
-    const [pos, setPos] = React.useState({ top: 0, left: 0 });
-
-    React.useEffect(() => {
-        const onResize = () => setNarrow(window.innerWidth <= 640);
-        window.addEventListener('resize', onResize);
-        return () => window.removeEventListener('resize', onResize);
-    }, []);
-
-    // Keep the floating panel inside the row on wide screens: anchor it to its own button,
-    // then pull it back so it never runs past the row's edges (and so never past the screen).
-    React.useLayoutEffect(() => {
-        if (!open || narrow) return;
-        const wrap = wrapRef.current, row = rowRef.current, panel = panelRef.current;
-        if (!wrap || !row || !panel) return;
-        const btn = open === 'stage' ? btnStage.current : open === 'role' ? btnRole.current : open === 'year' ? btnYear.current : btnFam.current;
-        const wrapRect = wrap.getBoundingClientRect();
-        const panelW = panel.offsetWidth || 210;
-        const anchor = btn ? btn.getBoundingClientRect().left - wrapRect.left : 0;
-        const maxLeft = Math.max(0, wrapRect.width - panelW);
-        const left = Math.min(Math.max(0, anchor), maxLeft);
-        setPos({ top: row.getBoundingClientRect().height + 6, left });
-    }, [open, narrow, stages.length, fams.length, roleItems.length, years.length]);
 
     const chipX = (key: string, label: string, onX: () => void) => <button key={key} type="button" data-testid={'fx-' + key} onClick={onX}
         style={{ background: 'var(--chip)', border: '1.5px solid var(--line)', borderRadius: 999, padding: '6px 10px', fontSize: 11, fontWeight: 700, fontFamily: 'inherit', color: 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -105,9 +82,6 @@ export function UsersFilters({ lang, stages, fams, years = [], roleItems, selSta
     ];
     const live = (order ? order.map(k => groups.find(g => g.key === k)!).filter(Boolean) : groups).filter(g => g.items.length > 0);
     const active = live.find(g => g.key === open);
-    const panelStyle: React.CSSProperties = narrow
-        ? { position: 'static', marginTop: 8, background: 'var(--surface)', border: '1.5px solid var(--line)', borderRadius: 14, padding: 10, boxShadow: '0 6px 16px rgba(31,58,95,.10)' }
-        : { position: 'absolute', top: pos.top, left: pos.left, zIndex: 40, minWidth: 210, maxWidth: 280, background: 'var(--surface)', border: '1.5px solid var(--line)', borderRadius: 14, padding: 10, boxShadow: '0 10px 26px rgba(31,58,95,.16)' };
 
     return <div data-testid="users-filter-wrap" ref={wrapRef} style={{ marginBottom: 8, position: 'relative' }}>
         <div ref={rowRef} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -115,9 +89,11 @@ export function UsersFilters({ lang, stages, fams, years = [], roleItems, selSta
             {live.map(g => <Group key={g.key} testid={g.testid} open={open === g.key} setOpen={v => setOpen(v ? g.key : '')}
                 items={g.items} sel={g.sel} lang={lang} btnRef={g.btnRef} empty={A[g.key]} />)}
         </div>
-        {active && <div ref={panelRef} data-testid={active.testid + '-panel'} style={panelStyle}>
-            <div className="att-sub" style={{ fontWeight: 800, margin: '0 0 6px' }}>{active.label}</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 260, overflowY: 'auto' }}>
+        {active && <FilterPanel testid={active.testid + '-panel'} title={active.label} onClose={() => setOpen('')} footer={<>
+            <button type="button" data-testid={active.testid + '-clear'} className="att-chip" style={{ flex: 1, justifyContent: 'center', fontSize: 12, padding: '7px 10px' }} onClick={active.clear}>{ar ? 'مسح' : 'Clear'}</button>
+            <button type="button" data-testid={active.testid + '-done'} className="att-chip on" style={{ flex: 1, justifyContent: 'center', fontSize: 12, padding: '7px 10px' }} onClick={() => setOpen('')}>{ar ? 'تم' : 'Done'}</button>
+        </>}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {active.items.map(it => {
                     const on = active.sel.indexOf(it.id) !== -1;
                     return <button key={it.id} type="button" data-testid={active.testid + '-opt-' + it.id} onClick={() => active.toggle(it.id)}
@@ -128,11 +104,8 @@ export function UsersFilters({ lang, stages, fams, years = [], roleItems, selSta
                     </button>;
                 })}
             </div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                <button type="button" data-testid={active.testid + '-clear'} className="att-chip" style={{ flex: 1, justifyContent: 'center', fontSize: 12, padding: '7px 10px' }} onClick={active.clear}>{ar ? 'مسح' : 'Clear'}</button>
-                <button type="button" data-testid={active.testid + '-done'} className="att-chip on" style={{ flex: 1, justifyContent: 'center', fontSize: 12, padding: '7px 10px' }} onClick={() => setOpen('')}>{ar ? 'تم' : 'Done'}</button>
-            </div>
-        </div>}
+
+        </FilterPanel>}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }} data-testid="users-filter-active">
             {selStages.map(id => chipX('st-' + id, stLabel(id), () => setSelStages(selStages.filter(x => x !== id))))}
             {selRoles.map(id => chipX('ro-' + id, roleLabel(id), () => setSelRoles(selRoles.filter(x => x !== id))))}

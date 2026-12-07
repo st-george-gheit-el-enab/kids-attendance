@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { FilterPanel } from '../../../core/ui/FilterPanel';
 
 type Item = { id: string; label: string };
 type Key = 'gnd' | 'stage' | 'fam';
@@ -34,8 +35,8 @@ export function LessonsFilter(p: {
             {groups.map(g => <Group key={g.key} testid={g.testid} label={g.label} items={g.items} value={g.value} open={open === g.key}
                 onOpen={v => setOpen(v ? g.key : '')} onPick={id => { g.set(id); setOpen(''); }} />)}
         </div>
-        {active && <div data-testid={active.testid + '-panel'} style={{ marginTop: 8, background: 'var(--surface)', border: '1.5px solid var(--line)', borderRadius: 14, padding: 10, boxShadow: '0 6px 16px rgba(31,58,95,.10)' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 260, overflowY: 'auto' }}>
+        {active && <FilterPanel testid={active.testid + '-panel'} title={active.label} onClose={() => setOpen('')}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <button type="button" data-testid={active.testid + '-opt-all'} onClick={() => { active.set(''); setOpen(''); }}
                     style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, padding: '7px 6px', borderRadius: 10, background: active.value ? 'transparent' : 'var(--chip)', fontFamily: 'inherit', fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>
                     <span style={{ flex: 1, minWidth: 0 }}>{active.all}</span>
@@ -49,6 +50,6 @@ export function LessonsFilter(p: {
                     </button>;
                 })}
             </div>
-        </div>}
+        </FilterPanel>}
     </div>;
 }
