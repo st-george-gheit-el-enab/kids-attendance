@@ -218,7 +218,9 @@ export function LessonsScreen(p: LessonsScreenProps) {
     // count each one's weeks. One read, only for the two oversight roles.
     const ovLoad = React.useCallback(async () => {
         if (!isOverseer) return;
-        const r = await safeCall('lessonList', { from: iso(new Date()), to: dayAhead(28) });
+        // _bg: the shell's full-screen skeleton must not cover the teacher list while this read runs;
+        // the rows fill in when it lands.
+        const r = await safeCall('lessonList', { from: iso(new Date()), to: dayAhead(28), _bg: true });
         if (r && r.ok) setOvRows((r.lessons || []).map((x: any) => ({
             id: x.id, title: x.title, text: x.text, files: x.files || [], date: x.date, svc: x.svc, cls: x.cls,
             by: x.by, byName: x.byName, readonly: !!x.readonly, mine: !!x.mine,
@@ -230,7 +232,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
         if (!isPriest) return;
         let live = true;
         (async () => {
-            const r = await safeCall('lessonTeachers', {});
+            const r = await safeCall('lessonTeachers', { _bg: true });
             if (!live) return;
             setPrRows(r && r.ok && Array.isArray(r.teachers) ? r.teachers : []);
         })();
