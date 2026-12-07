@@ -468,7 +468,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
                 return <div key={t.id} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, ...(c >= 4 ? { borderColor: 'var(--green)' } : {}) }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: 14 }}>{t.name}</div>
-                        <div className="att-sub" style={{ margin: 0 }}>{(hasFam(t) ? famName(t.fam) : (ar ? 'مفيش أسرة متسجلة' : 'No family assigned')) + (ovRows === null ? '' : ' · ' + (ar ? 'جهّز ' + c + ' من ٤' : c + ' of 4'))}</div>
+                        <div className="att-sub" style={{ margin: 0 }}>{(hasFam(t) ? famName(t.fam) : (ar ? 'مفيش أسرة متسجلة' : 'No family assigned')) + (!hasFam(t) || ovRows === null ? '' : ' · ' + (ar ? 'جهّز ' + c + ' من ٤' : c + ' of 4'))}</div>
                     </div>
                     <button type="button" className="att-mini" onClick={() => setTSel(t.id)}>{ar ? 'افتح' : 'Open'}</button>
                 </div>;
