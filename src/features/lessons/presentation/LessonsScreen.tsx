@@ -503,7 +503,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
                 </div>
                 <div className="att-card" style={{ flex: 1, margin: 0 }}>
                     <div className="att-sub" style={{ margin: 0 }}>{ar ? 'ناقص تحضير' : 'Behind'}</div>
-                    <div style={{ fontWeight: 800, fontSize: 19 }}>{behind}</div>
+                    <div style={{ fontWeight: 800, fontSize: 19 }}>{ovRows === null ? '…' : behind}</div>
                 </div>
             </div>
             <div className="att-field" style={{ margin: '0 0 8px' }}>
