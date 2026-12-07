@@ -197,7 +197,9 @@ export function LessonsScreen(p: LessonsScreenProps) {
         return () => { live = false; };
     }, []);
 
-    React.useEffect(() => { void load(); }, [dates[0]]);
+    // An admin/أمين never sees the prepare view, so his two family-scoped reads would only compete
+    // with the oversight read for the same slow backend. He loads just the four-week window.
+    React.useEffect(() => { if (!isBoss) void load(); }, [dates[0]]);
 
     // The whole four-week window across every family this account may see, so the teacher list can
     // count each one's weeks. One read, only for the two oversight roles.
