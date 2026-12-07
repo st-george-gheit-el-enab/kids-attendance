@@ -124,7 +124,7 @@ export function Topbar(s: TopbarProps) {
             {session && notifOpen && <Sheet onClose={() => setNotifOpen(false)}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'sticky', top: -18, zIndex: 3, background: 'var(--bg)', padding: '14px 0 8px', margin: '-14px 0 -8px' }}>
                     <button type="button" data-testid="notif-close" aria-label={lang === 'ar' ? 'إغلاق' : 'Close'} onClick={() => setNotifOpen(false)} style={{ flex: '0 0 auto', width: 44, height: 44, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 24, lineHeight: 1, fontFamily: 'inherit' }}>×</button>
-                    <div className="att-title" style={{ fontSize: 18, flex: 1 }}>{t('notifTitle', lang)}</div>
+                    <Txt className="att-title"  s={18} style={{ flex: 1 }}>{t('notifTitle', lang)}</Txt>
                     {(shownUnread > 0 || updNote) && <button type="button" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => { if (Date.now() - notifOpenedAt.current < 600) return; readUpd(); markNotifs('all'); }}>{t('notifMarkAll', lang)}</button>}
                 </div>
                 <InstallCard key={iosGuideN} lang={lang} panel />
@@ -138,13 +138,13 @@ export function Topbar(s: TopbarProps) {
                                 if (isIos && !sa) { setIosGuideN(n => n + 1); return; }
                                 enablePush();
                             }}>{t('pushEnable', lang)}</button>
-                            {iosGuideN > 0 && <div className="att-sub" data-testid="push-ios-hint" style={{ marginTop: 6, fontSize: 12 }}>{t('pushIos', lang)}</div>}
+                            {iosGuideN > 0 && <Txt className="att-sub" data-testid="push-ios-hint"  s={12} style={{ marginTop: 6 }}>{t('pushIos', lang)}</Txt>}
                         </>}
                 </div>}
                 <div style={{ marginTop: 8 }}>
                     {!notifLoaded && notifs.items.length === 0 && <NoteSkel n={3} />}
                     {session && session.role !== 'parent' && dataAlerts.length > 0 && <>
-                        <div className="att-sub" style={{ marginTop: 8, marginBottom: 6, fontWeight: 700 }} data-testid="notif-alerts-head">{AL('بيانات محتاجة مراجعة', 'Records to review')} ({num(dataAlerts.length, lang)})</div>
+                        <Txt className="att-sub"  w={700} style={{ marginTop: 8, marginBottom: 6 }}>{AL('بيانات محتاجة مراجعة', 'Records to review')} ({num(dataAlerts.length, lang)})</Txt>
                         {dataAlerts.slice(0, 5).map(a => alertCard(a))}
                         {dataAlerts.length > 5 && <button type="button" data-testid="notif-alerts-more" className="att-btn att-btn-ghost" style={{ width: '100%', marginBottom: 8 }} onClick={() => setAlertSheet(true)}>{AL(`شوف كل التنبيهات (${num(dataAlerts.length, lang)})`, `See all alerts (${dataAlerts.length})`)}</button>}
                         <div style={{ height: 1, background: 'var(--line)', margin: '10px 0' }} />
@@ -162,7 +162,7 @@ export function Topbar(s: TopbarProps) {
             {session && profOpen && <Sheet onClose={() => setProfOpen(false)}>
                 <div data-testid="profile-sheet" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <div className="att-title" style={{ fontSize: 18, flex: 1 }}>{lang === 'ar' ? 'حسابي' : 'My account'}</div>
+                        <Txt className="att-title"  s={18} style={{ flex: 1 }}>{lang === 'ar' ? 'حسابي' : 'My account'}</Txt>
                         <button type="button" data-testid="profile-close" aria-label={lang === 'ar' ? 'إغلاق' : 'Close'} onClick={() => setProfOpen(false)} style={{ flex: '0 0 auto', width: 40, height: 40, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 22, lineHeight: 1, fontFamily: 'inherit' }}>×</button>
                     </div>
                     {(() => {
@@ -230,7 +230,7 @@ export function Topbar(s: TopbarProps) {
                             ['dob', ar ? 'تاريخ الميلاد' : 'Date of birth', dob ? fmtDmy(dob) : '', true],
                         ];
                         return <div className="att-card prof-card" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                            <div className="prof-hero"><AvatarEdit name={nameAr} role={myRole} sex={mySex} seed={String(session.username || '')} chosen={myIdx} px={56} ar={ar} busy={avBusy !== null} onPick={pick} /><div><div data-testid="profile-name" className="att-title" style={{ fontSize: 18 }}>{(lang === 'en' && nameEn) || nameAr}</div><div data-testid="profile-role" className="att-sub">{roleTxt}</div></div></div>
+                            <div className="prof-hero"><AvatarEdit name={nameAr} role={myRole} sex={mySex} seed={String(session.username || '')} chosen={myIdx} px={56} ar={ar} busy={avBusy !== null} onPick={pick} /><div><Txt data-testid="profile-name" className="att-title"  s={18}>{(lang === 'en' && nameEn) || nameAr}</Txt><div data-testid="profile-role" className="att-sub">{roleTxt}</div></div></div>
                             
                             {rows.map(([k, lb, val, ed]) => {
                                 const editing = profE.k === k;
@@ -239,20 +239,20 @@ export function Topbar(s: TopbarProps) {
                                         <div className="prof-k">{lb}</div>
                                         {editing ? (k === 'dob' ? <DateInput value={profE.v} max={cairoTodayIso()} onChange={e => setProfE({ ...profE, v: e.target.value })} /> : <input className="prof-box" autoFocus value={profE.v} onChange={e => setProfE({ ...profE, v: e.target.value })} />)
                                             : <div data-testid={k === 'email' ? 'profile-email' : undefined} dir={k === 'email' ? 'ltr' : undefined} className={'prof-box' + (val ? '' : ' empty')} style={k === 'email' ? { textAlign: ar ? 'right' : 'left' } : undefined}>{val || (canEd && ed ? (ar ? 'اضغط تعديل لإضافة القيمة' : 'Tap Edit to add a value') : (ar ? 'فاضي' : 'Empty'))}</div>}
-                                        {editing && profE.msg && <div style={{ fontSize: 12, fontWeight: 700, color: '#FF8A80', marginTop: 4 }}>{profE.msg}</div>}
+                                        {editing && profE.msg && <Txt  s={12} w={700} style={{ color: '#FF8A80', marginTop: 4 }}>{profE.msg}</Txt>}
                                     </div>
                                     {canEd && ed && (editing
                                         ? <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><button type="button" className="prof-edit prof-save" disabled={profE.busy} onClick={() => void save(k)}>{profE.busy ? '…' : t('alertSave', lang)}</button><button type="button" className="prof-edit" onClick={() => setProfE({ k: '', v: '', busy: false, msg: '' })}>{t('cancel', lang)}</button></div>
                                         : <button type="button" data-testid={'prof-edit-' + k} className="prof-edit" onClick={() => setProfE({ k, v: k === 'ar' ? nameAr : k === 'en' ? nameEn : dob, busy: false, msg: '' })}>{ar ? 'تعديل' : 'Edit'}</button>)}
                                 </div>;
                             })}
-                            <div className="att-sub" style={{ margin: '4px 0 0', fontSize: 12 }}>{ar ? (canEd ? 'الإيميل هو اسم الدخول ومش بيتغيّر من هنا.' : 'الإيميل هو اسم الدخول. لتعديل أي بيانات كلّم أمين الخدمة.') : (canEd ? 'Your email is your login and cannot be changed here.' : 'Your email is your login. Ask a service leader to change your details.')}</div>
+                            <Txt className="att-sub"  s={12} style={{ margin: '4px 0 0' }}>{ar ? (canEd ? 'الإيميل هو اسم الدخول ومش بيتغيّر من هنا.' : 'الإيميل هو اسم الدخول. لتعديل أي بيانات كلّم أمين الخدمة.') : (canEd ? 'Your email is your login and cannot be changed here.' : 'Your email is your login. Ask a service leader to change your details.')}</Txt>
                         </div>;
                     })()}
                     <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        <div style={{ fontWeight: 800, color: 'var(--title)' }}>{lang === 'ar' ? 'تغيير كلمة السر' : 'Change password'}</div>
+                        <Txt  w={800} style={{ color: 'var(--title)' }}>{lang === 'ar' ? 'تغيير كلمة السر' : 'Change password'}</Txt>
                         {([['o', lang === 'ar' ? 'كلمة السر الحالية' : 'Current password'], ['n', lang === 'ar' ? 'كلمة السر الجديدة' : 'New password'], ['n2', lang === 'ar' ? 'تأكيد كلمة السر الجديدة' : 'Confirm new password']] as [string, string][]).map(([k, lb]) => <div key={k} className="att-field"><label>{lb}</label><PwField lang={lang} testid={'profile-pw-' + k} autoComplete={k === 'o' ? 'current-password' : 'new-password'} value={(profPw as any)[k]} onChange={v => setProfPw({ ...profPw, [k]: v, msg: '', ok: false })} /></div>)}
-                        {profPw.msg && <div data-testid="profile-pw-msg" style={{ fontSize: 13, fontWeight: 700, color: profPw.ok ? 'var(--green, #2e7d32)' : '#FF8A80' }}>{profPw.msg}</div>}
+                        {profPw.msg && <Txt data-testid="profile-pw-msg"  s={13} w={700} style={{ color: profPw.ok ? 'var(--green, #2e7d32)' : '#FF8A80' }}>{profPw.msg}</Txt>}
                         <button type="button" data-testid="profile-pw-save" className="att-btn att-btn-orange" disabled={profPw.busy} onClick={async () => {
                             const E2 = (m: string) => setProfPw({ ...profPw, busy: false, msg: m, ok: false });
                             if (!profPw.o) { E2(lang === 'ar' ? 'اكتب كلمة السر الحالية' : 'Enter your current password'); return; }
@@ -288,13 +288,13 @@ export function Topbar(s: TopbarProps) {
                             } catch { setDelReq({ busy: false, pw: '', msg: t('connErr', lang) }); }
                         };
                         return <div data-testid="danger-zone" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                            <div style={{ fontWeight: 800, color: 'var(--red)' }}>{ar ? 'حذف الحساب' : 'Delete account'}</div>
-                            {isOwner ? <div className="att-sub" data-testid="owner-del-note" style={{ margin: 0, fontSize: 12 }}>{ar ? 'حساب المالك مش بيتحذف من التطبيق، حتى بكلمة السر.' : 'The owner account cannot be deleted from the app, not even with the password.'}</div> : <>
-                                <div className="att-sub" style={{ margin: 0, fontSize: 12 }}>{isStaff
+                            <Txt  w={800} style={{ color: 'var(--red)' }}>{ar ? 'حذف الحساب' : 'Delete account'}</Txt>
+                            {isOwner ? <Txt className="att-sub" data-testid="owner-del-note"  s={12} style={{ margin: 0 }}>{ar ? 'حساب المالك مش بيتحذف من التطبيق، حتى بكلمة السر.' : 'The owner account cannot be deleted from the app, not even with the password.'}</Txt> : <>
+                                <Txt className="att-sub"  s={12} style={{ margin: 0 }}>{isStaff
                                     ? (ar ? 'هيتحذف حسابك بس، ومش هينفع ترجع. الأطفال والأسر والحضور والكوينز بتفضل زي ما هي، وتكليف الأسر بتاعك هيتشال.' : 'Only your account is deleted, and it cannot be undone. Kids, families, attendance and coins stay as they are; your family assignments are removed.')
-                                    : (ar ? 'هيتحذف حسابك بس على طول، ومش هينفع ترجع. بيانات ابنك والحضور والكوينز بتفضل زي ما هي، وهنبعت تنبيه لأسرته والمسؤولين إنه مبقى لوش ولي أمر في التطبيق.' : 'Only your account is deleted, right away, and it cannot be undone. Your child data, attendance and coins stay as they are, and his family and the admins get an alert that he has no guardian in the app now.')}</div>
+                                    : (ar ? 'هيتحذف حسابك بس على طول، ومش هينفع ترجع. بيانات ابنك والحضور والكوينز بتفضل زي ما هي، وهنبعت تنبيه لأسرته والمسؤولين إنه مبقى لوش ولي أمر في التطبيق.' : 'Only your account is deleted, right away, and it cannot be undone. Your child data, attendance and coins stay as they are, and his family and the admins get an alert that he has no guardian in the app now.')}</Txt>
                                 <PwField lang={lang} testid="selfdel-pw" autoComplete="current-password" placeholder={ar ? 'كلمة السر' : 'Password'} value={delReq.pw} onChange={v => setDelReq({ ...delReq, pw: v, msg: '' })} inputStyle={{ background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: 12, padding: '11px 12px', fontSize: 14, color: 'var(--title)' }} />
-                                {delReq.msg && <div data-testid="selfdel-msg" style={{ fontSize: 12, fontWeight: 700, color: '#FF8A80' }}>{delReq.msg}</div>}
+                                {delReq.msg && <Txt data-testid="selfdel-msg"  s={12} w={700} style={{ color: '#FF8A80' }}>{delReq.msg}</Txt>}
                                 <button type="button" data-testid="selfdel-send" className="att-btn" style={{ background: 'var(--red)', color: '#fff' }} disabled={delReq.busy} onClick={() => askConfirm('del', () => void doSelfDelete(), isStaff
                                     ? (ar ? 'هيتحذف حسابك نهائي ومش هينفع يرجع. الأطفال والأسر والحضور بتفضل زي ما هي، وتكليف الأسر بتاعك هيتشال. متأكد؟' : 'Your account is deleted for good. Kids, families and attendance stay; your family assignments are removed. Sure?')
                                     : (ar ? 'هيتحذف حسابك نهائي ومش هينفع يرجع. بيانات ابنك بتفضل زي ما هي، وأسرته والمسؤولين هيتبعتلهم تنبيه. متأكد؟' : 'Your account is deleted for good. Your child data stays, and his family and the admins get an alert. Sure?'))}>{delReq.busy ? '…' : (ar ? 'حذف حسابي نهائيًا' : 'Delete my account permanently')}</button>
@@ -306,7 +306,7 @@ export function Topbar(s: TopbarProps) {
             </Sheet>}
             {session && <button type="button" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => setLogoutAsk(true)}>{t('logout', lang)}</button>}
             {session && logoutAsk && <Sheet onClose={() => setLogoutAsk(false)}>
-                <div className="att-title" style={{ fontSize: 18, textAlign: 'center' }}>{t('logoutAsk', lang)}</div>
+                <Txt className="att-title"  s={18} style={{ textAlign: 'center' }}>{t('logoutAsk', lang)}</Txt>
                 <button type="button" className="att-btn att-btn-orange" onClick={async () => { const tok = session.token; setLsSession(null); authData.logout({ token: tok }).catch(() => {}); try { ['att.cache.v1', 'att.offcred.v1', 'att.queue.v1', 'att.conflicts.v1'].forEach(k => localStorage.removeItem(k)); } catch {} await pushUnlink(); window.location.reload(); }}>{t('logoutYes', lang)}</button>
                 <button type="button" className="att-btn att-btn-ghost" onClick={() => setLogoutAsk(false)}>{t('logoutNo', lang)}</button>
             </Sheet>}

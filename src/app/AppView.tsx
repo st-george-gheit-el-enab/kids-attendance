@@ -40,6 +40,7 @@ import type { SrvUser } from '../features/staff/domain/permissions';
 import { KidClaimSheet } from '../features/kids/presentation/KidClaimSheet';
 import { Avatar } from '../core/avatars/Avatar';
 import { staffRole, staffSex } from '../core/avatars';
+import { Txt } from '../core/ui/Txt';
 
 /** The shell's page markup: routes, overlays, dialogs and banners. All state and handlers come from app/App.tsx through `s`. */
 export interface AppViewProps {
@@ -221,7 +222,7 @@ export function AppView(s: AppViewProps) {
                     return true;
                 }} /></Sheet>}
                 {parentView || (session ? <div className="att-card" data-testid="parent-nokid" style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', textAlign: 'center', padding: 22 }}>
-                    <div className="att-title" style={{ fontSize: 18 }}>{lang === 'ar' ? 'ابنك لسه مش مربوط بحسابك' : 'Your child is not linked to your account yet'}</div>
+                    <Txt className="att-title"  s={18}>{lang === 'ar' ? 'ابنك لسه مش مربوط بحسابك' : 'Your child is not linked to your account yet'}</Txt>
                     <div className="att-sub">{lang === 'ar' ? 'لو ابنك مش ظاهر، ابعت لنا بياناته وأمين الخدمة هيراجعها ويربطه بحسابك.' : 'If your child is not shown, send us the details and a service leader will review and link them.'}</div>
                     <button type="button" data-testid="parent-missing" className="att-btn att-btn-orange" style={{ width: 'auto' }} onClick={() => { setMissingOpen(true); setMissingName(''); setMissingAge(''); setMissingFam(''); setMissingSent(false); }}>{t('myKidMissing', lang)}</button>
                 </div> : null)}
@@ -257,11 +258,11 @@ export function AppView(s: AppViewProps) {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '4px 2px 12px' }}>
                         <Avatar name={su.name[lang]} role={staffRole(su)} sex={staffSex(su)} seed={String(su.staffId || su.id)} chosen={(su as any).avatar} px={52} color={su.blocked ? 'var(--muted)' : (su.cls ? clsOf(su.cls).color : 'var(--navy)')} />
                         <div style={{ flex: 1, minWidth: 0, textAlign: 'start' }}>
-                            <div style={{ fontWeight: 800, fontSize: 17, color: 'var(--title)' }}>{su.name[lang]}</div>
+                            <Txt  s={17} w={800} style={{ color: 'var(--title)' }}>{su.name[lang]}</Txt>
                             <div style={{ marginTop: 4 }}><span className={roleChipCls(su)} style={roleChipStyle(su)}>{roleChipLbl(su)}</span>{su.blocked ? <span className="att-perm" style={{ background: 'var(--red-bg)', color: 'var(--red-t)', marginInlineStart: 6 }}>{t('blockedTag', lang)}</span> : null}</div>
-                            {isLead && !!su.leaderStage && <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 3 }}>{t(su.leaderSex === 'بنات' ? 'leaderScopeF' : 'leaderScope', lang)} {stageLbl(su.leaderStage)}{su.leaderStage === 'شباب' ? '' : ' ' + sexLbl(su.leaderSex || '')}</div>}
+                            {isLead && !!su.leaderStage && <Txt  s={12} style={{ color: 'var(--muted)', marginTop: 3 }}>{t(su.leaderSex === 'بنات' ? 'leaderScopeF' : 'leaderScope', lang)} {stageLbl(su.leaderStage)}{su.leaderStage === 'شباب' ? '' : ' ' + sexLbl(su.leaderSex || '')}</Txt>}
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, minWidth: 0 }}>
-                                <span dir="ltr" style={{ fontSize: 12.5, color: 'var(--muted)', overflowWrap: 'anywhere', textAlign: 'start' }}>{displayEmail(su)}</span>
+                                <Txt as="span" dir="ltr"  s={12.5} style={{ color: 'var(--muted)', overflowWrap: 'anywhere', textAlign: 'start' }}>{displayEmail(su)}</Txt>
                                 <button {...copyBtnProps(() => String(displayEmail(su) || ''), lang, 'user-sheet-email-copy', 'نسخ الإيميل')}>{t('copy', lang)}</button>
                             </div>
                         </div>
@@ -271,12 +272,12 @@ export function AppView(s: AppViewProps) {
                         : <>
                             <div className="att-section-t">{t('staffFams', lang)}</div>
                             {isLead && !!su.leaderStage && <>
-                                <div className="att-sub" style={{ fontSize: 11 }}>{t(su.leaderSex === 'بنات' ? 'scopeFamsTF' : 'scopeFamsT', lang)} · {stageLbl(su.leaderStage)}{su.leaderStage === 'شباب' ? '' : ' ' + sexLbl(su.leaderSex || '')}</div>
-                                {clsList.filter((c: any) => c.stage === su.leaderStage && c.sex === su.leaderSex).map((c: any) => <div className="att-rowline" key={'sf' + c.id}><span className="att-dot" style={{ background: c.color, width: 9, height: 9 }} /><div style={{ flex: 1 }}>{c.name[lang]}<span style={{ fontSize: 11, color: 'var(--muted)' }}> · {famPlace(c)}</span></div><span className="att-perm full">{su.leaderSex === 'بنات' ? t('leaderChipF', lang) : t('leaderChip', lang)}</span><span className="att-perm">{num(kids.filter(k => k.cls === c.id).length, lang)}</span></div>)}
+                                <Txt className="att-sub"  s={11}>{t(su.leaderSex === 'بنات' ? 'scopeFamsTF' : 'scopeFamsT', lang)} · {stageLbl(su.leaderStage)}{su.leaderStage === 'شباب' ? '' : ' ' + sexLbl(su.leaderSex || '')}</Txt>
+                                {clsList.filter((c: any) => c.stage === su.leaderStage && c.sex === su.leaderSex).map((c: any) => <div className="att-rowline" key={'sf' + c.id}><span className="att-dot" style={{ background: c.color, width: 9, height: 9 }} /><div style={{ flex: 1 }}>{c.name[lang]}<Txt as="span"  s={11} style={{ color: 'var(--muted)' }}> · {famPlace(c)}</Txt></div><span className="att-perm full">{su.leaderSex === 'بنات' ? t('leaderChipF', lang) : t('leaderChip', lang)}</span><span className="att-perm">{num(kids.filter(k => k.cls === c.id).length, lang)}</span></div>)}
                             </>}
-                            {isLead && <div className="att-sub" style={{ fontSize: 11 }}>{t(su.leaderSex === 'بنات' ? 'leaderInheritedNoteF' : 'leaderInheritedNote', lang)}</div>}
+                            {isLead && <Txt className="att-sub"  s={11}>{t(su.leaderSex === 'بنات' ? 'leaderInheritedNoteF' : 'leaderInheritedNote', lang)}</Txt>}
                             {fams.length === 0 && !isLead && <div className="att-sub">{(su.full || (su as any).priest) ? t('allClasses', lang) : t('staffNoFams', lang)}</div>}
-                            {fams.map((f, i) => { const fc: any = clsOf(f.cls); return <div className="att-rowline" key={i}><span className="att-dot" style={{ background: fc.color, width: 9, height: 9 }} /><div style={{ flex: 1 }}>{fc.name[lang]}{fc.stage ? <span style={{ fontSize: 11, color: 'var(--muted)' }}> · {famPlace(fc)}</span> : null}</div><span className="att-perm">{f.kind === 'hymn' ? t('attKindHymn', lang) : t('attKindSchool', lang)}</span><span className="att-perm">{num(kids.filter(k => k.cls === f.cls).length, lang)}</span></div>; })}
+                            {fams.map((f, i) => { const fc: any = clsOf(f.cls); return <div className="att-rowline" key={i}><span className="att-dot" style={{ background: fc.color, width: 9, height: 9 }} /><div style={{ flex: 1 }}>{fc.name[lang]}{fc.stage ? <Txt as="span"  s={11} style={{ color: 'var(--muted)' }}> · {famPlace(fc)}</Txt> : null}</div><span className="att-perm">{f.kind === 'hymn' ? t('attKindHymn', lang) : t('attKindSchool', lang)}</span><span className="att-perm">{num(kids.filter(k => k.cls === f.cls).length, lang)}</span></div>; })}
                             <div className="att-section-t" style={{ marginTop: 8 }}>{t('staffPermsT', lang)}</div>
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
                                 {(isPriest ? priestKeys : permKeys.filter(eff)).map(k => { const inherited = isLead && LEADER_EFF.indexOf(k) !== -1 && !su.perms[k as keyof Perms]; const row = ROWS.find(r => r.key === (k as any)); const lbl = row ? (lang === 'ar' ? row.ar : row.en) : ((T as any)['perm_' + k] ? (T as any)['perm_' + k][lang] : k); return <span key={k} className={inherited ? 'att-permt on lock' : 'att-permt on'}>{lbl}{inherited ? <span className="att-permt-i">{I.lock}</span> : null}</span>; })}
@@ -285,25 +286,25 @@ export function AppView(s: AppViewProps) {
                             </div>
                             <div className="att-section-t" style={{ marginTop: 8 }}>{t('staffActT', lang)}</div>
                             {su.act && su.act.marks > 0
-                                ? <div className="att-rowline"><div style={{ flex: 1, fontSize: 13 }}>{lang === 'ar' ? `سجّل حضور ${num(su.act.marks, lang)} مرة` : `Recorded ${num(su.act.marks, lang)} attendance marks`}<span style={{ fontSize: 11, color: 'var(--muted)' }}>{lang === 'ar' ? ' · من سجلات الحضور' : ' · from attendance records'}</span></div><span className="att-perm">{su.act.last ? fmtDay(su.act.last, lang) : ''}</span></div>
+                                ? <div className="att-rowline"><Txt  s={13} style={{ flex: 1 }}>{lang === 'ar' ? `سجّل حضور ${num(su.act.marks, lang)} مرة` : `Recorded ${num(su.act.marks, lang)} attendance marks`}<Txt as="span"  s={11} style={{ color: 'var(--muted)' }}>{lang === 'ar' ? ' · من سجلات الحضور' : ' · from attendance records'}</Txt></Txt><span className="att-perm">{su.act.last ? fmtDay(su.act.last, lang) : ''}</span></div>
                                 : <div className="att-sub">{t('staffActNone', lang)}</div>}
                             {s.userReset.canReset(su) && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
                                 <button type="button" data-testid="user-sheet-reset" className="att-mini att-mini-ghost" onClick={() => s.userReset.onReset(su)}>{t('resetPw', lang)}</button>
                             </div>}
-                            {s.userReset.temp && s.userReset.temp.id === su.id && <div style={{ background: 'var(--warn-bg)', border: '1px solid var(--orange)', borderRadius: 10, padding: '8px 10px', fontSize: 12, marginTop: 8 }}>
-                                <div style={{ fontWeight: 700, color: 'var(--orange)', marginBottom: 2 }}>{t('resetTempMsg', lang)}</div>
+                            {s.userReset.temp && s.userReset.temp.id === su.id && <Txt  s={12} style={{ background: 'var(--warn-bg)', border: '1px solid var(--orange)', borderRadius: 10, padding: '8px 10px', marginTop: 8 }}>
+                                <Txt  w={700} style={{ color: 'var(--orange)', marginBottom: 2 }}>{t('resetTempMsg', lang)}</Txt>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-                                    <div dir="ltr" data-testid="temp-pw-sheet" style={{ fontWeight: 800, fontSize: 15, letterSpacing: 1, textAlign: 'center' }}>{s.userReset.shown ? s.userReset.temp.temp : '••••••••••••'}</div>
+                                    <Txt dir="ltr" data-testid="temp-pw-sheet"  s={15} w={800} style={{ letterSpacing: 1, textAlign: 'center' }}>{s.userReset.shown ? s.userReset.temp.temp : '••••••••••••'}</Txt>
                                     <button type="button" className="att-mini att-mini-ghost" onClick={() => s.userReset.onToggleShown()}>{s.userReset.shown ? t('hideTemp', lang) : t('showTemp', lang)}</button>
                                     <button type="button" className="att-mini att-mini-ghost" onClick={() => s.userReset.onClose()}>{t('closeTemp', lang)}</button>
                                 </div>
                                 <div className="att-sub" style={{ marginTop: 4 }}>{lang === 'ar' ? `اسم الدخول: @${su.id}. الباسورد القديم عمره ما بيظهر.` : `Login: @${su.id}. The old password is never shown.`}</div>
-                            </div>}
+                            </Txt>}
                         </>}
                 </Sheet>; })()}
             {(() => { const ackKid = ackConfirmId ? kids.find(k => k.id === ackConfirmId) : null; return ackKid ? (
             <Sheet onClose={() => setAckConfirmId(null)}>
-                <div className="att-title" style={{ fontSize: 16 }}>{ackKid.name[lang]}</div>
+                <Txt className="att-title"  s={16}>{ackKid.name[lang]}</Txt>
                 <div className="att-sub">{t('ackSureQ', lang)}</div>
                 <div className="att-banner" style={{ background: 'var(--warn-bg)', borderColor: 'var(--orange)', color: 'var(--navy)' }}>{I.warn}<div style={{ flex: 1 }}>{lang === 'ar' ? `متأكد إنك تواصلت مع الأهل؟ هيتشال تنبيه غياب ${num(ackKid.streak, lang)} مرات ورا بعض من القائمة، وسجل الغياب نفسه مش هيتمسح.` : `Confirm you contacted the family? The ${ackKid.streak}-in-a-row absence alert will leave the list; the absence record itself stays.`}</div></div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -314,34 +315,34 @@ export function AppView(s: AppViewProps) {
             {hymnKid && <Sheet onClose={() => setHymnKid(null)}>
                 <div className="att-topbar">
                     <button type="button" className="att-iconbtn" onClick={() => setHymnKid(null)} style={lang === 'ar' ? {} : { transform: 'scaleX(-1)' }}>{I.back}</button>
-                    <div className="att-title" style={{ fontSize: 18 }}>{hymnKid.name[lang]}</div>
+                    <Txt className="att-title"  s={18}>{hymnKid.name[lang]}</Txt>
                     <span style={{ width: 40 }} />
                 </div>
                 <div className="att-sub">{t('parentHymns', lang)} · {num((hymnProg[hymnKid.id] || []).length, lang)}/{num(hymns.length, lang)}</div>
                 {hymns.map(h => { const done = (hymnProg[hymnKid.id] || []).includes(h.id); return <div key={h.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', borderBottom: '1px solid var(--line)' }}>
                     <button type="button" className={done ? 'att-mark att-p-on' : 'att-mark att-p-off'} onClick={() => toggleHymn(hymnKid.id, h.id)}>{done ? t('hymnDone', lang) : t('notYet', lang)}</button>
-                    <div style={{ flex: 1, fontSize: 13.5, fontWeight: 600 }}>{nm('hymn', h.id, h.name, lang)}</div>
+                    <Txt  s={13.5} w={600} style={{ flex: 1 }}>{nm('hymn', h.id, h.name, lang)}</Txt>
                     {role === 'admin' && <button type="button" className="att-mini att-mini-red" onClick={() => setConfirmDel({ kind: 'hymn', id: h.id, name: h.name })}>{I.trash}</button>}
                 </div>; })}
                 {hymns.length === 0 && <div className="att-sub">{t('noHymns', lang)}</div>}
             </Sheet>}
             {phoneClash && <Sheet onClose={() => setPhoneClash(null)}><div data-testid="phone-clash" style={{ display: 'flex', flexDirection: 'column', gap: 10, color: 'var(--title)' }}>
-                <div style={{ fontWeight: 800, fontSize: 16 }}>{t('phoneClashT', lang)}</div>
+                <Txt  s={16} w={800}>{t('phoneClashT', lang)}</Txt>
                 <div className="att-sub" style={{ margin: 0 }}>{t('phoneClashB', lang)}</div>
                 <div className="att-sibbox" style={{ display: 'flex', flexDirection: 'column', gap: 3, color: 'var(--title)' }}>
-                    <div style={{ fontWeight: 800, fontSize: 14 }}>{phoneClash.acct.nameAr || phoneClash.acct.nameEn}</div>
-                    <div dir="ltr" style={{ textAlign: 'right', fontSize: 13 }}>{t('phoneClashPhone', lang)}: <b>{phoneClash.acct.phone}</b></div>
-                    <div dir="ltr" style={{ textAlign: 'right', fontSize: 13 }}>{phoneClash.acct.email}</div>
-                    <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{lang === 'ar' ? 'الأولاد على الحساب' : 'Kids on the account'}: {phoneClash.acct.kids.map(x => x.name).join(lang === 'ar' ? '، ' : ', ')}</div>
+                    <Txt  s={14} w={800}>{phoneClash.acct.nameAr || phoneClash.acct.nameEn}</Txt>
+                    <Txt dir="ltr"  s={13} style={{ textAlign: 'right' }}>{t('phoneClashPhone', lang)}: <b>{phoneClash.acct.phone}</b></Txt>
+                    <Txt dir="ltr"  s={13} style={{ textAlign: 'right' }}>{phoneClash.acct.email}</Txt>
+                    <Txt  s={12.5} style={{ color: 'var(--muted)' }}>{lang === 'ar' ? 'الأولاد على الحساب' : 'Kids on the account'}: {phoneClash.acct.kids.map(x => x.name).join(lang === 'ar' ? '، ' : ', ')}</Txt>
                 </div>
                 <button type="button" data-testid="phone-clash-same" className="att-btn att-btn-orange" onClick={() => { const g = phoneClash.acct; setPhoneClash(null); setKidGuardPick(g); setKidForm({ ...kidForm, motherName: g.nameAr, motherNameEn: g.nameEn, motherPhone: g.phone, motherEmail: g.email }); }}>{t('phoneClashUseOld', lang)}</button>
-                <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: -6 }}>{t('phoneClashUseOldHint', lang)}</div>
+                <Txt  s={12} style={{ color: 'var(--muted)', marginTop: -6 }}>{t('phoneClashUseOldHint', lang)}</Txt>
                 <button type="button" data-testid="phone-clash-diff" className="att-mini att-mini-ghost" onClick={() => { setPhoneClash(null); doAddKid(false); }}>{t('phoneClashKeepNew', lang)}</button>
-                <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: -6 }}>{t('phoneClashKeepNewHint', lang)}</div>
+                <Txt  s={12} style={{ color: 'var(--muted)', marginTop: -6 }}>{t('phoneClashKeepNewHint', lang)}</Txt>
                 <button type="button" data-testid="phone-clash-cancel" className="att-btn att-btn-navy att-cancel" onClick={() => setPhoneClash(null)}>{t('cancel', lang)}</button>
             </div></Sheet>}
             {notMineAsk && (() => { const flagKids = parentMyKids.filter(mk0 => hiddenKids.indexOf(mk0.code) === -1); const list2 = flagKids.length ? flagKids : (pv && pv.code ? [{ code: String(pv.code), name: pv.name }] : []); return <Sheet onClose={() => setNotMineAsk(false)}><div data-testid="notmine-ask" style={{ display: 'flex', flexDirection: 'column', gap: 10, color: 'var(--title)' }}>
-                <div style={{ fontWeight: 800, fontSize: 16 }}>{t('notMyKid', lang)}</div>
+                <Txt  s={16} w={800}>{t('notMyKid', lang)}</Txt>
                 <div className="att-sub" style={{ margin: 0 }}>{t('notMyKidAsk', lang)}</div>
                 {list2.map(k => <button key={k.code} type="button" data-testid={'notmine-pick-' + k.code} className="att-btn att-btn-orange" style={{ width: 'auto' }} onClick={async () => {
                     if (API_URL && session) {
@@ -355,18 +356,18 @@ export function AppView(s: AppViewProps) {
                 <button type="button" className="att-mini att-mini-ghost" onClick={() => setNotMineAsk(false)}>{t('cancel', lang)}</button>
             </div></Sheet>; })()}
             {missingOpen && <Sheet onClose={() => setMissingOpen(false)}><div data-testid="missing-sheet" style={{ display: 'flex', flexDirection: 'column', gap: 10, color: 'var(--title)' }}>{syncMsg && syncMsg.startsWith(t('sendFailedRetry' as any, lang)) && <div className="att-banner" role="alert" data-testid="send-failed">{I.warn}<div style={{ flex: 1 }}>{syncMsg}</div></div>}
-                <div style={{ fontWeight: 800, fontSize: 16 }}>{t('myKidMissing', lang)}</div>
+                <Txt  s={16} w={800}>{t('myKidMissing', lang)}</Txt>
                 <div className="att-sub" style={{ margin: 0 }}>{t('myKidMissingHint', lang)}</div>
                 {/* one box: the example is pinned inside the frame and stays visible while typing */}
                 <div data-testid="missing-box" style={{ border: '1.5px solid var(--line)', borderRadius: 14, background: 'var(--bg)', display: 'flex', flexDirection: 'column', padding: '2px 2px 0' }}>
                     <textarea data-testid="missing-name" rows={4} maxLength={400} value={missingName} onChange={e => setMissingName(e.target.value)} placeholder={t('myKidMissingPh', lang)} style={{ width: '100%', border: 'none', background: 'transparent', padding: '10px 12px 4px', fontFamily: 'inherit', fontSize: 14, color: 'var(--ink)', outline: 'none', resize: 'none', minHeight: 96 }} />
-                    <div data-testid="missing-example" style={{ fontSize: 12, color: 'var(--muted)', borderTop: '1px dashed var(--line)', margin: '0 10px', padding: '6px 2px 8px' }}>{t('missingExample', lang)}</div>
+                    <Txt data-testid="missing-example"  s={12} style={{ color: 'var(--muted)', borderTop: '1px dashed var(--line)', margin: '0 10px', padding: '6px 2px 8px' }}>{t('missingExample', lang)}</Txt>
                 </div>
                 {missingSent ? <div className="att-sub" data-testid="missing-sent" style={{ margin: 0 }}>{t('missingSent', lang)}</div> : <button type="button" data-testid="missing-send" className="att-btn att-btn-orange" disabled={missingName.trim().length < 3} onClick={async () => { const text = missingName.trim(); if (API_URL && session) { const res = await greqCall('greqCreate', { kind: 'missing', text }).catch(() => null); if (!(res && res.ok)) { flashErr('sendFailedRetry'); return; } } setGuardReqs(rs => [...rs, { id: 'r' + Date.now(), kind: 'missing', parent: (session && ((session as any).guardianEmail || session.username)) || '', kidName: text, done: false }]); setMissingSent(true); flashMsg(t('myKidMissingDone', lang)); }}>{t('myKidMissingSend', lang)}</button>}
                 <button type="button" className="att-mini att-mini-ghost" onClick={() => setMissingOpen(false)}>{t('cancel', lang)}</button>
             </div></Sheet>}
             {saveAskId && (() => { const sk = kids.find(x => x.id === saveAskId); if (!sk) return null; return <Sheet onClose={() => { setSaveAskId(null); setEditKidId(null); setKidDraft(null); flashMsg(t('noChangesSaved', lang)); }}>
-                <div className="att-title" style={{ fontSize: 16 }}>{sk.name[lang]}</div>
+                <Txt className="att-title"  s={16}>{sk.name[lang]}</Txt>
                 <div className="att-sub">{t('saveAsk', lang)} {sk.name[lang]}؟</div>
                 <div style={{ display: 'flex', gap: 8 }}>
                     <button type="button" className="att-btn att-btn-orange" style={{ flex: 1, minWidth: 0 }} disabled={!kidDraft} onClick={() => doSaveKid(sk)}>{I.check}{t('saveYes', lang)}</button>
@@ -402,9 +403,9 @@ export function AppView(s: AppViewProps) {
                 lines.push(ar ? 'كل اللي بيتمسح بيتحفظ في شيت «أرشيف الحذف» عشان نقدر نرجّعه لو اتمسح بالغلط (الاسترجاع بيتم من الأرشيف بمعرفتنا، مش بضغطة من التطبيق).' : 'Everything removed is saved in the sheet tab "Deletion archive" so it can be restored if deleted by mistake (restoring is done from the archive by us, not with one tap in the app).');
                 const okTxt = normDigits(bdelTxt) === String(n);
                 return <Sheet onClose={() => { if (!bulkRun) setBdel(null); }}>
-                    <div className="att-title" style={{ fontSize: 16, color: dark ? '#fff' : undefined }}>{title}</div>
+                    <Txt className="att-title"  s={16} style={{ color: dark ? '#fff' : undefined }}>{title}</Txt>
                     <div className="att-card" style={{ color: dark ? '#fff' : 'var(--ink)', margin: 0, border: '2px solid var(--red)', display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 150, overflowY: 'auto', flexShrink: 0 }}>
-                        {names.map((x, i) => <div key={i} style={{ fontSize: 13.5, fontWeight: 700, flexShrink: 0, color: dark ? '#fff' : 'var(--ink)' }}>• {x}</div>)}
+                        {names.map((x, i) => <Txt key={i}  s={13.5} w={700} style={{ flexShrink: 0, color: dark ? '#fff' : 'var(--ink)' }}>• {x}</Txt>)}
                     </div>
                     <div className="att-banner" style={{ background: 'color-mix(in srgb, var(--red) 16%, var(--bg))', borderColor: 'var(--red)', color: dark ? '#fff' : 'var(--title)' }}>{I.warn}<div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>{lines.map((x, i) => <div key={i} style={{ color: dark ? '#fff' : undefined }}>{x}</div>)}</div></div>
                     <div className="att-field" style={{ margin: 0 }}><label style={{ color: dark ? '#fff' : undefined }}>{ar ? `اكتب العدد ${num(n, lang)} للتأكيد` : `Type ${n} to confirm`}</label><input inputMode="numeric" value={bdelTxt} onChange={e => setBdelTxt(e.target.value)} disabled={bulkRun} /></div>
@@ -417,7 +418,7 @@ export function AppView(s: AppViewProps) {
                 </Sheet>;
             })()}
             {confirmDel && <Sheet onClose={() => setConfirmDel(null)}>
-                <div className="att-title" style={{ fontSize: 16 }}>{confirmDel.kind === 'cls' ? (lang === 'ar' ? `حذف أسرة «${confirmDel.name}» وكل أطفالها (${num(confirmDel.count || 0, lang)} طفل)` : `Delete family '${confirmDel.name}' and all its ${confirmDel.count || 0} kids`) : confirmDel.name}</div>
+                <Txt className="att-title"  s={16}>{confirmDel.kind === 'cls' ? (lang === 'ar' ? `حذف أسرة «${confirmDel.name}» وكل أطفالها (${num(confirmDel.count || 0, lang)} طفل)` : `Delete family '${confirmDel.name}' and all its ${confirmDel.count || 0} kids`) : confirmDel.name}</Txt>
                 <div className="att-sub">{t('confirmDel', lang)}</div>
                 {confirmDel.kind === 'cls' && (confirmDel.count || 0) > 0 && confirmDel.withKids && <div className="att-banner" style={{ background: 'color-mix(in srgb, var(--red) 16%, var(--bg))', borderColor: 'var(--red)', color: 'var(--title)' }}>{I.warn}<div style={{ flex: 1 }}>{t('delFamWarn', lang)} {num(confirmDel.count || 0, lang)} {t('kidsCount2', lang)}. {t('delFamAllWarn', lang)}</div></div>}
                 {confirmDel.kind === 'kid' && <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{t('delKidWarn', lang)}</div></div>}
