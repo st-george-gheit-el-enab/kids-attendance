@@ -1,6 +1,7 @@
 import { authData } from '../features/auth/data/authData';
 import type { DAlert } from '../features/followup/domain/followup';
 import { askConfirm } from '../core/ui/ConfirmHost';
+import { Txt } from '../core/ui/Txt';
 import { Snack } from '../core/ui/Snack';
 import { OWNER_USERNAME } from '../features/auth/domain/session';
 import React from 'react';
@@ -107,8 +108,8 @@ export function Topbar(s: TopbarProps) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
             <img src={CHURCH_IMG} alt="" style={{ width: 42, height: 42, borderRadius: 13, objectFit: 'cover', border: '2px solid var(--orange)', flexShrink: 0 }} />
             <div style={{ minWidth: 0 }}>
-                <div className="att-title" style={{ fontSize: 15, lineHeight: 1.3 }}>{t('appTitle', lang)}</div>
-                <div className="att-sub" style={{ fontSize: 11 }}>{session ? (lang === 'en' ? (session.nameEn || STAFF_EN[session.name] || session.name) : session.name) : (role === 'admin' ? t('admin', lang) : role === 'parent' ? t('roleParent', lang) : t('servant', lang))} · {t(session ? 'live' : 'demo', lang)}</div>
+                <Txt className="att-title" s={15} style={{ lineHeight: 1.3 }}>{t('appTitle', lang)}</Txt>
+                <Txt className="att-sub" s={11}>{session ? (lang === 'en' ? (session.nameEn || STAFF_EN[session.name] || session.name) : session.name) : (role === 'admin' ? t('admin', lang) : role === 'parent' ? t('roleParent', lang) : t('servant', lang))} · {t(session ? 'live' : 'demo', lang)}</Txt>
             </div>
         </div>
         </div>
@@ -116,7 +117,7 @@ export function Topbar(s: TopbarProps) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {session && <button type="button" data-testid="bell" aria-label={t('notifTitle', lang)} onClick={() => { notifOpenedAt.current = Date.now(); setNotifOpen(true); }} style={{ position: 'relative', background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 12, width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--navy)' }}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>
-                {(shownUnread + (updNote ? 1 : 0)) > 0 && <span data-testid="bell-badge" style={{ position: 'absolute', top: -5, insetInlineEnd: -5, minWidth: 18, height: 18, borderRadius: 9, background: 'var(--red)', color: '#fff', fontSize: 11, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px' }}>{(shownUnread + (updNote ? 1 : 0)) > 9 ? '9+' : num(shownUnread + (updNote ? 1 : 0), lang)}</span>}
+                {(shownUnread + (updNote ? 1 : 0)) > 0 && <Txt as="span" data-testid="bell-badge" s={11} w={800} style={{ position: 'absolute', top: -5, insetInlineEnd: -5, minWidth: 18, height: 18, borderRadius: 9, background: 'var(--red)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px' }}>{(shownUnread + (updNote ? 1 : 0)) > 9 ? '9+' : num(shownUnread + (updNote ? 1 : 0), lang)}</Txt>}
             </button>}
             {session && alertSheet && alertsSheet}
             {session && alertDetail}
