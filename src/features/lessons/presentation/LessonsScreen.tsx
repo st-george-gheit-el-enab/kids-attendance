@@ -489,15 +489,24 @@ export function LessonsScreen(p: LessonsScreenProps) {
             ? [yearLbl(yearOfFam(f.id), f.stage) || stageLbl(f.stage), f.label].filter(Boolean).join(' · ')
             : f.label;
         const stageOpts: { id: string; label: string }[] = [];
-        if (wide) (clsList || []).forEach(c => { const st = String((c as any).stage || ''); if (st && !stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: stageLbl(st) }); });
         // A male servant is «أستاذ», a female one «تاسوني». Same permissions, different word.
         const gndItems = wide ? [{ id: 'ذكر', label: ar ? 'أستاذ' : 'Teacher (m)' }, { id: 'أنثى', label: ar ? 'تاسوني' : 'Teacher (f)' }] : [];
         const isSister = (t: { g?: string; sex?: string }) => t.g === 'أنثى' || (!t.g && String(t.sex || '').indexOf('بنات') !== -1);
+        // The filters cascade (his 7 Dec rule): النوع narrows المرحلة, and each step narrows the year
+        // and the families under it. An option is offered only while someone inside it still matches;
+        // a value already picked stays visible so it can always be cleared.
+        const gsel = ovRoles.filter(x => x !== 'behind');
+        const kindOf = (t: { g?: string; sex?: string }) => (t.g === 'ذكر' || t.g === 'أنثى') ? t.g : (isSister(t) ? 'أنثى' : 'ذكر');
+        const kindPool = gsel.length ? scoped.filter(t => gsel.indexOf(kindOf(t)) !== -1) : scoped;
+        if (wide) kindPool.forEach(t => { const st = String(t.stage || ''); if (st && !stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: stageLbl(st) }); });
+        if (wide) ovStages.forEach(st => { if (!stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: stageLbl(st) }); });
+        const famHasKind = (fid: string) => kindPool.some(t => t.fam === fid);
         const yearIds: string[] = [];
-        (clsList || []).filter(c => !ovStages.length || ovStages.indexOf(String((c as any).stage || '')) !== -1)
+        (clsList || []).filter(c => famHasKind(String(c.id)) && (!ovStages.length || ovStages.indexOf(String((c as any).stage || '')) !== -1))
             .forEach(c => { const y = String((c as any).year === undefined ? '' : (c as any).year); if (y && yearIds.indexOf(y) === -1) yearIds.push(y); });
+        ovYears.forEach(y => { if (yearIds.indexOf(y) === -1) yearIds.push(y); });
         const yearOpts = (wide && yearIds.length > 1) ? yearIds.map(y => ({ id: y, label: yearLbl(y, ovStages[0] || '') })) : [];
-        const famPool = fams.filter(f => (!ovStages.length || ovStages.indexOf(f.stage) !== -1) && (!ovYears.length || ovYears.indexOf(yearOfFam(f.id)) !== -1));
+        const famPool = fams.filter(f => famHasKind(f.id) && (!ovStages.length || ovStages.indexOf(f.stage) !== -1) && (!ovYears.length || ovYears.indexOf(yearOfFam(f.id)) !== -1));
         const famList = famPool.map(f => ({ id: f.id, label: famLabelOf(f) }));
         const famShow = famList.length > 1;
         // A family picked under one stage stops counting once he switches to a stage it does not sit in.
@@ -511,8 +520,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
             if (ovStages.length && ovStages.indexOf(t.stage) === -1) return false;
             if (famActive.length && famActive.indexOf(t.fam) === -1) return false;
             if (ovYears.length && ovYears.indexOf(yearOfFam(t.fam)) === -1) return false;
-            const gsel = ovRoles.filter(x => x !== 'behind');
-            if (gsel.length && gsel.indexOf(String(t.g || '')) === -1) return false;
+            if (gsel.length && gsel.indexOf(kindOf(t)) === -1) return false;
             if (ovRoles.indexOf('behind') !== -1 && cover(t).n >= 4) return false;
             return true;
         });

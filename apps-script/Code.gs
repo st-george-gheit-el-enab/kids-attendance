@@ -26,6 +26,9 @@ const LEADER_GRANTABLE = ['viewAtt', 'recAtt', 'guardian', 'notes', 'coins'];
 // أب كاهن (priest): a staff account that reads and writes nothing. Fixed perms,
 // no family binding, sees every stage. Stored in the role column as «أب كاهن».
 const PRIEST_PERMS = ['viewAtt', 'guardian', 'reports', 'follow', 'dcheck', 'msgs'];
+// The permissions an أب كاهن may also be given on top of his fixed set (his 2026-12-07 rule:
+// «دروس الآخرين» stays optional, and the admin's tick at creation must actually be saved).
+const PRIEST_OPTIONAL = ['export', 'othersLessons'];
 // Sibling add/link/unlink: admin, or an account granted the dedicated siblings permission
 // (kidScopeOk still applies). NOT implied by users and NOT implied by the leader rank.
 function canSibling(sess) { return !!sess && (sess.role === 'admin' || need(sess, 'siblings')); }
@@ -2397,7 +2400,9 @@ function handleCore(b) {
     // Creator picks the new ostaz's permissions (his «لما ادمن او امين خدمه
     // يصيف استاذ يحدد صلاحياته»). An أمين/أمينة grants only family-scope
     // powers; a users-perm creator only powers he holds; admin anything.
-    const perms = String(b.role) === 'priest' ? PRIEST_PERMS.slice() : (Array.isArray(b.perms) && b.perms.length ? b.perms : ['viewAtt', 'recAtt']).filter(p => ALL_PERMS.indexOf(p) !== -1);
+    const perms = String(b.role) === 'priest'
+      ? PRIEST_PERMS.concat((Array.isArray(b.perms) ? b.perms : []).filter(p => PRIEST_OPTIONAL.indexOf(p) !== -1)).filter((p, i, a) => a.indexOf(p) === i)
+      : (Array.isArray(b.perms) && b.perms.length ? b.perms : ['viewAtt', 'recAtt']).filter(p => ALL_PERMS.indexOf(p) !== -1);
     if (leaderScopedCreate && perms.some(p => LEADER_GRANTABLE.indexOf(p) === -1)) return { ok: false, error: 'no_permission' };
     if (!leaderScopedCreate && sess.role !== 'admin' && perms.some(p => sess.perms.indexOf(p) === -1)) return { ok: false, error: 'no_permission' };
     const clsName = b.cls ? (clsNameFromId(b.cls) || 'كل الفصول') : 'كل الفصول';
