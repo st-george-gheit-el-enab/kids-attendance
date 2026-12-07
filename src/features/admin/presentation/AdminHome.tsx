@@ -77,6 +77,8 @@ export function AdminHome(s: AdminHomeProps) {
                 files: may('kidscls'),
                 sched: may('svcs') || may('famtimes'),
                 settings: may('svcs'),
+                // سجل الحركة: admin only for now (his 2026-12-07 rule: no أمين yet).
+                actlog: r4 === 'admin',
             };
             const shown = adminTiles.filter(tile => !!tileOk[tile.id as string]);
             const groups: { k: string; ar: string; en: string; ids: string[] }[] = [

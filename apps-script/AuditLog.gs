@@ -21,6 +21,16 @@ function auditCatOf_(action) {
     return 'other';
 }
 
+function auditSheetTz_() {
+    try {
+        // The app's own spreadsheet handle: this project is not container-bound, so
+        // getActiveSpreadsheet() is null here and would fall through to the script zone.
+        const tz = ss().getSpreadsheetTimeZone();
+        if (tz) return tz;
+    } catch (e) {}
+    try { return Session.getScriptTimeZone() || 'Africa/Cairo'; } catch (e) { return 'Africa/Cairo'; }
+}
+
 function auditListHandle_(b) {
     if (!b || b.action !== 'auditList') return null;
     const sess = auth(b);
@@ -28,11 +38,23 @@ function auditListHandle_(b) {
     if (sess.role !== 'admin') return { ok: false, error: 'no_permission' };
     const sh = sheet(TAB.audit);
     const v = sh ? sh.getDataRange().getValues() : [];
+    // The time column is written as Cairo wall-clock text but Sheets may hand it back as a Date,
+    // and converting that Date needs the spreadsheet's own timezone. Reading the DISPLAY text
+    // avoids the conversion entirely: it is exactly what the admin sees in the Sheet.
+    const disp = sh ? sh.getRange(1, 1, Math.max(1, v.length), 1).getDisplayValues() : [];
     const all = [];
     for (let i = 1; i < v.length; i++) {
         const r = v[i];
         if (!r[0]) continue;
-        all.push([String(r[0]), String(r[1] || ''), String(r[2] || ''), String(r[3] || '')]);
+        // The sheet hands the time back as a Date on some rows and as text on others; one plain
+        // 'yyyy-MM-dd HH:mm' string keeps sorting, the day grouping and the date filter honest.
+        let t0 = String((disp[i] && disp[i][0]) || '').trim();
+        if (!/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(t0)) {
+            if (r[0] instanceof Date) t0 = Utilities.formatDate(r[0], auditSheetTz_(), 'yyyy-MM-dd HH:mm');
+            else t0 = String(r[0] || '').replace('T', ' ').slice(0, 16);
+        }
+        t0 = t0.replace('T', ' ').slice(0, 16);
+        all.push([t0, String(r[1] || ''), String(r[2] || ''), String(r[3] || '')]);
     }
     const from = String(b.from || ''), to = String(b.to || '');
     const who = String(b.who || '').trim();
