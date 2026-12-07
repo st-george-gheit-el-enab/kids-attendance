@@ -502,10 +502,8 @@ export function LessonsScreen(p: LessonsScreenProps) {
         const famShow = famList.length > 1;
         // A family picked under one stage stops counting once he switches to a stage it does not sit in.
         const famActive = ovFams.filter(f => famList.some(x => x.id === f));
-        const oneRow = !wide;
-        const searchEl = (compact: boolean) => <input data-testid="teachers-search" value={ovQ} onChange={e => setOvQ(e.target.value)} dir={ar ? 'rtl' : 'ltr'}
-            placeholder={ar ? 'دوّر بالاسم' : 'Search by name'} aria-label={ar ? 'دوّر بالاسم' : 'Search by name'}
-            style={compact ? { fontSize: 12, fontWeight: 700, textAlign: ar ? 'center' : 'start' } : undefined} />;
+        const searchEl = () => <input data-testid="teachers-search" value={ovQ} onChange={e => setOvQ(e.target.value)} dir={ar ? 'rtl' : 'ltr'}
+            placeholder={ar ? 'دوّر بالاسم' : 'Search by name'} aria-label={ar ? 'دوّر بالاسم' : 'Search by name'} />;
         const sorted = scoped.slice().sort((a, b) => cover(a).n - cover(b).n || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
         const q = ovQ.trim().toLowerCase();
         const shown = sorted.filter(t => {
@@ -540,9 +538,8 @@ export function LessonsScreen(p: LessonsScreenProps) {
                     <div style={{ fontWeight: 800, fontSize: 19 }}>{ovRows === null ? '…' : behind}</div>
                 </div>
             </div>
-            {!oneRow && <div className="att-field" style={{ margin: '0 0 8px' }}>{searchEl(false)}</div>}
+            <div className="att-field" style={{ margin: '0 0 8px' }}>{searchEl()}</div>
             <UsersFilters lang={lang}
-                lead={oneRow ? <div className="att-search" style={{ margin: 0, padding: '0 12px', borderRadius: 999, height: 36, boxSizing: 'border-box' }}>{searchEl(true)}</div> : undefined}
                 stages={wide ? stageOpts : []}
                 fams={famShow ? famList : []}
                 years={yearOpts}
