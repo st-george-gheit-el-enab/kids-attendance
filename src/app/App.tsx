@@ -1939,10 +1939,11 @@ export function App() {
                 {demoMsg && <div className="att-sub" style={{ textAlign: 'center' }}>{demoMsg}</div>}
             </AdminScreen>
         : adminView === 'actlog' ? <ActivityLogScreen lang={lang} session={session as any} call={(a: string, pl?: any) => apiCall(a, { token: session ? session.token : '', ...(pl || {}) })} onBack={() => setAdminView('home')} />
-        : adminView === 'prep' ? <LessonsScreen lang={lang} session={session as any} clsList={(clsList as any).filter((c: any) => !!c.stage)} svcTypes={svcTypes.filter(s2 => !s2.archived)} teachers={(users as any[]).filter((u: any) => !u.blocked && role4Of(u) === 'teacher').map((u: any) => {
+        : adminView === 'prep' ? <LessonsScreen lang={lang} session={session as any} clsList={(clsList as any).filter((c: any) => !!c.stage)} svcTypes={svcTypes.filter(s2 => !s2.archived)} teachers={(users as any[]).filter((u: any) => !u.blocked && (role4Of(u) === 'teacher' || role4Of(u) === 'leader')).map((u: any) => {
             // A خادم's family is on his user row when it was set there, and otherwise in the
             // family→teacher table the families screen writes. The first one wins.
-            const hit = ((famTeachers as any[]) || []).filter((ft: any) => String(ft.teacher || '').toLowerCase() === String(u.email || '').toLowerCase() || String(ft.teacher || '') === String(u.id || '') || String(ft.teacher || '') === String((u.name && u.name.ar) || ''))[0];
+            const keys = [u.email, u.id, u.name && u.name.ar, u.name && u.name.en].map((v: any) => String(v || '').trim().toLowerCase()).filter(Boolean);
+            const hit = ((famTeachers as any[]) || []).filter((ft: any) => keys.indexOf(String(ft.teacher || '').trim().toLowerCase()) !== -1)[0];
             const fam = String(u.cls || (hit && hit.cls) || '');
             const f = (clsList as any[]).filter((c: any) => c.id === fam)[0] as any;
             return { id: String(u.email || u.id), name: (u.name && u.name[lang]) || String(u.name || ''), fam, stage: String((f && f.stage) || ''), sex: String((f && f.sex) || '') };

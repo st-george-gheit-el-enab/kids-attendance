@@ -110,7 +110,7 @@ window.attEnter=function(){try{sessionStorage.setItem('att.entered','1')}catch(e
 var t=/noauto/.test(location.search)?0:setTimeout(function(){if(window.attEnter)attEnter()},5000);var o=window.attEnter;window.attEnter=function(){clearTimeout(t);if(l){l.className+=' out'}setTimeout(function(){o()},l?380:0);return false}})();</script>
 <script>if(/\bshowland\b/.test(document.documentElement.className)){document.querySelectorAll('#landing img[data-src]').forEach(function(i){i.src=i.getAttribute('data-src')})}</script>
 <div id="root"></div>
-<script src="bundle.js?v=r315"></script>
+<script src="bundle.js?v=r316"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
