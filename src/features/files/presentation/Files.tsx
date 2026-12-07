@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { confirm } from '../../../core/ui/Confirm';
+import { Snack } from '../../../core/ui/Snack';
 
 // Parents' files: staff upload photos/PDFs for a child or a family, parents download theirs.
 // Everything is optional. Files live in a private Drive folder owned by the app owner;
@@ -80,7 +82,7 @@ export const FilesStaff: React.FC<{ lang: Lang; call: Call; date: string; kids: 
         load();
     };
     const toggle = async (x: FRow) => { const r = await call('fileVis', { id: x.id, on: !x.vis }); if (r && r.ok) setRows(rs => (rs || []).map(y => y.id === x.id ? { ...y, vis: !x.vis } : y)); };
-    const del = async (x: FRow) => { if (!window.confirm(L(lang, 'تحذف الملف ده؟', 'Delete this file?'))) return; const r = await call('fileDel', { id: x.id }); if (r && r.ok) load(); };
+    const del = async (x: FRow) => { if (!(await confirm({ msg: L(lang, 'تحذف الملف ده؟', 'Delete this file?'), danger: true, confirmLabel: L(lang, 'امسح', 'Delete') }))) return; const r = await call('fileDel', { id: x.id }); if (r && r.ok) load(); };
     const dayList = Object.keys(days).sort().reverse().slice(0, 14);
     return <div className="att-card" data-testid="files-staff" style={card}>
         <div className="att-title" style={{ fontSize: 16 }}>{L(lang, 'اللي اتحفظ اليوم ده (ملفات)', 'Saved today (files)')}</div>
@@ -221,7 +223,7 @@ export const FilesParent: React.FC<{ lang: Lang; call: Call; kidName: string }> 
     const fresh = list.filter(x => x.at > seen);
     const groups: Record<string, FRow[]> = {}; list.forEach(x => (groups[x.d] = groups[x.d] || []).push(x));
     const markSeen = () => { const m = list.reduce((s, x) => (x.at > s ? x.at : s), seen); setSeen(m); try { localStorage.setItem(seenKey, m); } catch { /* ignore */ } };
-    const dl = async (x: FRow) => { setBusy(x.id); const ok = await saveFile(call, x.id); setBusy(''); if (!ok) window.alert(L(lang, 'مقدرناش ننزل الملف، جرب تاني', 'Could not download the file, try again')); };
+    const dl = async (x: FRow) => { setBusy(x.id); const ok = await saveFile(call, x.id); setBusy(''); if (!ok) Snack.showError(L(lang, 'مقدرناش ننزل الملف، جرب تاني', 'Could not download the file, try again')); };
     const dlAll = async (fs: FRow[]) => { for (let i = 0; i < fs.length; i++) { setBusy(fs[i].id); await saveFile(call, fs[i].id); await new Promise(r => setTimeout(r, 500)); } setBusy(''); };
     return <div className="att-card" data-testid="files-parent" style={card}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

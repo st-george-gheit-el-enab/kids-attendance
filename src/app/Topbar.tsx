@@ -1,6 +1,7 @@
 import { authData } from '../features/auth/data/authData';
 import type { DAlert } from '../features/followup/domain/followup';
 import { askConfirm } from '../core/ui/ConfirmHost';
+import { Snack } from '../core/ui/Snack';
 import { OWNER_USERNAME } from '../features/auth/domain/session';
 import React from 'react';
 import { CHURCH_IMG } from '../core/assets/churchImg';
@@ -276,7 +277,7 @@ export function Topbar(s: TopbarProps) {
                             setDelReq({ ...delReq, busy: true, msg: '' });
                             try {
                                 const r = await authData.selfDelete({ token: session.token, password: delReq.pw });
-                                if (r && r.ok) { const tok = session.token; setLsSession(null); authData.logout({ token: tok }).catch(() => {}); try { ['att.cache.v1', 'att.offcred.v1', 'att.queue.v1', 'att.conflicts.v1'].forEach(k => localStorage.removeItem(k)); } catch {} window.alert(ar ? 'تم حذف حسابك' : 'Your account was deleted'); window.location.reload(); return; }
+                                if (r && r.ok) { const tok = session.token; setLsSession(null); authData.logout({ token: tok }).catch(() => {}); try { ['att.cache.v1', 'att.offcred.v1', 'att.queue.v1', 'att.conflicts.v1'].forEach(k => localStorage.removeItem(k)); } catch {} Snack.showSuccess(ar ? 'تم حذف حسابك' : 'Your account was deleted'); setTimeout(() => window.location.reload(), 1200); return; }
                                 const e = r && r.error;
                                 setDelReq({ busy: false, pw: '', msg: e === 'wrong_credentials' ? (ar ? 'كلمة السر غلط' : 'Wrong password')
                                     : e === 'too_many_attempts' ? (ar ? 'محاولات كتير، استنى شوية' : 'Too many attempts, wait a bit')

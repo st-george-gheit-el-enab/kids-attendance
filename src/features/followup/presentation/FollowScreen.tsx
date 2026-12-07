@@ -1,6 +1,8 @@
 import React from 'react';
 import type { Location, NavigateFunction } from 'react-router-dom';
 import { todayLocalIso } from '../../../core/format/dates';
+import { confirm } from '../../../core/ui/Confirm';
+import { Snack } from '../../../core/ui/Snack';
 import { PAGE_SIZE, PageBar, num } from '../../../core/ui/pager';
 import { yearOk, yearSec } from '../../attendance/domain/attendance';
 import { facetMap, pruneSel } from '../../../core/ui/facets';
@@ -158,10 +160,10 @@ export function FollowScreen(s: FollowScreenProps) {
                 </div>
                 <div style={{ minWidth: 0 }}><DateInput value={date} onChange={e => setFuBD(e.target.value)} /></div>
                 <button type="button" className="att-btn att-btn-orange" disabled={!fuSel.length || fuBusy} style={{ opacity: fuSel.length ? 1 : .45 }} onClick={async () => {
-                    const pick = fuSel.slice(); if (!window.confirm(ar ? `تخطّط ${fuBK === 'visit' ? 'زيارة' : 'اتصال'} لـ ${num(pick.length, lang)} طفل يوم ${date}؟` : `Plan a ${fuBK} for ${pick.length} kids on ${date}?`)) return;
+                    const pick = fuSel.slice(); if (!(await confirm({ msg: ar ? `تخطّط ${fuBK === 'visit' ? 'زيارة' : 'اتصال'} لـ ${num(pick.length, lang)} طفل يوم ${date}؟` : `Plan a ${fuBK} for ${pick.length} kids on ${date}?`, confirmLabel: ar ? 'خطّط' : 'Plan' }))) return;
                     setFuBusy(true); let bad = 0;
                     for (const id of pick) { const ok = await fuAdd({ kid: id, kind: fuBK, status: 'planned', date, time: '', result: '', note: '' }); if (!ok) bad++; }
-                    setFuBusy(false); setFuSel(null); if (bad) window.alert(ar ? `${num(bad, lang)} ماتحفظوش` : `${bad} not saved`);
+                    setFuBusy(false); setFuSel(null); if (bad) Snack.showError(ar ? `${num(bad, lang)} ماتحفظوش` : `${bad} not saved`);
                 }}>{ar ? 'خطّط للمحددين' : 'Plan for selected'}</button>
             </div>; })()}
         {aq.trim() && fuList.length > 0 && fuList.filter(k => aqm(k.name[lang], k.id)).length === 0 && <Empty ic={I.search} text={t('noSearchResults', lang)} />}

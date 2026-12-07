@@ -14,9 +14,9 @@ export function makeFlashMsg(s: makeFlashMsgDeps) {
     const { setSyncMsg, setSyncKind, setSyncRetry } = s;
     // The colour follows the real result, never the wording: a caller that knows it failed passes 'err'.
     // Green confirms a server answer and fades on its own; red stays until he retries or cancels.
-    return (m: string, kind: MsgKind = 'ok') => {
+    return (m: string, kind: MsgKind = 'ok', retry?: () => void) => {
         const tok = newMsgToken();
-        if (setSyncRetry) setSyncRetry(null);
+        if (setSyncRetry) setSyncRetry(kind === 'err' && retry ? () => retry : null);
         setSyncMsg(m);
         if (setSyncKind) setSyncKind(kind);
         // Only this exact message may clear itself: a later message keeps its own lifetime.

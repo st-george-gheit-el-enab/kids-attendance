@@ -1,6 +1,7 @@
 import { num } from '../../../../core/ui/pager';
 import { adminData } from '../../data/adminData';
 import { t } from '../../../../core/i18n/strings';
+import { confirm } from '../../../../core/ui/Confirm';
 import type { Session } from '../../../auth/domain/session';
 
 /** Handler "svcBulk". It uses the feature's data calls; everything else it needs is passed in by the shell (app/App.tsx). */
@@ -23,7 +24,7 @@ export function makeSvcBulk(s: makeSvcBulkDeps) {
         const ids = svcSelIds.filter(id => { const x = svcTypes.find(y => y.id === id); return !!x && (mode === 'archive' ? !x.archived : !!x.archived); });
         if (!ids.length || svcBusy) return;
         const ar = lang === 'ar';
-        if (!window.confirm(mode === 'archive' ? (ar ? `هتحذف/تؤرشف ${num(ids.length, lang)} نوع خدمة (اللي ليه سجلات بيتأرشف وسجلاته تفضل). متأكد؟` : `Delete/archive ${ids.length} service types (types with records are archived and the records stay)? Sure?`) : (ar ? `هترجّع ${num(ids.length, lang)} نوع خدمة. متأكد؟` : `Restore ${ids.length} service types? Sure?`))) return;
+        if (!(await confirm({ danger: mode === 'archive', confirmLabel: ar ? (mode === 'archive' ? 'امسح' : 'رجّع') : (mode === 'archive' ? 'Delete' : 'Restore'), msg: mode === 'archive' ? (ar ? `هتحذف/تؤرشف ${num(ids.length, lang)} نوع خدمة (اللي ليه سجلات بيتأرشف وسجلاته تفضل). متأكد؟` : `Delete/archive ${ids.length} service types (types with records are archived and the records stay)? Sure?`) : (ar ? `هترجّع ${num(ids.length, lang)} نوع خدمة. متأكد؟` : `Restore ${ids.length} service types? Sure?`) }))) return;
         setSvcBusy(true); setSvcErr('');
         let failed = 0;
         for (const id of ids) {

@@ -18,6 +18,7 @@ import { API_URL, apiCall } from '../core/api/client';
 import { FileCard } from '../core/ui/FileCard';
 import { NetBar } from '../core/ui/NetBar';
 import { ConfirmHost } from '../core/ui/ConfirmHost';
+import { ConfirmPromptHost } from '../core/ui/Confirm';
 import { UpdateBanner } from '../core/ui/UpdateBanner';
 import { InstallCard } from '../core/pwa/install';
 import { ChangePassword } from '../features/auth/presentation/ChangePassword';
@@ -198,6 +199,7 @@ export function AppView(s: AppViewProps) {
         <div className={dark ? 'att-app att-dark' : 'att-app'}>
             <NetBar />
             <ConfirmHost lang={lang} />
+            <ConfirmPromptHost lang={lang} />
             <StatusToast msg={syncMsg} kind={syncKind} lang={lang} onRetry={() => { const f = syncRetry; setSyncMsg(null); setSyncRetry(null); if (f) f(); else refresh(true); }} onClose={() => { setSyncMsg(null); setSyncRetry(null); }} />
             <UpdateBanner lang={lang} />
             {session && !mustChange && updToast && <div data-testid="upd-toast" onClick={() => { setUpdToast(false); setNotifOpen(true); }} style={{ position: 'fixed', top: 10, insetInline: 12, zIndex: 90, maxWidth: 460, margin: '0 auto', background: 'var(--orange)', color: '#0b1a3a', borderRadius: 16, padding: '12px 16px', fontWeight: 800, fontSize: 14, boxShadow: '0 12px 30px rgba(0,0,0,.3)', animation: 'att-slide-down .5s cubic-bezier(.2,.9,.3,1)', cursor: 'pointer' }}>{t('updTitle', lang)}</div>}

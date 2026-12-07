@@ -2,6 +2,7 @@ import React from 'react';
 import { PAGE_SIZE, PageBar, num } from '../../../core/ui/pager';
 import { I } from '../../../core/i18n/icons';
 import { t } from '../../../core/i18n/strings';
+import { confirm } from '../../../core/ui/Confirm';
 import { clsOf } from '../../families/domain/families';
 import { kidWho } from '../../kids/domain/kid';
 import { AdminScreen } from '../../../core/ui/AdminScreen';
@@ -51,7 +52,7 @@ export function PointsScreen(s: PointsScreenProps) {
                     <button type="button" className="att-chip" onClick={() => setPtsSel(null)}>{ar ? 'إلغاء' : 'Cancel'}</button>
                 </div>
                 <button type="button" className="att-btn att-btn-orange" disabled={!ptsSel.length || !!ptsBusy} style={{ opacity: ptsSel.length ? 1 : .45 }} onClick={async () => {
-                    const pick = ptsSel.slice(); if (!window.confirm(ar ? `تدّي 5 نقط لـ ${num(pick.length, lang)} طفل؟` : `Give 5 points to ${pick.length} kids?`)) return;
+                    const pick = ptsSel.slice(); if (!(await confirm({ msg: ar ? `تدّي 5 نقط لـ ${num(pick.length, lang)} طفل؟` : `Give 5 points to ${pick.length} kids?`, confirmLabel: ar ? 'إدّي 5 نقط' : 'Give 5 points' }))) return;
                     setPtsBusy('bulk');
                     for (const id of pick) { setPoints(p => ({ ...p, [id]: p[id] + 5 })); if (session) await runMut('addPoints', { code: id, delta: 5 }); }
                     setPtsBusy(null); setPtsSel(null);

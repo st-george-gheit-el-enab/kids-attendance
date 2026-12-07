@@ -34,6 +34,7 @@ import { makeBumpComp } from '../features/competitions/domain/actions/bumpComp';
 import { makePtsOf } from '../features/competitions/domain/actions/ptsOf';
 import { makeKidPts } from '../features/competitions/domain/actions/kidPts';
 import { makeFlashMsg } from '../core/ui/actions/flashMsg';
+import { bindSnack } from '../core/ui/Snack';
 import { makeToggleHymn } from '../features/attendance/domain/actions/toggleHymn';
 import { makeFilesCall } from '../features/files/domain/actions/filesCall';
 import { makeCloseAlertDetail } from '../features/followup/domain/actions/closeAlertDetail';
@@ -1596,6 +1597,8 @@ export function App() {
         {schedD && <SchedPanel renderDate={(v: string, on: (x: string) => void, min?: string) => <DateInput value={v} min={min} onChange={e => on(e.target.value)} />} lang={lang} d={schedD} setD={setSchedD} classes={clsList as any} svcTypes={svcTypes} call={(a, p) => apiCall(a, { token: session ? session.token : '', ...(p || {}) })} role={role || ''} leader={!!(session && session.leader)} kids={kids as any} attRows={attRows as any} />}
     </AdminScreen>;
     const flashMsg = makeFlashMsg({ setSyncMsg, setSyncKind, setSyncRetry });
+    // The one snack API (core/ui/Snack) feeds this same toast, so no screen keeps its own message state.
+    bindSnack({ ok: (m: string) => flashMsg(m, 'ok'), err: (m: string, r?: () => void) => flashMsg(m, 'err', r) });
 
     
     const settingsScreen = SettingsScreen({ alertDirtyRef, alertDraft, alertsCard, doExport, exportView, gapsCard, lang, reportPanel, retentionCard, session, setAdminView, setAlertDraft, setAlertThreshold, flashMsg, flashErr });

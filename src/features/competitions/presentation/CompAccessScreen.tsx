@@ -4,6 +4,7 @@ import { famComplete } from '../../kids/domain/people';
 import { PAGE_SIZE, PageBar, num } from '../../../core/ui/pager';
 import { clsOf } from '../../families/domain/families';
 import { askConfirm } from '../../../core/ui/ConfirmHost';
+import { confirm } from '../../../core/ui/Confirm';
 import { AdminScreen } from '../../../core/ui/AdminScreen';
 import { t } from '../../../core/i18n/strings';
 import type { Role } from '../../auth/domain/session';
@@ -56,7 +57,7 @@ export function CompAccessScreen(s: CompAccessScreenProps) {
         const chosen = rows.filter(r => caSelT.includes(r.u.id));
         const toggleT = (id: string) => setCaSelT(a => a.includes(id) ? a.filter(x => x !== id) : [...a, id]);
         const stopSel = () => { setCaSel(false); setCaSelT([]); };
-        return <AdminScreen lang={lang} onBack={() => { if (caCount && !window.confirm(ar ? 'فيه تغييرات لسه ما اتحفظتش. تخرج من غير حفظ؟' : 'You have unsaved changes. Leave without saving?')) return; setAdminView('home'); }} titleKey="tileCompAccess" subKey="compAccessSub">
+        return <AdminScreen lang={lang} onBack={async () => { if (caCount && !(await confirm({ msg: ar ? 'فيه تغييرات لسه ما اتحفظتش. تخرج من غير حفظ؟' : 'You have unsaved changes. Leave without saving?', confirmLabel: ar ? 'اخرج من غير حفظ' : 'Leave without saving' }))) return; setAdminView('home'); }} titleKey="tileCompAccess" subKey="compAccessSub">
         {aqBox}
         {!caSel
             ? (rows.length > 1 ? <button type="button" className="att-mini att-mini-ghost" style={{ width: '100%', padding: '10px' }} onClick={() => { setCaSel(true); setCaSelT([]); }}>{ar ? 'تحديد عدة أساتذة' : 'Select several teachers'}</button> : null)

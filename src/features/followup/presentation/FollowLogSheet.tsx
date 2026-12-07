@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { Kid } from '../../kids/domain/kid';
 import type { Lang } from '../../auth/domain/session';
 import { fuWhen, isoAdd, mapsUrl } from '../domain/followup';
+import { confirm } from '../../../core/ui/Confirm';
 import type { AddrRow, FuRow } from '../domain/followup';
 import { cairoTodayIso } from '../../kids/domain/people';
 import { Sheet } from '../../../core/ui/Sheet';
@@ -84,7 +85,7 @@ export function FollowLogSheet({ kid, lang, rows, addr, canEdit, initKind, initT
                 {canEdit && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {r.status === 'planned' && <button type="button" className="att-mini att-mini-green" onClick={() => onEdit(r.id, { status: 'done', ...(r.kind === 'call' ? { result: 'answered' } : {}) })}>{ar ? 'تمت' : 'Mark done'}</button>}
                     {r.kind === 'call' && r.status === 'done' && <button type="button" className="att-mini att-mini-ghost" onClick={() => onEdit(r.id, { result: r.result === 'noanswer' ? 'answered' : 'noanswer' })}>{r.result === 'noanswer' ? (ar ? 'غيّر لـ رد' : 'Set answered') : (ar ? 'غيّر لـ ماردش' : 'Set no answer')}</button>}
-                    <button type="button" className="att-mini att-mini-ghost" onClick={() => { if (window.confirm(ar ? 'تمسح السطر ده؟' : 'Delete this entry?')) onDel(r.id); }}>{ar ? 'مسح' : 'Delete'}</button>
+                    <button type="button" className="att-mini att-mini-ghost" onClick={async () => { if (await confirm({ msg: ar ? 'تمسح السطر ده؟' : 'Delete this entry?', danger: true, confirmLabel: ar ? 'امسح' : 'Delete' })) onDel(r.id); }}>{ar ? 'مسح' : 'Delete'}</button>
                 </div>}
             </div>)}
         </div>}

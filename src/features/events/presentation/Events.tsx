@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { SItem, fmtT } from '../../schedule/presentation/Schedule';
+import { confirm } from '../../../core/ui/Confirm';
 import { PageBar, PAGE_SIZE } from '../../../core/ui/pager';
 
 
@@ -84,7 +85,7 @@ export const EventsPage: React.FC<{ lang: Lang; call: Call; role: string; mine: 
         setBusy(false);
     };
     const doCancel = async () => { if (!cancelId || busy) return; setBusy(true); try { const r = await call('evCancel', { id: cancelId, reason: why.trim().slice(0, 80) }); if (r && r.ok) { setCancelId(null); setWhy(''); await load(); } else setMsg(errTxt(r && r.error, lang)); } catch { setMsg(L(lang, 'مفيش اتصال', 'No connection')); } setBusy(false); };
-    const remove = async (id: string) => { if (!window.confirm(L(lang, 'تحذف الفعالية نهائيًا؟ مفيش إشعار هيتبعت.', 'Delete this event for good? No notification is sent.'))) return; const r = await call('evRemove', { id }); if (r && r.ok) await load(); };
+    const remove = async (id: string) => { if (!(await confirm({ msg: L(lang, 'تحذف الفعالية نهائيًا؟ مفيش إشعار هيتبعت.', 'Delete this event for good? No notification is sent.'), danger: true, confirmLabel: L(lang, 'امسح', 'Delete') }))) return; const r = await call('evRemove', { id }); if (r && r.ok) await load(); };
     const pay = async (e: Ev, kid: string, p: { paid?: number; going?: boolean }) => { const r = await call('evPay', { id: e.id, kid, ...p }); if (r && r.ok) setEvs(list => (list || []).map(x => x.id !== e.id ? x : { ...x, pay: p.paid !== undefined ? (() => { const o = { ...x.pay }; if (r.pay) o[kid] = r.pay; else delete o[kid]; return o; })() : x.pay, off: p.going !== undefined ? (() => { const o = { ...x.off }; if (r.going) delete o[kid]; else o[kid] = 1; return o; })() : x.off })); else setMsg(errTxt(r && r.error, lang)); };
 
     const field = (lab: string, el: React.ReactNode) => <div><div className="k-lab">{lab}</div>{el}</div>;
