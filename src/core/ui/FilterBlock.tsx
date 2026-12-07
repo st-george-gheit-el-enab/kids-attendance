@@ -3,6 +3,7 @@ import type { Lang } from '../../features/auth/domain/session';
 import type { FSec } from '../../features/attendance/domain/attendance';
 import { num, lat } from './pager';
 import { FilterPanel } from './FilterPanel';
+import { Txt } from './Txt';
 
 /**
  * The users-screen filter shape: one row of multi-select dropdowns, every choice as its own
@@ -51,9 +52,9 @@ export function FilterBlock({ lang, secs, testid, search, quick, sizeToContent }
                     ? { flex: '0 0 auto', minWidth: 0 }
                     : narrow ? { flex: '1 1 calc(33.333% - 6px)', minWidth: 0 } : { flex: '1 1 0', minWidth: 0 };
                 if (s.locked) return <div key={s.key} style={itemFlex}>
-                    <div className="att-chip on" style={{ width: '100%', justifyContent: 'center', fontSize: 12, padding: '9px 8px', boxSizing: 'border-box', opacity: .92, display: 'flex', gap: 6 }} data-testid={testid + '-' + s.key} data-locked="1">
-                        <span style={{ whiteSpace: narrow ? 'normal' : 'nowrap', overflowWrap: 'anywhere' }}>{summary(s)}</span><span style={{ fontSize: 9 }}>🔒</span>
-                    </div>
+                    <Txt className="att-chip on"  s={12} style={{ width: '100%', justifyContent: 'center', padding: '9px 8px', boxSizing: 'border-box', opacity: .92, display: 'flex', gap: 6 }}>
+                        <span style={{ whiteSpace: narrow ? 'normal' : 'nowrap', overflowWrap: 'anywhere' }}>{summary(s)}</span><Txt as="span"  s={9}>🔒</Txt>
+                    </Txt>
                 </div>;
                 return <div key={s.key} style={itemFlex}>
                     <button ref={el => { btnRefs.current[s.key] = el; }} type="button" data-testid={testid + '-' + s.key}
@@ -61,7 +62,7 @@ export function FilterBlock({ lang, secs, testid, search, quick, sizeToContent }
                         onClick={() => setOpen(on ? '' : s.key)}
                         style={{ width: sizeToContent ? 'auto' : '100%', justifyContent: 'center', fontSize: 12, padding: sizeToContent ? '9px 14px' : '9px 8px', boxSizing: 'border-box', minHeight: 34, textAlign: 'center' }}>
                         <span style={{ whiteSpace: narrow ? 'normal' : 'nowrap', overflowWrap: 'anywhere', lineHeight: 1.15 }}>{summary(s)}</span>
-                        <span style={{ fontSize: 9, opacity: .75 }}>{on ? '▲' : '▼'}</span>
+                        <Txt as="span"  s={9} style={{ opacity: .75 }}>{on ? '▲' : '▼'}</Txt>
                     </button>
                 </div>;
             })}
@@ -73,17 +74,17 @@ export function FilterBlock({ lang, secs, testid, search, quick, sizeToContent }
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {!active.allHidden && <button type="button" data-testid={testid + '-' + active.key + '-all'} onClick={() => active.onAll()}
                     style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, padding: '7px 6px', borderRadius: 10, background: active.allOn ? 'var(--chip)' : 'transparent', fontFamily: 'inherit', fontSize: 13, fontWeight: 800, color: 'var(--ink)' }}>
-                    <span style={{ width: 18, height: 18, borderRadius: 6, border: '1.5px solid ' + (active.allOn ? 'var(--navy)' : 'var(--line)'), background: active.allOn ? 'var(--navy)' : 'var(--surface)', color: '#fff', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{active.allOn ? '✓' : ''}</span>
+                    <Txt as="span"  s={12} style={{ width: 18, height: 18, borderRadius: 6, border: '1.5px solid ' + (active.allOn ? 'var(--navy)' : 'var(--line)'), background: active.allOn ? 'var(--navy)' : 'var(--surface)', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{active.allOn ? '✓' : ''}</Txt>
                     <span style={{ flex: 1, minWidth: 0 }}>{active.allLabel}</span>
                 </button>}
                 {active.opts.map(o => {
                     const on = active.sel.indexOf(o.id) !== -1;
                     return <button key={o.id} type="button" data-testid={testid + '-' + active.key + '-opt-' + o.id} onClick={() => active.onToggle(o.id)}
                         style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, padding: '7px 6px', borderRadius: 10, background: on ? 'var(--chip)' : 'transparent', fontFamily: 'inherit', fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>
-                        <span style={{ width: 18, height: 18, borderRadius: 6, border: '1.5px solid ' + (on ? 'var(--navy)' : 'var(--line)'), background: on ? 'var(--navy)' : 'var(--surface)', color: '#fff', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{on ? '✓' : ''}</span>
+                        <Txt as="span"  s={12} style={{ width: 18, height: 18, borderRadius: 6, border: '1.5px solid ' + (on ? 'var(--navy)' : 'var(--line)'), background: on ? 'var(--navy)' : 'var(--surface)', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{on ? '✓' : ''}</Txt>
                         {o.color ? <span className="att-dot" style={{ background: o.color, flexShrink: 0 }} /> : null}
                         <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{o.label}</span>
-                        {o.count !== undefined && <span style={{ opacity: .7, fontSize: 11 }}>{lat(num(o.count, lang))}</span>}
+                        {o.count !== undefined && <Txt as="span"  s={11} style={{ opacity: .7 }}>{lat(num(o.count, lang))}</Txt>}
                     </button>;
                 })}
             </div>
@@ -93,12 +94,12 @@ export function FilterBlock({ lang, secs, testid, search, quick, sizeToContent }
             {secs.map(s => s.sel.map(id => <button key={s.key + id} type="button" data-testid={testid + '-x-' + s.key + '-' + id}
                 onClick={() => { if (s.sel.length === 1) s.onAll(); else s.onToggle(id); }}
                 style={{ background: 'var(--chip)', border: '1.5px solid var(--line)', borderRadius: 999, padding: '6px 10px', fontSize: 11, fontWeight: 700, fontFamily: 'inherit', color: 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                {labelOf(s, id)}<span style={{ opacity: .8, fontWeight: 900 }}>✕</span>
+                {labelOf(s, id)}<Txt as="span"  w={900} style={{ opacity: .8 }}>✕</Txt>
             </button>))}
             {(quick || []).map(q => q.on
                 ? <button key={q.key} type="button" data-testid={testid + '-x-q-' + q.key} onClick={q.onClick}
                     style={{ background: 'var(--chip)', border: '1.5px solid var(--line)', borderRadius: 999, padding: '6px 10px', fontSize: 11, fontWeight: 700, fontFamily: 'inherit', color: 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    {q.label}<span style={{ opacity: .8, fontWeight: 900 }}>✕</span>
+                    {q.label}<Txt as="span"  w={900} style={{ opacity: .8 }}>✕</Txt>
                 </button>
                 : <button key={q.key} type="button" data-testid={testid + '-q-' + q.key} onClick={q.onClick}
                     style={{ background: 'var(--surface)', border: '1.5px dashed var(--line)', borderRadius: 999, padding: '6px 10px', fontSize: 11, fontWeight: 700, fontFamily: 'inherit', color: 'var(--muted)' }}>+ {q.label}</button>)}
