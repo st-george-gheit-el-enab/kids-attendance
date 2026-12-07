@@ -332,6 +332,9 @@ export function App() {
     const [saved, setSaved] = useState(false);
     const [reportOpen, setReportOpen] = useState(false);
     const [demoMsg, setDemoMsg] = useState<string | null>(null);
+    // The user sheet's password reset, so an admin finds it where he already looks.
+    const [sheetReset, setSheetReset] = useState<{ id: string; temp: string } | null>(null);
+    const [sheetResetShown, setSheetResetShown] = useState(false);
     const [users, setUsers] = useState<SrvUser[]>(INIT_USERS);
     const [resetTemp, setResetTemp] = useState<{ id: string; temp: string } | null>(null);
     const [tempShown, setTempShown] = useState(false);
@@ -1982,5 +1985,20 @@ export function App() {
     }, [session?.token]);
     const topbar = Topbar({ AL, alertCard, alertDetail, alertSheet, alertsSheet, chainMut, dark, dataAlerts, delReq, enablePush, greqCall, greqSyncRef, guardReqs, iosGuideN, kids, lang, loadMoreNotifs, localNotes, logoutAsk, lread, markNotifs, mustChange, nameKey, noteTarget, notifFresh, notifLoaded, notifMoreBusy, notifOpen, notifOpenedAt, notifs, parentMyKids, profE, profOpen, profPw, pushState, pv, readUpd, refresh, role, runMut, session, setAlertSheet, setDark, setDelReq, setGuardReqs, setIosGuideN, setLang, setLogoutAsk, setLread, setLsSession, setNotifOpen, setProfE, setProfOpen, setProfPw, setUsers, shownUnread, updNote, users });
 
-    return AppView({ kidAvatarCtl, LEADER_EFF, flashErr, ackBusy, ackConfirmId, ackContact, addrSave, addrs, admin, alertThreshold, allDates, allInClass, attKindRef, attRows, attendance, awardCoins, bdel, bdelTxt, bulkProg, bulkRun, canEvalKid, canManageCoins, changePw, clearCoins, clsList, coinBusy, compScreen, confirmDel, conflictN, dark, dayLogScreen, dir, doAddKid, doDelete, doSaveKid, evalBusy, famPlace, famTeachers, flashMsg, followScreen, greqCall, guardianAccts, hiddenKids, hymnKid, hymnProg, hymns, isAcked, kidDraft, kidForm, kids, lang, liveLogin, lsQueue, marks, missingName, missingOpen, missingSent, moveBusy, moveKidGuardian, mustChange, navigate, normDigits, notMineAsk, offline, parentMyKids, parentView, permKeys, phoneClash, pv, qcats, qrOpen, refresh, role, roleChipCls, roleChipLbl, roleChipStyle, rq, runBdel, saveAskId, saveEval, schedD, schedOpen, selectedKid, selectedUser, session, setAckConfirmId, setAdminView, setBdel, setBdelTxt, setConfirmDel, setConflictN, setDark, setEditKidId, setGuardReqs, setHiddenKids, setHymnKid, setKidAddOpen, setKidDraft, setKidForm, setKidGuardPick, setLang, setMarks, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setNotifOpen, setPhoneClash, setQrOpen, setRole, setSaveAskId, setSaved, setSchedD, setSchedOpen, setSelectedKid, setSelectedUser, setSyncMsg, setUpdToast, setWaDraft, sexLbl, stageLbl, stats, svcTypes, syncKind, syncMsg, syncRetry, setSyncRetry, todayEvals, toggleHymn, topbar, unlinkKid, updToast, users, waDraft });
+    const resetUserFromSheet = (u: any) => askConfirm('save', async () => {
+        setSheetResetShown(false);
+        if (!session) return;
+        const r: any = await authData.resetPassword({ token: session.token, target: u.id }).catch(() => null);
+        if (r && r.ok && r.tempPassword) setSheetReset({ id: u.id, temp: String(r.tempPassword) });
+        else flashErr(srvErrKey(r));
+    }, lang === 'ar' ? `هتعمل باسورد مؤقت جديد لـ«${u.name.ar}» (@${u.id}). الباسورد القديم هيتلغى ومحدش هيشوفه، والحساب هيتفتح بالجديد بس ويتغير أول دخول. متأكد؟` : `Create a new temporary password for '${u.name.en}' (@${u.id})? The old password stops working and is never shown; it must be changed at first login.`);
+
+    return AppView({ userReset: {
+        canReset: (u: any) => !!session && (session.role === 'admin' || !!session.perms['users']) && !(u.role === 'admin' && session.username !== OWNER_USERNAME) && !ownerLockedFor(u.id, session.username) && u.id !== session.username,
+        onReset: (u: any) => resetUserFromSheet(u),
+        temp: sheetReset,
+        shown: sheetResetShown,
+        onToggleShown: () => setSheetResetShown(v => !v),
+        onClose: () => { setSheetReset(null); setSheetResetShown(false); },
+    }, kidAvatarCtl, LEADER_EFF, flashErr, ackBusy, ackConfirmId, ackContact, addrSave, addrs, admin, alertThreshold, allDates, allInClass, attKindRef, attRows, attendance, awardCoins, bdel, bdelTxt, bulkProg, bulkRun, canEvalKid, canManageCoins, changePw, clearCoins, clsList, coinBusy, compScreen, confirmDel, conflictN, dark, dayLogScreen, dir, doAddKid, doDelete, doSaveKid, evalBusy, famPlace, famTeachers, flashMsg, followScreen, greqCall, guardianAccts, hiddenKids, hymnKid, hymnProg, hymns, isAcked, kidDraft, kidForm, kids, lang, liveLogin, lsQueue, marks, missingName, missingOpen, missingSent, moveBusy, moveKidGuardian, mustChange, navigate, normDigits, notMineAsk, offline, parentMyKids, parentView, permKeys, phoneClash, pv, qcats, qrOpen, refresh, role, roleChipCls, roleChipLbl, roleChipStyle, rq, runBdel, saveAskId, saveEval, schedD, schedOpen, selectedKid, selectedUser, session, setAckConfirmId, setAdminView, setBdel, setBdelTxt, setConfirmDel, setConflictN, setDark, setEditKidId, setGuardReqs, setHiddenKids, setHymnKid, setKidAddOpen, setKidDraft, setKidForm, setKidGuardPick, setLang, setMarks, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setNotifOpen, setPhoneClash, setQrOpen, setRole, setSaveAskId, setSaved, setSchedD, setSchedOpen, setSelectedKid, setSelectedUser, setSyncMsg, setUpdToast, setWaDraft, sexLbl, stageLbl, stats, svcTypes, syncKind, syncMsg, syncRetry, setSyncRetry, todayEvals, toggleHymn, topbar, unlinkKid, updToast, users, waDraft });
 }

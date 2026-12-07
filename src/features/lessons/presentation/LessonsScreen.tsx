@@ -487,6 +487,11 @@ export function LessonsScreen(p: LessonsScreenProps) {
         const stageOpts: { id: string; label: string }[] = [];
         if (wide) (clsList || []).forEach(c => { const st = String((c as any).stage || ''); if (st && !stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: st }); });
         const gndItems = wide ? [{ id: 'ذكر', label: ar ? 'ذكر' : 'Male' }, { id: 'أنثى', label: ar ? 'أنثى' : 'Female' }] : [];
+        // With a single filter group (an أمين) the search shares the row with it, so the bar is one compact line.
+        const oneRow = stageOpts.length === 0 && gndItems.length === 0;
+        const searchEl = (compact: boolean) => <input data-testid="teachers-search" value={ovQ} onChange={e => setOvQ(e.target.value)} dir={ar ? 'rtl' : 'ltr'}
+            placeholder={ar ? 'دوّر باسم الأستاذ' : 'Search by name'} aria-label={ar ? 'دوّر باسم الأستاذ' : 'Search by name'}
+            style={compact ? { fontSize: 12, fontWeight: 700, textAlign: ar ? 'center' : 'start' } : undefined} />;
         return <div className="att-shell">
             <Bar lang={lang} title={ar ? 'متابعة الدروس' : 'Lesson oversight'}
                 sub={session && session.leader
@@ -506,11 +511,9 @@ export function LessonsScreen(p: LessonsScreenProps) {
                     <div style={{ fontWeight: 800, fontSize: 19 }}>{ovRows === null ? '…' : behind}</div>
                 </div>
             </div>
-            <div className="att-field" style={{ margin: '0 0 8px' }}>
-                <input data-testid="teachers-search" value={ovQ} onChange={e => setOvQ(e.target.value)} dir={ar ? 'rtl' : 'ltr'}
-                    placeholder={ar ? 'دوّر باسم الأستاذ' : 'Search by name'} aria-label={ar ? 'دوّر باسم الأستاذ' : 'Search by name'} />
-            </div>
+            {!oneRow && <div className="att-field" style={{ margin: '0 0 8px' }}>{searchEl(false)}</div>}
             <UsersFilters lang={lang}
+                lead={oneRow ? <div className="att-search" style={{ margin: 0, padding: '0 12px', borderRadius: 999, height: 36, boxSizing: 'border-box' }}>{searchEl(true)}</div> : undefined}
                 stages={stageOpts}
                 fams={fams.map(f => ({ id: f.id, label: f.label }))}
                 roleItems={gndItems}

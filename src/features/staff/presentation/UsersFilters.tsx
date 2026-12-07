@@ -27,7 +27,7 @@ function Group({ testid, open, setOpen, items, sel, lang, btnRef, empty }: {
     </div>;
 }
 
-export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelStages, selRoles, setSelRoles, selFams, setSelFams, roleLabel, labels, allLabels, quick }: {
+export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelStages, selRoles, setSelRoles, selFams, setSelFams, roleLabel, labels, allLabels, quick, lead }: {
     lang: 'ar' | 'en';
     stages: { id: string; label: string }[];
     fams: { id: string; label: string }[];
@@ -42,6 +42,8 @@ export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelS
     allLabels?: { stage?: string; role?: string; fam?: string };
     /** One-tap shortcuts shown under the row; they toggle an entry of selRoles. Defaults to blocked/no-phone. */
     quick?: { id: string; label: string }[];
+    /** A control that shares the filter row itself (a name search), so the bar stays one compact line. */
+    lead?: React.ReactNode;
 }) {
     const ar = lang === 'ar';
     const L = { stage: ar ? 'المرحلة' : 'Stage', role: ar ? 'الدور' : 'Role', fam: ar ? 'الأسر' : 'Families', ...(labels || {}) };
@@ -101,6 +103,7 @@ export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelS
 
     return <div data-testid="users-filter-wrap" ref={wrapRef} style={{ marginBottom: 8, position: 'relative' }}>
         <div ref={rowRef} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            {lead ? <div style={{ flex: '1.4 1 0', minWidth: 0 }}>{lead}</div> : null}
             {live.map(g => <Group key={g.key} testid={g.testid} open={open === g.key} setOpen={v => setOpen(v ? g.key : '')}
                 items={g.items} sel={g.sel} lang={lang} btnRef={g.btnRef} empty={A[g.key]} />)}
         </div>

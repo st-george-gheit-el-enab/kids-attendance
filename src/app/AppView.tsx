@@ -43,6 +43,15 @@ import { staffRole, staffSex } from '../core/avatars';
 /** The shell's page markup: routes, overlays, dialogs and banners. All state and handlers come from app/App.tsx through `s`. */
 export interface AppViewProps {
     LEADER_EFF: string[];
+    /** The user sheet's own password reset: same action and confirmation as the users list. */
+    userReset: {
+        canReset: (u: any) => boolean;
+        onReset: (u: any) => void;
+        temp: { id: string; temp: string; } | null;
+        shown: boolean;
+        onToggleShown: () => void;
+        onClose: () => void;
+    };
     ackBusy: boolean;
     ackConfirmId: string | null;
     ackContact: (k: Kid) => Promise<void>;
@@ -276,6 +285,18 @@ export function AppView(s: AppViewProps) {
                             {su.act && su.act.marks > 0
                                 ? <div className="att-rowline"><div style={{ flex: 1, fontSize: 13 }}>{lang === 'ar' ? `سجّل حضور ${num(su.act.marks, lang)} مرة` : `Recorded ${num(su.act.marks, lang)} attendance marks`}<span style={{ fontSize: 11, color: 'var(--muted)' }}>{lang === 'ar' ? ' · من سجلات الحضور' : ' · from attendance records'}</span></div><span className="att-perm">{su.act.last ? fmtDay(su.act.last, lang) : ''}</span></div>
                                 : <div className="att-sub">{t('staffActNone', lang)}</div>}
+                            {s.userReset.canReset(su) && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+                                <button type="button" data-testid="user-sheet-reset" className="att-mini att-mini-ghost" onClick={() => s.userReset.onReset(su)}>{t('resetPw', lang)}</button>
+                            </div>}
+                            {s.userReset.temp && s.userReset.temp.id === su.id && <div style={{ background: 'var(--warn-bg)', border: '1px solid var(--orange)', borderRadius: 10, padding: '8px 10px', fontSize: 12, marginTop: 8 }}>
+                                <div style={{ fontWeight: 700, color: 'var(--orange)', marginBottom: 2 }}>{t('resetTempMsg', lang)}</div>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                                    <div dir="ltr" data-testid="temp-pw-sheet" style={{ fontWeight: 800, fontSize: 15, letterSpacing: 1, textAlign: 'center' }}>{s.userReset.shown ? s.userReset.temp.temp : '••••••••••••'}</div>
+                                    <button type="button" className="att-mini att-mini-ghost" onClick={() => s.userReset.onToggleShown()}>{s.userReset.shown ? t('hideTemp', lang) : t('showTemp', lang)}</button>
+                                    <button type="button" className="att-mini att-mini-ghost" onClick={() => s.userReset.onClose()}>{t('closeTemp', lang)}</button>
+                                </div>
+                                <div className="att-sub" style={{ marginTop: 4 }}>{lang === 'ar' ? `اسم الدخول: @${su.id}. الباسورد القديم عمره ما بيظهر.` : `Login: @${su.id}. The old password is never shown.`}</div>
+                            </div>}
                         </>}
                 </Sheet>; })()}
             {(() => { const ackKid = ackConfirmId ? kids.find(k => k.id === ackConfirmId) : null; return ackKid ? (
