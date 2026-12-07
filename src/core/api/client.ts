@@ -15,7 +15,7 @@ export const inflightWrites = new Map<string, Promise<any>>();
 export const SCREEN_CACHE = new Map<string, { at: number; val: any }>();
 
 export const SCREEN_CACHE_TTL = 180000;
-export const SCREEN_CACHEABLE = new Set(['ct2List', 'dayLog', 'fileList', 'fileDays', 'schedGet', 'evGet', 'compRoundList', 'followLoad', 'archList']);
+export const SCREEN_CACHEABLE = new Set(['ct2List', 'dayLog', 'fileList', 'fileDays', 'schedGet', 'evGet', 'compRoundList', 'followLoad', 'archList', 'lessonList']);
 
 function screenKey(action: string, payload: Record<string, unknown>) {
     const rest: Record<string, unknown> = {};

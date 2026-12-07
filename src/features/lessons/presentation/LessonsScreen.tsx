@@ -396,6 +396,9 @@ export function LessonsScreen(p: LessonsScreenProps) {
             if (sx && t.sex !== sx) return false;
             return true;
         });
+        // A خادم whose row says «كل الفصول» (or nothing) has no family assigned yet: that is a real
+        // gap, and the screen says so instead of inventing a week day for him.
+        const hasFam = (t: { fam: string }) => !!t.fam && fams.some(f => f.id === t.fam);
         const cover = (t: { id: string }) => {
             const his = rowsOv.filter(l => l.by === t.id && l.date >= todayIso && l.date <= endIso);
             return { n: Math.min(4, Array.from(new Set(his.map(l => weekOf(l.date)))).length), his };
@@ -404,20 +407,28 @@ export function LessonsScreen(p: LessonsScreenProps) {
         if (tSel) {
             const t = scoped.filter(x => x.id === tSel)[0];
             if (t) {
-            const slots = (sched && sched[t.fam]) || [];
-            const d4 = nextFourFrom(slots.length ? slots[0].day : 0);
+            const famOk = hasFam(t);
+            const slots = (famOk && sched && sched[t.fam]) || [];
+            const d4 = famOk && slots.length ? nextFourFrom(slots[0].day) : [];
             const his = rowsOv.filter(l => l.by === t.id);
             const on = (d: string) => his.filter(l => l.date === d)[0] || null;
             const n = cover(t).n;
             return <div className="att-shell">
-                <Bar lang={lang} title={t.name} sub={famName(t.fam) || (ar ? 'بدون أسرة مسجّلة' : 'No family set')} onBack={() => setTSel('')} />
-                <div className="att-card" style={{ marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Bar lang={lang} title={t.name} sub={hasFam(t) ? famName(t.fam) : (ar ? 'مفيش أسرة متسجلة' : 'No family assigned')} onBack={() => setTSel('')} />
+                {!famOk && <div className="att-card" style={{ marginBottom: 10, display: 'flex', gap: 9, alignItems: 'flex-start' }}>
+                    <span style={{ fontSize: 16, lineHeight: '20px' }}>ℹ️</span>
+                    <span style={{ fontSize: 13.5, lineHeight: 1.7, color: 'var(--title)' }}>{ar
+                        ? 'مفيش أسرة متسجلة للأستاذ ده، فمفيش أربع أسابيع أعرضها. حدّد أسرته من الإعدادات ← المستخدمين.'
+                        : 'No family is assigned to this teacher, so there are no four weeks to show. Assign his family in Settings → Users.'}</span>
+                </div>}
+                {famOk && <div className="att-card" style={{ marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10 }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 800, fontSize: 15 }}>{ar ? 'جهّز ' + n + ' من ٤ أسابيع' : n + ' of 4 weeks prepared'}</div>
+                        <div style={{ fontWeight: 800, fontSize: 15 }}>{ovRows === null ? (ar ? 'بيحمّل…' : 'Loading…') : (ar ? 'جهّز ' + n + ' من ٤ أسابيع' : n + ' of 4 weeks prepared')}</div>
                         <div className="att-sub" style={{ margin: 0 }}>{ar ? 'الأربع أسابيع الجاية' : 'The next four weeks'}</div>
                     </div>
-                    <span style={{ fontSize: 20 }}>{n >= 4 ? '✅' : n === 0 ? '⚠️' : '🕒'}</span>
-                </div>
+                    {ovRows !== null && <span style={{ fontSize: 20 }}>{n >= 4 ? '✅' : n === 0 ? '⚠️' : '🕒'}</span>}
+                </div>}
+                {famOk && ovRows === null && <LoadingState lang={lang} />}
                 {d4.map(d => {
                     const l = on(d);
                     return <div key={d} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, ...(l ? { borderColor: 'var(--green)' } : {}) }}>
@@ -450,14 +461,14 @@ export function LessonsScreen(p: LessonsScreenProps) {
                     <div style={{ fontWeight: 800, fontSize: 19 }}>{behind}</div>
                 </div>
             </div>
-            {ovRows === null && <LoadingState lang={lang} />}
+            {ovRows === null && sorted.length > 0 && <div className="att-sub" style={{ margin: '0 0 8px' }}>{ar ? 'بيجيب الأسابيع…' : 'Loading the weeks…'}</div>}
             {ovRows !== null && sorted.length === 0 && <div className="att-card">{ar ? 'مفيش أساتذة في نطاقك.' : 'No teachers in your scope.'}</div>}
             {sorted.map(t => {
                 const c = cover(t).n;
                 return <div key={t.id} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, ...(c >= 4 ? { borderColor: 'var(--green)' } : {}) }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: 14 }}>{t.name}</div>
-                        <div className="att-sub" style={{ margin: 0 }}>{(famName(t.fam) || (ar ? 'بدون أسرة مسجّلة' : 'No family set')) + ' · ' + (ar ? 'جهّز ' + c + ' من ٤' : c + ' of 4')}</div>
+                        <div className="att-sub" style={{ margin: 0 }}>{(hasFam(t) ? famName(t.fam) : (ar ? 'مفيش أسرة متسجلة' : 'No family assigned')) + (ovRows === null ? '' : ' · ' + (ar ? 'جهّز ' + c + ' من ٤' : c + ' of 4'))}</div>
                     </div>
                     <button type="button" className="att-mini" onClick={() => setTSel(t.id)}>{ar ? 'افتح' : 'Open'}</button>
                 </div>;
