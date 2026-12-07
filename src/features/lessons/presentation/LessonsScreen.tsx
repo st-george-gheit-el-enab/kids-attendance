@@ -500,13 +500,12 @@ export function LessonsScreen(p: LessonsScreenProps) {
         const kindPool = gsel.length ? scoped.filter(t => gsel.indexOf(kindOf(t)) !== -1) : scoped;
         if (wide) kindPool.forEach(t => { const st = String(t.stage || ''); if (st && !stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: stageLbl(st) }); });
         if (wide) ovStages.forEach(st => { if (!stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: stageLbl(st) }); });
-        const famHasKind = (fid: string) => kindPool.some(t => t.fam === fid);
         const yearIds: string[] = [];
-        (clsList || []).filter(c => famHasKind(String(c.id)) && (!ovStages.length || ovStages.indexOf(String((c as any).stage || '')) !== -1))
+        (clsList || []).filter(c => !ovStages.length || ovStages.indexOf(String((c as any).stage || '')) !== -1)
             .forEach(c => { const y = String((c as any).year === undefined ? '' : (c as any).year); if (y && yearIds.indexOf(y) === -1) yearIds.push(y); });
         ovYears.forEach(y => { if (yearIds.indexOf(y) === -1) yearIds.push(y); });
         const yearOpts = (wide && yearIds.length > 1) ? yearIds.map(y => ({ id: y, label: yearLbl(y, ovStages[0] || '') })) : [];
-        const famPool = fams.filter(f => famHasKind(f.id) && (!ovStages.length || ovStages.indexOf(f.stage) !== -1) && (!ovYears.length || ovYears.indexOf(yearOfFam(f.id)) !== -1));
+        const famPool = fams.filter(f => (!ovStages.length || ovStages.indexOf(f.stage) !== -1) && (!ovYears.length || ovYears.indexOf(yearOfFam(f.id)) !== -1));
         const famList = famPool.map(f => ({ id: f.id, label: famLabelOf(f) }));
         const famShow = famList.length > 1;
         // A family picked under one stage stops counting once he switches to a stage it does not sit in.
