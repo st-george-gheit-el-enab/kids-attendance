@@ -28,6 +28,7 @@ import type { Session } from '../../auth/domain/session';
 import { Avatar } from '../../../core/avatars/Avatar';
 import { staffRole, staffSex } from '../../../core/avatars';
 import { AvatarEdit } from '../../../core/avatars/AvatarPicker';
+import { Txt } from '../../../core/ui/Txt';
 
 /** Screen markup for "usersScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface UsersScreenProps {
@@ -203,14 +204,14 @@ export function UsersScreen(s: UsersScreenProps) {
         setPMsg(ok ? (lang === 'ar' ? 'اتحفظت' : 'Saved') : (lang === 'ar' ? 'ما اتحفظتش. جرّب تاني.' : 'Not saved. Try again.'));
     };
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileUsers" subKey="tapToEdit" title={!!session && session.role !== 'admin' && !!session.leader && !session.perms['users'] ? (lang === 'ar' ? 'أساتذة مرحلتي' : 'My stage teachers') : undefined}>
-        {session && session.role === 'admin' ? null : <div className="att-sub" style={{ fontSize: 12 }}>{parentOnlyCreator ? t('parentScopeNote', lang) : session && session.leader && !session.perms['users'] ? t('leaderManageNote', lang) : t('ownCreatedNote', lang)}</div>}
+        {session && session.role === 'admin' ? null : <Txt className="att-sub"  s={12}>{parentOnlyCreator ? t('parentScopeNote', lang) : session && session.leader && !session.perms['users'] ? t('leaderManageNote', lang) : t('ownCreatedNote', lang)}</Txt>}
         {!session && <button type="button" className="att-btn att-btn-orange" onClick={() => setDemoMsg(t('demoNote', lang))}>{I.plus}{t('addServant', lang)}</button>}
         {session && !parentOnlyCreator && <div className="att-card" data-nu="1" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <button type="button" className="att-btn att-btn-orange" style={{ padding: '10px 14px', fontSize: 14 }} onClick={() => setNuOpen(o => !o)}>{I.plus}{t(parentOnlyCreator ? 'addParent' : 'addServant', lang)}<span style={{ marginInlineStart: 8 }}>{nuOpen ? '▲' : '▼'}</span></button>
             {nuOpen && <>
             {!!session.leader && session.role !== 'admin' && !session.perms['users'] && <div className="att-sub" style={{ margin: 0 }}>{session.leaderStage === 'شباب' ? (lang === 'ar' ? 'أمين الشباب ينشئ حساب أستاذ لكل أسر الشباب (ولاد وبنات)' : 'The youth lead creates teacher accounts for all youth families (boys and girls)') : t('addScopedHint', lang) + ': ' + stageLbl(session.leaderStage || '') + ' ' + sexLbl(session.leaderSex || '')}</div>}
             {!parentOnlyCreator && <div {...rbF('nu.sex')} style={{ margin: 0 }}><label>{t('sexPerson', lang)}{REQ}</label><div className="att-chips">{(['ذكر', 'أنثى'] as const).map(x => <button key={x} type="button" className={genderKey(nuSex) === genderKey(x) ? 'att-chip on' : 'att-chip'} onClick={() => { setNuSex(x); const cur = famOf(nuCls); if (cur && assignProblem(x, cur)) setNuCls(null); }}>{t(x === 'ذكر' ? 'sexStaffM' : 'sexStaffF', lang)}</button>)}</div></div>}
-            <div className="att-field" style={{ margin: 0 }}><label style={{ fontWeight: 800 }}>{lang === 'ar' ? 'اختار الدور الأول' : 'Choose the role first'}</label>
+            <div className="att-field" style={{ margin: 0 }}><Txt as="label"  w={800}>{lang === 'ar' ? 'اختار الدور الأول' : 'Choose the role first'}</Txt>
             <div className="att-chips">
                 {amOwner && <button type="button" className={nuPicked && nuRole === 'admin' ? 'att-chip on' : 'att-chip'} onClick={() => { setNuRole('admin'); setNuLead(false); setNuPicked(true); setNuPerms({ ...ALL_PERMS }); }}>{t('admin', lang)}</button>}
                 {session.role === 'admin' && <button type="button" className={nuPicked && nuRole === 'servant' && nuLead ? 'att-chip on' : 'att-chip'} onClick={() => { setNuRole('servant'); setNuLead(true); setNuPicked(true); setNuCls(null); setNuPerms({ viewAtt: true, recAtt: true }); }}>{t('leaderChip', lang)}</button>}
@@ -226,7 +227,7 @@ export function UsersScreen(s: UsersScreenProps) {
                 const dflt: string[] = lockedSk;
                 const lockedOf = (k: string) => dflt.indexOf(k) !== -1;
                 return <div data-testid="nu-perms" className="att-field" style={{ margin: 0 }}>
-                    <label style={{ fontWeight: 800 }}>{lang === 'ar' ? 'الصلاحيات' : 'Permissions'}</label>
+                    <Txt as="label"  w={800}>{lang === 'ar' ? 'الصلاحيات' : 'Permissions'}</Txt>
                     <div className="att-chips" style={{ marginBottom: 7 }}>
                         <button type="button" data-testid="nu-perm-all" aria-pressed={allowed.every((k: string) => lockedOf(k) || !!nuPerms[k])} className="att-chip" onClick={() => setNuPerms(p => {
                             // one toggle: press selects every permission, press again clears the optional ones.
@@ -286,10 +287,10 @@ export function UsersScreen(s: UsersScreenProps) {
             }, nuName.trim() ? (lang === 'ar' ? `هتنشئ حساب «${nuName.trim()}» والدخول بالإيميل ${nuEmail.trim().toLowerCase() || '—'}. متأكد؟` : `Create the account '${nuName.trim()}' (login email ${nuEmail.trim().toLowerCase() || '—'})?`) : null); }}>{I.plus}{nuBusy ? t('saving', lang) : t('createUser', lang)}</button>
             </>}
             {nuDone && <div className="att-note" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div style={{ fontWeight: 800, color: 'var(--green)' }}>{t('createdOk', lang)}</div>
-                <div dir="ltr" style={{ textAlign: 'left', fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}><span>user: <b>{nuDone.username}</b></span><button {...copyBtnProps(() => String(nuDone.username || ''), lang, 'nu-user-copy', 'نسخ اسم المستخدم')}>{t('copy', lang)}</button></div>
-                <div dir="ltr" style={{ textAlign: 'left', fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}><span>pass: <b>{nuDone.password}</b></span><button {...copyBtnProps(() => String(nuDone.password || ''), lang, 'nu-pass-copy', 'نسخ الباسورد')}>{t('copy', lang)}</button></div>
-                <div style={{ fontSize: 12, opacity: .8 }}>{t('createdNote', lang)}</div>
+                <Txt  w={800} style={{ color: 'var(--green)' }}>{t('createdOk', lang)}</Txt>
+                <Txt dir="ltr"  s={14} style={{ textAlign: 'left', display: 'flex', alignItems: 'center', gap: 8 }}><span>user: <b>{nuDone.username}</b></span><button {...copyBtnProps(() => String(nuDone.username || ''), lang, 'nu-user-copy', 'نسخ اسم المستخدم')}>{t('copy', lang)}</button></Txt>
+                <Txt dir="ltr"  s={14} style={{ textAlign: 'left', display: 'flex', alignItems: 'center', gap: 8 }}><span>pass: <b>{nuDone.password}</b></span><button {...copyBtnProps(() => String(nuDone.password || ''), lang, 'nu-pass-copy', 'نسخ الباسورد')}>{t('copy', lang)}</button></Txt>
+                <Txt  s={12} style={{ opacity: .8 }}>{t('createdNote', lang)}</Txt>
                 <button type="button" data-testid="nu-done-close" className="att-mini att-mini-ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setNuDone(null)}>{t('close', lang)}</button>
             </div>}
             </>}
@@ -308,12 +309,12 @@ export function UsersScreen(s: UsersScreenProps) {
                 {selChk('user', u.id, userBulkOk(u))}<Avatar name={u.name[lang]} role={staffRole(u)} sex={staffSex(u)} seed={String(u.staffId || u.id)} chosen={(u as any).avatar} px={38} color={u.blocked ? 'var(--muted)' : (u.cls ? clsOf(u.cls).color : 'var(--navy)')} />
                 <div style={{ flex: 1, minWidth: 0, textAlign: 'start', overflowWrap: 'anywhere' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                        <div style={{ fontWeight: 700, fontSize: 14, minWidth: 0 }}>{u.name[lang]}</div>
+                        <Txt  s={14} w={700} style={{ minWidth: 0 }}>{u.name[lang]}</Txt>
                         <span style={{ flexShrink: 0, display: 'inline-flex' }}><IdTag id={u.staffId || u.id} /></span>
                     </div>
-                    <div dir="ltr" className="att-sub" style={{ fontWeight: 700, fontSize: 11, marginTop: 1, textAlign: lang === 'ar' ? 'right' : 'left', maxWidth: '100%', overflowWrap: 'anywhere' }}>{displayEmail(u)}</div>
-                    <div dir="ltr" style={{ fontWeight: 700, fontSize: 11, marginTop: 1, textAlign: lang === 'ar' ? 'right' : 'left', color: phOf(u) ? 'var(--ink)' : 'var(--muted)' }} data-testid={'user-phone-' + u.id}>{phOf(u) || t('staffNoPhone', lang)}</div>
-                    <div style={{ fontSize: 11, color: 'var(--muted)' }}>{u.role === 'parent' ? t('roleParent', lang) + (u.kid && kids.find(k => k.id === u.kid) ? ' · ' + kids.find(k => k.id === u.kid)!.name[lang] : '') : (() => { const eff = (k: string) => u.perms[k as keyof Perms] || (u.leader && LEADER_EFF.indexOf(k) !== -1); const fam = [...new Set(famTeachers.filter(x => x.teacher === u.id).map(x => x.cls))]; const scope = (u.leader && u.role !== 'admin') ? (u.leaderStage ? `${t(u.leaderSex === 'بنات' ? 'leaderScopeF' : 'leaderScope', lang)} ${stageLbl(u.leaderStage)}${u.leaderStage === 'شباب' ? '' : ' ' + sexLbl(u.leaderSex || '')}` : t('allClasses', lang)) : (fam.length ? fam.map(cid => clsOf(cid).name[lang]).join(' + ') : (u.cls ? clsOf(u.cls).name[lang] : t('allClasses', lang))); const cnt = u.priest ? (lockedKeys('priest') as string[]).length + (optionalKeys('priest') as string[]).filter(k => eff(k)).length : permKeys.filter(eff).length; return `${scope} · ${t('permCountLbl', lang)} ${num(cnt, lang)}/${num(permKeys.length, lang)}`; })()}</div>
+                    <Txt dir="ltr" className="att-sub"  s={11} w={700} style={{ marginTop: 1, textAlign: lang === 'ar' ? 'right' : 'left', maxWidth: '100%', overflowWrap: 'anywhere' }}>{displayEmail(u)}</Txt>
+                    <Txt dir="ltr"  s={11} w={700} style={{ marginTop: 1, textAlign: lang === 'ar' ? 'right' : 'left', color: phOf(u) ? 'var(--ink)' : 'var(--muted)' }}>{phOf(u) || t('staffNoPhone', lang)}</Txt>
+                    <Txt  s={11} style={{ color: 'var(--muted)' }}>{u.role === 'parent' ? t('roleParent', lang) + (u.kid && kids.find(k => k.id === u.kid) ? ' · ' + kids.find(k => k.id === u.kid)!.name[lang] : '') : (() => { const eff = (k: string) => u.perms[k as keyof Perms] || (u.leader && LEADER_EFF.indexOf(k) !== -1); const fam = [...new Set(famTeachers.filter(x => x.teacher === u.id).map(x => x.cls))]; const scope = (u.leader && u.role !== 'admin') ? (u.leaderStage ? `${t(u.leaderSex === 'بنات' ? 'leaderScopeF' : 'leaderScope', lang)} ${stageLbl(u.leaderStage)}${u.leaderStage === 'شباب' ? '' : ' ' + sexLbl(u.leaderSex || '')}` : t('allClasses', lang)) : (fam.length ? fam.map(cid => clsOf(cid).name[lang]).join(' + ') : (u.cls ? clsOf(u.cls).name[lang] : t('allClasses', lang))); const cnt = u.priest ? (lockedKeys('priest') as string[]).length + (optionalKeys('priest') as string[]).filter(k => eff(k)).length : permKeys.filter(eff).length; return `${scope} · ${t('permCountLbl', lang)} ${num(cnt, lang)}/${num(permKeys.length, lang)}`; })()}</Txt>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 3 }}>
                         {u.blocked ? <span className="att-perm" style={{ background: 'var(--red-bg)', color: 'var(--red-t)', whiteSpace: 'normal', maxWidth: '100%' }}>{t('blockedTag', lang)}</span>
                             : <span className={roleChipCls(u)} style={{ ...roleChipStyle(u), whiteSpace: 'normal', maxWidth: '100%', overflowWrap: 'anywhere' }}>{roleChipLbl(u)}</span>}
@@ -341,7 +342,7 @@ export function UsersScreen(s: UsersScreenProps) {
                     }} />
                     <div className="att-sub">{lang === 'ar' ? 'أفاتار الحساب' : 'Account avatar'}</div>
                 </div>}
-                <div className="att-sub" style={{ paddingTop: 10, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>{lang === 'ar' ? 'الإيميل' : 'Email'}: <span dir="ltr" style={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{displayEmail(u)}</span><button {...copyBtnProps(() => String(displayEmail(u) || ''), lang, 'user-email-copy', 'نسخ الإيميل')}>{t('copy', lang)}</button></div>
+                <div className="att-sub" style={{ paddingTop: 10, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>{lang === 'ar' ? 'الإيميل' : 'Email'}: <Txt as="span" dir="ltr"  w={700} style={{ overflowWrap: 'anywhere' }}>{displayEmail(u)}</Txt><button {...copyBtnProps(() => String(displayEmail(u) || ''), lang, 'user-email-copy', 'نسخ الإيميل')}>{t('copy', lang)}</button></div>
                 {canManageU(u) && <div {...rbP('un.' + u.id + '.')} style={{ margin: 0 }}>
                     <label>{t('editName', lang)}{REQ}</label>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -382,8 +383,8 @@ export function UsersScreen(s: UsersScreenProps) {
                     {!(emEdit && emEdit.id === u.id) ? <button type="button" data-testid={'chg-email-' + u.id} className="att-mini att-mini-ghost" onClick={() => setEmEdit({ id: u.id, val: '', err: null, busy: false })}>{t('chgEmailBtn', lang)}</button>
                     : <div data-testid="chg-email-box" style={{ background: 'var(--chip)', border: '1px solid var(--line)', borderRadius: 12, padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
                         <div className="att-field"><label>{t('chgEmailLbl', lang)}</label><input data-testid="chg-email-input" dir="ltr" style={{ textAlign: 'left' }} type="email" inputMode="email" maxLength={120} value={emEdit.val} onChange={e => setEmEdit({ ...emEdit, val: e.target.value, err: null })} /></div>
-                        <div style={{ fontSize: 12, color: 'var(--sub)', lineHeight: 1.6 }}>{t('chgEmailWarn', lang)}</div>
-                        {emEdit.err && <div data-testid="chg-email-err" style={{ color: 'var(--red)', fontSize: 13, fontWeight: 700 }}>{emEdit.err}</div>}
+                        <Txt  s={12} style={{ color: 'var(--sub)', lineHeight: 1.6 }}>{t('chgEmailWarn', lang)}</Txt>
+                        {emEdit.err && <Txt data-testid="chg-email-err"  s={13} w={700} style={{ color: 'var(--red)' }}>{emEdit.err}</Txt>}
                         <div style={{ display: 'flex', gap: 8 }}>
                             <button type="button" data-testid="chg-email-save" className="att-mini att-mini-orange" disabled={emEdit.busy} onClick={async () => {
                                 const nv = emEdit.val.trim().toLowerCase();
@@ -401,33 +402,33 @@ export function UsersScreen(s: UsersScreenProps) {
                         </div>
                     </div>}
                 </div>}
-                {resetTemp && resetTemp.id === u.id && <div style={{ background: 'var(--warn-bg)', border: '1px solid var(--orange)', borderRadius: 10, padding: '8px 10px', fontSize: 12 }}>
-                    <div style={{ fontWeight: 700, color: 'var(--orange)', marginBottom: 2 }}>{t('resetTempMsg', lang)}</div>
+                {resetTemp && resetTemp.id === u.id && <Txt  s={12} style={{ background: 'var(--warn-bg)', border: '1px solid var(--orange)', borderRadius: 10, padding: '8px 10px' }}>
+                    <Txt  w={700} style={{ color: 'var(--orange)', marginBottom: 2 }}>{t('resetTempMsg', lang)}</Txt>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-                        <div dir="ltr" data-testid="temp-pw" style={{ fontWeight: 800, fontSize: 15, letterSpacing: 1, textAlign: 'center' }}>{tempShown ? resetTemp.temp : '••••••••••••'}</div>
+                        <Txt dir="ltr" data-testid="temp-pw"  s={15} w={800} style={{ letterSpacing: 1, textAlign: 'center' }}>{tempShown ? resetTemp.temp : '••••••••••••'}</Txt>
                         <button type="button" className="att-mini att-mini-ghost" onClick={() => setTempShown(v => !v)}>{tempShown ? t('hideTemp', lang) : t('showTemp', lang)}</button>
                         <button type="button" className="att-mini att-mini-ghost" onClick={() => { setResetTemp(null); setTempShown(false); }}>{t('closeTemp', lang)}</button>
                     </div>
                     <div className="att-sub" style={{ marginTop: 4 }}>{lang === 'ar' ? `اسم الدخول: @${u.id}. الباسورد القديم عمره ما بيظهر، وده بيختفي تلقائي بعد دقيقتين.` : `Login: @${u.id}. The old password is never shown. This hides itself after 2 minutes.`}</div>
-                </div>}
+                </Txt>}
                 {u.role === 'admin' ? <div>
-                    <div className="att-sub" style={{ marginBottom: 6, fontWeight: 700 }}>{t('classAssign', lang)}</div>
-                    <div className="att-sub" style={{ fontSize: 14, color: 'var(--ink)', fontWeight: 700 }}>{t('adminAllApp', lang)}</div>
+                    <Txt className="att-sub"  w={700} style={{ marginBottom: 6 }}>{t('classAssign', lang)}</Txt>
+                    <Txt className="att-sub"  s={14} w={700} style={{ color: 'var(--ink)' }}>{t('adminAllApp', lang)}</Txt>
                 </div> : (u.role !== 'parent' && u.leader) ? <div>
-                    <div className="att-sub" style={{ marginBottom: 6, fontWeight: 700 }}>{t('leaderStageLbl', lang)}</div>
+                    <Txt className="att-sub"  w={700} style={{ marginBottom: 6 }}>{t('leaderStageLbl', lang)}</Txt>
                     <div className="att-chips">
                         {[...STAGE_NAMES, ...(u.leaderStage && !STAGE_NAMES.some(x => x.ar === u.leaderStage) ? [{ ar: u.leaderStage, en: u.leaderStage }] : [])].map(st => <button key={st.ar} type="button" className={u.leaderStage === st.ar ? 'att-chip on' : 'att-chip'} onClick={() => { if (u.leaderStage === st.ar) return; flashErr('errLeaderLocked'); return; askConfirm('save', async () => { const sx = u.leaderSex || (genderKey(u.sex) === genderKey('أنثى') ? 'بنات' : 'ولاد'); if (session) { if (uBusy) return; setUBusy(u.id + ':leader'); setUsers(us => us.map(x => x.id === u.id ? { ...x, leaderStage: st.ar, leaderSex: sx } : x)); const r = await chainMut(() => runMut('setLeader', { target: u.id, on: true, stage: st.ar, sex: sx }, false)); setUBusy(null); refresh(true); return; } setUsers(us => us.map(x => x.id === u.id ? { ...x, leaderStage: st.ar } : x)); }, lang === 'ar' ? `هتغيّر مرحلة «${u.name.ar}» إلى ${st.ar}. متأكد؟` : `Change the stage of '${u.name.en}' to ${st.en}?`); }}>{st[lang]}</button>)}
                     </div>
                     <div className="att-sub" style={{ marginTop: 6 }}>{t('leaderStageOnly', lang)}</div>
                 </div> : u.priest ? <div>
-                    <div className="att-sub" style={{ marginBottom: 6, fontWeight: 700 }}>{t('classAssign', lang)}</div>
-                    <div className="att-sub" style={{ fontSize: 14, color: 'var(--ink)', fontWeight: 700 }}>{lang === 'ar' ? 'كل المراحل — بيقرا بس' : 'All stages — read only'}</div>
+                    <Txt className="att-sub"  w={700} style={{ marginBottom: 6 }}>{t('classAssign', lang)}</Txt>
+                    <Txt className="att-sub"  s={14} w={700} style={{ color: 'var(--ink)' }}>{lang === 'ar' ? 'كل المراحل — بيقرا بس' : 'All stages — read only'}</Txt>
                 </div> : (u.role !== 'parent') ? (() => {
                     const baseCls = session && session.leader && session.role !== 'admin' && !session.perms['users'] ? clsList.filter((c: any) => c.stage === session.leaderStage && (session.leaderStage === 'شباب' || c.sex === session.leaderSex)) : clsList;
                     const own = clsList.filter((c: any) => c.id === u.cls || famTeachers.some(x => x.teacher === u.id && x.cls === c.id));
                     const editing = uFamEd && uFamEd.id === u.id;
                     return <div>
-                        <div className="att-sub" style={{ marginBottom: 6, fontWeight: 700 }}>{editing ? t('classAssign', lang) : t('ownFamsLbl', lang)}</div>
+                        <Txt className="att-sub"  w={700} style={{ marginBottom: 6 }}>{editing ? t('classAssign', lang) : t('ownFamsLbl', lang)}</Txt>
                         {!editing ? <div className="att-chips">
                             {own.length === 0 ? <span className="att-sub">{t('noOwnFams', lang)}</span> : own.map((c: any) => <span key={c.id} className="att-chip on" style={{ cursor: 'default' }}><span className="att-dot" style={{ background: c.color }} />{c.name[lang]}</span>)}
                             <button type="button" className="att-mini" onClick={() => setUFamEd({ id: u.id, cls: u.cls || '' })}>{t('editFams', lang)}</button>
@@ -440,7 +441,7 @@ export function UsersScreen(s: UsersScreenProps) {
                         </div>}
                     </div>;
                 })() : <div>
-                        {u.role !== 'parent' && <div className="att-sub" style={{ marginBottom: 6, fontWeight: 700 }}>{t('classAssign', lang)}</div>}
+                        {u.role !== 'parent' && <Txt className="att-sub"  w={700} style={{ marginBottom: 6 }}>{t('classAssign', lang)}</Txt>}
                         {u.role === 'parent' ? <div className="att-sub">{lang === 'ar' ? 'ولي أمر: بيشوف أولاده المربوطين بحسابه بس، من غير فصول.' : 'Parent: sees only the children linked to this account, no classes.'}</div> : <div className="att-chips">
                             {famsForSex(session && session.leader && session.role !== 'admin' && !session.perms['users'] ? clsList.filter((c: any) => c.stage === session.leaderStage && (session.leaderStage === 'شباب' || c.sex === session.leaderSex)) : clsList, sexEdits[u.id] !== undefined ? sexEdits[u.id] : u.sex, !!u.leader && u.leaderStage === 'شباب', u.cls).map(c => <button key={c.id} type="button" className={u.cls === c.id ? 'att-chip on' : 'att-chip'} onClick={() => assignClass(u, c.id)}><span className="att-dot" style={{ background: c.color }} />{c.name[lang]}</button>)}
                         </div>}
@@ -459,7 +460,7 @@ export function UsersScreen(s: UsersScreenProps) {
                 </div>}
                 {(!session || session.role === 'admin' || session.perms['users']) && u.role !== 'parent' && pOpt(u).length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <button type="button" data-testid={'perm-save-' + u.id} className="att-btn att-btn-orange" disabled={!pDirty(u) || uBusy === u.id + ':perms'} onClick={() => void pSave(u)}>{uBusy === u.id + ':perms' ? t('saving', lang) : (lang === 'ar' ? 'حفظ الصلاحيات' : 'Save permissions')}</button>
-                    {pMsg && <div data-testid={'perm-msg-' + u.id} style={{ fontSize: 12, fontWeight: 700, color: pMsg === (lang === 'ar' ? 'اتحفظت' : 'Saved') ? 'var(--green, #2E7D5B)' : '#FF8A80' }}>{pMsg}</div>}
+                    {pMsg && <Txt data-testid={'perm-msg-' + u.id}  s={12} w={700} style={{ color: pMsg === (lang === 'ar' ? 'اتحفظت' : 'Saved') ? 'var(--green, #2E7D5B)' : '#FF8A80' }}>{pMsg}</Txt>}
                 </div>}
                 {leaderPick && leaderPick.id === u.id && <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <div className="att-sub" style={{ margin: 0 }}>{t('leaderPickHint', lang)}</div>
