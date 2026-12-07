@@ -538,7 +538,6 @@ export function LessonsScreen(p: LessonsScreenProps) {
                     <div style={{ fontWeight: 800, fontSize: 19 }}>{ovRows === null ? '…' : behind}</div>
                 </div>
             </div>
-            <div className="att-field" style={{ margin: '0 0 8px' }}>{searchEl()}</div>
             <UsersFilters lang={lang}
                 stages={wide ? stageOpts : []}
                 fams={famShow ? famList : []}
@@ -553,6 +552,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
                 labels={{ role: ar ? 'النوع' : 'Gender' }}
                 allLabels={{ role: ar ? 'كل الأنواع' : 'All genders' }}
                 quick={[{ id: 'behind', label: ar ? 'ناقص تحضير' : 'Behind' }]} />
+            <div className="att-field" style={{ margin: '0 0 8px' }}>{searchEl()}</div>
             {ovRows === null && shown.length > 0 && <div className="att-sub" style={{ margin: '0 0 8px' }}>{ar ? 'بيجيب الأسابيع…' : 'Loading the weeks…'}</div>}
             {ovRows !== null && scoped.length === 0 && <div className="att-card">{ar ? 'مفيش حد في نطاقك.' : 'Nobody in your scope.'}</div>}
             {scoped.length > 0 && shown.length === 0 && <div className="att-card">{ar ? 'مفيش حد مطابق للفلتر.' : 'Nobody matches this filter.'}</div>}
