@@ -498,7 +498,12 @@ export function LessonsScreen(p: LessonsScreenProps) {
         const gsel = ovRoles.filter(x => x !== 'behind');
         const kindOf = (t: { g?: string; sex?: string }) => (t.g === 'ذكر' || t.g === 'أنثى') ? t.g : (isSister(t) ? 'أنثى' : 'ذكر');
         const kindPool = gsel.length ? scoped.filter(t => gsel.indexOf(kindOf(t)) !== -1) : scoped;
-        if (wide) kindPool.forEach(t => { const st = String(t.stage || ''); if (st && !stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: stageLbl(st) }); });
+        if (wide) {
+            // Empty filters keep offering everything; a picked النوع narrows the stages to the ones that
+            // actually hold that kind (his 7 Dec rule).
+            const stageSrc = gsel.length ? kindPool.map(t => String(t.stage || '')) : (clsList || []).map(c => String((c as any).stage || ''));
+            stageSrc.forEach(st => { if (st && !stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: stageLbl(st) }); });
+        }
         if (wide) ovStages.forEach(st => { if (!stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: stageLbl(st) }); });
         const yearIds: string[] = [];
         (clsList || []).filter(c => !ovStages.length || ovStages.indexOf(String((c as any).stage || '')) !== -1)
