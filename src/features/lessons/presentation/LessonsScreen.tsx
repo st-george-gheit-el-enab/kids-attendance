@@ -6,7 +6,6 @@ import { UsersFilters } from '../../staff/presentation/UsersFilters';
 import { Sheet } from '../../../core/ui/Sheet';
 import { fmtT } from '../../schedule/presentation/Schedule';
 import { LoadingState } from '../../../core/ui/LoadingState';
-import { Txt } from '../../../core/ui/Txt';
 
 /**
  * تحضير الدروس — lesson preparation, on the real Sheet actions.
@@ -80,7 +79,7 @@ function Bar({ lang, title, sub, onBack, right }: { lang: Lang; title: string; s
     return <div className="att-topbar">
         <button type="button" className="att-iconbtn" onClick={onBack} style={lang === 'ar' ? {} : { transform: 'scaleX(-1)' }} aria-label="back">{I.back}</button>
         <div style={{ flex: 1, minWidth: 0 }}>
-            <Txt className="att-title" s={19}>{title}</Txt>
+            <div className="att-title" style={{ fontSize: 19 }}>{title}</div>
             {sub && <div className="att-sub" style={{ margin: 0 }}>{sub}</div>}
         </div>
         {right || <span style={{ width: 40 }} />}
@@ -346,26 +345,26 @@ export function LessonsScreen(p: LessonsScreenProps) {
         const passed = opened.date <= today;
         return <div className="att-shell">
             <Bar lang={lang} title={opened.title} sub={dayLabel(opened.date, lang) + ' · ' + opened.byName} onBack={() => setOpen(null)} />
-            <Txt className="att-card" s={15} style={{ whiteSpace: 'pre-wrap', lineHeight: 1.9 }}>{opened.text || (ar ? 'مفيش نص مكتوب.' : 'No text.')}</Txt>
+            <div className="att-card" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.9, fontSize: 15 }}>{opened.text || (ar ? 'مفيش نص مكتوب.' : 'No text.')}</div>
             {opened.files.length > 0 && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
                 <div className="att-section-t">{ar ? 'المرفقات' : 'Files'}</div>
                 {opened.files.map((f, i) => <button type="button" key={i} disabled={fileBusy === f.id} onClick={() => openFile(f)}
-                   style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, width: '100%', textAlign: 'start', fontFamily: 'inherit', color: 'var(--title)', background: 'var(--chip)', border: 'none', borderRadius: 12, padding: '11px 12px', cursor: 'pointer' }}>
+                    style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, width: '100%', textAlign: 'start', fontFamily: 'inherit', color: 'var(--title)', background: 'var(--chip)', border: 'none', borderRadius: 12, padding: '11px 12px', cursor: 'pointer' }}>
                     <span>📎</span><span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
-                    <Txt as="span" s={12} style={{ color: 'var(--muted)', display: 'inline-flex', alignItems: 'center' }}>{fileBusy === f.id ? <span className="att-spinner" /> : fileSize(f.size)}</Txt>
+                    <span style={{ color: 'var(--muted)', fontSize: 12, display: 'inline-flex', alignItems: 'center' }}>{fileBusy === f.id ? <span className="att-spinner" /> : fileSize(f.size)}</span>
                 </button>)}
             </div>}
             {passed && <div className="att-card" style={{ borderColor: 'var(--line)', background: 'var(--surface)', display: 'flex', gap: 9, alignItems: 'flex-start', marginTop: 12 }}>
-                <Txt as="span" s={15} style={{ lineHeight: '20px' }}>ℹ️</Txt>
-                <Txt as="span" s={13.5} style={{ lineHeight: 1.7, color: 'var(--title)' }}>{opened.date === today
+                <span style={{ fontSize: 15, lineHeight: '20px' }}>ℹ️</span>
+                <span style={{ fontSize: 13.5, lineHeight: 1.7, color: 'var(--title)' }}>{opened.date === today
                     ? (ar ? 'النهارده يوم الخدمة — الدرس قدامك، وبكرة هيتشال للمحذوفات.' : 'Today is the service day — the lesson is here, and tomorrow it moves to the archive.')
-                    : (ar ? 'الخدمة عدّت — الدرس للقراءة بس.' : 'The service has passed — read-only.')}</Txt>
+                    : (ar ? 'الخدمة عدّت — الدرس للقراءة بس.' : 'The service has passed — read-only.')}</span>
             </div>}
             {!isPriest && (opened.mine || isBoss) && !passed && <button type="button" className="att-btn att-btn-navy" style={{ marginTop: 12, width: 'fit-content', padding: '15px 28px', fontSize: 17 }} disabled={busy}
                 onClick={() => archive(opened.id)}>{ar ? 'حذف الدرس' : 'Delete lesson'}</button>}
             {viewer && <div style={{ position: 'fixed', inset: 0, zIndex: 60, background: 'rgba(12,18,30,.92)', display: 'flex', flexDirection: 'column', gap: 10, padding: 14 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <Txt as="span" s={14} w={700} style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#fff' }}>{viewer.name}</Txt>
+                    <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#fff', fontWeight: 700, fontSize: 14 }}>{viewer.name}</span>
                     <a href={viewer.url} download={viewer.name} style={{ color: 'var(--orange)', fontWeight: 800, fontSize: 13.5, textDecoration: 'none' }}>{ar ? 'تنزيل' : 'Download'}</a>
                     <button type="button" className="att-btn att-btn-navy" style={{ width: 'auto', padding: '9px 16px' }} onClick={() => setViewer(null)}>{ar ? 'إغلاق' : 'Close'}</button>
                 </div>
@@ -398,14 +397,14 @@ export function LessonsScreen(p: LessonsScreenProps) {
             {groups.length === 0 && <div className="att-card">{ar ? 'مفيش تنبيهات دلوقتي.' : 'No reminders right now.'}</div>}
             {groups.map((g, gi) => <div key={gi} className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 10 }}>
                 <div>
-                    <Txt s={14.5} w={800}>{g.l.title}</Txt>
+                    <div style={{ fontWeight: 800, fontSize: 14.5 }}>{g.l.title}</div>
                     <div className="att-sub" style={{ margin: 0 }}>{dayLabel(g.l.date, lang)}</div>
                 </div>
                 {g.rows.map((r, i) => <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                    <Txt as="span" s={17} style={{ lineHeight: '20px' }}>🔔</Txt>
+                    <span style={{ fontSize: 17, lineHeight: '20px' }}>🔔</span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                        <Txt s={13.5} w={700}>{r.txt}</Txt>
-                        <Txt className="att-sub" s={12} style={{ margin: 0 }}>{r.when}</Txt>
+                        <div style={{ fontWeight: 700, fontSize: 13.5 }}>{r.txt}</div>
+                        <div className="att-sub" style={{ margin: 0, fontSize: 12 }}>{r.when}</div>
                     </div>
                 </div>)}
             </div>)}
@@ -450,24 +449,24 @@ export function LessonsScreen(p: LessonsScreenProps) {
             return <div className="att-shell">
                 <Bar lang={lang} title={t.name} sub={hasFam(t) ? famName(t.fam) : (ar ? 'مفيش أسرة متسجلة' : 'No family assigned')} onBack={() => setTSel('')} />
                 {!famOk && <div className="att-card" style={{ marginBottom: 10, display: 'flex', gap: 9, alignItems: 'flex-start' }}>
-                    <Txt as="span" s={16} style={{ lineHeight: '20px' }}>ℹ️</Txt>
-                    <Txt as="span" s={13.5} style={{ lineHeight: 1.7, color: 'var(--title)' }}>{ar
+                    <span style={{ fontSize: 16, lineHeight: '20px' }}>ℹ️</span>
+                    <span style={{ fontSize: 13.5, lineHeight: 1.7, color: 'var(--title)' }}>{ar
                         ? 'مفيش أسرة متسجلة للأستاذ ده، فمفيش أربع أسابيع أعرضها. حدّد أسرته من الإعدادات ← المستخدمين.'
-                        : 'No family is assigned to this teacher, so there are no four weeks to show. Assign his family in Settings → Users.'}</Txt>
+                        : 'No family is assigned to this teacher, so there are no four weeks to show. Assign his family in Settings → Users.'}</span>
                 </div>}
                 {famOk && <div className="att-card" style={{ marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10 }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                        <Txt s={15} w={800}>{ovRows === null ? (ar ? 'بيحمّل…' : 'Loading…') : (ar ? 'جهّز ' + n + ' من ٤ أسابيع' : n + ' of 4 weeks prepared')}</Txt>
+                        <div style={{ fontWeight: 800, fontSize: 15 }}>{ovRows === null ? (ar ? 'بيحمّل…' : 'Loading…') : (ar ? 'جهّز ' + n + ' من ٤ أسابيع' : n + ' of 4 weeks prepared')}</div>
                         <div className="att-sub" style={{ margin: 0 }}>{ar ? 'الأربع أسابيع الجاية' : 'The next four weeks'}</div>
                     </div>
-                    {ovRows !== null && <Txt as="span" s={20}>{n >= 4 ? '✅' : n === 0 ? '⚠️' : '🕒'}</Txt>}
+                    {ovRows !== null && <span style={{ fontSize: 20 }}>{n >= 4 ? '✅' : n === 0 ? '⚠️' : '🕒'}</span>}
                 </div>}
                 {famOk && ovRows === null && <LoadingState lang={lang} />}
                 {d4.map(d => {
                     const l = on(d);
                     return <div key={d} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, ...(l ? { borderColor: 'var(--green)' } : {}) }}>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                            <Txt s={14} w={800}>{dayLabel(d, lang)}</Txt>
+                            <div style={{ fontWeight: 800, fontSize: 14 }}>{dayLabel(d, lang)}</div>
                             <div className="att-sub" style={{ margin: 0 }}>{l ? (ar ? 'جاهز · ' : 'Ready · ') + l.title : (ar ? 'لسه فاضي' : 'Still empty')}</div>
                         </div>
                         {l ? <button type="button" className="att-mini" onClick={() => setOpen(l.id)}>{ar ? 'افتح' : 'Open'}</button> : null}
@@ -544,11 +543,11 @@ export function LessonsScreen(p: LessonsScreenProps) {
             <div style={{ display: 'flex', gap: 10, margin: '10px 0' }}>
                 <div className="att-card" style={{ flex: 1, margin: 0 }}>
                     <div className="att-sub" style={{ margin: 0 }}>{ar ? 'أساتذة' : 'Teachers'}</div>
-                    <Txt s={19} w={800}>{shown.length}</Txt>
+                    <div style={{ fontWeight: 800, fontSize: 19 }}>{shown.length}</div>
                 </div>
                 <div className="att-card" style={{ flex: 1, margin: 0 }}>
                     <div className="att-sub" style={{ margin: 0 }}>{ar ? 'ناقص تحضير' : 'Behind'}</div>
-                    <Txt s={19} w={800}>{ovRows === null ? '…' : behind}</Txt>
+                    <div style={{ fontWeight: 800, fontSize: 19 }}>{ovRows === null ? '…' : behind}</div>
                 </div>
             </div>
             <UsersFilters lang={lang}
@@ -574,8 +573,8 @@ export function LessonsScreen(p: LessonsScreenProps) {
                 return <div key={t.id} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, ...(c >= 4 ? { borderColor: 'var(--green)' } : {}) }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                            <Txt s={14} w={800}>{t.name}</Txt>
-                            <Txt as="span" className="att-perm" s={10} style={{ flexShrink: 0 }}>{isSister(t) ? (ar ? 'تاسوني' : 'Sister') : (ar ? 'أستاذ' : 'Teacher')}</Txt>
+                            <div style={{ fontWeight: 800, fontSize: 14 }}>{t.name}</div>
+                            <span className="att-perm" style={{ fontSize: 10, flexShrink: 0 }}>{isSister(t) ? (ar ? 'تاسوني' : 'Sister') : (ar ? 'أستاذ' : 'Teacher')}</span>
                         </div>
                         <div className="att-sub" style={{ margin: 0 }}>{[(t.stage && famsInStage(t.stage) > 1) ? (yearLbl(yearOfFam(t.fam), t.stage) || stageLbl(t.stage)) : '', hasFam(t) ? famName(t.fam) : (ar ? 'مفيش أسرة متسجلة' : 'No family assigned')].filter(Boolean).join(' · ') + (!hasFam(t) || ovRows === null ? '' : ' · ' + (ar ? 'جهّز ' + c + ' من ٤' : c + ' of 4'))}</div>
                     </div>
@@ -610,7 +609,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
             {shown.length === 0 && <div className="att-card">{all.length === 0 ? (ar ? 'مفيش دروس محضّرة في الفترة دي.' : 'No lessons in this window yet.') : (ar ? 'مفيش دروس في الفلتر ده.' : 'Nothing in this filter.')}</div>}
             {shown.map(l => <div key={l.id} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                    <Txt s={14} w={800}>{l.title}</Txt>
+                    <div style={{ fontWeight: 800, fontSize: 14 }}>{l.title}</div>
                     <div className="att-sub" style={{ margin: 0 }}>{dayLabel(l.date, lang)} · {famLbl(l.cls)} · {l.byName}</div>
                 </div>
                 <button type="button" className="att-mini" onClick={() => setOpen(l.id)}>{ar ? 'افتح' : 'Open'}</button>
@@ -636,10 +635,10 @@ export function LessonsScreen(p: LessonsScreenProps) {
                     ? <select value={cls} onChange={e => setCls(e.target.value)} style={{ minHeight: 44, fontSize: 14, padding: '0 12px', borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', width: '100%' }}>
                         {fams.map(c => <option key={c.id} value={c.id}>{c.label}{c.stage ? ' · ' + c.stage : ''}</option>)}
                     </select>
-                    : <Txt data-testid="lesson-family-fixed" s={14} w={800} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 12px', borderRadius: 12, background: 'var(--chip)', color: 'var(--title)' }}>
+                    : <div data-testid="lesson-family-fixed" style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 12px', borderRadius: 12, background: 'var(--chip)', color: 'var(--title)', fontWeight: 800, fontSize: 14 }}>
                         <span style={{ flex: 1, minWidth: 0 }}>{((fams.filter(f => f.id === cls)[0] || fams[0] || { label: '—' }) as any).label}</span>
-                        <Txt as="span" className="att-sub" s={12} style={{ margin: 0 }}>{((fams.filter(f => f.id === cls)[0] || fams[0] || { stage: '' }) as any).stage}</Txt>
-                    </Txt>}
+                        <span className="att-sub" style={{ margin: 0, fontSize: 12 }}>{((fams.filter(f => f.id === cls)[0] || fams[0] || { stage: '' }) as any).stage}</span>
+                    </div>}
             </div>
         </div>
 
@@ -650,7 +649,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
             const l = lessonOn(d);
             return <div key={d} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, ...(l ? { borderColor: 'var(--green)' } : {}) }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                    <Txt s={14} w={800}>{dayHead(d)}</Txt>
+                    <div style={{ fontWeight: 800, fontSize: 14 }}>{dayHead(d)}</div>
                     <div className="att-sub" style={{ margin: 0 }}>{l ? (ar ? 'جاهز · ' : 'Ready · ') + l.title + ' — ' + l.byName : (ar ? 'لسه فاضي' : 'Still empty')}</div>
                 </div>
                 {l
@@ -680,7 +679,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
         {deleted.length > 0 && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
             <div className="att-section-t">{ar ? 'المحذوفات' : 'Archive'}</div>
             {deleted.map(l => <div key={l.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Txt s={14} style={{ flex: 1, minWidth: 0 }}>{l.title}<div className="att-sub" style={{ margin: 0 }}>{l.byName} · {dayLabel(l.date, lang)}</div></Txt>
+                <div style={{ flex: 1, minWidth: 0, fontSize: 14 }}>{l.title}<div className="att-sub" style={{ margin: 0 }}>{l.byName} · {dayLabel(l.date, lang)}</div></div>
                 {!isPriest && (l.mine || isBoss) && <button type="button" className="att-mini" onClick={() => { void restore(l.id); }}>{ar ? 'رجّع' : 'Restore'}</button>}
             </div>)}
         </div>}
@@ -689,7 +688,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
             <div className="att-section-t">{ar ? 'دروس الآخرين' : 'Other teachers’ lessons'}</div>
             {<div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {visibleOthers.map(l => <div key={l.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Txt s={14} style={{ flex: 1, minWidth: 0 }}>{l.title}<div className="att-sub" style={{ margin: 0 }}>{l.byName} · {dayLabel(l.date, lang)}</div></Txt>
+                    <div style={{ flex: 1, minWidth: 0, fontSize: 14 }}>{l.title}<div className="att-sub" style={{ margin: 0 }}>{l.byName} · {dayLabel(l.date, lang)}</div></div>
                     <button type="button" className="att-mini" onClick={() => setOpen(l.id)}>{ar ? 'افتح' : 'Open'}</button>
                 </div>)}
                 {visibleOthers.length === 0 && <div className="att-sub" style={{ margin: 0 }}>{ar ? 'مفيش دروس تانية.' : 'No other lessons.'}</div>}
