@@ -408,7 +408,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
             const on = (d: string) => his.filter(l => l.date === d)[0] || null;
             const n = cover(t).n;
             return <div className="att-shell">
-                <Bar lang={lang} title={t.name} sub={famName(t.fam)} onBack={() => setTSel('')} />
+                <Bar lang={lang} title={t.name} sub={famName(t.fam) || (ar ? 'بدون أسرة مسجّلة' : 'No family set')} onBack={() => setTSel('')} />
                 <div className="att-card" style={{ marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10 }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: 15 }}>{ar ? 'جهّز ' + n + ' من ٤ أسابيع' : n + ' of 4 weeks prepared'}</div>
@@ -455,7 +455,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
                 return <div key={t.id} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, ...(c >= 4 ? { borderColor: 'var(--green)' } : {}) }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 800, fontSize: 14 }}>{t.name}</div>
-                        <div className="att-sub" style={{ margin: 0 }}>{famName(t.fam)} · {ar ? 'جهّز ' + c + ' من ٤' : c + ' of 4'}</div>
+                        <div className="att-sub" style={{ margin: 0 }}>{(famName(t.fam) || (ar ? 'بدون أسرة مسجّلة' : 'No family set')) + ' · ' + (ar ? 'جهّز ' + c + ' من ٤' : c + ' of 4')}</div>
                     </div>
                     <button type="button" className="att-mini" onClick={() => setTSel(t.id)}>{ar ? 'افتح' : 'Open'}</button>
                 </div>;
