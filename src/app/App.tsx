@@ -249,6 +249,7 @@ import { ChangePassword } from '../features/auth/presentation/ChangePassword';
 import { KidOverlay } from '../features/kids/presentation/KidOverlay';
 import { WaComposer } from '../features/kids/presentation/WaComposer';
 import { QrOverlay } from '../features/kids/presentation/QrOverlay';
+import { Txt } from '../core/ui/Txt';
 
 
 export function App() {
@@ -1181,7 +1182,7 @@ export function App() {
                     {week.map((v, i) => <div className="att-tbl-r" key={i}><span dir="ltr" style={{ unicodeBidi: 'isolate', textAlign: 'start' }}>{num(weekLabels[lang][i] || '', lang)}</span><b style={{ color: 'var(--green)' }}>{num(v, lang)}</b><b style={{ color: 'var(--red)' }}>{num(weekAbs[i] || 0, lang)}</b></div>)}
                 </div>
             </>}
-        <div className="att-section-t" style={{ fontSize: 14, marginTop: 6 }}>{ar ? 'عدد الأطفال في كل أسرة' : 'Kids in each family'}</div>
+        <Txt className="att-section-t"  s={14} style={{ marginTop: 6 }}>{ar ? 'عدد الأطفال في كل أسرة' : 'Kids in each family'}</Txt>
         <div className="att-tbl">
             <div className="att-tbl-h" style={{ gridTemplateColumns: '1fr auto' }}><span>{ar ? 'الأسرة' : 'Family'}</span><span>{ar ? 'الأطفال' : 'Kids'}</span></div>
             {clsList.map(c => <div className="att-tbl-r" style={{ gridTemplateColumns: '1fr auto' }} key={c.id}><span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="att-dot" style={{ background: c.color, width: 9, height: 9 }} />{c.name[lang]}</span><b>{num(kids.filter(k => k.cls === c.id).length, lang)}</b></div>)}
@@ -1445,10 +1446,10 @@ export function App() {
             const names = picked.map(u => u.name[lang]);
             return <>
                 <div className="att-card" data-testid="bc-preview" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <div style={{ fontWeight: 800, color: 'var(--title)' }}>{bcNeedFam ? (lang === 'ar' ? 'اختار أسرة الأول' : 'Pick a family first') : (lang === 'ar' ? 'هيوصل لـ ' + num(picked.length, lang) + ' حساب' : 'Goes to ' + picked.length + ' accounts')}</div>
+                    <Txt  w={800} style={{ color: 'var(--title)' }}>{bcNeedFam ? (lang === 'ar' ? 'اختار أسرة الأول' : 'Pick a family first') : (lang === 'ar' ? 'هيوصل لـ ' + num(picked.length, lang) + ' حساب' : 'Goes to ' + picked.length + ' accounts')}</Txt>
                     <div className="att-sub" style={{ margin: 0 }}>{bcCls ? clsOf(bcCls).name[lang] : (lang === 'ar' ? 'كل الأسر' : 'All families')}</div>
-                    {names.length > 0 && <div className="att-sub" style={{ margin: 0, fontSize: 12 }}>{names.slice(0, 6).join('، ')}{names.length > 6 ? (lang === 'ar' ? ' وغيرهم' : ' and others') : ''}</div>}
-                    {names.length === 0 && <div className="att-sub" style={{ margin: 0, fontSize: 12 }}>{lang === 'ar' ? 'مفيش حد في الاختيار ده.' : 'Nobody in this selection.'}</div>}
+                    {names.length > 0 && <Txt className="att-sub"  s={12} style={{ margin: 0 }}>{names.slice(0, 6).join('، ')}{names.length > 6 ? (lang === 'ar' ? ' وغيرهم' : ' and others') : ''}</Txt>}
+                    {names.length === 0 && <Txt className="att-sub"  s={12} style={{ margin: 0 }}>{lang === 'ar' ? 'مفيش حد في الاختيار ده.' : 'Nobody in this selection.'}</Txt>}
                 </div>
             </>;
         })()}
@@ -1536,10 +1537,10 @@ export function App() {
     const alertCard = makeAlertCard({ AL, alertTone, chipStyle, clsList, kids, lang, setAdminView, setAlertFromBell, setAlertOpenKey, setAlertSheet, setExpandedUser, setFamDraft, setFamEdit, setNotifOpen, setSelectedKid });
     const alertsSheet = <Sheet onClose={() => setAlertSheet(false)}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <div className="att-title" style={{ fontSize: 18, flex: 1 }}>{t('alertsTitle', lang)}</div>
+            <Txt className="att-title"  s={18} style={{ flex: 1 }}>{t('alertsTitle', lang)}</Txt>
             <button type="button" data-testid="alerts-close" aria-label={AL('إغلاق', 'Close')} onClick={() => setAlertSheet(false)} style={{ flex: '0 0 auto', width: 44, height: 44, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 24, lineHeight: 1, fontFamily: 'inherit' }}>×</button>
         </div>
-        <div className="att-sub" style={{ fontSize: 12, marginBottom: 10, lineHeight: 1.7 }}>{AL('تنبيهات بتتولد لوحدها من البيانات — مفيش حاجة بتتعدل من غير قرارك.', 'Alerts come from the data itself — nothing changes without your decision.')}</div>
+        <Txt className="att-sub"  s={12} style={{ marginBottom: 10, lineHeight: 1.7 }}>{AL('تنبيهات بتتولد لوحدها من البيانات — مفيش حاجة بتتعدل من غير قرارك.', 'Alerts come from the data itself — nothing changes without your decision.')}</Txt>
         {dataAlerts.length === 0 && <div className="att-sub" data-testid="alerts-empty">{AL('مفيش تنبيهات مفتوحة.', 'No open alerts.')}</div>}
         {dataAlerts.map(a => alertCard(a))}
     </Sheet>;
@@ -1555,12 +1556,12 @@ export function App() {
     const alertDetail = AlertDetail({ AL, alertBusy, closeAlertDetail, decideAlert, openAlert, sexOf: alertSexOf });
     const alertsCard = <div className="att-card" data-testid="data-alerts" style={{ display: 'flex', flexDirection: 'column', gap: 8, borderColor: 'var(--orange)' }}>
         <div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{I.warn}{lang === 'ar' ? `تنبيهات البيانات (${num(dataAlerts.length, lang)})` : `Data alerts (${dataAlerts.length})`}</div>
-        <div className="att-sub" style={{ fontSize: 12 }}>{AL('كل تنبيه بيقول سببه. دوس عليه تشوف السجل وتقرر مرة واحدة: سيبه، أو بلّغ المسؤول، أو امسحه (لو عندك صلاحية).', 'Each alert says why. Tap it to see the record and decide once: keep it, report it, or delete it (if you have the right).')}</div>
+        <Txt className="att-sub"  s={12}>{AL('كل تنبيه بيقول سببه. دوس عليه تشوف السجل وتقرر مرة واحدة: سيبه، أو بلّغ المسؤول، أو امسحه (لو عندك صلاحية).', 'Each alert says why. Tap it to see the record and decide once: keep it, report it, or delete it (if you have the right).')}</Txt>
         {dataAlerts.length === 0 && <div className="att-sub" data-testid="alerts-empty">{AL('مفيش تنبيهات مفتوحة.', 'No open alerts.')}</div>}
         {dataAlerts.map(a => <button key={a.key} type="button" data-testid={'alert-' + a.key} onClick={() => { setAlertFromBell(false); setAlertOpenKey(a.key); }}
             style={{ width: '100%', background: 'none', border: 'none', borderTop: '1px solid var(--line)', padding: '8px 0 0', textAlign: 'start', cursor: 'pointer', fontFamily: 'inherit', color: 'inherit', display: 'flex', alignItems: 'center', gap: 8 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: 14 }}>{a.title}</div>
+                <Txt  s={14} w={700}>{a.title}</Txt>
                 <div className="att-sub">{a.who}{a.code ? ' · ' + a.code : ''}</div>
             </div>
             <span className="att-sub">{I.back}</span>
@@ -1569,12 +1570,12 @@ export function App() {
     const gapsCard = <div className="att-card" data-testid="gaps-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div className="att-section-t">{t('gapsTitle', lang)}</div>
         <div className="att-sub">{lang === 'ar' ? 'مفيش حاجة بتتعدل أو تتخمن هنا. كمّل كل نقص يدويًا من شاشة الأسر أو الأطفال أو الحسابات.' : 'Nothing is changed or guessed here. Fill each gap by hand from Families, Kids or Accounts.'}</div>
-        <div style={{ fontSize: 13 }}><b>{lang === 'ar' ? 'أسر ناقصة (مرحلة/سنة/ولاد-بنات)' : 'Incomplete families (stage/year/boys-girls)'}: {num(gapFams.length, lang)}</b>{gapFams.map(c => <div key={c.id} className="att-sub">• {c.name[lang]}: {[!c.stage && (lang === 'ar' ? 'المرحلة' : 'stage'), !(c.stage === 'شباب' || Number(c.year) > 0) && (lang === 'ar' ? 'السنة' : 'year'), !genderKey(c.sex) && (lang === 'ar' ? 'ولاد/بنات' : 'boys/girls')].filter(Boolean).join(' + ')}</div>)}</div>
-        <div style={{ fontSize: 13 }}><b>{lang === 'ar' ? 'أطفال من غير نوع' : 'Kids without gender'}: {num(gapKids.length, lang)}</b>{gapKids.slice(0, 20).map(k => <div key={k.id} className="att-sub">• {k.name[lang]} <IdTag id={k.id} /></div>)}</div>
-        <div style={{ fontSize: 13 }}><b>{lang === 'ar' ? 'أساتذة/أدمن من غير نوع' : 'Staff/admins without gender'}: {num(gapStaff.length, lang)}</b>{gapStaff.map(u => <div key={u.id} className="att-sub">• {u.name[lang]}</div>)}</div>
-        <div style={{ fontSize: 13 }}><b>{lang === 'ar' ? 'أسر فيها طفل نوعه مخالف' : 'Families with a mismatching kid'}: {num(gapMixed.length, lang)}</b>{gapMixed.map(c => <div key={c.id} className="att-sub">• {c.name[lang]}</div>)}</div>
-        <div style={{ fontSize: 13 }} data-testid="gap-name-en"><b>{lang === 'ar' ? 'أسماء من غير اسم إنجليزي' : 'Records without an English name'}: {num(gapNameEn.length, lang)}</b>{gapNameEn.slice(0, 20).map((x: any) => <div key={x.id} className="att-sub">• {x.name.ar} <IdTag id={x.id} /></div>)}</div>
-        <div style={{ fontSize: 13 }}><b>{lang === 'ar' ? 'ناس من غير تاريخ ميلاد (العمر غير محدد)' : 'People without date of birth (age not set)'}: {num(gapDob, lang)}</b></div>
+        <Txt  s={13}><b>{lang === 'ar' ? 'أسر ناقصة (مرحلة/سنة/ولاد-بنات)' : 'Incomplete families (stage/year/boys-girls)'}: {num(gapFams.length, lang)}</b>{gapFams.map(c => <div key={c.id} className="att-sub">• {c.name[lang]}: {[!c.stage && (lang === 'ar' ? 'المرحلة' : 'stage'), !(c.stage === 'شباب' || Number(c.year) > 0) && (lang === 'ar' ? 'السنة' : 'year'), !genderKey(c.sex) && (lang === 'ar' ? 'ولاد/بنات' : 'boys/girls')].filter(Boolean).join(' + ')}</div>)}</Txt>
+        <Txt  s={13}><b>{lang === 'ar' ? 'أطفال من غير نوع' : 'Kids without gender'}: {num(gapKids.length, lang)}</b>{gapKids.slice(0, 20).map(k => <div key={k.id} className="att-sub">• {k.name[lang]} <IdTag id={k.id} /></div>)}</Txt>
+        <Txt  s={13}><b>{lang === 'ar' ? 'أساتذة/أدمن من غير نوع' : 'Staff/admins without gender'}: {num(gapStaff.length, lang)}</b>{gapStaff.map(u => <div key={u.id} className="att-sub">• {u.name[lang]}</div>)}</Txt>
+        <Txt  s={13}><b>{lang === 'ar' ? 'أسر فيها طفل نوعه مخالف' : 'Families with a mismatching kid'}: {num(gapMixed.length, lang)}</b>{gapMixed.map(c => <div key={c.id} className="att-sub">• {c.name[lang]}</div>)}</Txt>
+        <Txt  s={13}><b>{lang === 'ar' ? 'أسماء من غير اسم إنجليزي' : 'Records without an English name'}: {num(gapNameEn.length, lang)}</b>{gapNameEn.slice(0, 20).map((x: any) => <div key={x.id} className="att-sub">• {x.name.ar} <IdTag id={x.id} /></div>)}</Txt>
+        <Txt  s={13}><b>{lang === 'ar' ? 'ناس من غير تاريخ ميلاد (العمر غير محدد)' : 'People without date of birth (age not set)'}: {num(gapDob, lang)}</b></Txt>
     </div>;
     const retentionCard = <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="att-section-t">{lang === 'ar' ? 'الاحتفاظ بسجلات الحضور (سنة)' : 'Attendance record retention (1 year)'}</div>
@@ -1647,14 +1648,14 @@ export function App() {
     const openPlay = makeOpenPlay({ setCompTab, setOpenComp, setQuizCat, setQuizCur, setQuizDiff, setQuizFailed, setQuizQueue, setQuizRevealed, setQuizShown, setQuizTotal });
     const compListScreen = <div className="att-shell">
         <div>
-            <div className="att-title" style={{ fontSize: 20, display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ color: 'var(--orange)', display: 'inline-flex' }}>{I.trophy}</span>{t('compsT', lang)}</div>
+            <Txt className="att-title"  s={20} style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ color: 'var(--orange)', display: 'inline-flex' }}>{I.trophy}</span>{t('compsT', lang)}</Txt>
             <div className="att-sub">{t('compsSub', lang)}</div>
         </div>
         {comps.filter(c => c.id === 'main').map(c => { const dispName = c.id === 'main' ? nm('comp', 'main', compName, lang) : nm('comp', c.id, c.name, lang); const nSubs = c.id === 'main' && c.subs.length === 0 ? kids.length : role === 'admin' ? c.subs.length : c.type === 'family' ? c.subs.filter(x => compVisibleClasses.some((v: any) => v.id === x)).length : c.subs.filter(x => kids.some(k => k.id === x)).length; return (
             <div className="att-kid" key={c.id} style={{ cursor: 'pointer' }} onClick={() => openPlay(c.id)}>
                 <span style={{ color: 'var(--orange)', display: 'inline-flex' }}>{I.trophy}</span>
                 <div className="att-kidname">
-                    <div style={{ fontWeight: 700, fontSize: 13.5 }}>{dispName}</div>
+                    <Txt  s={13.5} w={700}>{dispName}</Txt>
                     <div className="att-kidclass">{(c.type === 'family' ? (lang === 'ar' ? 'أسر' : 'Families') : (lang === 'ar' ? 'أفراد' : 'Individuals')) + ' · '}{c.owner ? `${t('compOwnerLbl', lang)}: ${pn(c.owner, lang)} · ` : ''}{c.id === 'main' && c.subs.length === 0 ? t('compAllAuto', lang) : `${num(nSubs, lang)} ${t('compSubsN', lang)}`}</div>
                 </div>
                 {role === 'admin' && c.id !== 'main' && <button type="button" className="att-mini att-mini-red" onClick={e => { e.stopPropagation(); setConfirmDel({ kind: 'comp', id: c.id, name: dispName }); }}>{I.trash}</button>}
@@ -1771,9 +1772,9 @@ export function App() {
 
     const noFamsForMe = !!session && role !== 'admin' && visibleClasses.length === 0;
     const attendance = noFamsForMe ? <div className="att-shell" data-testid="att-nofams">
-        <div className="att-title" style={{ fontSize: 20 }}>{t('today', lang)}</div>
+        <Txt className="att-title"  s={20}>{t('today', lang)}</Txt>
         <div className="att-card" style={{ textAlign: 'center', padding: 22, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div className="att-title" style={{ fontSize: 17 }}>{lang === 'ar' ? 'لسه مفيش أسرة متكلّف بيها' : 'No family assigned to you yet'}</div>
+            <Txt className="att-title"  s={17}>{lang === 'ar' ? 'لسه مفيش أسرة متكلّف بيها' : 'No family assigned to you yet'}</Txt>
             <div className="att-sub">{t('noClassesForYou', lang)}</div>
         </div>
     </div> : attendanceFull;
@@ -1874,16 +1875,16 @@ export function App() {
     const nmSaveAll = makeNmSaveAll({ nmDrafts, saveNameEn, setNmBusy, setNmTick });
     const namesScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileNamesEn" subKey="namesEnSub">
         {aqBox}
-        <div className="att-card"><div className="att-title" style={{ fontSize: 15, marginBottom: 6 }}>{t('namesFam', lang)}</div>
+        <div className="att-card"><Txt className="att-title"  s={15} style={{ marginBottom: 6 }}>{t('namesFam', lang)}</Txt>
             {clsList.filter((c: any) => aqm(c.name.ar, c.name.en)).map((c: any) => <NameEnRow key={c.id} ar={c.name.ar} value={NAMES_EN['class:' + c.id] || ''} lang={lang} onDraft={en => nmDraft('class', c.id, en, NAMES_EN['class:' + c.id] || '')} />)}</div>
-        <div className="att-card"><div className="att-title" style={{ fontSize: 15, marginBottom: 6 }}>{t('namesSvc', lang)}</div>
+        <div className="att-card"><Txt className="att-title"  s={15} style={{ marginBottom: 6 }}>{t('namesSvc', lang)}</Txt>
             {svcTypes.filter(s2 => !s2.archived && aqm(s2.name)).map(s2 => <NameEnRow key={s2.id} ar={s2.name} value={NAMES_EN['svc:' + s2.id] || ''} lang={lang} onDraft={en => nmDraft('svc', s2.id, en, NAMES_EN['svc:' + s2.id] || '')} />)}</div>
-        <div className="att-card"><div className="att-title" style={{ fontSize: 15, marginBottom: 6 }}>{t('namesComp', lang)}</div>
+        <div className="att-card"><Txt className="att-title"  s={15} style={{ marginBottom: 6 }}>{t('namesComp', lang)}</Txt>
             {aqm(compName) && <NameEnRow key="main" ar={compName} value={NAMES_EN['comp:main'] || ''} lang={lang} onDraft={en => nmDraft('comp', 'main', en, NAMES_EN['comp:main'] || '')} />}
             {comps.filter(c => c.id !== 'main' && aqm(c.name)).map(c => <NameEnRow key={c.id} ar={c.name} value={NAMES_EN['comp:' + c.id] || ''} lang={lang} onDraft={en => nmDraft('comp', c.id, en, NAMES_EN['comp:' + c.id] || '')} />)}</div>
-        {hymns.length > 0 && <div className="att-card"><div className="att-title" style={{ fontSize: 15, marginBottom: 6 }}>{lang === 'ar' ? 'الألحان' : 'Hymns'}</div>
+        {hymns.length > 0 && <div className="att-card"><Txt className="att-title"  s={15} style={{ marginBottom: 6 }}>{lang === 'ar' ? 'الألحان' : 'Hymns'}</Txt>
             {hymns.filter(h => aqm(h.name)).map(h => <NameEnRow key={h.id} ar={h.name} value={NAMES_EN['hymn:' + h.id] || ''} lang={lang} onDraft={en => nmDraft('hymn', h.id, en, NAMES_EN['hymn:' + h.id] || '')} />)}</div>}
-        {hymnLessons.length > 0 && <div className="att-card"><div className="att-title" style={{ fontSize: 15, marginBottom: 6 }}>{t('namesLesson', lang)}</div>
+        {hymnLessons.length > 0 && <div className="att-card"><Txt className="att-title"  s={15} style={{ marginBottom: 6 }}>{t('namesLesson', lang)}</Txt>
             {hymnLessons.filter(l => aqm(l)).map(l => <NameEnRow key={l} ar={l} value={NAMES_EN['lesson:' + l] || ''} lang={lang} onDraft={en => nmDraft('lesson', l, en, NAMES_EN['lesson:' + l] || '')} />)}</div>}
         <div style={{ position: 'sticky', bottom: 8, zIndex: 5 }}><button type="button" className="att-btn att-btn-orange" disabled={!nmCount || nmBusy} style={{ width: '100%', opacity: nmCount ? 1 : .55 }} onClick={nmSaveAll}>{nmBusy ? t('saving', lang) : (lang === 'ar' ? (nmCount ? `حفظ (${num(nmCount, lang)})` : 'حفظ') : (nmCount ? `Save (${nmCount})` : 'Save'))}</button></div>
     </AdminScreen>;
@@ -1927,14 +1928,14 @@ export function App() {
                 {aqBox}
                 {lessons.filter(l => aqm(l.title[lang], l.cls ? clsOf(l.cls).name[lang] : '')).map(l => <div className="att-card" key={l.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <div style={{ flex: 1, fontWeight: 800, fontSize: 14.5, color: 'var(--title)' }}>{l.title[lang]}</div>
+                        <Txt  s={14.5} w={800} style={{ flex: 1, color: 'var(--title)' }}>{l.title[lang]}</Txt>
                         <span className={l.done ? 'att-perm full' : 'att-perm'}>{l.done ? t('prepared', lang) : t('notYet', lang)}</span>
                     </div>
                     <div className="att-sub" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                         {l.cls ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span className="att-dot" style={{ background: clsOf(l.cls).color, width: 8, height: 8 }} />{clsOf(l.cls).name[lang]}</span> : t('allClasses', lang)}
                         <span>·</span><span>{l.date[lang]}</span>
                     </div>
-                    <div className="att-note" style={{ padding: '9px 11px' }}><span className="att-note-title">{t('prep', lang)}:</span> <span style={{ fontSize: 13 }}>{l.prep[lang]}</span></div>
+                    <div className="att-note" style={{ padding: '9px 11px' }}><span className="att-note-title">{t('prep', lang)}:</span> <Txt as="span"  s={13}>{l.prep[lang]}</Txt></div>
                     <button type="button" className={l.done ? 'att-btn att-btn-ghost' : 'att-btn att-btn-navy'} style={{ padding: 10, fontSize: 13 }}
                         onClick={() => { setLessons(ls => ls.map(x => x.id === l.id ? { ...x, done: !x.done } : x)); setAudit(a => [{ ar: `${l.title.ar}: ${l.done ? 'اتفتح التحضير تاني' : 'اتحضّر'}`, en: `${l.title.en}: marked ${l.done ? 'pending' : 'prepared'}`, when: nowLine }, ...a]); }}>
                         {l.done ? t('notYet', lang) : t('prepared', lang)}
