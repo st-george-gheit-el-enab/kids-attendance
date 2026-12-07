@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '../../../core/avatars/Avatar';
 import { StatusToast } from '../../../core/ui/StatusToast';
+import { Txt } from '../../../core/ui/Txt';
 
 type Lang = 'ar' | 'en';
 export const CT2_CATS: { ar: string; en: string }[] = [
@@ -63,15 +64,15 @@ function Podium({ rows, lang, num, color, title, sexOf }: { rows: P[]; lang: Lan
     return <div className="att-card" style={{ padding: 12 }} data-testid="ct2-podium">
         {title}
         <div style={{ background: 'linear-gradient(180deg,#24385A 0%,#15263F 70%,#101E33 100%)', borderRadius: 20, padding: '18px 8px 0', display: 'flex', alignItems: 'flex-end', gap: 4, position: 'relative', overflow: 'hidden', boxShadow: '0 6px 18px rgba(16,30,51,.35)', direction: 'ltr' }}>
-            <span style={{ position: 'absolute', top: 8, left: 14, color: 'rgba(255,255,255,.35)', fontSize: 13 }}>✦</span>
-            <span style={{ position: 'absolute', top: 26, right: 18, color: 'rgba(255,255,255,.25)', fontSize: 10 }}>✦</span>
+            <Txt as="span"  s={13} style={{ position: 'absolute', top: 8, left: 14, color: 'rgba(255,255,255,.35)' }}>✦</Txt>
+            <Txt as="span"  s={10} style={{ position: 'absolute', top: 26, right: 18, color: 'rgba(255,255,255,.25)' }}>✦</Txt>
             {seq.map(idx => { const { p, rk } = ranked[idx]; const m = MEDALS[Math.min(rk, 3) - 1]; return <div key={p.ref} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', minWidth: 0 }}>
                 {m.crown && <svg width="40" height="26" viewBox="0 0 40 26" style={{ marginBottom: -2, filter: 'drop-shadow(0 2px 6px rgba(245,185,33,.8))' }}><path d="M3 22 L7 7 L14 14 L20 3 L26 14 L33 7 L37 22 Z" fill="#F5B921" stroke="#B8860B" strokeWidth="1.5" strokeLinejoin="round" /><rect x="3" y="22" width="34" height="3.5" rx="1.7" fill="#F5B921" stroke="#B8860B" /></svg>}
                 <Avatar name={p.name || '?'} role="kid" sex={sexOf(p.ref)} seed={p.ref} px={m.av} color={color(p)} style={{ margin: 0, border: '3px solid ' + m.medal, boxShadow: '0 0 0 2px rgba(255,255,255,.18), 0 0 16px 2px ' + m.medal + '99' }} />
-                <div style={{ width: 26, height: 26, borderRadius: '50%', background: 'linear-gradient(180deg,' + m.medal + ',' + m.deep + ')', color: '#fff', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, marginTop: -13, border: '2px solid #fff', position: 'relative', zIndex: 1 }}>{num(rk, lang)}</div>
-                <div style={{ fontWeight: 800, fontSize: 12.5, color: '#fff', marginTop: 4, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', direction: lang === 'ar' ? 'rtl' : 'ltr' }}>{p.name}</div>
-                <div style={{ fontWeight: 800, fontSize: 13.5, color: m.medal }}>{num(p.pts, lang)} <span style={{ fontSize: 10, fontWeight: 600 }}>{T(lang, 'نقطة', 'pts')}</span></div>
-                <div style={{ fontSize: 10.5, fontWeight: 700, color: m.medal, opacity: .85 }}>{lang === 'ar' ? m.ar : m.en}</div>
+                <Txt  s={14} w={800} style={{ width: 26, height: 26, borderRadius: '50%', background: 'linear-gradient(180deg,' + m.medal + ',' + m.deep + ')', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: -13, border: '2px solid #fff', position: 'relative', zIndex: 1 }}>{num(rk, lang)}</Txt>
+                <Txt  s={12.5} w={800} style={{ color: '#fff', marginTop: 4, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', direction: lang === 'ar' ? 'rtl' : 'ltr' }}>{p.name}</Txt>
+                <Txt  s={13.5} w={800} style={{ color: m.medal }}>{num(p.pts, lang)} <Txt as="span"  s={10} w={600}>{T(lang, 'نقطة', 'pts')}</Txt></Txt>
+                <Txt  s={10.5} w={700} style={{ color: m.medal, opacity: .85 }}>{lang === 'ar' ? m.ar : m.en}</Txt>
                 <div style={{ width: '86%', height: m.ped, marginTop: 6, borderRadius: '10px 10px 0 0', background: 'linear-gradient(180deg,' + m.medal + '59,' + m.medal + '1A)', border: '1px solid ' + m.medal + '66', borderBottom: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <span style={{ fontSize: m.crown ? 26 : 20, fontWeight: 800, color: 'rgba(255,255,255,.9)' }}>{num(rk, lang)}</span>
                 </div>
@@ -220,24 +221,24 @@ function Contest(p: Ct2Props & { sexOf: (ref: string) => string; id: string; lab
             <div className="c2-hero" style={{ marginTop: 8 }}><div className="c2-hero-row"><span className="c2-hero-ic">{icons.trophy}</span><div className="c2-hero-t" style={{ flex: 1, minWidth: 0 }}>{c.name}</div></div></div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
                 <span className="c2-pill" data-testid="ct2-type">{T(lang, 'نوع المسابقة: ', 'Contest type: ')}{modeLbl(c.mode)}</span>
-                {c.mode === 'individual' && <span className="att-sub" style={{ fontSize: 12 }}>{T(lang, 'اللاعبين ممكن يكونوا من نفس الأسرة أو من أسر مختلفة', 'Players can be from the same family or different families')}</span>}
-                {finished && <span className="att-perm" style={{ background: 'var(--p-off-bg)', color: 'var(--green)', fontWeight: 800 }}>{T(lang, 'المسابقة خلصت', 'Finished')}</span>}
+                {c.mode === 'individual' && <Txt as="span" className="att-sub"  s={12}>{T(lang, 'اللاعبين ممكن يكونوا من نفس الأسرة أو من أسر مختلفة', 'Players can be from the same family or different families')}</Txt>}
+                {finished && <Txt as="span" className="att-perm"  w={800} style={{ background: 'var(--p-off-bg)', color: 'var(--green)' }}>{T(lang, 'المسابقة خلصت', 'Finished')}</Txt>}
             </div>
         </div>
         <StatusToast msg={err} kind="err" lang={lang} />
         {finished && <div className="att-card" style={{ borderColor: 'var(--orange)' }} data-testid="ct2-winners">
             <div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--orange)' }}>{icons.trophy}{T(lang, 'الفائزين', 'The winners')}</div>
-            {winners.length ? <div style={{ fontWeight: 800, fontSize: 15, lineHeight: 1.8 }}>{winners.map(w => w.name).join(T(lang, ' و ', ' & '))} · {num(winners[0].pts, lang)} {T(lang, 'نقطة', 'pts')}</div> : <div className="att-sub">{T(lang, 'مفيش نقاط اتسجلت.', 'No points were recorded.')}</div>}
+            {winners.length ? <Txt  s={15} w={800} style={{ lineHeight: 1.8 }}>{winners.map(w => w.name).join(T(lang, ' و ', ' & '))} · {num(winners[0].pts, lang)} {T(lang, 'نقطة', 'pts')}</Txt> : <div className="att-sub">{T(lang, 'مفيش نقاط اتسجلت.', 'No points were recorded.')}</div>}
         </div>}
         <Podium rows={rows} sexOf={p.sexOf} lang={lang} num={num} color={colorOf(c.mode)} title={<div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--orange)' }}>{icons.trophy}{T(lang, 'المنصة', 'The podium')}</div>} />
         <div className="att-card">
             <div className="att-section-t">{T(lang, 'الترتيب', 'Standings')} · {num(d.asked, lang)} {T(lang, 'سؤال اتسأل', 'questions asked')}</div>
             {rows.length === 0 && <div className="att-sub">{T(lang, 'لسه مفيش مشتركين. دوس تعديل وضيفهم.', 'No participants yet. Tap Edit and add them.')}</div>}
             {rows.map((x, i) => { const rk = 1 + rows.filter(o => o.pts > x.pts).length; return <div key={x.ref} data-testid="ct2-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: i ? '1px solid var(--line)' : 'none' }}>
-                <div style={{ width: 26, textAlign: 'center', fontWeight: 800, color: rk <= 3 && x.pts > 0 ? 'var(--orange)' : 'var(--muted)' }}>{num(rk, lang)}</div>
+                <Txt  w={800} style={{ width: 26, textAlign: 'center', color: rk <= 3 && x.pts > 0 ? 'var(--orange)' : 'var(--muted)' }}>{num(rk, lang)}</Txt>
                 <Avatar name={x.name || '?'} role="kid" sex={p.sexOf(x.ref)} seed={x.ref} px={34} color={colorOf(c.mode)(x)} />
-                <div style={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: 13.5 }}>{x.name}{x.kids != null && <span className="att-sub" style={{ fontSize: 11 }}> · {num(x.kids, lang)} {T(lang, 'طفل', 'kids')}</span>}</div>
-                <strong style={{ color: 'var(--title)', fontSize: 14 }}>{num(x.pts, lang)} {T(lang, 'نقطة', 'pts')}</strong>
+                <Txt  s={13.5} w={700} style={{ flex: 1, minWidth: 0 }}>{x.name}{x.kids != null && <Txt as="span" className="att-sub"  s={11}> · {num(x.kids, lang)} {T(lang, 'طفل', 'kids')}</Txt>}</Txt>
+                <Txt as="strong"  s={14} style={{ color: 'var(--title)' }}>{num(x.pts, lang)} {T(lang, 'نقطة', 'pts')}</Txt>
             </div>; })}
         </div>
         {mgr && <div className="c2-actions">
@@ -251,42 +252,42 @@ function Contest(p: Ct2Props & { sexOf: (ref: string) => string; id: string; lab
         {can.play && !finished && <>
             <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, borderColor: 'var(--orange)' }}>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>{(lang === 'ar' ? ['الفئة', 'المستوى', 'السؤال', 'مين جاوب'] : ['Category', 'Level', 'Question', 'Who answered']).map((lb, n0) => <div key={n0} style={{ flex: 1, textAlign: 'center' }}><div style={{ height: 6, borderRadius: 4, background: n0 + 1 <= stepNo ? 'var(--orange)' : 'var(--line)' }} /><div style={{ fontSize: 11, fontWeight: n0 + 1 === stepNo ? 800 : 600, color: n0 + 1 === stepNo ? 'var(--title)' : 'var(--muted)', marginTop: 4 }}>{num(n0 + 1, lang)} {lb}</div></div>)}</div>
-                {playCats.length === 0 ? <div style={{ fontWeight: 800, fontSize: 14.5, lineHeight: 1.7 }}>{T(lang, 'لسه مفيش أسئلة.', 'No questions yet.')}</div>
-                    : rows.length === 0 ? <div style={{ fontWeight: 800, fontSize: 14.5, lineHeight: 1.7 }}>{T(lang, 'ضيف المشتركين الأول (تعديل).', 'Add the participants first (Edit).')}</div>
-                        : <><div style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>{T(lang, `الخطوة ${num(stepNo, lang)} من 4`, `Step ${stepNo} of 4`)}</div><div style={{ fontWeight: 800, fontSize: 15, lineHeight: 1.7 }}>{guide}</div></>}
+                {playCats.length === 0 ? <Txt  s={14.5} w={800} style={{ lineHeight: 1.7 }}>{T(lang, 'لسه مفيش أسئلة.', 'No questions yet.')}</Txt>
+                    : rows.length === 0 ? <Txt  s={14.5} w={800} style={{ lineHeight: 1.7 }}>{T(lang, 'ضيف المشتركين الأول (تعديل).', 'Add the participants first (Edit).')}</Txt>
+                        : <><Txt  s={12} w={700} style={{ color: 'var(--muted)' }}>{T(lang, `الخطوة ${num(stepNo, lang)} من 4`, `Step ${stepNo} of 4`)}</Txt><Txt  s={15} w={800} style={{ lineHeight: 1.7 }}>{guide}</Txt></>}
             </div>
             {playCats.length > 0 && rows.length > 0 && <>
                 <div><div className="att-mini" style={{ marginBottom: 4 }}>{T(lang, 'اختار الفئة', 'Pick a category')}</div>
                     <div className="att-chips" style={{ flexWrap: 'wrap' }}>{playCats.map(x => <button key={x.ar} type="button" className={cat === x.ar ? 'att-chip on' : 'att-chip'} onClick={() => { setCat(x.ar); setLvl(0); reset(); }}>{x[lang]}</button>)}</div></div>
                 {cat && !lvl && <div><div className="att-mini" style={{ marginBottom: 4 }}>{T(lang, 'اختار المستوى', 'Pick a level')}</div>
                     <div className="att-chips" style={{ flexWrap: 'wrap' }}>{[1, 2, 3].map(l => { const ci = catInfo(cat); const lf = ci ? ci.left[l - 1] : 0; return <button key={l} type="button" disabled={lf === 0 || busy} data-testid={'ct2-lvl' + l} className="att-chip" style={{ borderColor: LVL_COL[l - 1], color: LVL_COL[l - 1], fontWeight: 800, opacity: lf === 0 ? 0.4 : 1 }} onClick={() => { setLvl(l); draw(cat, l); }}>{lvlNames[l - 1]}</button>; })}</div>
-                    {busy && <div className="att-sub" style={{ fontWeight: 700, marginTop: 6 }}>{T(lang, 'جاري تحميل السؤال…', 'Loading the question…')}</div>}</div>}
+                    {busy && <Txt className="att-sub"  w={700} style={{ marginTop: 6 }}>{T(lang, 'جاري تحميل السؤال…', 'Loading the question…')}</Txt>}</div>}
                 {cat && lvl > 0 && exhausted && <div className="att-card"><div className="att-sub">{T(lang, 'الأسئلة دي خلصت في المسابقة دي.', 'These questions are finished in this contest.')}</div>
                     <button type="button" className="att-mini" style={{ marginTop: 8 }} onClick={() => { setLvl(0); reset(); load(); }}>{T(lang, 'اختار مستوى تاني', 'Pick another level')}</button></div>}
                 {q && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="ct2-q">
                     {!revealed && <div style={{ display: 'flex', justifyContent: 'center', margin: '2px 0 4px' }}>
                         <div style={{ position: 'relative', width: 68, height: 68, animation: left <= 5 ? 'attPulse 1s ease-in-out infinite' : 'none' }}>
                             <svg width="68" height="68" viewBox="0 0 64 64" style={{ transform: 'rotate(-90deg)', display: 'block' }}><circle cx="32" cy="32" r={R} fill="none" stroke="var(--line)" strokeWidth="6" /><circle cx="32" cy="32" r={R} fill="none" stroke={col} strokeWidth="6" strokeLinecap="round" strokeDasharray={CIRC} strokeDashoffset={CIRC * (1 - left / SECS)} style={{ transition: 'stroke-dashoffset 0.25s linear, stroke 0.3s' }} /></svg>
-                            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: col, lineHeight: 1 }}><div data-testid="ct2-left" style={{ fontSize: 24, fontWeight: 900, fontVariantNumeric: 'tabular-nums' }}>{num(left, lang)}</div><div style={{ fontSize: 10, fontWeight: 800, opacity: .75, marginTop: 2 }}>{T(lang, 'ثانية', 'sec')}</div></div>
+                            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: col, lineHeight: 1 }}><Txt data-testid="ct2-left"  s={24} w={900} style={{ fontVariantNumeric: 'tabular-nums' }}>{num(left, lang)}</Txt><Txt  s={10} w={800} style={{ opacity: .75, marginTop: 2 }}>{T(lang, 'ثانية', 'sec')}</Txt></div>
                         </div></div>}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                         <span className="att-perm">{(CT2_CATS.find(x => x.ar === q.cat) || { ar: q.cat, en: q.cat })[lang]}</span>
                         <span className="att-perm" style={{ background: 'var(--cream)' }}>{num(q.pts, lang)} {T(lang, 'نقطة', 'pts')}</span>
-                        <span className="att-perm" style={{ background: 'var(--cream)', color: LVL_COL[q.level - 1], fontWeight: 800 }}>{lvlNames[q.level - 1]}</span>
+                        <Txt as="span" className="att-perm"  w={800} style={{ background: 'var(--cream)', color: LVL_COL[q.level - 1] }}>{lvlNames[q.level - 1]}</Txt>
                     </div>
-                    <div style={{ fontWeight: 800, fontSize: 17, lineHeight: 1.7, direction: 'rtl', textAlign: lang === 'ar' ? 'right' : 'left' }}>{q.q}</div>
+                    <Txt  s={17} w={800} style={{ lineHeight: 1.7, direction: 'rtl', textAlign: lang === 'ar' ? 'right' : 'left' }}>{q.q}</Txt>
                     {q.choices.map((ch, ci) => <div key={ci} style={{ padding: '10px 12px', borderRadius: 12, fontSize: 14, fontWeight: revealed && ci === q.correct ? 800 : 600, background: revealed ? (ci === q.correct ? 'var(--p-off-bg)' : 'var(--cream)') : 'var(--surface)', border: '1.5px solid ' + (revealed && ci === q.correct ? 'var(--green)' : 'var(--line)'), color: revealed && ci === q.correct ? 'var(--green)' : 'var(--title)', display: 'flex', alignItems: 'center', gap: 8, direction: 'rtl' }}>
                         <span className={revealed && ci === q.correct ? 'att-perm c2-num ok' : 'att-perm c2-num'}>{num(ci + 1, lang)}</span>{ch}</div>)}
                     {!revealed && <button type="button" className="att-btn att-btn-orange" data-testid="ct2-reveal" onClick={() => { setRevealed(true); }}>{T(lang, 'أظهر الإجابة', 'Reveal the answer')}</button>}
-                    {failed && <div className="att-banner" style={{ background: 'var(--a-off-bg)', borderColor: 'var(--red)' }}>{icons.warn}<div style={{ flex: 1, fontWeight: 700 }}>{T(lang, 'انتهى الوقت: السؤال اتفشل ومحدش خد نقاط', 'Time is up: the question failed and nobody scores')}</div></div>}
+                    {failed && <div className="att-banner" style={{ background: 'var(--a-off-bg)', borderColor: 'var(--red)' }}>{icons.warn}<Txt  w={700} style={{ flex: 1 }}>{T(lang, 'انتهى الوقت: السؤال اتفشل ومحدش خد نقاط', 'Time is up: the question failed and nobody scores')}</Txt></div>}
                     {revealed && !failed && <>
-                        <div className="att-banner" style={{ background: 'var(--p-off-bg)', borderColor: 'var(--green)', color: 'var(--green)' }}><div style={{ flex: 1, fontWeight: 800 }}>{T(lang, 'الإجابة الصح: ', 'Correct answer: ')}{q.choices[q.correct]}</div></div>
-                        <div className="att-sub" style={{ fontWeight: 700 }}>{T(lang, 'مين جاوب صح؟', 'Who answered right?')}</div>
+                        <div className="att-banner" style={{ background: 'var(--p-off-bg)', borderColor: 'var(--green)', color: 'var(--green)' }}><Txt  w={800} style={{ flex: 1 }}>{T(lang, 'الإجابة الصح: ', 'Correct answer: ')}{q.choices[q.correct]}</Txt></div>
+                        <Txt className="att-sub"  w={700}>{T(lang, 'مين جاوب صح؟', 'Who answered right?')}</Txt>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                             {rows.map(x => <button key={x.ref} type="button" data-testid="ct2-who" className={who && who.includes(x.ref) ? 'c2-pick on' : 'c2-pick'} onClick={() => togglePick(x.ref)}>
-                                <span className="c2-av" style={{ background: who && who.includes(x.ref) ? undefined : avCol(x.name || '?'), ['--c' as any]: avCol(x.name || '?') }}>{(x.name || '?').trim().charAt(0)}</span><div style={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 14 }}>{x.name}</div>
-                                <span style={{ width: 22, height: 22, borderRadius: 6, border: '2px solid ' + (who && who.includes(x.ref) ? 'var(--orange)' : 'var(--line)'), background: who && who.includes(x.ref) ? 'var(--orange)' : 'transparent', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>{who && who.includes(x.ref) ? '✓' : ''}</span></button>)}
-                            <button type="button" data-testid="ct2-nobody" className={who && who.length === 0 ? 'c2-pick on' : 'c2-pick'} onClick={() => setWho([])}><span className="c2-av">–</span><div style={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 14 }}>{T(lang, 'محدش جاوب', 'Nobody answered')}</div>
+                                <span className="c2-av" style={{ background: who && who.includes(x.ref) ? undefined : avCol(x.name || '?'), ['--c' as any]: avCol(x.name || '?') }}>{(x.name || '?').trim().charAt(0)}</span><Txt  s={14} w={800} style={{ flex: 1, minWidth: 0 }}>{x.name}</Txt>
+                                <Txt as="span"  s={14} style={{ width: 22, height: 22, borderRadius: 6, border: '2px solid ' + (who && who.includes(x.ref) ? 'var(--orange)' : 'var(--line)'), background: who && who.includes(x.ref) ? 'var(--orange)' : 'transparent', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{who && who.includes(x.ref) ? '✓' : ''}</Txt></button>)}
+                            <button type="button" data-testid="ct2-nobody" className={who && who.length === 0 ? 'c2-pick on' : 'c2-pick'} onClick={() => setWho([])}><span className="c2-av">–</span><Txt  s={14} w={800} style={{ flex: 1, minWidth: 0 }}>{T(lang, 'محدش جاوب', 'Nobody answered')}</Txt>
                                 <span style={{ width: 22, height: 22, borderRadius: '50%', border: '2px solid ' + (who && who.length === 0 ? 'var(--orange)' : 'var(--line)'), background: who && who.length === 0 ? 'var(--orange)' : 'transparent', display: 'inline-block' }} /></button>
                         </div></>}
                     {revealed && <button type="button" className="att-btn att-btn-orange" data-testid="ct2-next" disabled={busy || who === null} style={busy || who === null ? { opacity: 0.5 } : {}} onClick={next}>{T(lang, 'السؤال اللي بعده', 'Next question')}</button>}
@@ -374,7 +375,7 @@ function QBank(p: { lang: Lang; token: string; api: Ct2Props['api']; num: Ct2Pro
             {qf.choices.map((c, i) => <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                 <button type="button" aria-label="correct" className={qf.answer === i ? 'qb-ok on' : 'qb-ok'} onClick={() => setQf({ ...qf, answer: i })}>{qf.answer === i ? '✓' : ''}</button>
                 <input className="att-field" style={{ flex: 1 }} value={c} maxLength={120} placeholder={T(lang, `إجابة ${num(i + 1, lang)}`, `Answer ${i + 1}`)} onChange={e => setQf({ ...qf, choices: qf.choices.map((x, k) => k === i ? e.target.value : x) })} /></div>)}
-            <div className="att-sub" style={{ fontSize: 12 }}>{T(lang, 'علّم الإجابة الصح بالدايرة', 'Tap the circle to mark the right answer')}</div>
+            <Txt className="att-sub"  s={12}>{T(lang, 'علّم الإجابة الصح بالدايرة', 'Tap the circle to mark the right answer')}</Txt>
             <div className="att-chips">{[1, 2, 3].map(n => <button key={n} type="button" className={qf.lvl === n ? 'att-chip on' : 'att-chip'} onClick={() => setQf({ ...qf, lvl: n, pts: Math.max(LV_RANGE[n - 1][0], Math.min(LV_RANGE[n - 1][1], qf.pts)) })}>{lvName(n)}</button>)}</div>
             <div className="att-chips" style={{ flexWrap: 'wrap' }}>{Array.from({ length: LV_RANGE[qf.lvl - 1][1] - LV_RANGE[qf.lvl - 1][0] + 1 }, (_, i) => LV_RANGE[qf.lvl - 1][0] + i).map(n => <button key={n} type="button" className={qf.pts === n ? 'att-chip on' : 'att-chip'} onClick={() => setQf({ ...qf, pts: n })}>{num(n, lang)}</button>)}</div>
             <div className="qb-actions"><button type="button" className="att-btn att-btn-orange" style={{ flex: 1 }} data-testid="qb-saveq" disabled={busy} onClick={saveQ}>{T(lang, 'حفظ السؤال', 'Save question')}</button><button type="button" className="att-mini att-mini-ghost" onClick={() => setQf(null)}>{T(lang, 'إلغاء', 'Cancel')}</button></div>
@@ -400,12 +401,12 @@ function QBank(p: { lang: Lang; token: string; api: Ct2Props['api']; num: Ct2Pro
         {cur && list.length === 0 && !qf && <div className="att-empty" data-testid="att-empty"><span className="att-empty-ic">{icons.pencil}</span><div>{T(lang, 'مفيش أسئلة في الفئة دي لسه.', 'No questions in this category yet.')}</div></div>}
         {list.map(q => <div key={q.id} className={gone.includes(q.id) ? 'qb-q gone' : 'qb-q'} data-testid="qb-q">
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span className="att-perm" style={{ background: 'var(--cream)', color: LVC[q.lvl - 1], fontWeight: 800 }}>{lvName(q.lvl)}</span>
+                <Txt as="span" className="att-perm"  w={800} style={{ background: 'var(--cream)', color: LVC[q.lvl - 1] }}>{lvName(q.lvl)}</Txt>
                 <span className="att-perm" style={{ background: 'var(--cream)' }}>{num(q.pts, lang)} {T(lang, 'نقطة', 'pts')}</span><span style={{ flex: 1 }} />
                 <button type="button" className="att-mini att-mini-ghost" data-testid="qb-editq" onClick={() => editQ(q)}>{icons.pencil}</button>
                 <button type="button" className="att-mini att-mini-red" data-testid="qb-delq" onClick={() => delQ(q)}>{icons.trash}</button></div>
-            <div style={{ fontWeight: 700, fontSize: 13.5, lineHeight: 1.7, marginTop: 4 }}>{q.q}</div>
-            <div className="att-sub" style={{ fontSize: 12.5 }}><span style={{ color: 'var(--green)', fontWeight: 800 }}>✓ {q.ok}</span>{q.w.map((c, i) => <span key={i}> · {c}</span>)}</div>
+            <Txt  s={13.5} w={700} style={{ lineHeight: 1.7, marginTop: 4 }}>{q.q}</Txt>
+            <Txt className="att-sub"  s={12.5}><Txt as="span"  w={800} style={{ color: 'var(--green)' }}>✓ {q.ok}</Txt>{q.w.map((c, i) => <span key={i}> · {c}</span>)}</Txt>
             {qf && qf.id === q.id && <div style={{ marginTop: 8 }}>{formEl}</div>}
         </div>)}
         </>}
@@ -436,14 +437,14 @@ function Editor(p: Ct2Props & { edit: { id: string; name: string; mode: 'individ
     };
     return <div className="att-shell c2" data-testid="ct2-editor">
         <button type="button" className="att-mini att-mini-ghost" onClick={p.onCancel}>‹ {T(lang, 'رجوع', 'Back')}</button>
-        <div className="att-title" style={{ fontSize: 20 }}>{p.edit.id ? T(lang, 'تعديل المسابقة', 'Edit contest') : T(lang, 'مسابقة جديدة', 'New contest')}</div>
+        <Txt className="att-title"  s={20}>{p.edit.id ? T(lang, 'تعديل المسابقة', 'Edit contest') : T(lang, 'مسابقة جديدة', 'New contest')}</Txt>
         <input className="att-field" data-testid="ct2-name" value={name} maxLength={60} placeholder={T(lang, 'اسم المسابقة', 'Contest name')} onChange={e => setName(e.target.value)} />
         <div><div className="att-mini" style={{ marginBottom: 4 }}>{T(lang, 'نوع المسابقة', 'Contest type')}</div>
             <div className="att-chips">
                 <button type="button" className={mode === 'individual' ? 'att-chip on' : 'att-chip'} onClick={() => { setMode('individual'); setSel([]); }}>{T(lang, 'أفراد ضد بعض', 'Individuals')}</button>
                 {classes.length >= 2 && <button type="button" data-testid="ct2-mode-family" className={mode === 'family' ? 'att-chip on' : 'att-chip'} onClick={() => { setMode('family'); setSel([]); }}>{T(lang, 'أسر ضد بعض', 'Families against each other')}</button>}
             </div>
-            <div className="att-sub" style={{ fontSize: 12, marginTop: 4 }}>{mode === 'family' ? T(lang, 'كل أطفال الأسر المختارة بيتحسبوا تلقائي.', 'All kids of the chosen families count automatically.') : T(lang, 'اللاعبين ممكن يكونوا من نفس الأسرة أو من أسر مختلفة.', 'Players can be from the same family or different families.')}</div>
+            <Txt className="att-sub"  s={12} style={{ marginTop: 4 }}>{mode === 'family' ? T(lang, 'كل أطفال الأسر المختارة بيتحسبوا تلقائي.', 'All kids of the chosen families count automatically.') : T(lang, 'اللاعبين ممكن يكونوا من نفس الأسرة أو من أسر مختلفة.', 'Players can be from the same family or different families.')}</Txt>
         </div>
         <div className="att-mini">{mode === 'family' ? T(lang, 'اختار الأسر المشتركة', 'Pick the families') : T(lang, 'اختار اللاعبين', 'Pick the players')} ({num(sel.length, lang)})</div>
         {mode === 'individual' && <>
@@ -457,8 +458,8 @@ function Editor(p: Ct2Props & { edit: { id: string; name: string; mode: 'individ
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {items.map(i => <button key={i.ref} type="button" data-testid="ct2-pick" className={sel.includes(i.ref) ? 'c2-pick on' : 'c2-pick'} onClick={() => toggle(i.ref)}>
                 <span className="c2-av" style={{ background: sel.includes(i.ref) ? undefined : avCol(i.name || '?'), ['--c' as any]: avCol(i.name || '?') }}>{(i.name || '?').trim().charAt(0)}</span>
-                <div style={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 14 }}>{i.name}</div>
-                <span style={{ width: 22, height: 22, borderRadius: 6, border: '2px solid ' + (sel.includes(i.ref) ? 'var(--orange)' : 'var(--line)'), background: sel.includes(i.ref) ? 'var(--orange)' : 'transparent', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 14 }}>{sel.includes(i.ref) ? '✓' : ''}</span>
+                <Txt  s={14} w={800} style={{ flex: 1, minWidth: 0 }}>{i.name}</Txt>
+                <Txt as="span"  s={14} style={{ width: 22, height: 22, borderRadius: 6, border: '2px solid ' + (sel.includes(i.ref) ? 'var(--orange)' : 'var(--line)'), background: sel.includes(i.ref) ? 'var(--orange)' : 'transparent', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{sel.includes(i.ref) ? '✓' : ''}</Txt>
             </button>)}
             {items.length === 0 && <div className="att-sub">{T(lang, 'مفيش نتايج.', 'No results.')}</div>}
         </div>
