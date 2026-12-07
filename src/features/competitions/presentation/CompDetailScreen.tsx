@@ -18,6 +18,7 @@ import type { Kid } from '../../kids/domain/kid';
 import type { Role, Session } from '../../auth/domain/session';
 import { Avatar } from '../../../core/avatars/Avatar';
 import { StatusToast } from '../../../core/ui/StatusToast';
+import { Txt } from '../../../core/ui/Txt';
 
 /** Screen markup for "compDetailScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface CompDetailScreenProps {
@@ -142,17 +143,17 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
         return <div className="att-shell">
             <div>
                 <button type="button" className="att-mini att-mini-ghost" onClick={() => setOpenComp(null)}>‹ {t('compBack', lang)}</button>
-                <div className="att-title" style={{ fontSize: 20, display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                <Txt className="att-title"  s={20} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
                     {dispName}
                     {role === 'admin' && <button type="button" className="att-mini att-mini-ghost" onClick={() => { setCompDraft(dispName); setCompOwnerDraft(c.owner); setCompTypeDraft(c.type || 'individual'); setCompTimerDraft(!!c.timer); setCompEdit(v => !v); }}>{I.pencil}</button>}
-                </div>
+                </Txt>
                 <div className="att-sub">{c.owner ? `${t('compOwnerLbl', lang)}: ${pn(c.owner, lang)} · ` : ''}{t('compSub', lang)}</div>
             </div>
             {/* Rounds (التشغيلة): «بدء من جديد» opens a fresh independent round; old rounds stay preserved and browsable, and only the admin/owner can delete one — from here, with an explicit second tap (his «متأكد من كدا ولا لا»). The active round can never be deleted. */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 {ROUNDS_SERVER && <span className="att-perm" style={{ background: 'var(--cream)' }}>{t('roundLbl', lang)}{num(c.run || 1, lang)}</span>}
                 <span className="att-perm" data-testid="comp-type" style={{ background: 'var(--cream)' }}>{lang === 'ar' ? 'نوع المسابقة: ' : 'Contest type: '}{c.type === 'family' ? (lang === 'ar' ? 'أسر ضد بعض' : 'Families against each other') : (lang === 'ar' ? 'أفراد ضد بعض' : 'Individuals against each other')}</span>
-                {c.type !== 'family' && <span className="att-sub" style={{ fontSize: 12 }}>{lang === 'ar' ? 'اللاعبين ممكن يكونوا من نفس الأسرة أو من أسر مختلفة' : 'Players can be from the same family or different families'}</span>}
+                {c.type !== 'family' && <Txt as="span" className="att-sub"  s={12}>{lang === 'ar' ? 'اللاعبين ممكن يكونوا من نفس الأسرة أو من أسر مختلفة' : 'Players can be from the same family or different families'}</Txt>}
                 {ROUNDS_SERVER && session && (session.role === 'admin' || c.owner === session.username || c.owner === session.name) && <>
                     {!restartArm && <button type="button" className="att-mini att-mini-ghost" onClick={() => { setRestartArm(true); setRoundsInfo(null); setRoundExp(null); setRoundRes(null); }}>{t('compRestartBtn', lang)}</button>}
                     {restartArm && <button type="button" className="att-mini att-mini-red" style={{ whiteSpace: 'normal', lineHeight: 1.5, maxWidth: '100%' }} onClick={async () => {
@@ -188,7 +189,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                     {roundExp === r0 && roundRes && <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 4 }}>
                         <div className="att-sub">{num(roundRes.used, lang)} {t('quizUsedCnt', lang)} · {num(roundRes.answered, lang)} {t('quizAnsCnt', lang)}</div>
                         {roundRes.scores.length === 0 && <div className="att-sub">—</div>}
-                        {roundRes.scores.map((s2, i2) => { const k9 = kids.find(x => x.id === s2.code); return <div key={s2.code} style={{ display: 'flex', gap: 8, fontSize: 13 }}><b>{num(i2 + 1, lang)}.</b><span style={{ flex: 1, ...(k9 ? { cursor: 'pointer' } : {}) }} onClick={k9 ? () => setSelectedKid(k9) : undefined}>{kidOrClsName(s2.code)}</span><b>{num(s2.pts, lang)}</b></div>; })}
+                        {roundRes.scores.map((s2, i2) => { const k9 = kids.find(x => x.id === s2.code); return <Txt key={s2.code}  s={13} style={{ display: 'flex', gap: 8 }}><b>{num(i2 + 1, lang)}.</b><span style={{ flex: 1, ...(k9 ? { cursor: 'pointer' } : {}) }} onClick={k9 ? () => setSelectedKid(k9) : undefined}>{kidOrClsName(s2.code)}</span><b>{num(s2.pts, lang)}</b></Txt>; })}
                     </div>}
                 </div>)}
             </div>}
@@ -219,8 +220,8 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                         <div className="att-sub">{lang === 'ar' ? 'نظام المسابقة' : 'Mode'}: <b>{c.type === 'family' ? (lang === 'ar' ? 'أسر' : 'Families') : (lang === 'ar' ? 'أفراد' : 'Individuals')}</b> · {lang === 'ar' ? 'المشاركين' : 'Participants'}: <b>{num(n, lang)}</b> · {lang === 'ar' ? 'تايمر 20 ثانية' : '20 s timer'}</div>
                         {role === 'admin' && n < 2 && !(c.type !== 'family' && c.subs.length === 0) && <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{lang === 'ar' ? 'لازم اتنين مشاركين على الأقل عشان المسابقة تبدأ.' : 'At least 2 participants are needed.'}</div></div>}
                         {wins.length === 0 ? <div className="att-sub">{lang === 'ar' ? 'لسه مفيش فائز (مفيش نقاط).' : 'No winner yet (no points).'}</div>
-                            : wins.length === 1 ? <div style={{ fontWeight: 800, color: 'var(--orange)' }}>{lang === 'ar' ? `الفائز (${mode}): ` : `Winner (${mode}): `}{wins[0].name[lang]}{c.type !== 'family' ? ' (' + wins[0].id + ')' : ''} · {num(best, lang)} {t('ptsUnit', lang)}</div>
-                            : <div style={{ fontWeight: 800, color: 'var(--orange)' }}>{lang === 'ar' ? `تعادل بين: ` : `Tie between: `}{wins.map(k => k.name[lang] + (c.type !== 'family' ? ' (' + k.id + ')' : '')).join(lang === 'ar' ? '، ' : ', ')} · {num(best, lang)} {t('ptsUnit', lang)}</div>}
+                            : wins.length === 1 ? <Txt  w={800} style={{ color: 'var(--orange)' }}>{lang === 'ar' ? `الفائز (${mode}): ` : `Winner (${mode}): `}{wins[0].name[lang]}{c.type !== 'family' ? ' (' + wins[0].id + ')' : ''} · {num(best, lang)} {t('ptsUnit', lang)}</Txt>
+                            : <Txt  w={800} style={{ color: 'var(--orange)' }}>{lang === 'ar' ? `تعادل بين: ` : `Tie between: `}{wins.map(k => k.name[lang] + (c.type !== 'family' ? ' (' + k.id + ')' : '')).join(lang === 'ar' ? '، ' : ', ')} · {num(best, lang)} {t('ptsUnit', lang)}</Txt>}
                     </div>;
                 })()}
                 <FamTree lang={lang} testid="comp-tree" value={compCls} onChange={setCompCls} fams={(role === 'admin' ? clsList : compVisibleClasses).filter(famComplete as any) as any} allLabel={t('allClasses', lang)} />
@@ -234,18 +235,18 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                     const hasTie = top.some(k => rkOf(k) !== top.indexOf(k) + 1);
                     const seq = (hasTie ? top.map((_, i) => i) : [1, 0, 2]).filter(i => top[i]);
                     return <div style={{ background: 'linear-gradient(180deg,#24385A 0%,#15263F 70%,#101E33 100%)', borderRadius: 20, padding: '18px 8px 0', display: 'flex', alignItems: 'flex-end', gap: 4, position: 'relative', overflow: 'hidden', boxShadow: '0 6px 18px rgba(16,30,51,.35)' }}>
-                        <span style={{ position: 'absolute', top: 8, left: 14, color: 'rgba(255,255,255,.35)', fontSize: 13 }}>✦</span>
-                        <span style={{ position: 'absolute', top: 26, right: 18, color: 'rgba(255,255,255,.25)', fontSize: 10 }}>✦</span>
-                        <span style={{ position: 'absolute', top: 12, left: '46%', color: 'rgba(245,185,33,.5)', fontSize: 11 }}>✦</span>
+                        <Txt as="span"  s={13} style={{ position: 'absolute', top: 8, left: 14, color: 'rgba(255,255,255,.35)' }}>✦</Txt>
+                        <Txt as="span"  s={10} style={{ position: 'absolute', top: 26, right: 18, color: 'rgba(255,255,255,.25)' }}>✦</Txt>
+                        <Txt as="span"  s={11} style={{ position: 'absolute', top: 12, left: '46%', color: 'rgba(245,185,33,.5)' }}>✦</Txt>
                         {seq.map(idx => { const k = top[idx]; const rk = rkOf(k); const m = pod[Math.min(rk, 3) - 1]; return <div key={k.id} data-testid={'pod-' + rk} onClick={() => setCompKidDetail(k.id)} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', cursor: 'pointer', minWidth: 0 }}>
                             {m.crown && <svg width="40" height="26" viewBox="0 0 40 26" style={{ marginBottom: -2, filter: 'drop-shadow(0 2px 6px rgba(245,185,33,.8))' }}><path d="M3 22 L7 7 L14 14 L20 3 L26 14 L33 7 L37 22 Z" fill="#F5B921" stroke="#B8860B" strokeWidth="1.5" strokeLinejoin="round" /><rect x="3" y="22" width="34" height="3.5" rx="1.7" fill="#F5B921" stroke="#B8860B" /><circle cx="7" cy="5.5" r="2" fill="#FFE9A8" /><circle cx="20" cy="2" r="2.2" fill="#FFE9A8" /><circle cx="33" cy="5.5" r="2" fill="#FFE9A8" /></svg>}
                             <Avatar name={k.name[lang]} role="kid" stage={String(((clsOf(k.cls) as any) || {}).stage || '')} sex={(k as any).sex || ""} seed={k.id} chosen={(k as any).avatar} px={m.av} color={clsOf(k.cls).color} style={{ margin: 0, border: '3px solid ' + m.medal, boxShadow: '0 0 0 2px rgba(255,255,255,.18), 0 0 16px 2px ' + m.medal + '99' }} />
-                            <div style={{ width: 26, height: 26, borderRadius: '50%', background: 'linear-gradient(180deg,' + m.medal + ',' + m.deep + ')', color: '#fff', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, marginTop: -13, border: '2px solid #fff', position: 'relative', zIndex: 1, boxShadow: '0 2px 5px rgba(0,0,0,.35)' }}>{num(rk, lang)}</div>
-                            <div style={{ fontWeight: 800, fontSize: 12.5, color: '#fff', marginTop: 4, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{k.name[lang]} <span style={{ fontWeight: 600, fontSize: 10, opacity: .75 }}>{c.type !== 'family' ? '· ' + k.id : ''}</span></div>
-                        <div style={{ fontSize: 9.5, color: 'rgba(255,255,255,.72)', textAlign: 'center', lineHeight: 1.3, maxWidth: '100%' }}>{kidWho(k, lang)}</div>
-                            <div style={{ fontWeight: 800, fontSize: 13.5, color: m.medal }}>{num(ptsOf(c.id, k.id), lang)} <span style={{ fontSize: 10, fontWeight: 600 }}>{t('ptsUnit', lang)}</span></div>
-                            <div style={{ fontSize: 10.5, fontWeight: 700, color: m.medal, opacity: .85 }}>{m.lbl}</div>
-                            {c.type !== 'family' && !profileIds.has(k.id) && <div style={{ fontSize: 10.5, color: '#FF8A80', fontWeight: 700 }}>{t('compMissingKid', lang)}</div>}
+                            <Txt  s={14} w={800} style={{ width: 26, height: 26, borderRadius: '50%', background: 'linear-gradient(180deg,' + m.medal + ',' + m.deep + ')', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: -13, border: '2px solid #fff', position: 'relative', zIndex: 1, boxShadow: '0 2px 5px rgba(0,0,0,.35)' }}>{num(rk, lang)}</Txt>
+                            <Txt  s={12.5} w={800} style={{ color: '#fff', marginTop: 4, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{k.name[lang]} <Txt as="span"  s={10} w={600} style={{ opacity: .75 }}>{c.type !== 'family' ? '· ' + k.id : ''}</Txt></Txt>
+                        <Txt  s={9.5} style={{ color: 'rgba(255,255,255,.72)', textAlign: 'center', lineHeight: 1.3, maxWidth: '100%' }}>{kidWho(k, lang)}</Txt>
+                            <Txt  s={13.5} w={800} style={{ color: m.medal }}>{num(ptsOf(c.id, k.id), lang)} <Txt as="span"  s={10} w={600}>{t('ptsUnit', lang)}</Txt></Txt>
+                            <Txt  s={10.5} w={700} style={{ color: m.medal, opacity: .85 }}>{m.lbl}</Txt>
+                            {c.type !== 'family' && !profileIds.has(k.id) && <Txt  s={10.5} w={700} style={{ color: '#FF8A80' }}>{t('compMissingKid', lang)}</Txt>}
                             <div style={{ width: '86%', height: m.ped, marginTop: 6, borderRadius: '10px 10px 0 0', background: 'linear-gradient(180deg,' + m.medal + '59,' + m.medal + '1A)', border: '1px solid ' + m.medal + '66', borderBottom: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                 <span style={{ fontSize: m.crown ? 26 : 20, fontWeight: 800, color: 'rgba(255,255,255,.9)', textShadow: '0 1px 3px rgba(0,0,0,.4)' }}>{num(rk, lang)}</span>
                             </div>
@@ -253,15 +254,15 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                     </div>;
                 })()}
                 {rest.map((k, i) => <div className="att-kid" key={k.id} onClick={() => setCompKidDetail(k.id)} style={{ cursor: 'pointer' }}>
-                    <div style={{ width: 26, textAlign: 'center', fontWeight: 800, color: 'var(--muted)', fontSize: 13 }}>{num(rkOf(k), lang)}</div>
+                    <Txt  s={13} w={800} style={{ width: 26, textAlign: 'center', color: 'var(--muted)' }}>{num(rkOf(k), lang)}</Txt>
                     <Avatar name={k.name[lang]} role="kid" stage={String(((clsOf(k.cls) as any) || {}).stage || '')} sex={(k as any).sex} seed={k.id} chosen={(k as any).avatar} px={36} color={clsOf(k.cls).color} />
                     <div className="att-kidname">
-                        <div style={{ fontWeight: 700, fontSize: 13.5 }}>{k.name[lang]}</div>
+                        <Txt  s={13.5} w={700}>{k.name[lang]}</Txt>
                         <div className="att-kidclass" style={{ whiteSpace: 'normal' }}><span className="att-dot" style={{ background: clsOf(k.cls).color, width: 7, height: 7 }} />{kidWho(k, lang)}</div>
                         {c.type === 'family' && famMembers(k.id) && <div className="att-kidclass" style={{ whiteSpace: 'normal' }}>{famMembers(k.id)}</div>}
                         {c.type !== 'family' && !profileIds.has(k.id) && <div className="att-kidclass" style={{ color: 'var(--red)' }}>{t('compMissingKid', lang)}</div>}
                     </div>
-                    <div style={{ fontWeight: 800, color: 'var(--navy)', fontSize: 14 }}>{num(ptsOf(c.id, k.id), lang)}</div>
+                    <Txt  s={14} w={800} style={{ color: 'var(--navy)' }}>{num(ptsOf(c.id, k.id), lang)}</Txt>
                 </div>)}
                 {compKidDetail && c.type !== 'family' && (() => {
                     const dk = compKids(c).find(x => x.id === compKidDetail);
@@ -273,7 +274,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                         .map(p => ({ rnd: Number(p[1]), qid: p[2] }))
                         .sort((a, b) => a.rnd - b.rnd);
                     return <Sheet onClose={() => setCompKidDetail(null)}>
-                        <div className="att-title" style={{ fontSize: 18 }}>{dk.name[lang]}</div>
+                        <Txt className="att-title"  s={18}>{dk.name[lang]}</Txt>
                         <div className="att-sub">{num(ptsOf(c.id, dk.id), lang)} {t('ptsUnit', lang)} · {num(answered.length, lang)} {t('compAnsN', lang)}</div>
                         {answered.length === 0 && <div className="att-sub">{t('compAnsNone', lang)}</div>}
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 320, overflowY: 'auto' }}>
@@ -283,7 +284,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                                     <span className="att-perm" style={{ background: 'var(--cream)' }}>{t('qRound', lang)} {num(a.rnd, lang)}</span>
                                     <span className="att-perm" style={{ background: 'var(--green-bg)', color: 'var(--green)' }}>+{num(q ? (q.pts || 5) : 5, lang)} {t('ptsUnit', lang)}</span>
                                 </div>
-                                <div style={{ fontWeight: 700, fontSize: 13.5 }}>{q ? q.q : a.qid}</div>
+                                <Txt  s={13.5} w={700}>{q ? q.q : a.qid}</Txt>
                             </div>; })}
                         </div>
                         <button type="button" className="att-btn att-btn-navy" onClick={() => setCompKidDetail(null)}>{t('back', lang)}</button>
@@ -320,7 +321,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                             else { setSubDraft(null); setSubSaveErr(''); }
                         };
                         return <div data-testid="scope" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                            <div className="att-sub" style={{ fontWeight: 700 }}>{lang === 'ar' ? 'اختار المشتركين، وبعدين دوس حفظ مرة واحدة.' : 'Choose participants, then save once.'}</div>
+                            <Txt className="att-sub"  w={700}>{lang === 'ar' ? 'اختار المشتركين، وبعدين دوس حفظ مرة واحدة.' : 'Choose participants, then save once.'}</Txt>
                             {c.type !== 'family' && <div className="att-chips" style={{ flexWrap: 'wrap' }}>
                                 {scopeFams.filter(famComplete as any).map(f => { const fk = kids.filter(k => k.cls === f.id); const on = fk.length > 0 && fk.every(k => cur.includes(k.id)); return <button key={f.id} type="button" className={on ? 'att-chip on' : 'att-chip'} onClick={() => { setSubSaveErr(''); setSubDraft(on ? cur.filter(x => !fk.some(k => k.id === x)) : Array.from(new Set([...cur, ...fk.map(k => k.id)]))); }}>{f.name[lang]}</button>; })}
                             </div>}
@@ -337,14 +338,14 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                             </div>
                         </div>;
                     })()}
-                    <div className="att-sub" style={{ fontWeight: 700 }}>{lang === 'ar' ? 'النقاط' : 'Points'}</div>
+                    <Txt className="att-sub"  w={700}>{lang === 'ar' ? 'النقاط' : 'Points'}</Txt>
                     {c.subs.length === 0 && <div className="att-sub">{t('compNoSubs', lang)}</div>}
                     {compKids(c).map(k => <div key={k.id} className="att-rowline">
                         <Avatar name={k.name[lang]} role="kid" stage={String(((clsOf(k.cls) as any) || {}).stage || '')} sex={(k as any).sex || ""} seed={k.id} chosen={(k as any).avatar} px={30} color={clsOf(k.cls).color} />
-                        <div style={{ flex: 1, fontSize: 13, fontWeight: 600 }}>{k.name[lang]}{c.type === 'family' && famMembers(k.id) ? <div className="att-sub" style={{ fontWeight: 500, fontSize: 11.5 }}>{famMembers(k.id)}</div> : null}</div>
+                        <Txt  s={13} w={600} style={{ flex: 1 }}>{k.name[lang]}{c.type === 'family' && famMembers(k.id) ? <div className="att-sub" style={{ fontWeight: 500, fontSize: 11.5 }}>{famMembers(k.id)}</div> : null}</Txt>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                             {!(c.id === 'main' && c.type === 'family') && <button type="button" className="att-mini att-mini-ghost" onClick={() => bumpComp(c.id, k.id, -5)}>-5</button>}
-                            <strong style={{ fontSize: 13, minWidth: 26, textAlign: 'center' }}>{num(ptsOf(c.id, k.id), lang)}</strong>
+                            <Txt as="strong"  s={13} style={{ minWidth: 26, textAlign: 'center' }}>{num(ptsOf(c.id, k.id), lang)}</Txt>
                             {!(c.id === 'main' && c.type === 'family') && <button type="button" className="att-mini att-mini-ghost" onClick={() => bumpComp(c.id, k.id, 5)}>+5</button>}
                         </div>
                     </div>)}
@@ -363,12 +364,12 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                         <span className="att-perm">{qCatLbl(q.cat, lang)}</span>
                         <span className="att-perm" style={{ background: 'var(--cream)' }}>{t('qRound', lang)} {num(q.round || 0, lang)}</span>
                         <span className="att-perm" style={{ background: 'var(--cream)' }}>{num(q.pts || 5, lang)} {t('ptsUnit', lang)}</span>
-                        <span className="att-perm" style={{ background: 'var(--cream)', color: ['var(--green)', 'var(--orange)', 'var(--red)'][(q.diff || 1) - 1], fontWeight: 800 }}>{[t('diffEasy', lang), t('diffMed', lang), t('diffHard', lang)][(q.diff || 1) - 1]}</span>
+                        <Txt as="span" className="att-perm"  w={800} style={{ background: 'var(--cream)', color: ['var(--green)', 'var(--orange)', 'var(--red)'][(q.diff || 1) - 1] }}>{[t('diffEasy', lang), t('diffMed', lang), t('diffHard', lang)][(q.diff || 1) - 1]}</Txt>
                         <span style={{ flex: 1 }} />
                         {role === 'admin' && <button type="button" className="att-mini att-mini-ghost" onClick={() => setQForm({ id: q.id, cat: q.cat, q: q.q, choices: [...q.choices], answer: q.answer, round: q.round || 1, pts: q.pts || 5, diff: q.diff || 1 })}>{I.pencil}</button>}
                         {role === 'admin' && <button type="button" className="att-mini att-mini-red" onClick={() => setConfirmDel({ kind: 'question', id: q.id, name: q.q })}>{I.trash}</button>}
                     </div>
-                    <div style={{ fontWeight: 700, fontSize: 13.5, lineHeight: 1.7 }}>{q.q}</div>
+                    <Txt  s={13.5} w={700} style={{ lineHeight: 1.7 }}>{q.q}</Txt>
                     {q.choices.map((ch, ci) => ch && <div key={ci} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, padding: '5px 10px', borderRadius: 9, background: ci === q.answer ? 'var(--green-bg)' : 'var(--cream)', border: '1px solid ' + (ci === q.answer ? 'var(--green)' : 'var(--line)'), color: ci === q.answer ? 'var(--green)' : 'var(--title)', fontWeight: ci === q.answer ? 800 : 600 }}>
                         {ci === q.answer && <span style={{ display: 'inline-flex' }}>{I.check}</span>}{ch}
                     </div>)}
@@ -383,7 +384,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                             <button type="button" aria-label={t('qAnswer', lang)} title={t('qAnswer', lang)} onClick={() => setQForm({ ...qForm, answer: ci })} style={{ width: 42, height: 42, borderRadius: '50%', flexShrink: 0, cursor: 'pointer', border: '2px solid ' + (qForm.answer === ci ? 'var(--green)' : 'var(--line)'), background: qForm.answer === ci ? 'var(--green-bg)' : '#fff', color: qForm.answer === ci ? 'var(--green)' : 'var(--muted)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{I.check}</button>
                         </div>
                     </div>)}
-                    <div className="att-sub" style={{ fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ color: 'var(--green)', display: 'inline-flex', flexShrink: 0 }}>{I.check}</span>{t('qShuffleHint', lang)}</div>
+                    <Txt className="att-sub"  s={12} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ color: 'var(--green)', display: 'inline-flex', flexShrink: 0 }}>{I.check}</span>{t('qShuffleHint', lang)}</Txt>
                     <div className="att-field" style={{ margin: 0 }}><label>{t('qPtsField', lang)}</label><input inputMode="numeric" value={num(qForm.pts, lang)} onChange={e => { const v = e.target.value.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, ''); setQForm({ ...qForm, pts: Math.max(1, Math.min(1000, parseInt(v || '5', 10) || 5)) }); }} /></div>
                     <div className="att-field" style={{ margin: 0 }}><label>{t('qDiffField', lang)}</label>
                         <div style={{ display: 'flex', gap: 6 }}>{[1, 2, 3].map(dd => <button key={dd} type="button" className={qForm.diff === dd ? 'att-chip on' : 'att-chip'} onClick={() => setQForm({ ...qForm, diff: dd, pts: [2, 6, 10][dd - 1] })}>{[t('diffEasy', lang), t('diffMed', lang), t('diffHard', lang)][dd - 1]}</button>)}</div>
@@ -395,7 +396,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                 </div>}
                 {qcatMgmt && <Sheet onClose={() => setQcatMgmt(false)}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                        <div className="att-title" style={{ fontSize: 18 }}>{t('qCatsManage', lang)}</div>
+                        <Txt className="att-title"  s={18}>{t('qCatsManage', lang)}</Txt>
                         <div style={{ display: 'flex', gap: 8 }}>
                             <div {...rbF('qc.name')} style={{ flex: 1, margin: 0 }}><input placeholder={t('qCatAddPh', lang)} value={qcatNew} onChange={e => setQcatNew(e.target.value)} /></div>
                             <button type="button" className="att-btn att-btn-orange" style={{ width: 'auto', padding: '0 16px' }} disabled={qcatBusy} onClick={() => { if (!reqCheck([['qc.name', 'اسم التصنيف', 'Category name', !!qcatNew.trim()]], lang)) return; askConfirm('add', qcatAdd, qcatNew.trim() ? (lang === 'ar' ? `هتضيف تصنيف الأسئلة «${qcatNew.trim()}». متأكد؟` : `Add the question category '${qcatNew.trim()}'?`) : null); }}>+ {t('coinsAddB', lang)}</button>
@@ -409,7 +410,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                                         <button type="button" className="att-mini" disabled={qcatBusy} onClick={() => qcatRename(qc)}>{I.check}</button>
                                         <button type="button" className="att-mini att-mini-ghost" onClick={() => setQcatEditName(null)}>✕</button>
                                     </> : <>
-                                        <span style={{ flex: 1, fontWeight: 700, fontSize: 13.5 }}>{qc}</span>
+                                        <Txt as="span"  s={13.5} w={700} style={{ flex: 1 }}>{qc}</Txt>
                                         {n > 0 && <span className="att-perm" style={{ background: 'var(--cream)' }}>{num(n, lang)} {t('qCatQsN', lang)}</span>}
                                         <button type="button" className="att-mini att-mini-ghost" onClick={() => { setQcatEditName(qc); setQcatDraft(qc); }}>{I.pencil}</button>
                                         <button type="button" className="att-mini att-mini-red" onClick={() => setConfirmDel({ kind: 'qcat', id: qc, name: qc, count: n, mode: n > 0 ? 'move' : '', moveTo: '' })}>{I.trash}</button>
@@ -488,9 +489,9 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                     <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, borderColor: 'var(--orange)' }}>
                         <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>{(lang === 'ar' ? ['الفئة', 'المستوى', 'السؤال', 'مين جاوب'] : ['Category', 'Level', 'Question', 'Who answered']).map((lb, n0) => <div key={n0} style={{ flex: 1, textAlign: 'center' }}><div style={{ height: 6, borderRadius: 4, background: n0 + 1 <= stepNo ? 'var(--orange)' : 'var(--line)' }} /><div style={{ fontSize: 11, fontWeight: n0 + 1 === stepNo ? 800 : 600, color: n0 + 1 === stepNo ? 'var(--title)' : 'var(--muted)', marginTop: 4 }}>{num(n0 + 1, lang)} {lb}</div></div>)}</div>
                         {noQsAtAll
-                            ? <div style={{ fontWeight: 800, fontSize: 14.5, lineHeight: 1.7 }}>{lang === 'ar' ? (role === 'admin' ? 'لسه مفيش أسئلة. ضيف أسئلة من «بنك الأسئلة».' : 'لسه مفيش أسئلة. اطلب من المسؤول يضيفها.') : 'No questions yet. Ask the admin to add some.'}</div>
-                            : <><div style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>{lang === 'ar' ? `الخطوة ${num(stepNo, lang)} من 4` : `Step ${stepNo} of 4`}</div>
-                            <div style={{ fontWeight: 800, fontSize: 15, lineHeight: 1.7 }}>{lang === 'ar' ? guideAr : guideEn}</div></>}
+                            ? <Txt  s={14.5} w={800} style={{ lineHeight: 1.7 }}>{lang === 'ar' ? (role === 'admin' ? 'لسه مفيش أسئلة. ضيف أسئلة من «بنك الأسئلة».' : 'لسه مفيش أسئلة. اطلب من المسؤول يضيفها.') : 'No questions yet. Ask the admin to add some.'}</Txt>
+                            : <><Txt  s={12} w={700} style={{ color: 'var(--muted)' }}>{lang === 'ar' ? `الخطوة ${num(stepNo, lang)} من 4` : `Step ${stepNo} of 4`}</Txt>
+                            <Txt  s={15} w={800} style={{ lineHeight: 1.7 }}>{lang === 'ar' ? guideAr : guideEn}</Txt></>}
                     </div>
                     <div>
                         <div className="att-mini" style={{ marginBottom: 4 }}>{t('quizPickRound', lang)}</div>
@@ -500,7 +501,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                         <div className="att-mini" style={{ marginBottom: 4 }}>{t('quizPickDiff', lang)}</div>
                         <div className="att-chips" style={{ flexWrap: 'wrap' }}>{diffCounts.map(dc => <button key={dc.d} type="button" disabled={dc.left === 0} className="att-chip" style={{ borderColor: diffCols[dc.d - 1], color: diffCols[dc.d - 1], fontWeight: 800, opacity: dc.left === 0 ? 0.4 : 1 }} onClick={() => pickDiff(dc.d)}>{diffLbls[dc.d - 1]}</button>)}</div>
                         {diffCounts.every(dc => dc.total === 0) && <div className="att-sub">{t('quizNoQs', lang)}</div>}
-                        {quizBusy && <div className="att-sub" style={{ fontWeight: 700, marginTop: 6 }}>{lang === 'ar' ? 'جاري تحميل السؤال…' : 'Loading the question…'}</div>}
+                        {quizBusy && <Txt className="att-sub"  w={700} style={{ marginTop: 6 }}>{lang === 'ar' ? 'جاري تحميل السؤال…' : 'Loading the question…'}</Txt>}
                     </div>}
                     {quizCat && quizDiff > 0 && !q && <div className="att-card"><div className="att-sub">{t('quizExhausted', lang)}</div>
                         <button type="button" className="att-mini" style={{ marginTop: 8 }} onClick={() => { setQuizDiff(0); setQuizQueue([]); setQuizCur(null); setQuizShown(0); setQuizTotal(0); }}>{t('quizPickOther', lang)}</button>
@@ -520,8 +521,8 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                                         <circle cx="32" cy="32" r={R} fill="none" stroke={col} strokeWidth="6" strokeLinecap="round" strokeDasharray={CIRC} strokeDashoffset={CIRC * (1 - frac)} style={{ transition: 'stroke-dashoffset 0.25s linear, stroke 0.3s' }} />
                                     </svg>
                                     <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: col, lineHeight: 1 }}>
-                                        <div style={{ fontSize: 24, fontWeight: 900, fontVariantNumeric: 'tabular-nums', transition: 'color 0.3s' }}>{num(quizLeft, lang)}</div>
-                                        <div style={{ fontSize: 10, fontWeight: 800, opacity: .75, marginTop: 2 }}>{lang === 'ar' ? 'ثانية' : 'sec'}</div>
+                                        <Txt  s={24} w={900} style={{ fontVariantNumeric: 'tabular-nums', transition: 'color 0.3s' }}>{num(quizLeft, lang)}</Txt>
+                                        <Txt  s={10} w={800} style={{ opacity: .75, marginTop: 2 }}>{lang === 'ar' ? 'ثانية' : 'sec'}</Txt>
                                     </div>
                                 </div>
                             </div>;
@@ -530,10 +531,10 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                             <span className="att-perm">{qCatLbl(q.cat, lang)}</span>
                             <span className="att-perm" style={{ background: 'var(--cream)' }}>{t('qRound', lang)} {num(q.round || 0, lang)}</span>
                             <span className="att-perm" style={{ background: 'var(--cream)' }}>{num(q.pts || 5, lang)} {t('ptsUnit', lang)}</span>
-                            <span className="att-perm" style={{ background: 'var(--cream)', color: diffCols[(q.diff || 1) - 1], fontWeight: 800 }}>{diffLbls[(q.diff || 1) - 1]}</span>
+                            <Txt as="span" className="att-perm"  w={800} style={{ background: 'var(--cream)', color: diffCols[(q.diff || 1) - 1] }}>{diffLbls[(q.diff || 1) - 1]}</Txt>
                             <span className="att-perm" style={{ background: 'var(--cream)' }}>{num(quizShown, lang)}/{num(quizTotal, lang)}</span>
                         </div>
-                        <div style={{ fontWeight: 800, fontSize: 17, lineHeight: 1.7 }}>{q.q}</div>
+                        <Txt  s={17} w={800} style={{ lineHeight: 1.7 }}>{q.q}</Txt>
                         {q.choices.map((ch, ci) => ch && <div key={ci} style={{ padding: '10px 12px', borderRadius: 12, fontSize: 14, fontWeight: quizRevealed && ci === q.answer ? 800 : 600, background: quizRevealed ? (ci === q.answer ? 'var(--p-off-bg)' : 'var(--cream)') : 'var(--surface)', border: '1.5px solid ' + (quizRevealed && ci === q.answer ? 'var(--green)' : 'var(--line)'), color: quizRevealed && ci === q.answer ? 'var(--green)' : 'var(--title)', display: 'flex', alignItems: 'center', gap: 8 }}>
                             <span className="att-perm" style={{ minWidth: 26, textAlign: 'center' }}>{num(ci + 1, lang)}</span>{ch}
                         </div>)}
@@ -544,12 +545,12 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                             // quizReveal call was a wasted blocking round trip per question.
                         }}>{t('quizReveal', lang)}</button>}
                         {quizFailed && <>
-                            <div className="att-banner" style={{ background: 'var(--a-off-bg)', borderColor: 'var(--red)' }}>{I.warn}<div style={{ flex: 1, fontWeight: 700 }}>{t('quizTimeUp', lang)}</div></div>
+                            <div className="att-banner" style={{ background: 'var(--a-off-bg)', borderColor: 'var(--red)' }}>{I.warn}<Txt  w={700} style={{ flex: 1 }}>{t('quizTimeUp', lang)}</Txt></div>
                             <button type="button" className="att-btn att-btn-ghost" disabled={quizBusy} style={quizBusy ? { opacity: 0.5 } : {}} onClick={goNext}>{t('quizNext', lang)}</button>
                         </>}
                         {quizRevealed && !quizFailed && <>
-                            <div className="att-banner" style={{ background: 'var(--p-off-bg)', borderColor: 'var(--green)', color: 'var(--green)' }}><div style={{ flex: 1, fontWeight: 800 }}>{lang === 'ar' ? 'الإجابة الصح: ' : 'Correct answer: '}{q.choices[q.answer]}</div></div>
-                            <div className="att-sub" style={{ fontWeight: 700 }}>{t('quizWhoCorrect', lang)}</div>
+                            <div className="att-banner" style={{ background: 'var(--p-off-bg)', borderColor: 'var(--green)', color: 'var(--green)' }}><Txt  w={800} style={{ flex: 1 }}>{lang === 'ar' ? 'الإجابة الصح: ' : 'Correct answer: '}{q.choices[q.answer]}</Txt></div>
+                            <Txt className="att-sub"  w={700}>{t('quizWhoCorrect', lang)}</Txt>
                             {(() => {
                                 const qKey = c.id + '|' + compRun0 + '|' + (q.round || 0) + '|' + q.id;
                                 const pendIds = Object.keys(quizPend).filter(k0 => k0.indexOf(qKey + '|') === 0).map(k0 => quizPend[k0]);
@@ -590,7 +591,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                                 const msgSave = lang === 'ar' ? `هتتسجل الإجابة الصح لـ ${num(pendIds.length, lang)} (+${num(qPts, lang)} نقطة لكل واحد) وتروح للسؤال اللي بعده. متأكد؟` : `Save the right answer for ${pendIds.length} (+${qPts} pts each) and go to the next question. Sure?`;
                                 const msgSkip = lang === 'ar' ? 'محدش جاوب السؤال ده؟ هيتقفل ومش هيرجع تاني. متأكد؟' : 'Nobody answered? This question will be closed and will not come back. Sure?';
                                 return <>
-                                    {compKids(c).length === 0 && <div className="att-sub" style={{ fontWeight: 700 }}>{lang === 'ar' ? 'مفيش مشتركين من أسرتك هنا.' : 'No participants from your family here.'}</div>}
+                                    {compKids(c).length === 0 && <Txt className="att-sub"  w={700}>{lang === 'ar' ? 'مفيش مشتركين من أسرتك هنا.' : 'No participants from your family here.'}</Txt>}
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                                         {compKids(c).map(k => { const aKey = qKey + '|' + k.id; const won = !!quizAwards[aKey]; const sel = !!quizPend[aKey]; return <button key={k.id} type="button" disabled={won || quizBusy} className={won ? 'att-pick saved' : sel ? 'att-pick on' : 'att-pick'} onClick={() => { setQuizSaveErr(''); setQuizPend(m => { const n = { ...m }; if (n[aKey]) delete n[aKey]; else n[aKey] = k.id; return n; }); }}>
                                             <span className="att-pick-box">{won || sel ? '✓' : ''}</span>
@@ -598,7 +599,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                                             <span className="att-pick-tag">{won ? (lang === 'ar' ? 'اتحفظ' : 'saved') : sel ? (lang === 'ar' ? 'اتحدد' : 'selected') : ''}</span>
                                         </button>; })}
                                     </div>
-                                    {pendIds.length > 0 && <div className="att-sub" style={{ fontWeight: 700 }}>{lang === 'ar' ? `اتحدد ${num(pendIds.length, lang)}، لسه ما اتحفظوش` : `${pendIds.length} selected, not saved yet`}</div>}
+                                    {pendIds.length > 0 && <Txt className="att-sub"  w={700}>{lang === 'ar' ? `اتحدد ${num(pendIds.length, lang)}، لسه ما اتحفظوش` : `${pendIds.length} selected, not saved yet`}</Txt>}
                                     <StatusToast msg={quizSaveErr} kind="err" lang={lang} />
                                     <button type="button" className="att-btn att-btn-orange" disabled={quizBusy} style={quizBusy ? { opacity: 0.5 } : {}} onClick={() => askConfirm('save', () => saveAnswers(pendIds), pendIds.length ? msgSave : msgSkip)}>{pendIds.length ? (lang === 'ar' ? `حفظ (${num(pendIds.length, lang)}) والسؤال اللي بعده` : `Save (${pendIds.length}) and next question`) : (lang === 'ar' ? 'السؤال اللي بعده' : 'Next question')}</button>
                                     {pendIds.length > 0 && <button type="button" className="att-btn att-btn-ghost" disabled={quizBusy} onClick={() => askConfirm('save', () => { setQuizPend(m => { const n = { ...m }; Object.keys(n).forEach(k0 => { if (k0.indexOf(qKey + '|') === 0) delete n[k0]; }); return n; }); goNext(); }, msgSkip)}>{lang === 'ar' ? 'محدش جاوب' : 'Nobody answered'}</button>}
