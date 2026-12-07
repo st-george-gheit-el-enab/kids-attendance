@@ -2,6 +2,7 @@ import * as React from 'react';
 import { I } from '../../../core/i18n/icons';
 import { PdfView } from './PdfView';
 import { LessonsFilter } from './LessonsFilter';
+import { UsersFilters } from '../../staff/presentation/UsersFilters';
 import { Sheet } from '../../../core/ui/Sheet';
 import { fmtT } from '../../schedule/presentation/Schedule';
 import { LoadingState } from '../../../core/ui/LoadingState';
@@ -112,6 +113,12 @@ export function LessonsScreen(p: LessonsScreenProps) {
     const [fStage, setFStage] = React.useState('');
     const [fGnd, setFGnd] = React.useState('');
     const [fFam, setFFam] = React.useState('');
+    // The teacher list's own filter: a name search plus the same three compact dropdowns المستخدمين
+    // uses, in the same order, and one tap for «ناقص تحضير».
+    const [ovQ, setOvQ] = React.useState('');
+    const [ovStages, setOvStages] = React.useState<string[]>([]);
+    const [ovRoles, setOvRoles] = React.useState<string[]>([]);
+    const [ovFams, setOvFams] = React.useState<string[]>([]);
     const fams = (myFams && myFams.length)
         ? myFams.map(f => ({ id: f.id, label: f.name, stage: f.stage || '', sex: f.sex || '' }))
         : clsList.filter(c => !!(c as any).stage).map(c => ({ id: c.id, label: c.name[lang], stage: String(c.stage || ''), sex: String((c as any).sex || '') }));
@@ -444,7 +451,17 @@ export function LessonsScreen(p: LessonsScreenProps) {
         }
 
         const sorted = scoped.slice().sort((a, b) => cover(a).n - cover(b).n || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-        const behind = sorted.filter(t => cover(t).n < 4).length;
+        const q = ovQ.trim().toLowerCase();
+        const shown = sorted.filter(t => {
+            if (q && t.name.toLowerCase().indexOf(q) === -1 && String(t.id).toLowerCase().indexOf(q) === -1) return false;
+            if (ovStages.length && ovStages.indexOf(t.stage) === -1) return false;
+            if (ovFams.length && ovFams.indexOf(t.fam) === -1) return false;
+            if (ovRoles.length && !(ovRoles.indexOf('behind') !== -1 && cover(t).n < 4)) return false;
+            return true;
+        });
+        const behind = shown.filter(t => cover(t).n < 4).length;
+        const stageOpts: { id: string; label: string }[] = [];
+        (clsList || []).forEach(c => { const st = String((c as any).stage || ''); if (st && !stageOpts.some(x => x.id === st)) stageOpts.push({ id: st, label: st }); });
         return <div className="att-shell">
             <Bar lang={lang} title={ar ? 'متابعة الدروس' : 'Lesson oversight'} sub={ar ? 'الأساتذة والأربع أسابيع الجاية' : 'Teachers and the next four weeks'} onBack={onBack} />
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -454,16 +471,32 @@ export function LessonsScreen(p: LessonsScreenProps) {
             <div style={{ display: 'flex', gap: 10, margin: '10px 0' }}>
                 <div className="att-card" style={{ flex: 1, margin: 0 }}>
                     <div className="att-sub" style={{ margin: 0 }}>{ar ? 'أساتذة' : 'Teachers'}</div>
-                    <div style={{ fontWeight: 800, fontSize: 19 }}>{scoped.length}</div>
+                    <div style={{ fontWeight: 800, fontSize: 19 }}>{shown.length}</div>
                 </div>
                 <div className="att-card" style={{ flex: 1, margin: 0 }}>
                     <div className="att-sub" style={{ margin: 0 }}>{ar ? 'ناقص تحضير' : 'Behind'}</div>
                     <div style={{ fontWeight: 800, fontSize: 19 }}>{behind}</div>
                 </div>
             </div>
-            {ovRows === null && sorted.length > 0 && <div className="att-sub" style={{ margin: '0 0 8px' }}>{ar ? 'بيجيب الأسابيع…' : 'Loading the weeks…'}</div>}
-            {ovRows !== null && sorted.length === 0 && <div className="att-card">{ar ? 'مفيش أساتذة في نطاقك.' : 'No teachers in your scope.'}</div>}
-            {sorted.map(t => {
+            <div className="att-field" style={{ margin: '0 0 8px' }}>
+                <input data-testid="teachers-search" value={ovQ} onChange={e => setOvQ(e.target.value)} dir={ar ? 'rtl' : 'ltr'}
+                    placeholder={ar ? 'دوّر باسم الأستاذ' : 'Search by name'} aria-label={ar ? 'دوّر باسم الأستاذ' : 'Search by name'} />
+            </div>
+            <UsersFilters lang={lang}
+                stages={stageOpts}
+                fams={fams.map(f => ({ id: f.id, label: f.label }))}
+                roleItems={[{ id: 'behind', label: ar ? 'ناقص تحضير' : 'Behind' }]}
+                selStages={ovStages} setSelStages={setOvStages}
+                selRoles={ovRoles} setSelRoles={setOvRoles}
+                selFams={ovFams} setSelFams={setOvFams}
+                roleLabel={id => (id === 'behind' ? (ar ? 'ناقص تحضير' : 'Behind') : id)}
+                labels={{ role: ar ? 'التحضير' : 'Preparation' }}
+                allLabels={{ role: ar ? 'كل الأساتذة' : 'All teachers' }}
+                quick={[{ id: 'behind', label: ar ? 'ناقص تحضير' : 'Behind' }]} />
+            {ovRows === null && shown.length > 0 && <div className="att-sub" style={{ margin: '0 0 8px' }}>{ar ? 'بيجيب الأسابيع…' : 'Loading the weeks…'}</div>}
+            {ovRows !== null && scoped.length === 0 && <div className="att-card">{ar ? 'مفيش أساتذة في نطاقك.' : 'No teachers in your scope.'}</div>}
+            {scoped.length > 0 && shown.length === 0 && <div className="att-card">{ar ? 'مفيش أستاذ مطابق للفلتر.' : 'No teacher matches this filter.'}</div>}
+            {shown.map(t => {
                 const c = cover(t).n;
                 return <div key={t.id} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, ...(c >= 4 ? { borderColor: 'var(--green)' } : {}) }}>
                     <div style={{ flex: 1, minWidth: 0 }}>

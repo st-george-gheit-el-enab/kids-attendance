@@ -5,15 +5,14 @@ type Item = { id: string; label: string; count?: number };
 type GroupKey = 'stage' | 'role' | 'fam';
 
 /** One filter group: a button that opens a checkbox list. Multi-select, no page reload. */
-function Group({ testid, open, setOpen, items, sel, lang, btnRef }: {
+function Group({ testid, open, setOpen, items, sel, lang, btnRef, empty }: {
     testid: string; open: boolean; setOpen: (v: boolean) => void;
     items: Item[]; sel: string[]; lang: 'ar' | 'en';
     btnRef: React.RefObject<HTMLButtonElement | null>;
+    empty: string;
 }) {
     const ar = lang === 'ar';
-    const emptyLabel = testid === 'f-stage' ? (ar ? 'كل المراحل' : 'All stages')
-        : testid === 'f-role' ? (ar ? 'كل الأدوار' : 'All roles')
-            : (ar ? 'كل الأسر' : 'All families');
+    const emptyLabel = empty;
     const first = items.find(i => i.id === sel[0]);
     const summary = sel.length === 0 ? emptyLabel
         : sel.length === 1 ? (first || { label: sel[0] }).label
@@ -28,7 +27,7 @@ function Group({ testid, open, setOpen, items, sel, lang, btnRef }: {
     </div>;
 }
 
-export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelStages, selRoles, setSelRoles, selFams, setSelFams, roleLabel }: {
+export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelStages, selRoles, setSelRoles, selFams, setSelFams, roleLabel, labels, allLabels, quick }: {
     lang: 'ar' | 'en';
     stages: { id: string; label: string }[];
     fams: { id: string; label: string }[];
@@ -37,8 +36,16 @@ export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelS
     selRoles: string[]; setSelRoles: (v: string[]) => void;
     selFams: string[]; setSelFams: (v: string[]) => void;
     roleLabel: (id: string) => string;
+    /** Panel titles, when a screen uses the middle group for something other than a role. */
+    labels?: { stage?: string; role?: string; fam?: string };
+    /** The "nothing picked" text of each group. */
+    allLabels?: { stage?: string; role?: string; fam?: string };
+    /** One-tap shortcuts shown under the row; they toggle an entry of selRoles. Defaults to blocked/no-phone. */
+    quick?: { id: string; label: string }[];
 }) {
     const ar = lang === 'ar';
+    const L = { stage: ar ? 'المرحلة' : 'Stage', role: ar ? 'الدور' : 'Role', fam: ar ? 'الأسر' : 'Families', ...(labels || {}) };
+    const A = { stage: ar ? 'كل المراحل' : 'All stages', role: ar ? 'كل الأدوار' : 'All roles', fam: ar ? 'كل الأسر' : 'All families', ...(allLabels || {}) };
     const [open, setOpen] = React.useState<'' | GroupKey>('');
     const flip = (arr: string[], id: string) => arr.indexOf(id) === -1 ? arr.concat([id]) : arr.filter(x => x !== id);
     const stLabel = (id: string) => (stages.find(s => s.id === id) || { label: id }).label;
@@ -78,13 +85,13 @@ export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelS
         style={{ background: 'var(--chip)', border: '1.5px solid var(--line)', borderRadius: 999, padding: '6px 10px', fontSize: 11, fontWeight: 700, fontFamily: 'inherit', color: 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
         {label}<span style={{ opacity: .8, fontWeight: 900 }}>✕</span>
     </button>;
-    const quick = (key: string, label: string, onAdd: () => void) => <button key={key} type="button" data-testid={'qa-' + key} onClick={onAdd}
+    const quickChip = (key: string, label: string, onAdd: () => void) => <button key={key} type="button" data-testid={'qa-' + key} onClick={onAdd}
         style={{ background: 'var(--surface)', border: '1.5px dashed var(--line)', borderRadius: 999, padding: '6px 10px', fontSize: 11, fontWeight: 700, fontFamily: 'inherit', color: 'var(--muted)' }}>+ {label}</button>;
 
     const groups: { key: GroupKey; testid: string; label: string; items: Item[]; sel: string[]; toggle: (id: string) => void; clear: () => void; btnRef: React.RefObject<HTMLButtonElement | null> }[] = [
-        { key: 'stage', testid: 'f-stage', label: ar ? 'المرحلة' : 'Stage', items: stages, sel: selStages, toggle: id => setSelStages(flip(selStages, id)), clear: () => setSelStages([]), btnRef: btnStage },
-        { key: 'role', testid: 'f-role', label: ar ? 'الدور' : 'Role', items: roleItems, sel: selRoles, toggle: id => setSelRoles(flip(selRoles, id)), clear: () => setSelRoles([]), btnRef: btnRole },
-        { key: 'fam', testid: 'f-fam', label: ar ? 'الأسر' : 'Families', items: fams, sel: selFams, toggle: id => setSelFams(flip(selFams, id)), clear: () => setSelFams([]), btnRef: btnFam },
+        { key: 'stage', testid: 'f-stage', label: L.stage, items: stages, sel: selStages, toggle: id => setSelStages(flip(selStages, id)), clear: () => setSelStages([]), btnRef: btnStage },
+        { key: 'role', testid: 'f-role', label: L.role, items: roleItems, sel: selRoles, toggle: id => setSelRoles(flip(selRoles, id)), clear: () => setSelRoles([]), btnRef: btnRole },
+        { key: 'fam', testid: 'f-fam', label: L.fam, items: fams, sel: selFams, toggle: id => setSelFams(flip(selFams, id)), clear: () => setSelFams([]), btnRef: btnFam },
     ];
     const active = groups.find(g => g.key === open);
     const panelStyle: React.CSSProperties = narrow
@@ -94,7 +101,7 @@ export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelS
     return <div data-testid="users-filter-wrap" ref={wrapRef} style={{ marginBottom: 8, position: 'relative' }}>
         <div ref={rowRef} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             {groups.map(g => <Group key={g.key} testid={g.testid} open={open === g.key} setOpen={v => setOpen(v ? g.key : '')}
-                items={g.items} sel={g.sel} lang={lang} btnRef={g.btnRef} />)}
+                items={g.items} sel={g.sel} lang={lang} btnRef={g.btnRef} empty={A[g.key]} />)}
         </div>
         {active && <div ref={panelRef} data-testid={active.testid + '-panel'} style={panelStyle}>
             <div className="att-sub" style={{ fontWeight: 800, margin: '0 0 6px' }}>{active.label}</div>
@@ -118,8 +125,12 @@ export function UsersFilters({ lang, stages, fams, roleItems, selStages, setSelS
             {selStages.map(id => chipX('st-' + id, stLabel(id), () => setSelStages(selStages.filter(x => x !== id))))}
             {selRoles.map(id => chipX('ro-' + id, roleLabel(id), () => setSelRoles(selRoles.filter(x => x !== id))))}
             {selFams.map(id => chipX('fa-' + id, famLabel(id), () => setSelFams(selFams.filter(x => x !== id))))}
-            {selRoles.indexOf('blocked') === -1 && quick('blocked', ar ? 'المحظورين' : 'Blocked', () => setSelRoles(selRoles.concat(['blocked'])))}
-            {selRoles.indexOf('nophone') === -1 && quick('nophone', ar ? 'من غير رقم تليفون' : 'No phone number', () => setSelRoles(selRoles.concat(['nophone'])))}
+            {quick
+                ? quick.filter(qi => selRoles.indexOf(qi.id) === -1).map(qi => quickChip(qi.id, qi.label, () => setSelRoles(selRoles.concat([qi.id]))))
+                : <>
+                    {selRoles.indexOf('blocked') === -1 && quickChip('blocked', ar ? 'المحظورين' : 'Blocked', () => setSelRoles(selRoles.concat(['blocked'])))}
+                    {selRoles.indexOf('nophone') === -1 && quickChip('nophone', ar ? 'من غير رقم تليفون' : 'No phone number', () => setSelRoles(selRoles.concat(['nophone'])))}
+                </>}
         </div>
     </div>;
 }
