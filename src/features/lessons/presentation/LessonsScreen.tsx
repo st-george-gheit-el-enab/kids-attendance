@@ -87,16 +87,18 @@ function Bar({ lang, title, sub, onBack, right }: { lang: Lang; title: string; s
 
 export interface LessonsScreenProps {
     lang: Lang;
-    session: { username: string; name?: string; role?: string; perms?: Record<string, boolean>; leader?: boolean } | null;
+    session: { username: string; name?: string; role?: string; perms?: Record<string, boolean>; leader?: boolean; leaderStage?: string; leaderSex?: string } | null;
     clsList: { id: string; name: { ar: string; en: string }; stage?: string; year?: number; sex?: string }[];
     svcTypes: { id: string; name: string }[];
+    /** Every خادم account, for the admin/أمين oversight list. id is the login email, the same value a lesson stores in `by`. */
+    teachers?: { id: string; name: string; fam: string; stage: string; sex: string }[];
     call: (action: string, payload?: any) => Promise<any>;
     onBack: () => void;
     flashMsg: (m: string, kind?: 'ok' | 'err') => void;
 }
 
 export function LessonsScreen(p: LessonsScreenProps) {
-    const { lang, session, clsList, svcTypes, call, onBack, flashMsg } = p;
+    const { lang, session, clsList, svcTypes, teachers, call, onBack, flashMsg } = p;
     const ar = lang === 'ar';
     const me = session ? session.username : '';
     const myName = (session && (session.name || session.username)) || '';
@@ -140,6 +142,11 @@ export function LessonsScreen(p: LessonsScreenProps) {
     const canPrep = isBoss || !!pm.prep;
     const canOthers = isBoss || !!pm.othersLessons;
     const [write, setWrite] = React.useState(false);
+    // Oversight (admin / أمين الخدمة): the teacher list, and one teacher's four weeks. They do not
+    // prepare lessons themselves, so «جهّز درس» is not their tab at all.
+    const [tSel, setTSel] = React.useState('');
+    const [ovRows, setOvRows] = React.useState<Lesson[] | null>(null);
+    const dayAhead = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 
     React.useEffect(() => {
         let live = true;
@@ -191,6 +198,19 @@ export function LessonsScreen(p: LessonsScreenProps) {
     }, []);
 
     React.useEffect(() => { void load(); }, [dates[0]]);
+
+    // The whole four-week window across every family this account may see, so the teacher list can
+    // count each one's weeks. One read, only for the two oversight roles.
+    const ovLoad = React.useCallback(async () => {
+        if (!isBoss) return;
+        const r = await safeCall('lessonList', { from: iso(new Date()), to: dayAhead(28) });
+        if (r && r.ok) setOvRows((r.lessons || []).map((x: any) => ({
+            id: x.id, title: x.title, text: x.text, files: x.files || [], date: x.date, svc: x.svc, cls: x.cls,
+            by: x.by, byName: x.byName, readonly: !!x.readonly, mine: !!x.mine,
+        })));
+        else setOvRows([]);
+    }, [isBoss]);
+    React.useEffect(() => { void ovLoad(); }, [ovLoad]);
 
     const errText = (code: string) => {
         const m: Record<string, string> = {
@@ -263,7 +283,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
         setBusy(true);
         const r = await safeCall('lessonArchive', { id });
         setBusy(false);
-        if (r && r.ok) { flashMsg(ar ? 'الدرس نزل المحذوفات' : 'Lesson moved to the archive', 'ok'); setOpen(null); void load(); }
+        if (r && r.ok) { flashMsg(ar ? 'الدرس نزل المحذوفات' : 'Lesson moved to the archive', 'ok'); setOpen(null); void load(); void ovLoad(); }
         else flashMsg(errText(r && r.error), 'err');
     };
 
@@ -283,7 +303,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
 
     const mine = all.filter(l => l.svc === svc && l.cls === cls);
     const lessonOn = (d: string) => mine.filter(l => l.date === d)[0] || null;
-    const opened = open ? all.filter(l => l.id === open)[0] : null;
+    const opened = open ? (all.concat(ovRows || [])).filter(l => l.id === open)[0] || null : null;
     const visibleOthers = all.filter(l => !l.mine);
 
     // ---- one lesson ----
@@ -357,6 +377,92 @@ export function LessonsScreen(p: LessonsScreenProps) {
         </div>;
     }
 
+    // ---- oversight: the teacher list, then one teacher's four weeks (admin and أمين الخدمة only) ----
+    if (isBoss && !showAll) {
+        const famName = (id: string) => { const hit = fams.filter(f => f.id === id)[0]; return hit ? hit.label : id; };
+        const rowsOv = ovRows || [];
+        const weekOf = (d: string) => { const x = new Date(d + 'T00:00:00'); const k = (x.getDay() + 6) % 7; x.setDate(x.getDate() - k); return iso(x); };
+        const todayIso = iso(new Date());
+        const endIso = dayAhead(28);
+        // An أمين sees his stage and branch only; the server already refuses other stages' lessons,
+        // so this filter can only narrow what is on screen.
+        const scoped = (teachers || []).filter(t => {
+            if (session && session.role === 'admin') return true;
+            const st = (session && session.leaderStage) || '';
+            const sx = (session && session.leaderSex) || '';
+            if (st && t.stage !== st) return false;
+            if (sx && t.sex !== sx) return false;
+            return true;
+        });
+        const cover = (t: { id: string }) => {
+            const his = rowsOv.filter(l => l.by === t.id && l.date >= todayIso && l.date <= endIso);
+            return { n: Math.min(4, Array.from(new Set(his.map(l => weekOf(l.date)))).length), his };
+        };
+
+        if (tSel) {
+            const t = scoped.filter(x => x.id === tSel)[0];
+            if (t) {
+            const slots = (sched && sched[t.fam]) || [];
+            const d4 = nextFourFrom(slots.length ? slots[0].day : 0);
+            const his = rowsOv.filter(l => l.by === t.id);
+            const on = (d: string) => his.filter(l => l.date === d)[0] || null;
+            const n = cover(t).n;
+            return <div className="att-shell">
+                <Bar lang={lang} title={t.name} sub={famName(t.fam)} onBack={() => setTSel('')} />
+                <div className="att-card" style={{ marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontWeight: 800, fontSize: 15 }}>{ar ? 'جهّز ' + n + ' من ٤ أسابيع' : n + ' of 4 weeks prepared'}</div>
+                        <div className="att-sub" style={{ margin: 0 }}>{ar ? 'الأربع أسابيع الجاية' : 'The next four weeks'}</div>
+                    </div>
+                    <span style={{ fontSize: 20 }}>{n >= 4 ? '✅' : n === 0 ? '⚠️' : '🕒'}</span>
+                </div>
+                {d4.map(d => {
+                    const l = on(d);
+                    return <div key={d} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, ...(l ? { borderColor: 'var(--green)' } : {}) }}>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontWeight: 800, fontSize: 14 }}>{dayLabel(d, lang)}</div>
+                            <div className="att-sub" style={{ margin: 0 }}>{l ? (ar ? 'جاهز · ' : 'Ready · ') + l.title : (ar ? 'لسه فاضي' : 'Still empty')}</div>
+                        </div>
+                        {l ? <button type="button" className="att-mini" onClick={() => setOpen(l.id)}>{ar ? 'افتح' : 'Open'}</button> : null}
+                    </div>;
+                })}
+            </div>;
+            }
+        }
+
+        const sorted = scoped.slice().sort((a, b) => cover(a).n - cover(b).n || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+        const behind = sorted.filter(t => cover(t).n < 4).length;
+        return <div className="att-shell">
+            <Bar lang={lang} title={ar ? 'متابعة الدروس' : 'Lesson oversight'} sub={ar ? 'الأساتذة والأربع أسابيع الجاية' : 'Teachers and the next four weeks'} onBack={onBack} />
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" className="att-chip on">{ar ? 'الأساتذة' : 'Teachers'}</button>
+                <button type="button" className="att-chip" onClick={() => setShowAll(true)}>{ar ? 'كل الدروس' : 'All lessons'}</button>
+            </div>
+            <div style={{ display: 'flex', gap: 10, margin: '10px 0' }}>
+                <div className="att-card" style={{ flex: 1, margin: 0 }}>
+                    <div className="att-sub" style={{ margin: 0 }}>{ar ? 'أساتذة' : 'Teachers'}</div>
+                    <div style={{ fontWeight: 800, fontSize: 19 }}>{scoped.length}</div>
+                </div>
+                <div className="att-card" style={{ flex: 1, margin: 0 }}>
+                    <div className="att-sub" style={{ margin: 0 }}>{ar ? 'ناقص تحضير' : 'Behind'}</div>
+                    <div style={{ fontWeight: 800, fontSize: 19 }}>{behind}</div>
+                </div>
+            </div>
+            {ovRows === null && <LoadingState lang={lang} />}
+            {ovRows !== null && sorted.length === 0 && <div className="att-card">{ar ? 'مفيش أساتذة في نطاقك.' : 'No teachers in your scope.'}</div>}
+            {sorted.map(t => {
+                const c = cover(t).n;
+                return <div key={t.id} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, ...(c >= 4 ? { borderColor: 'var(--green)' } : {}) }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontWeight: 800, fontSize: 14 }}>{t.name}</div>
+                        <div className="att-sub" style={{ margin: 0 }}>{famName(t.fam)} · {ar ? 'جهّز ' + c + ' من ٤' : c + ' of 4'}</div>
+                    </div>
+                    <button type="button" className="att-mini" onClick={() => setTSel(t.id)}>{ar ? 'افتح' : 'Open'}</button>
+                </div>;
+            })}
+        </div>;
+    }
+
     // ---- every lesson in the window, with a stage/family filter inside what this account may see ----
     if (showAll) {
         const famLbl = (id: string) => { const hit = fams.filter(f => f.id === id)[0]; return hit ? hit.label : id; };
@@ -396,7 +502,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
             right={<button type="button" className="att-iconbtn" aria-label={ar ? 'التنبيهات' : 'Reminders'} onClick={() => setShowBell(true)}>🔔</button>} />
 
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" data-testid="lesson-tab-prep" className={showAll ? 'att-chip' : 'att-chip on'} onClick={() => setShowAll(false)}>{ar ? 'جهّز درس' : 'Prepare'}</button>
+            <button type="button" data-testid="lesson-tab-prep" className={showAll ? 'att-chip' : 'att-chip on'} onClick={() => setShowAll(false)}>{isBoss ? (ar ? 'الأساتذة' : 'Teachers') : (ar ? 'جهّز درس' : 'Prepare')}</button>
             <button type="button" data-testid="lesson-tab-all" className={showAll ? 'att-chip on' : 'att-chip'} onClick={() => setShowAll(true)}>{ar ? 'كل الدروس' : 'All lessons'}</button>
         </div>
 
