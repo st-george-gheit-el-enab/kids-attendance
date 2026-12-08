@@ -15,6 +15,7 @@ import type { FSec } from '../../attendance/domain/attendance';
 import type { SD } from '../../schedule/presentation/Schedule';
 import type { Session } from '../../auth/domain/session';
 import { StatusToast } from '../../../core/ui/StatusToast';
+import { Txt } from '../../../core/ui/Txt';
 
 /** Screen markup for "familiesScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface FamiliesScreenProps {
@@ -92,7 +93,7 @@ export function FamiliesScreen(s: FamiliesScreenProps) {
                     <button type="button" className={(famForm as any).sex === 'بنات' ? 'att-chip on' : 'att-chip'} onClick={() => setFamForm({ ...famForm, sex: 'بنات' } as any)}>{t('sexGirls', lang)}</button>
                 </div>
             </div>}
-            {schedD && <div style={{ borderTop: '1px solid var(--line)', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}><b style={{ fontSize: 15 }}>{lang === 'ar' ? 'مواعيد الخدمة' : 'Service times'}</b><div className="att-sub" style={{ margin: 0 }}>{lang === 'ar' ? 'لازم ميعاد واحد على الأقل قبل الحفظ. يوم واحد لكل خدمة.' : 'At least one service time is required before saving. One day per service.'}</div>
+            {schedD && <div style={{ borderTop: '1px solid var(--line)', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}><Txt as="b"  s={15}>{lang === 'ar' ? 'مواعيد الخدمة' : 'Service times'}</Txt><div className="att-sub" style={{ margin: 0 }}>{lang === 'ar' ? 'لازم ميعاد واحد على الأقل قبل الحفظ. يوم واحد لكل خدمة.' : 'At least one service time is required before saving. One day per service.'}</div>
                 <FamTimes key={'new' + famTimesKey} lang={lang} cls={{ id: '' } as any} items={[]} svcTypes={svcTypes} call={(a2, p2) => apiCall(a2, { token: session ? session.token : '', ...(p2 || {}) })} onSaved={() => {}} canEdit={true} onChange={(l, e) => { famNewTimes.current = { l, err: e }; }} /></div>}
             <button type="button" className="att-btn att-btn-orange" onClick={() => { if (!reqCheck(famItems(famForm, 'fa'), lang)) return; if (!famNewTimes.current.l.length) { setFamErr(lang === 'ar' ? 'لازم تضيف ميعاد خدمة واحد على الأقل (اليوم والساعة) قبل ما تحفظ الأسرة.' : 'Add at least one service time (day and hour) before saving the family.'); return; } askConfirm('add', addFam, famForm.name.trim() && famIncomplete(famForm) ? (setFamErr(famNeed), null) : famForm.name.trim() ? (lang === 'ar' ? `هتضيف الأسرة «${famForm.name.trim()}». متأكد؟` : `Add the family '${famForm.name.trim()}'?`) : null); }}>{I.plus}{t('addFam', lang)}</button>
             </>}
@@ -106,16 +107,16 @@ export function FamiliesScreen(s: FamiliesScreenProps) {
                 style={{ all: 'unset', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 12px', cursor: 'pointer', width: '100%', boxSizing: 'border-box', minWidth: 0 }}>
                 {selChk('cls', c.id)}<span className="att-dot" style={{ background: c.color, width: 16, height: 16 }} />
                 <div style={{ flex: 1, minWidth: 0, textAlign: 'start' }}>
-                    <div style={{ fontWeight: 700, fontSize: 14 }}>{c.name[lang]}</div>
-                    <div style={{ fontSize: 11, color: 'var(--muted)' }}>{num(kids.filter(k => k.cls === c.id).length, lang)} {t('kidsCount2', lang)}{(c as any).stage ? ' · ' + famPlace(c) : ''}{famIncomplete(c) ? <span style={{ color: 'var(--red)', fontWeight: 800 }}>{lang === 'ar' ? ' · لازم تحدد المرحلة والسنة' : ' · needs stage and year'}</span> : null}</div>
+                    <Txt s={14} w={700}>{c.name[lang]}</Txt>
+                    <Txt s={11} style={{ color: 'var(--muted)' }}>{num(kids.filter(k => k.cls === c.id).length, lang)} {t('kidsCount2', lang)}{(c as any).stage ? ' · ' + famPlace(c) : ''}{famIncomplete(c) ? <Txt as="span"  w={800} style={{ color: 'var(--red)' }}>{lang === 'ar' ? ' · لازم تحدد المرحلة والسنة' : ' · needs stage and year'}</Txt> : null}</Txt>
                 </div>
                 {!nurseryOnly && selKind !== 'cls' && <span className="att-mini att-mini-ghost">{I.pencil}</span>}
                 {!nurseryOnly && selKind !== 'cls' && <span className="att-mini att-mini-red" role="button" aria-label={t('delFam', lang)} data-testid={'fam-del-' + c.id} onClick={e => { e.stopPropagation(); setConfirmDel({ kind: 'cls', id: c.id, name: c.name[lang], count: kids.filter(k => k.cls === c.id).length, withKids: true }); }}>{I.trash}</span>}
             </button>
             {famEdit === c.id && famDraft && <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 10, borderTop: '1px solid var(--line)' }}>
                 {(() => { const fk = kids.filter(k => k.cls === c.id).slice().sort((x, y) => x.name[lang].localeCompare(y.name[lang], lang)); return <div data-testid="fam-kids" style={{ paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--muted)' }}>{lang === 'ar' ? 'أطفال الأسرة' : 'Kids in this family'} ({num(fk.length, lang)})</div>
-                    {fk.length === 0 ? <div className="att-sub">{lang === 'ar' ? 'مفيش أطفال في الأسرة دي' : 'No kids in this family'}</div> : <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{fk.map(k => <span key={k.id} style={{ border: '1px solid var(--line)', background: 'var(--bg)', borderRadius: 999, padding: '6px 12px', fontSize: 12.5, fontWeight: 700, overflowWrap: 'anywhere' }}>{k.name[lang]}</span>)}</div>}
+                    <Txt s={12} w={800} style={{ color: 'var(--muted)' }}>{lang === 'ar' ? 'أطفال الأسرة' : 'Kids in this family'} ({num(fk.length, lang)})</Txt>
+                    {fk.length === 0 ? <div className="att-sub">{lang === 'ar' ? 'مفيش أطفال في الأسرة دي' : 'No kids in this family'}</div> : <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{fk.map(k => <Txt as="span" key={k.id}  s={12.5} w={700} style={{ border: '1px solid var(--line)', background: 'var(--bg)', borderRadius: 999, padding: '6px 12px', overflowWrap: 'anywhere' }}>{k.name[lang]}</Txt>)}</div>}
                 </div>; })()}
                 <div {...rbF('fe.name')} style={{ paddingTop: 10 }}><label>{t('famNamePh', lang)}{REQ}</label><input value={famDraft.name} onChange={e => setFamDraft({ ...famDraft, name: e.target.value })} /></div>
                 <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
@@ -137,7 +138,7 @@ export function FamiliesScreen(s: FamiliesScreenProps) {
                         <button type="button" className={famDraft.sex === 'بنات' ? 'att-chip on' : 'att-chip'} onClick={() => setFamDraft({ ...famDraft, sex: 'بنات' })}>{t('sexGirls', lang)}</button>
                     </div>
                 </div>}
-                {schedD && <div style={{ borderTop: '1px solid var(--line)', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}><b style={{ fontSize: 15 }}>{lang === 'ar' ? 'مواعيد الخدمة' : 'Service times'}</b><div className="att-sub" style={{ margin: 0 }}>{lang === 'ar' ? 'يوم واحد لكل خدمة. التذكيرات بتتحسب من هنا.' : 'One day per service. Reminders are worked out from here.'}</div>
+                {schedD && <div style={{ borderTop: '1px solid var(--line)', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}><Txt as="b"  s={15}>{lang === 'ar' ? 'مواعيد الخدمة' : 'Service times'}</Txt><div className="att-sub" style={{ margin: 0 }}>{lang === 'ar' ? 'يوم واحد لكل خدمة. التذكيرات بتتحسب من هنا.' : 'One day per service. Reminders are worked out from here.'}</div>
                     <FamTimes key={c.id + ':' + JSON.stringify(schedD.fam[c.id] || [])} lang={lang} cls={c as any} items={schedD.fam[c.id] || []} svcTypes={svcTypes} call={(a2, p2) => apiCall(a2, { token: session ? session.token : '', ...(p2 || {}) })} onSaved={fam => setSchedD({ ...schedD, fam })} canEdit={true} /></div>}
                 <div style={{ display: 'flex', gap: 8 }}>
                     <button type="button" className="att-mini" onClick={() => { if (!reqCheck(famItems(famDraft, 'fe'), lang)) return; askConfirm('save', saveFam, famDraft && famDraft.name.trim() && famIncomplete(famDraft) ? (setFamErr(famNeed), null) : famDraft && famDraft.name.trim() ? (lang === 'ar' ? `هتحفظ تعديلات الأسرة «${famDraft.name.trim()}». متأكد؟` : `Save changes to the family '${famDraft.name.trim()}'?`) : null); }}>{t('saveChanges', lang)}</button>
