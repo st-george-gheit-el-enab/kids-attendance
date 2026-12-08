@@ -263,7 +263,7 @@ export const EventsPage: React.FC<{
     const photoCount = (form ? (form.photos || []).length : 0) + newPhotos.length;
 
     const formEl = form && <div className="k-card" data-testid="ev-form">
-        <div className="k-h"><div>{form.id ? L(lang, 'تعديل الرحلة', 'Edit trip') : L(lang, 'رحلة جديدة', 'New trip')}</div></div>
+        <div className="k-h"><div>{form.id ? L(lang, 'تعديل الرحلة', 'Edit trip') : L(lang, 'إضافة رحلة', 'Add trip')}</div></div>
         {field(L(lang, 'اسم الرحلة', 'Trip name') + ' *', inp(form.name, v => setF({ name: v.slice(0, 60) }), L(lang, 'مثلًا: رحلة 3 أديرة', 'e.g. Three monasteries trip')))}
         {field(L(lang, 'الوصف', 'Description'), inp(form.desc, v => setF({ desc: v.slice(0, 120) }), L(lang, 'مثلًا: 3 أديرة · القاهرة - وادي النطرون', 'e.g. 3 monasteries, Cairo - Wadi El Natrun')))}
         {field(L(lang, 'النوع', 'Type'), <div className="k-seg">{TYPES.map(([id, a, e2]) => <button type="button" key={id} className={form.type === id ? 'on' : ''} onClick={() => setF({ type: id })}>{L(lang, a, e2)}</button>)}</div>)}
@@ -362,7 +362,7 @@ export const EventsPage: React.FC<{
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {canAdd && <div data-testid="ev-switch" style={{ display: 'flex', gap: 6, background: 'var(--chip)', border: '1px solid var(--line)', borderRadius: 14, padding: 4 }}>
             {evTabBtn('list', L(lang, 'الرحلات', 'Trips'))}
-            {evTabBtn('form', form && form.id ? L(lang, 'تعديل الرحلة', 'Edit trip') : L(lang, '+ رحلة جديدة', '+ New trip'))}
+            {evTabBtn('form', form && form.id ? L(lang, 'تعديل الرحلة', 'Edit trip') : L(lang, 'إضافة رحلة', 'Add trip'))}
         </div>}
         {evTab === 'form' && formEl}
         {evTab === 'list' && <>
