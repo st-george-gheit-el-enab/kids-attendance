@@ -10,6 +10,7 @@ import { FilterBlock } from '../../../core/ui/FilterBlock';
 import { AdminScreen } from '../../../core/ui/AdminScreen';
 import { Empty } from '../../../core/ui/Empty';
 import type { Session } from '../../auth/domain/session';
+import { Txt } from '../../../core/ui/Txt';
 
 /** Screen markup for "archiveScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface ArchiveScreenProps {
@@ -47,7 +48,7 @@ export function ArchiveScreen(s: ArchiveScreenProps) {
         }]} />
         {arch.items.length > 0 && archSel === null && <button type="button" data-testid="arch-sel-start" className="att-mini att-mini-ghost" style={{ width: '100%', padding: '10px' }} disabled={archBusy} onClick={() => { setArchSel([]); }}>{lang === 'ar' ? 'تحديد عدة عناصر للحذف' : 'Select several to delete'}</button>}
         {archSel !== null && <div className="att-card" data-testid="arch-sel-bar" style={{ display: 'flex', flexDirection: 'column', gap: 8, border: '1.5px solid var(--orange)' }}>
-            <div style={{ fontWeight: 800, fontSize: 14 }}>{lang === 'ar' ? `اتحدد ${num(archSel.length, lang)} من ${num(arch.items.length, lang)}` : `${archSel.length} of ${arch.items.length} selected`}</div>
+            <Txt s={14} w={800}>{lang === 'ar' ? `اتحدد ${num(archSel.length, lang)} من ${num(arch.items.length, lang)}` : `${archSel.length} of ${arch.items.length} selected`}</Txt>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button type="button" data-testid="arch-sel-all" className="att-mini att-mini-ghost" disabled={archBusy} onClick={() => { setArchSel(archSel.length === arch.items.length ? [] : arch.items.map(x => x.group)); }}>{archSel.length === arch.items.length && arch.items.length > 0 ? (lang === 'ar' ? 'إلغاء تحديد الكل' : 'Clear all') : (lang === 'ar' ? `تحديد الكل (${num(arch.items.length, lang)})` : `Select all (${arch.items.length})`)}</button>
                 <button type="button" data-testid="arch-sel-cancel" className="att-mini att-mini-ghost" disabled={archBusy} onClick={() => { setArchSel(null); }}>{t('cancel', lang)}</button>
@@ -76,11 +77,11 @@ export function ArchiveScreen(s: ArchiveScreenProps) {
             const tp = g.type === 'family' ? (lang === 'ar' ? 'أسرة' : 'Family') : g.type === 'user' ? (lang === 'ar' ? 'مستخدم' : 'User') : g.type === 'kid' ? (lang === 'ar' ? 'طفل' : 'Kid') : (lang === 'ar' ? 'عنصر' : 'Item');
             const when = g.time ? fmtFull(String(g.time).split(/[ T]/)[0], lang) : '';
             return <div key={g.group} className="att-card" data-testid={'arch-row-' + g.group} onClick={archSel !== null ? () => { setArchSel(p => { const c = p || []; return c.includes(g.group) ? c.filter(x => x !== g.group) : [...c, g.group]; }); } : undefined} style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 2, padding: 12, cursor: archSel !== null ? 'pointer' : undefined }}>
-                {archSel !== null && <span aria-hidden="true" data-testid={'arch-chk-' + g.group} style={{ flexShrink: 0, width: 22, height: 22, borderRadius: 7, border: '2px solid ' + (archSel.includes(g.group) ? 'var(--orange)' : 'var(--muted)'), background: archSel.includes(g.group) ? 'var(--orange)' : 'transparent', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 900 }}>{archSel.includes(g.group) ? '\u2713' : ''}</span>}
+                {archSel !== null && <Txt as="span" aria-hidden="true" data-testid={'arch-chk-' + g.group}  s={14} w={900} style={{ flexShrink: 0, width: 22, height: 22, borderRadius: 7, border: '2px solid ' + (archSel.includes(g.group) ? 'var(--orange)' : 'var(--muted)'), background: archSel.includes(g.group) ? 'var(--orange)' : 'transparent', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{archSel.includes(g.group) ? '\u2713' : ''}</Txt>}
                 <div style={{ width: 38, height: 38, borderRadius: 12, background: bg, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{ic}</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 800, fontSize: 13.5, overflowWrap: 'anywhere' }}>{g.name || g.detail || g.group}</div>
-                    <div className="att-sub" style={{ fontSize: 12, margin: '2px 0 0' }}>{tp}{when ? (lang === 'ar' ? ' · اتمسح ' : ' · deleted ') + when : ''}{g.count > 1 ? (lang === 'ar' ? ` · ${num(g.count, lang)} عناصر` : ` · ${g.count} items`) : ''}</div>
+                    <Txt s={13.5} w={800} style={{ overflowWrap: 'anywhere' }}>{g.name || g.detail || g.group}</Txt>
+                    <Txt className="att-sub"  s={12} style={{ margin: '2px 0 0' }}>{tp}{when ? (lang === 'ar' ? ' · اتمسح ' : ' · deleted ') + when : ''}{g.count > 1 ? (lang === 'ar' ? ` · ${num(g.count, lang)} عناصر` : ` · ${g.count} items`) : ''}</Txt>
                 </div>
                 {archSel === null && <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                     <button type="button" data-testid={'arch-restore-' + g.group} className="att-btn att-btn-orange" style={{ padding: '7px 12px', fontSize: 12, width: 'auto' }} disabled={archBusy} onClick={async () => {
