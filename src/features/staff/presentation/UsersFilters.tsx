@@ -1,7 +1,6 @@
 import React from 'react';
 import { num } from '../../../core/ui/pager';
 import { FilterPanel } from '../../../core/ui/FilterPanel';
-import { Txt } from '../../../core/ui/Txt';
 
 type Item = { id: string; label: string; count?: number };
 type GroupKey = 'stage' | 'role' | 'fam' | 'year';
@@ -24,7 +23,7 @@ function Group({ testid, open, setOpen, items, sel, lang, btnRef, empty }: {
             onClick={() => setOpen(!open)}
             style={{ width: '100%', justifyContent: 'center', fontSize: 12, padding: '9px 8px', boxSizing: 'border-box' }}>
             <span style={{ whiteSpace: 'normal', lineHeight: 1.15, textAlign: 'center' }}>{summary}</span>
-            <Txt as="span" s={9} style={{ opacity: .75 }}>{open ? '▲' : '▼'}</Txt>
+            <span style={{ fontSize: 9, opacity: .75 }}>{open ? '▲' : '▼'}</span>
         </button>
     </div>;
 }
@@ -70,7 +69,7 @@ export function UsersFilters({ lang, stages, fams, years = [], roleItems, selSta
 
     const chipX = (key: string, label: string, onX: () => void) => <button key={key} type="button" data-testid={'fx-' + key} onClick={onX}
         style={{ background: 'var(--chip)', border: '1.5px solid var(--line)', borderRadius: 999, padding: '6px 10px', fontSize: 11, fontWeight: 700, fontFamily: 'inherit', color: 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-        {label}<Txt as="span" w={900} style={{ opacity: .8 }}>✕</Txt>
+        {label}<span style={{ opacity: .8, fontWeight: 900 }}>✕</span>
     </button>;
     const quickChip = (key: string, label: string, onAdd: () => void) => <button key={key} type="button" data-testid={'qa-' + key} onClick={onAdd}
         style={{ background: 'var(--surface)', border: '1.5px dashed var(--line)', borderRadius: 999, padding: '6px 10px', fontSize: 11, fontWeight: 700, fontFamily: 'inherit', color: 'var(--muted)' }}>+ {label}</button>;
@@ -99,9 +98,9 @@ export function UsersFilters({ lang, stages, fams, years = [], roleItems, selSta
                     const on = active.sel.indexOf(it.id) !== -1;
                     return <button key={it.id} type="button" data-testid={active.testid + '-opt-' + it.id} onClick={() => active.toggle(it.id)}
                         style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, padding: '7px 6px', borderRadius: 10, background: on ? 'var(--chip)' : 'transparent', fontFamily: 'inherit', fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>
-                        <Txt as="span" s={12} style={{ width: 18, height: 18, borderRadius: 6, border: '1.5px solid ' + (on ? 'var(--navy)' : 'var(--line)'), background: on ? 'var(--navy)' : 'var(--surface)', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{on ? '✓' : ''}</Txt>
+                        <span style={{ width: 18, height: 18, borderRadius: 6, border: '1.5px solid ' + (on ? 'var(--navy)' : 'var(--line)'), background: on ? 'var(--navy)' : 'var(--surface)', color: '#fff', fontSize: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{on ? '✓' : ''}</span>
                         <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{it.label}</span>
-                        {it.count !== undefined && <Txt as="span" s={11} style={{ opacity: .7 }}>{num(it.count, lang)}</Txt>}
+                        {it.count !== undefined && <span style={{ opacity: .7, fontSize: 11 }}>{num(it.count, lang)}</span>}
                     </button>;
                 })}
             </div>
