@@ -4,6 +4,7 @@ import { confirm } from '../../../core/ui/Confirm';
 import { PageBar, PAGE_SIZE, num } from '../../../core/ui/pager';
 import { Txt } from '../../../core/ui/Txt';
 import { FilterBlock } from '../../../core/ui/FilterBlock';
+import { LoadingState } from '../../../core/ui/LoadingState';
 import type { FSec } from '../../attendance/domain/attendance';
 
 /**
@@ -360,14 +361,14 @@ export const EventsPage: React.FC<{
         setEvTab(k);
     }} style={{ flex: 1, padding: '9px 10px', borderRadius: 11, border: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 800, background: evTab === k ? 'var(--card)' : 'transparent', color: evTab === k ? 'var(--title)' : 'var(--sub)', boxShadow: evTab === k ? '0 1px 4px rgba(0,0,0,.22)' : 'none' }}>{label}</button>;
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {canAdd && <div data-testid="ev-switch" style={{ display: 'flex', gap: 6, background: 'var(--chip)', border: '1px solid var(--line)', borderRadius: 14, padding: 4 }}>
+        {canAdd && <div data-testid="ev-switch" data-skel-ignore style={{ display: 'flex', gap: 6, background: 'var(--chip)', border: '1px solid var(--line)', borderRadius: 14, padding: 4 }}>
             {evTabBtn('list', L(lang, 'الرحلات', 'Trips'))}
             {evTabBtn('form', form && form.id ? L(lang, 'تعديل الرحلة', 'Edit trip') : L(lang, 'إضافة رحلة', 'Add trip'))}
         </div>}
         {evTab === 'form' && formEl}
         {evTab === 'list' && <>
         {msg && !form && <Txt className="nsv" s={12.5} w={700} style={{ color: '#C0392B' }}>{msg}</Txt>}
-        {evs === null && <div className="k-sub">...</div>}
+        {evs === null && <div data-skel-ignore><LoadingState lang={lang} testid="ev-loading" /></div>}
         {secs.length > 0 && evs !== null && evs.length > 0 && <FilterBlock lang={lang} testid="ev-filter" secs={secs} />}
         {monthChips && evs && evs.length > 0 && <div data-testid="ev-months" style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2, marginBottom: 8 }}>
             {[{ id: '', label: L(lang, 'كل الشهور', 'All months') }, ...monthOpts.map(m => ({ id: m, label: monthName(m, lang) }))].map(o => {

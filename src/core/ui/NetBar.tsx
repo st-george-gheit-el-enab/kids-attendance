@@ -9,6 +9,20 @@ import { CHURCH_IMG } from '../assets/churchImg';
 let everReady = false;
 
 // Where the content starts (just under the tabs) and whether that screen already shows something.
+// Controls a screen draws while it loads (a tab switch, a loading card, the skeleton itself) are marked
+// data-skel-ignore: they are not data, so they must not count as "this screen already has content".
+function textOf(el: HTMLElement): string {
+    let out = '';
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let n: Node | null = w.nextNode();
+    while (n) {
+        const p = n.parentElement;
+        if (p && !p.closest('[data-skel-ignore]')) out += n.nodeValue || '';
+        n = w.nextNode();
+    }
+    return out;
+}
+
 function contentSpot(): { top: number; hasContent: boolean } {
     const tabs = document.querySelector('.att-tabs') as HTMLElement | null;
     if (!tabs) return { top: 0, hasContent: false };
@@ -17,7 +31,7 @@ function contentSpot(): { top: number; hasContent: boolean } {
     const shell = tabs.parentElement;
     if (shell) {
         const kids = Array.from(shell.children);
-        text = kids.slice(kids.indexOf(tabs) + 1).map(e => (e as HTMLElement).innerText || '').join(' ').trim();
+        text = kids.slice(kids.indexOf(tabs) + 1).map(e => textOf(e as HTMLElement)).join(' ').trim();
     }
     return { top: Math.max(0, top), hasContent: text.length > 10 };
 }
@@ -56,7 +70,7 @@ export function NetBar() {
         const ix = Math.max(0, all.findIndex(e => e.classList.contains('active')));
         const kind = ['list', 'cards', 'cards', 'tiles', 'rows'][ix] || 'rows';
         const bar = (w: string, h = 13) => <div className="sk-l sh" style={{ width: w, height: h }} />;
-        return <div className={'att-block att-skelpage' + (first ? ' att-gate' : '')} style={first ? undefined : { top: spot.top }} role="status" aria-busy="true"><div className="sk-wrap">
+        return <div className={'att-block att-skelpage' + (first ? ' att-gate' : '')} data-skel-ignore style={first ? undefined : { top: spot.top }} role="status" aria-busy="true"><div className="sk-wrap">
             <div className="sk-brand"><img src={CHURCH_IMG} alt="" /><div className="sk-brand-t">{en ? 'St. George · Gheit El-Enab' : 'مارجرجس غيط العنب'}</div></div>
             <div className="sk-top"><span className="sk-ic"><i /></span><span className="sk-txt">{en ? 'Loading' : 'بيحمّل'}</span><span className="att-dots" aria-hidden="true"><i /><i /><i /></span></div>
             {kind === 'tiles' && <div className="sk-tiles">{[0, 1, 2, 3].map(i => <div key={i} className="sk-card sk-tile" style={{ animationDelay: (i * 0.08) + 's' }}>{bar('45%')}{bar('70%', 22)}</div>)}</div>}
@@ -66,7 +80,7 @@ export function NetBar() {
     }
     // The save overlay (his ask, 2026-12-06): a navy card in the middle with an orange ring and a thin
     // progress line, the same everywhere a save shows, so it never jumps or flashes a different shape.
-    return <div className="att-block" role="alert" aria-busy="true"><div className="att-save-card">
+    return <div className="att-block" data-skel-ignore role="alert" aria-busy="true"><div className="att-save-card">
         <span className="att-ring" aria-hidden="true" />
         <div className="att-save-t">{msg}</div>
         <div className="att-save-bar" aria-hidden="true"><i /></div>
