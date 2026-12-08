@@ -5,6 +5,9 @@ import { PageBar, PAGE_SIZE, num } from '../../../core/ui/pager';
 import { Txt } from '../../../core/ui/Txt';
 import { FilterBlock } from '../../../core/ui/FilterBlock';
 import { LoadingState } from '../../../core/ui/LoadingState';
+import { Empty } from '../../../core/ui/Empty';
+import { Snack } from '../../../core/ui/Snack';
+import { I, TI } from '../../../core/i18n/icons';
 import type { FSec } from '../../attendance/domain/attendance';
 
 /**
@@ -80,6 +83,7 @@ export const EventsPage: React.FC<{
     const [detail, setDetail] = useState<string | null>(null);
     const [evPg, setEvPg] = useState(1);
     const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
+    const [delId, setDelId] = useState<string | null>(null);
     const [cancelId, setCancelId] = useState<string | null>(null); const [why, setWhy] = useState('');
     const [fStage, setFStage] = useState<string[]>([]);
     const [fFam, setFFam] = useState<string[]>([]);
@@ -167,18 +171,25 @@ export const EventsPage: React.FC<{
     };
     const save = async () => {
         if (!form || bad || conf.length || busy) return; setBusy(true); setMsg('');
+        const snapshot: Ev = { ...form, type: form.type || 'trip', endDate: form.endDate || form.date };
         try {
             const r = await call('evSave', {
                 ev: {
-                    id: form.id, name: form.name, desc: form.desc, type: form.type, date: form.date, endDate: form.endDate || form.date,
+                    id: form.id, name: form.name, desc: form.desc, type: form.type || 'trip', date: form.date, endDate: form.endDate || form.date,
                     from: form.from, to: form.to, stages: form.stages, cls: form.cls, times: form.times,
-                    price: form.type === 'trip' ? form.price : 0,
+                    price: form.price,
                 },
                 cancelSvc: confAll.filter(x => cxl.indexOf(x.key) !== -1).map(x => x.key),
             });
             if (r && r.ok) {
-                if (newPhotos.length && r.id) await uploadPhotos(String(r.id));
-                setForm(null); setNewPhotos([]); setEvTab('list'); await load();
+                // Speed: the list takes the saved trip at once and the fresh copy loads behind it,
+                // instead of holding the screen for a second server round trip after the save.
+                const saved: Ev = { ...snapshot, id: String(r.id || form.id) };
+                setEvs(l => { const arr = l || []; return arr.some(x => x.id === saved.id) ? arr.map(x => x.id === saved.id ? { ...x, ...saved } : x) : [saved, ...arr]; });
+                setForm(null); setNewPhotos([]); setEvTab('list');
+                Snack.showSuccess(form.id ? L(lang, 'التعديلات اتحفظت', 'Changes saved') : L(lang, 'الرحلة اتحفظت', 'Trip saved'));
+                if (newPhotos.length && r.id) uploadPhotos(String(r.id));
+                load(true);
             } else setMsg(errTxt(r && r.error, lang));
         } catch { setMsg(L(lang, 'مفيش اتصال', 'No connection')); }
         setBusy(false);
@@ -190,7 +201,22 @@ export const EventsPage: React.FC<{
     };
     const remove = async (id: string) => {
         if (!(await confirm({ msg: L(lang, 'تحذف الرحلة نهائيًا؟ مفيش إشعار هيتبعت.', 'Delete this trip for good? No notification is sent.'), danger: true, confirmLabel: L(lang, 'امسح', 'Delete') }))) return;
-        const r = await call('evRemove', { id }); if (r && r.ok) await load();
+        doRemove(id);
+    };
+    // Deleting used to run with no sign on the screen and to swallow every error, so a slow or failed
+    // delete looked like a button that does nothing. The row now says it is deleting, the row goes the
+    // moment the server answers, and a failure says why with a retry.
+    const doRemove = async (id: string) => {
+        setDelId(id);
+        try {
+            const r = await call('evRemove', { id });
+            if (r && r.ok) {
+                setEvs(l => (l || []).filter(x => x.id !== id));
+                Snack.showSuccess(L(lang, 'الرحلة اتمسحت', 'Trip deleted'));
+                load(true);
+            } else Snack.showError(errTxt(r && r.error, lang), { onRetry: () => doRemove(id) });
+        } catch { Snack.showError(L(lang, 'مفيش اتصال', 'No connection'), { onRetry: () => doRemove(id) }); }
+        setDelId(null);
     };
     const pay = async (e: Ev, kid: string, p: { paid?: number; going?: boolean }) => {
         const r = await call('evPay', { id: e.id, kid, ...p });
@@ -267,7 +293,6 @@ export const EventsPage: React.FC<{
         <div className="k-h"><div>{form.id ? L(lang, 'تعديل الرحلة', 'Edit trip') : L(lang, 'إضافة رحلة', 'Add trip')}</div></div>
         {field(L(lang, 'اسم الرحلة', 'Trip name') + ' *', inp(form.name, v => setF({ name: v.slice(0, 60) }), L(lang, 'مثلًا: رحلة 3 أديرة', 'e.g. Three monasteries trip')))}
         {field(L(lang, 'الوصف', 'Description'), inp(form.desc, v => setF({ desc: v.slice(0, 120) }), L(lang, 'مثلًا: 3 أديرة · القاهرة - وادي النطرون', 'e.g. 3 monasteries, Cairo - Wadi El Natrun')))}
-        {field(L(lang, 'النوع', 'Type'), <div className="k-seg">{TYPES.map(([id, a, e2]) => <button type="button" key={id} className={form.type === id ? 'on' : ''} onClick={() => setF({ type: id })}>{L(lang, a, e2)}</button>)}</div>)}
         {field(L(lang, 'البداية', 'Starts'), <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
             <div style={{ flex: '2.4 1 0', minWidth: 0 }}>{renderDate(form.date, v => setF({ date: v, endDate: (!form.endDate || form.endDate < v) ? v : form.endDate }))}</div>
             <div style={{ flex: '1 1 0', minWidth: 0 }}>{timeIn(form.from, v => setF({ from: v }))}</div>
@@ -277,8 +302,8 @@ export const EventsPage: React.FC<{
             <div style={{ flex: '1 1 0', minWidth: 0 }}>{timeIn(form.to, v => setF({ to: v }))}</div>
         </div>)}
         <div className="att-sub" style={{ margin: 0 }} data-testid="ev-dur">{durTxt}</div>
-        {form.type === 'trip' && field(L(lang, 'سعر الفرد (جنيه)', 'Price per person (EGP)') + ' *', <input className="k-in" inputMode="numeric" style={{ width: '100%', boxSizing: 'border-box' }} value={form.price ? String(form.price) : ''} placeholder="0" onChange={e => setF({ price: Math.min(100000, Number(e.target.value.replace(/\D/g, '')) || 0) })} />)}
-        {form.type === 'trip' && <div className="att-sub" style={{ margin: 0 }}>{L(lang, 'الإجمالي بيتحسب لوحده: سعر الفرد × عدد الأطفال الرايحين.', 'The total works itself out: price per person x the children going.')}</div>}
+        {field(L(lang, 'سعر الفرد (جنيه)', 'Price per person (EGP)') + ' *', <input className="k-in" inputMode="numeric" style={{ width: '100%', boxSizing: 'border-box' }} value={form.price ? String(form.price) : ''} placeholder="0" onChange={e => setF({ price: Math.min(100000, Number(e.target.value.replace(/\D/g, '')) || 0) })} />)}
+        {<div className="att-sub" style={{ margin: 0 }}>{L(lang, 'الإجمالي بيتحسب لوحده: سعر الفرد × عدد الأطفال الرايحين.', 'The total works itself out: price per person x the children going.')}</div>}
         {field(L(lang, 'صور الرحلة (اختياري)', 'Trip photos (optional)'), <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <input ref={fileRef} type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={onPick} data-testid="ev-photo-input" />
             <button type="button" data-testid="ev-photo-pick" onClick={pickFile} style={{ border: '1.5px dashed var(--line)', background: 'transparent', borderRadius: 14, padding: 14, textAlign: 'center', color: 'var(--muted)', fontSize: 12.5, fontFamily: 'inherit', cursor: 'pointer', width: '100%' }}>
@@ -346,7 +371,14 @@ export const EventsPage: React.FC<{
         });
         if (!ok) return;
         setBusy(true);
-        try { const r = await call('evCancel', { id: e.id, reason: '' }); if (r && r.ok) await load(); else setMsg(errTxt(r && r.error, lang)); } catch { setMsg(L(lang, 'مفيش اتصال', 'No connection')); }
+        try {
+            const r = await call('evCancel', { id: e.id, reason: '' });
+            if (r && r.ok) {
+                setEvs(l => (l || []).map(x => x.id === e.id ? { ...x, cancelled: true, reason: '' } : x));
+                Snack.showSuccess(L(lang, 'الرحلة اتلغت', 'Trip cancelled'));
+                load(true);
+            } else setMsg(errTxt(r && r.error, lang));
+        } catch { setMsg(L(lang, 'مفيش اتصال', 'No connection')); }
         setBusy(false);
     };
 
@@ -371,8 +403,11 @@ export const EventsPage: React.FC<{
                 return <button key={o.id || 'all'} type="button" data-testid={'ev-month-' + (o.id || 'all')} className={on ? 'att-chip on' : 'att-chip'} onClick={() => setFMonth(o.id ? [o.id] : [])} style={{ flexShrink: 0, fontSize: 12, padding: '7px 12px', whiteSpace: 'nowrap' }}>{o.label}</button>;
             })}
         </div>}
-        {evs && !evs.length && <div className="k-sub" style={{ textAlign: 'center', padding: 10 }}>{L(lang, 'مفيش رحلات لسه', 'No trips yet')}</div>}
-        {evs !== null && evs.length > 0 && shown.length === 0 && <div className="k-sub" style={{ textAlign: 'center', padding: 10 }}>{L(lang, 'مفيش رحلات بالفلتر ده', 'No trips match this filter')}</div>}
+        {evs && !evs.length && <Empty ic={TI.sched} text={<>
+            <div>{L(lang, 'مفيش رحلات لسه', 'No trips yet')}</div>
+            <div className="k-sub" style={{ marginTop: 6 }}>{canAdd ? L(lang, 'اضغط «إضافة رحلة» وابدأ أول رحلة', 'Tap "Add trip" to start the first one') : L(lang, 'أول ما حد يضيف رحلة هتظهر هنا', 'Trips show up here as soon as one is added')}</div>
+        </>} />}
+        {evs !== null && evs.length > 0 && shown.length === 0 && <Empty ic={I.search} text={L(lang, 'مفيش رحلات بالفلتر ده', 'No trips match this filter')} />}
         {pageRows.map(e => {
             const days = spanDays(e);
             const oneDay = endOf(e) === e.date;
@@ -401,7 +436,7 @@ export const EventsPage: React.FC<{
                 <button type="button" className="att-mini" data-testid="ev-kids" onClick={() => setDetail(detail === e.id ? null : e.id)}>{detail === e.id ? L(lang, 'اقفل', 'Hide') : L(lang, 'الأطفال والدفع', 'Kids and payments')}</button>
                 {canEdit(e) && <button type="button" className="att-mini" onClick={() => { setForm({ ...e, pay: {}, off: {}, endDate: endOf(e), photos: e.photos || [] }); setNewPhotos([]); setMsg(''); setEvTab('form'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{L(lang, 'تعديل', 'Edit')}</button>}
                 {canCancel(e) && <button type="button" className="att-mini att-mini-red" data-testid="ev-cancel" disabled={busy} onClick={() => doCancelAsk(e)}>{L(lang, 'إلغاء', 'Cancel')}</button>}
-                {isAdmin && <button type="button" className="att-mini att-mini-red" onClick={() => remove(e.id)}>{L(lang, 'حذف نهائي', 'Delete')}</button>}
+                {isAdmin && <button type="button" className="att-mini att-mini-red" disabled={delId === e.id} onClick={() => remove(e.id)}>{delId === e.id ? L(lang, 'بيتمسح…', 'Deleting…') : L(lang, 'حذف نهائي', 'Delete')}</button>}
             </div>
                         {detail === e.id && detailOf(e)}
         </div>; })}
