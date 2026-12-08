@@ -1,6 +1,7 @@
 import React from 'react';
 import { DAlert } from '../followup';
 import { I } from '../../../../core/i18n/icons';
+import { Txt } from '../../../../core/ui/Txt';
 
 /** Handler "alertCard". It uses the feature's data calls; everything else it needs is passed in by the shell (app/App.tsx). */
 export interface makeAlertCardDeps {
@@ -58,10 +59,10 @@ export function makeAlertCard(s: makeAlertCardDeps) {
             onClick={go}
             onKeyDown={e => { if (e.key === 'Enter') go(); }}
             style={{ display: 'flex', gap: 10, alignItems: 'flex-start', borderInlineStart: '3px solid ' + tn.color, cursor: 'pointer', marginBottom: 8 }}>
-            <div style={{ width: 38, height: 38, borderRadius: 12, background: tn.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19, fontWeight: 800, flex: '0 0 auto' }}>{tn.ico}</div>
+            <Txt s={19} w={800} style={{ width: 38, height: 38, borderRadius: 12, background: tn.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' }}>{tn.ico}</Txt>
             <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 800, fontSize: 14 }}>{a.title}</div>
-                <div className="att-sub" style={{ fontSize: 12.5, lineHeight: 1.65, marginTop: 3 }}>{a.why}</div>
+                <Txt s={14} w={800}>{a.title}</Txt>
+                <Txt className="att-sub" s={12.5} style={{ lineHeight: 1.65, marginTop: 3 }}>{a.why}</Txt>
                 <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
                     <span className="al-chip al-warn" style={chipStyle(true)}>{a.tags[0]}</span>
                     {a.tags.slice(1).map(tg => <span key={tg} className="al-chip" style={chipStyle()}>{tg}</span>)}
