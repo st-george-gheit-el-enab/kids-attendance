@@ -120,6 +120,9 @@ export const EventsPage: React.FC<{
     const [cxl, setCxl] = useState<string[]>([]);
     // Two tabs: the trips list, and the add/edit form. The form is long, so it no longer pushes the list down.
     const [evTab, setEvTab] = useState<'list' | 'form'>('list');
+    // One id per form the person opens: a save that timed out and was retried sends the same id, so the
+    // server can return the trip it already saved instead of creating a second one.
+    const [cid, setCid] = useState('');
     const setF = (p: Partial<Ev>) => setForm(f => (f ? { ...f, ...p } : f));
     const stageOf = (c: Cls) => c.stage || '';
     const [yOpen, setYOpen] = useState<string[]>([]);
@@ -143,6 +146,7 @@ export const EventsPage: React.FC<{
     // A service leader (أمين الخدمة) adds for his own stage only, so the form opens with that stage already set and
     // every family of it offered. Without this the family list stayed empty because no stage was ever picked.
     const openNewForm = () => {
+        setCid((typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
         const base = emptyForm(today);
         if (onlyMine) return { ...base, cls: [onlyMine] };
         if (isLeader && leaderStage) {
@@ -186,6 +190,7 @@ export const EventsPage: React.FC<{
                     from: form.from, to: form.to, stages: form.stages, cls: form.cls, times: form.times,
                     price: form.price,
                 },
+                cid: form.id ? '' : cid,
                 cancelSvc: confAll.filter(x => cxl.indexOf(x.key) !== -1).map(x => x.key),
             });
             if (r && r.ok) {

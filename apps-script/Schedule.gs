@@ -368,6 +368,11 @@ function evHandle_(a, b, sess, mine, today) {
     if (conf.some(k => want.indexOf(k) === -1)) return { ok: false, error: 'conflict' };
     if (conf.some(k => !broad && !inMine(k.split(':')[0]))) return { ok: false, error: 'no_permission' };
     const id = String((b.ev && b.ev.id) || '');
+    // A create carries a client id (cid) from the form that opened it. If the same cid arrives again
+    // (the client timed out and the person tapped save a second time) we return the trip that already
+    // exists instead of creating a duplicate.
+    const cid = String(b.cid || '').trim().slice(0, 40);
+    if (!id && cid) { const dup = list.filter(e => String(e.cid || '') === cid)[0]; if (dup) return { ok: true, id: dup.id, dup: true }; }
     const old = id ? list.filter(e => e.id === id)[0] : null;
     if (id && !old) return { ok: false, error: 'not_found' };
     if (old && !broad && (old.cls || []).some(x => !inMine(x))) return { ok: false, error: 'no_permission' };
@@ -382,6 +387,7 @@ function evHandle_(a, b, sess, mine, today) {
       settingSet(EV_KEY, JSON.stringify(next));
     } else {
       ev = Object.assign({ id: Utilities.getUuid().slice(0, 8), pay: {}, off: {}, by: sess.username, byName: sess.name }, c);
+      if (cid) ev.cid = cid;
       list.push(ev);
       settingSet(EV_KEY, JSON.stringify(list.slice(-300)));
     }
