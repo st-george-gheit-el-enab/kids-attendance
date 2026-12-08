@@ -126,6 +126,20 @@ export const EventsPage: React.FC<{
         const times = { ...f.times }; if (on) ids.forEach(i => { delete times[i]; });
         return { ...f, cls, times };
     });
+    // A service leader (أمين الخدمة) adds for his own stage only, so the form opens with that stage already set and
+    // every family of it offered. Without this the family list stayed empty because no stage was ever picked.
+    const openNewForm = () => {
+        const base = emptyForm(today);
+        if (onlyMine) return { ...base, cls: [onlyMine] };
+        if (isLeader && leaderStage) {
+            const st = leaderStage;
+            const yrs = Array.from(new Set(allowed.filter(c => stageOf(c) === st).map(c => Number(c.year) || 0)));
+            setYOpen(yrs.map(n => st + '|' + n));
+            const ids = st === 'حضانة' ? allowed.filter(c => stageOf(c) === st).map(c => c.id) : [];
+            return { ...base, stages: [st], cls: ids };
+        }
+        return base;
+    };
     const toggleCls = (id: string) => setForm(f => { if (!f) return f; const on = f.cls.indexOf(id) !== -1; const times = { ...f.times }; if (on) delete times[id]; return { ...f, cls: on ? f.cls.filter(c => c !== id) : [...f.cls, id], times }; });
     const setCT = (id: string, p: Partial<{ from: string; to: string }>) => setForm(f => f ? { ...f, times: { ...f.times, [id]: { from: (f.times[id] || { from: f.from }).from, to: (f.times[id] || { to: f.to }).to, ...p } } } : f);
     const clearCT = (id: string) => setForm(f => { if (!f) return f; const t = { ...f.times }; delete t[id]; return { ...f, times: t }; });
@@ -336,7 +350,7 @@ export const EventsPage: React.FC<{
     };
 
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {!form && canAdd && <button type="button" className="att-btn att-btn-orange" style={{ padding: '11px 14px' }} data-testid="ev-new" onClick={() => { setForm(onlyMine ? { ...emptyForm(today), cls: [onlyMine] } : emptyForm(today)); setNewPhotos([]); setMsg(''); setDetail(null); }}>+ {L(lang, 'رحلة جديدة', 'New trip')}</button>}
+        {!form && canAdd && <button type="button" className="att-btn att-btn-orange" style={{ padding: '11px 14px' }} data-testid="ev-new" onClick={() => { setForm(openNewForm()); setNewPhotos([]); setMsg(''); setDetail(null); }}>+ {L(lang, 'رحلة جديدة', 'New trip')}</button>}
         {formEl}
         {msg && !form && <Txt className="nsv" s={12.5} w={700} style={{ color: '#C0392B' }}>{msg}</Txt>}
         {evs === null && <div className="k-sub">...</div>}
