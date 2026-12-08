@@ -85,6 +85,8 @@ export const EventsPage: React.FC<{
     const [fMonth, setFMonth] = useState<string[]>([]);
 
     const allowed = classes.filter(c => isAdmin || isPriest || inMine(c.id));
+    // A teacher with a single family should not have to tick it: it starts selected and cannot be unticked by mistake.
+    const onlyMine = isTeacher && allowed.length === 1 ? allowed[0].id : '';
     const clsName = (id: string) => (classes.find(c => c.id === id) || { name: { ar: id, en: id } }).name[lang];
     const load = (bg?: boolean) => call('evGet', bg ? { _bg: true } : {}).then(r => { if (r && r.ok) setEvs(r.events as Ev[]); else if (!bg) setEvs([]); }).catch(() => { if (!bg) setEvs([]); });
     useEffect(() => { load(!!(EV_CACHE && EV_CACHE.key === evKey)); }, []);
@@ -270,7 +272,7 @@ export const EventsPage: React.FC<{
             : <>{field(L(lang, 'المراحل', 'Stages'), <div className="att-chips">{stages.map(s => <button type="button" key={s.ar} className={form.stages.indexOf(s.ar) !== -1 ? 'att-chip on' : 'att-chip'} onClick={() => toggleStage(s.ar)}>{s[lang]}</button>)}</div>)}
                 {form.stages.filter(st => st !== 'حضانة' && yearsOf(st).length > 0).map(st => <div key={'y' + st}>{field(L(lang, 'السنة: ' + st, 'Year: ' + st), <div className="att-chips">{yearsOf(st).map(n => <button type="button" key={n} className={yOpen.indexOf(st + '|' + n) !== -1 ? 'att-chip on' : 'att-chip'} onClick={() => toggleYear(st, n)}>{yName(st, n)}</button>)}</div>)}</div>)}</>)}
         {field(L(lang, 'الأسر', 'Families'), <div className="att-chips">
-            {allowed.filter(c => isTeacher || (form.stages.indexOf(stageOf(c)) !== -1 && (stageOf(c) === 'حضانة' || yOpen.indexOf(stageOf(c) + '|' + (Number(c.year) || 0)) !== -1 || form.cls.indexOf(c.id) !== -1))).map(c => <button type="button" key={c.id} className={form.cls.indexOf(c.id) !== -1 ? 'att-chip on' : 'att-chip'} onClick={() => toggleCls(c.id)}>{c.name[lang]}</button>)}
+            {allowed.filter(c => isTeacher || (form.stages.indexOf(stageOf(c)) !== -1 && (stageOf(c) === 'حضانة' || yOpen.indexOf(stageOf(c) + '|' + (Number(c.year) || 0)) !== -1 || form.cls.indexOf(c.id) !== -1))).map(c => <button type="button" key={c.id} className={form.cls.indexOf(c.id) !== -1 ? 'att-chip on' : 'att-chip'} onClick={() => { if (onlyMine) return; toggleCls(c.id); }}>{c.name[lang]}</button>)}
             {!isTeacher && form.stages.length === 0 && <span className="att-sub">{L(lang, 'اختار المرحلة الأول', 'Pick a stage first')}</span>}
         </div>)}
         {form.cls.map(c => <div key={c} style={{ border: '1.5px solid var(--line)', borderRadius: 14, padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -334,7 +336,7 @@ export const EventsPage: React.FC<{
     };
 
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {!form && canAdd && <button type="button" className="att-btn att-btn-orange" style={{ padding: '11px 14px' }} data-testid="ev-new" onClick={() => { setForm(emptyForm(today)); setNewPhotos([]); setMsg(''); setDetail(null); }}>+ {L(lang, 'رحلة جديدة', 'New trip')}</button>}
+        {!form && canAdd && <button type="button" className="att-btn att-btn-orange" style={{ padding: '11px 14px' }} data-testid="ev-new" onClick={() => { setForm(onlyMine ? { ...emptyForm(today), cls: [onlyMine] } : emptyForm(today)); setNewPhotos([]); setMsg(''); setDetail(null); }}>+ {L(lang, 'رحلة جديدة', 'New trip')}</button>}
         {formEl}
         {msg && !form && <Txt className="nsv" s={12.5} w={700} style={{ color: '#C0392B' }}>{msg}</Txt>}
         {evs === null && <div className="k-sub">...</div>}
