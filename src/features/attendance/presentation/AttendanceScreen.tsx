@@ -20,6 +20,7 @@ import type { Role, Session } from '../../auth/domain/session';
 import type { SD } from '../../schedule/presentation/Schedule';
 import { Avatar } from '../../../core/avatars/Avatar';
 import { StatusToast } from '../../../core/ui/StatusToast';
+import { Txt } from '../../../core/ui/Txt';
 
 /** Screen markup for "attendanceFull". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface AttendanceScreenProps {
@@ -90,10 +91,10 @@ export function AttendanceScreen(s: AttendanceScreenProps) {
     return <div className="att-shell">
         <div className="att-topbar">
             <div>
-                <div className="att-title" style={{ fontSize: 20 }}>{isPast ? t('pastTitle', lang) : t('today', lang)}</div>
+                <Txt className="att-title"  s={20}>{isPast ? t('pastTitle', lang) : t('today', lang)}</Txt>
                 <div className="att-sub">{fmtFull(isPast ? viewDate : todayStr, lang)}</div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'wrap', minWidth: 0 }}>
-                    <span style={{ fontWeight: 800, fontSize: 17, color: 'var(--title)', overflowWrap: 'break-word', minWidth: 0 }}>{currentCls === '' ? t('pickFamilyFirst', lang) : <><span className="att-dot" style={{ background: mixedActive ? 'var(--orange)' : clsOf(currentCls).color, width: 11, height: 11, display: 'inline-block', marginInlineEnd: 5 }} />{mixedActive ? t('allYouth', lang) : (lang === 'ar' ? `أسرة ${clsOf(currentCls).name[lang]}` : `${clsOf(currentCls).name[lang]} family`)}</>}</span>
+                    <Txt as="span" s={17} w={800} style={{ color: 'var(--title)', overflowWrap: 'break-word', minWidth: 0 }}>{currentCls === '' ? t('pickFamilyFirst', lang) : <><span className="att-dot" style={{ background: mixedActive ? 'var(--orange)' : clsOf(currentCls).color, width: 11, height: 11, display: 'inline-block', marginInlineEnd: 5 }} />{mixedActive ? t('allYouth', lang) : (lang === 'ar' ? `أسرة ${clsOf(currentCls).name[lang]}` : `${clsOf(currentCls).name[lang]} family`)}</>}</Txt>
                     {!mixedActive && currentCls !== '' && <span className="att-sub" style={{ overflowWrap: 'break-word', minWidth: 0 }}>{[(((clsOf(currentCls) as any).stage || '') ? ((PICK_STAGES.find(x => x.ar === (clsOf(currentCls) as any).stage) as any)?.[lang] || (clsOf(currentCls) as any).stage) : ''), trData((clsOf(currentCls) as any).sex || '', lang), (((clsOf(currentCls) as any).stage === 'شباب' && Number((clsOf(currentCls) as any).year) > 0) ? (lang === 'ar' ? `دفعة ${num((clsOf(currentCls) as any).year, lang)}` : `Cohort ${(clsOf(currentCls) as any).year}`) : '')].filter(Boolean).join(' · ')}</span>}
                 </div>
                 {mixedActive && <div className="att-sub" style={{ marginTop: 2, overflowWrap: 'break-word', lineHeight: 1.6 }}>{youthRecFams.map((c: any) => c.name[lang] + (Number(c.year) > 0 ? (lang === 'ar' ? ` (دفعة ${num(c.year, lang)})` : ` (cohort ${c.year})`) : '')).join(' + ')}</div>}
@@ -101,7 +102,7 @@ export function AttendanceScreen(s: AttendanceScreenProps) {
         </div>
         {!isPast && schedD && session && role !== 'parent' && <TodayBanner lang={lang} d={schedD} classes={clsList as any} role={role || ''} kind={effKind} svcName={(svcTypes.find(s2 => s2.id === effKind) || { name: '' }).name} kids={kids as any} attRows={attRows as any} onOpen={() => setSchedOpen(0)} />}
         <div>
-            <div className="att-sub" style={{ fontWeight: 700, marginBottom: 2 }}>{t('pickKind', lang)}</div>
+            <Txt className="att-sub"  w={700} style={{ marginBottom: 2 }}>{t('pickKind', lang)}</Txt>
             <div className="att-chips">
             {svcTypes.filter(s2 => !s2.archived).map(s2 => <button key={s2.id} type="button" className={effKind === s2.id ? 'att-chip on' : 'att-chip'} onClick={() => { setAttKind(s2.id); setViewDate(''); if (s2.id !== 'school' && activeCls === YOUTH_MIXED && youthRecFams.length) setActiveCls(youthRecFams[0].id); { const tm: Record<string, Mark> = {}; kids.forEach(k => { tm[k.id] = null; }); if (s2.id === 'hymn') kids.forEach(k => { const hx = (hymnAtt[k.id] || []).find(x => x.d === todayStr); if (hx) tm[k.id] = hx.status === 'غائب' ? 'a' : 'p'; }); else attRows.forEach(rw => { if (rw[0] === todayStr && kindOfRow(rw) === s2.id) tm[rw[1]] = rw[2] as Mark; }); setMarks(tm); setSaved(false); setQueued(false); } }}>{nm('svc', s2.id, s2.name, lang)}</button>)}
             </div>
@@ -110,7 +111,7 @@ export function AttendanceScreen(s: AttendanceScreenProps) {
         {visibleClasses.length > 0 && visibleClasses.some((c: any) => !c.stage) && (role === 'admin' || attClasses.length === 0) && <div className="att-banner" style={{ color: 'var(--title)' }}>{I.warn}<div style={{ flex: 1 }}>{role === 'admin' ? t('unclassHintAdmin', lang) : t('unclassHintUser', lang)}</div></div>}
         {(pastDates.length > 0 || calDates.length > 0) && <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {attKind === 'school' && pastDates.length > 0 && <button type="button" className="att-iconbtn" onClick={() => stepDay(-1)} disabled={isPast && pastDates.indexOf(viewDate) === 0} style={lang === 'ar' ? {} : { transform: 'scaleX(-1)' }}>{I.back}</button>}
-            <div style={{ flex: 1, textAlign: 'center', fontSize: 13, fontWeight: 700, color: 'var(--title)' }}>{fmtFull(isPast ? viewDate : todayStr, lang)}</div>
+            <Txt s={13} w={700} style={{ flex: 1, textAlign: 'center', color: 'var(--title)' }}>{fmtFull(isPast ? viewDate : todayStr, lang)}</Txt>
             {attKind === 'school' && pastDates.length > 0 && <button type="button" className="att-iconbtn" onClick={() => stepDay(1)} disabled={!isPast} style={lang === 'ar' ? { transform: 'scaleX(-1)' } : {}}>{I.back}</button>}
             <button type="button" className={calOpen ? 'att-mini' : 'att-mini att-mini-ghost'} onClick={() => setCalOpen(o => !o)}>{t('calOpen', lang)}</button>
         </div>}
@@ -118,8 +119,8 @@ export function AttendanceScreen(s: AttendanceScreenProps) {
         {isPast && <div className="att-banner" style={{ background: 'color-mix(in srgb, var(--orange) 16%, var(--bg))', color: 'var(--title)' }}>{I.warn}<div style={{ flex: 1 }}>{t('pastDay', lang)}</div><button type="button" className="att-mini att-mini-ghost" onClick={() => setViewDate('')}>{t('backToday', lang)}</button></div>}
         {currentCls !== '' && <div className="att-summary">
             <div style={{ flex: '1 1 170px', minWidth: 0 }}>
-            <div style={{ fontWeight: 800, fontSize: 15, whiteSpace: 'nowrap' }}>{num(presentCount, lang)} {t('presentOf', lang)} {num(allInClass.length, lang)}</div>
-            <div style={{ fontSize: 12, opacity: .85 }}>{isPast ? fmtFull(viewDate, lang) : `${t('savingFor', lang)} ${fmtFull(todayStr, lang)}`}</div>
+            <Txt s={15} w={800} style={{ whiteSpace: 'nowrap' }}>{num(presentCount, lang)} {t('presentOf', lang)} {num(allInClass.length, lang)}</Txt>
+            <Txt s={12} style={{ opacity: .85 }}>{isPast ? fmtFull(viewDate, lang) : `${t('savingFor', lang)} ${fmtFull(todayStr, lang)}`}</Txt>
             </div>
         {!isPast && (currentCls === YOUTH_MIXED ? mixedActive : canRecHere) && allInClass.length > 0 && <div className="att-chips" style={{ gap: 8 }}>
             <button type="button" className="att-chip att-markall" data-testid="mark-all" onClick={() => { marksDirtyRef.current = true; setMarks(m => { const n = { ...m }; classKids.forEach(k => { n[k.id] = 'p'; }); return n; }); setSaved(false); setQueued(false); }}>{lang === 'ar' ? 'حضّر الكل' : 'All present'}</button>
@@ -127,16 +128,16 @@ export function AttendanceScreen(s: AttendanceScreenProps) {
             <button type="button" className="att-chip" data-testid="mark-all-clear" onClick={() => { marksDirtyRef.current = true; setMarks(m => { const n = { ...m }; classKids.forEach(k => { n[k.id] = null; }); return n; }); setSaved(false); setQueued(false); }}>{lang === 'ar' ? 'مسح الكل' : 'Clear all'}</button>
         </div>}
         </div>}
-        {session && role !== 'admin' && visibleClasses.length === 0 && <div className="att-card" style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 13 }}>{t('noClassesForYou', lang)}</div>}
+        {session && role !== 'admin' && visibleClasses.length === 0 && <Txt className="att-card"  s={13} style={{ textAlign: 'center', color: 'var(--muted)' }}>{t('noClassesForYou', lang)}</Txt>}
         {<div className="att-search">{I.search}<input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('searchPh', lang)} /></div>}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--muted)', padding: '0 4px', flexWrap: 'wrap' }}>
-            <span style={{ fontWeight: 700 }}>{t('histLegend', lang)}:</span>
+        <Txt s={14} style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--muted)', padding: '0 4px', flexWrap: 'wrap' }}>
+            <Txt as="span"  w={700}>{t('histLegend', lang)}:</Txt>
             <span style={{ width: 16, height: 16, borderRadius: 5, background: 'var(--green)', display: 'inline-block' }} />
             <span>{t('histP', lang)}</span>
             <span style={{ width: 16, height: 16, borderRadius: 5, background: 'var(--red-bg)', border: '1px solid var(--red)', display: 'inline-block' }} />
             <span>{t('histA', lang)}</span>
             <span>({t('histDir', lang)})</span>
-        </div>
+        </Txt>
         {classKids.map(k => {
             const c = clsOf(k.cls);
             const kidRec = currentCls === YOUTH_MIXED ? (mixedActive && effCan(k.cls, 'school', 'recAtt')) : canRecHere;
