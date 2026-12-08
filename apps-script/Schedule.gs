@@ -435,6 +435,9 @@ function evHandle_(a, b, sess, mine, today) {
   }
   if (a === 'evRemove') {
     if (!isAdmin) return { ok: false, error: 'no_permission' };
+    // A deleted trip takes its photos with it: leaving the Drive files and their ملفات الأهل rows behind
+    // shows up as orphan files nobody can open.
+    try { evPhotosWipe_(e.photos); } catch (x) {}
     settingSet(EV_KEY, JSON.stringify(list.filter(x => x.id !== id)));
     try { evRestoreSvcs_(e.id); } catch (x) {}
     try { auditLog(sess.username, 'حذف فعالية', e.name + ' ' + e.date); } catch (x) {}
@@ -537,6 +540,16 @@ function filesKidCls_(code) {
 }
 function filesPub_(x) { return { id: x.id, d: x.d, kind: x.kind, ref: x.ref, name: x.name, mime: x.mime, size: x.size, by: x.by, at: x.at, vis: x.vis }; }
 // Can this staff session see/manage a row?
+// Trash a trip's photos and delete their ملفات الأهل rows.
+function evPhotosWipe_(photos) {
+  const ids = Array.isArray(photos) ? photos.slice() : [];
+  if (!ids.length) return;
+  ids.forEach(function (fid) { try { DriveApp.getFileById(fid).setTrashed(true); } catch (x) {} });
+  try {
+    const sh = ensureTab(FILES_TAB, FILES_HEAD);
+    filesRows_().filter(function (r) { return ids.indexOf(r.id) !== -1; }).map(function (r) { return r.row; }).sort(function (p1, q1) { return q1 - p1; }).forEach(function (rr) { sh.deleteRow(rr); });
+  } catch (x) {}
+}
 function filesEvent_(id) {
   const l = evLoad_();
   for (let i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
