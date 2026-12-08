@@ -6,6 +6,7 @@ import { AdminScreen } from '../../../core/ui/AdminScreen';
 import { DateInput } from '../../../core/ui/DateInput';
 import { BarDate } from './DayCalendar';
 import type { Kid } from '../../kids/domain/kid';
+import { Txt } from '../../../core/ui/Txt';
 
 /** Screen markup for "reportsScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface ReportsScreenProps {
@@ -69,17 +70,17 @@ export function ReportsScreen(s: ReportsScreenProps) {
             <div className="att-section-t">{t('perClass', lang)}</div>
             {clsList.map(c => { const cv = CLASS_ATT[c.id]; const has = typeof cv === 'number' && isFinite(cv); return <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                 <span className="att-dot" style={{ background: c.color, width: 9, height: 9, flexShrink: 0 }} />
-                <div style={{ width: 84, flexShrink: 0, fontSize: 12.5, fontWeight: 700, overflowWrap: 'anywhere', lineHeight: 1.3 }}>{c.name[lang]}</div>
+                <Txt s={12.5} w={700} style={{ width: 84, flexShrink: 0, overflowWrap: 'anywhere', lineHeight: 1.3 }}>{c.name[lang]}</Txt>
                 <div style={{ flex: 1, minWidth: 20, height: 12, borderRadius: 6, background: 'var(--chip)', overflow: 'hidden' }}><div style={{ width: (has ? Math.max(0, Math.min(100, cv)) : 0) + '%', height: '100%', background: c.color, borderRadius: 6 }} /></div>
-                <strong style={{ fontSize: 12.5, color: 'var(--title)', width: 44, flexShrink: 0, textAlign: 'end' }}>{has ? num(cv, lang) + (lang === 'en' ? '%' : '٪') : '—'}</strong>
+                <Txt as="strong"  s={12.5} style={{ color: 'var(--title)', width: 44, flexShrink: 0, textAlign: 'end' }}>{has ? num(cv, lang) + (lang === 'en' ? '%' : '٪') : '—'}</Txt>
             </div>; })}
         </div>
         <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div className="att-section-t">{t('topKids', lang)}</div>
             {topByPoints.slice(0, 5).map((k, i) => <div className="att-rowline" key={k.id}>
-                <div style={{ width: 20, fontWeight: 800, color: i < 3 ? 'var(--orange)' : 'var(--muted)', fontSize: 13 }}>{num(i + 1, lang)}</div>
-                <div style={{ flex: 1, fontSize: 13.5 }}>{k.name[lang]}</div>
-                <strong style={{ fontSize: 13 }}>{num(points[k.id], lang)} {t('ptsUnit', lang)}</strong>
+                <Txt s={13} w={800} style={{ width: 20, color: i < 3 ? 'var(--orange)' : 'var(--muted)' }}>{num(i + 1, lang)}</Txt>
+                <Txt s={13.5} style={{ flex: 1 }}>{k.name[lang]}</Txt>
+                <Txt as="strong"  s={13}>{num(points[k.id], lang)} {t('ptsUnit', lang)}</Txt>
             </div>)}
         </div>
         {reportPanel}

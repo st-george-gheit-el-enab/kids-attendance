@@ -21,6 +21,7 @@ import type { AddrRow, FuRow } from '../domain/followup';
 import type { Kid } from '../../kids/domain/kid';
 import type { FSec } from '../../attendance/domain/attendance';
 import { Avatar } from '../../../core/avatars/Avatar';
+import { Txt } from '../../../core/ui/Txt';
 
 /** Screen markup for "followScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface FollowScreenProps {
@@ -103,7 +104,7 @@ export function FollowScreen(s: FollowScreenProps) {
                 onPick={iso => setFuDay(fuDay === iso ? '' : iso)} />
             {fuDay && <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {fuRows.filter(r => r.date === fuDay).length === 0 && <div className="att-sub">{ar ? 'مفيش في اليوم ده' : 'Nothing on this day'}</div>}
-                {fuRows.filter(r => r.date === fuDay).map(r => { const k = kids.find(x => x.id === r.kid); return <div key={r.id} className="att-rowline" style={{ gap: 8, flexWrap: 'wrap' }}><b style={{ fontSize: 13 }}>{k ? k.name[lang] : r.kid}</b><span className="att-sub">{(r.kind === 'visit' ? (ar ? 'زيارة' : 'Visit') : (ar ? 'اتصال' : 'Call')) + (r.status === 'planned' ? (ar ? ' (مخططة)' : ' (planned)') : '')}{r.time ? ' ' + num(r.time, lang) : ''}</span></div>; })}
+                {fuRows.filter(r => r.date === fuDay).map(r => { const k = kids.find(x => x.id === r.kid); return <div key={r.id} className="att-rowline" style={{ gap: 8, flexWrap: 'wrap' }}><Txt as="b"  s={13}>{k ? k.name[lang] : r.kid}</Txt><span className="att-sub">{(r.kind === 'visit' ? (ar ? 'زيارة' : 'Visit') : (ar ? 'اتصال' : 'Call')) + (r.status === 'planned' ? (ar ? ' (مخططة)' : ' (planned)') : '')}{r.time ? ' ' + num(r.time, lang) : ''}</span></div>; })}
             </div>}
         </div>}
         {fuTabV !== 'cal' && <>
@@ -149,7 +150,7 @@ export function FollowScreen(s: FollowScreenProps) {
             if (fuSel === null) return vis.length > 0 && <div className="att-chips"><button type="button" className="att-chip" onClick={() => { setFuSel([]); if (!fuBD) setFuBD(isoAdd(todayLocalIso(), 1)); }}>{ar ? 'تحديد أكتر من طفل' : 'Select several'}</button></div>;
             const date = fuBD || isoAdd(todayLocalIso(), 1);
             return <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{ fontWeight: 800, fontSize: 14 }}>{ar ? `اتحدد ${num(fuSel.length, lang)} من ${num(vis.length, lang)}` : `${fuSel.length} of ${vis.length} selected`}</div>
+                <Txt s={14} w={800}>{ar ? `اتحدد ${num(fuSel.length, lang)} من ${num(vis.length, lang)}` : `${fuSel.length} of ${vis.length} selected`}</Txt>
                 <div className="att-chips" style={{ gap: 8 }}>
                     <button type="button" className="att-chip" onClick={() => setFuSel(fuSel.length === vis.length ? [] : vis)}>{fuSel.length === vis.length && vis.length > 0 ? (ar ? 'إلغاء الكل' : 'Clear all') : (ar ? 'تحديد الكل' : 'Select all')}</button>
                     <button type="button" className="att-chip" onClick={() => setFuSel(null)}>{ar ? 'إلغاء' : 'Cancel'}</button>
@@ -173,7 +174,7 @@ export function FollowScreen(s: FollowScreenProps) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <Avatar name={k.name[lang]} role="kid" stage={String(((clsOf(k.cls) as any) || {}).stage || '')} sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={34} color={clsOf(k.cls).color} />
                     <div className="att-kidname" style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 800, fontSize: 14.5 }}>{k.name[lang]}</div>
+                        <Txt s={14.5} w={800}>{k.name[lang]}</Txt>
                         <div className="att-kidclass"><span className="att-dot" style={{ background: clsOf(k.cls).color, width: 7, height: 7 }} />{clsOf(k.cls).name[lang]}{k.streak >= alertThreshold ? (ar ? ` · غايب ${num(k.streak, lang)} مرات ورا بعض` : ` · missed ${k.streak} in a row`) : ''}</div>
                     </div>
                 </div>
