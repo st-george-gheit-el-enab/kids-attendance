@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Txt } from '../../../core/ui/Txt';
 
 // Self-learning follow-up (client side). Everything is computed in the browser
 // from attendance rows the app already holds. Nothing is sent anywhere.
@@ -100,7 +101,7 @@ function CallSheet({ kid, who, lang, onClose }: { kid: KidLite; who: string; lan
         <div className="k-sub">{L(lang, 'اختار النتيجة. ده اللي بيخلي الاقتراحات تتحسن.', 'Pick the result. This is what makes the suggestions better.')}</div>
         {opts.map(([k, tx]) => <button key={k} type="button" className={'k-opt' + (sel === k ? ' on' : '')} onClick={() => setSel(k as any)}><span className="k-dot">{sel === k ? IC.check : null}</span>{tx}</button>)}
         <button type="button" className="k-b o" style={{ justifyContent: 'center', padding: 12 }} onClick={() => { if (sel && sel !== ('not' as any)) setCalls([...calls, { id: String(Date.now()), code: kid.id, d: today, by: who, res: sel as Call['res'] }]); onClose(); }}>{IC.check} {L(lang, 'تمام', 'Save')}</button>
-        <div className="k-sub" style={{ fontSize: 11.5 }}>{L(lang, 'النتيجة بتتسجل باسمك وبتتحسب في «مين يكلم مين».', 'The result is saved under your name and counts in "who should call whom".')}</div>
+        <Txt className="k-sub"  s={11.5}>{L(lang, 'النتيجة بتتسجل باسمك وبتتحسب في «مين يكلم مين».', 'The result is saved under your name and counts in "who should call whom".')}</Txt>
     </div></div>;
 }
 
@@ -127,19 +128,19 @@ export function FollowUpSection(p: Common) {
     const learnCard = M.state === 'ok'
         ? <div className="k-card k-learn" data-testid="ins-learn">
             <div className="k-h"><div className="k-ic">{IC.brain}</div><div>{L(lang, 'التطبيق بيتعلم من حضوركم', 'The app learns from your attendance')}<div className="k-sub">{L(lang, 'بيتعلم لوحده كل جمعة بعد ما تسجل الحضور.', 'It learns by itself every Friday after you record attendance.')}</div></div></div>
-            <div className="k-sub" style={{ fontWeight: 800, color: '#fff' }}>{L(lang, `اتعلم من ${num(M.weeks)} جمعة`, `Learned from ${M.weeks} Fridays`)}{' · '}{L(lang, 'توقعاته مفيدة', 'predictions are useful')}</div>
+            <Txt className="k-sub"  w={800} style={{ color: '#fff' }}>{L(lang, `اتعلم من ${num(M.weeks)} جمعة`, `Learned from ${M.weeks} Fridays`)}{' · '}{L(lang, 'توقعاته مفيدة', 'predictions are useful')}</Txt>
             {M.acc ? <>
-                <div className="k-sub" style={{ fontWeight: 800, color: '#F28C28', fontSize: 13 }}>{L(lang, 'دقة التوقع في آخر 10 جمعات', 'Prediction accuracy over the last 10 Fridays')}</div>
+                <Txt className="k-sub"  s={13} w={800} style={{ color: '#F28C28' }}>{L(lang, 'دقة التوقع في آخر 10 جمعات', 'Prediction accuracy over the last 10 Fridays')}</Txt>
                 <div className="k-acc"><div className="t"><span>{L(lang, 'توقع التطبيق صح', 'App predicted right')}</span><span>{num(M.acc.app)} {L(lang, 'من', 'of')} {num(M.acc.M)}</span></div><div className="k-bar"><i className="o" style={{ width: (M.acc.app / M.acc.M * 100) + '%' }} /></div></div>
                 <div className="k-acc"><div className="t"><span>{L(lang, 'تخمين "زي الجمعة اللي فاتت" صح', 'Guess "same as last Friday" was right')}</span><span>{num(M.acc.base)} {L(lang, 'من', 'of')} {num(M.acc.M)}</span></div><div className="k-bar"><i className="w" style={{ width: (M.acc.base / M.acc.M * 100) + '%' }} /></div></div>
-                <div className="k-sub" style={{ fontSize: 11.5 }}>{L(lang, 'بنحسب بس الأطفال اللي أي طريقة توقعت غيابهم. التوقع بيتحسب قبل الجمعة من البيانات اللي قبلها بس.', 'We count kids that either method expected to be absent. Each prediction uses only data from before that Friday.')}</div></>
+                <Txt className="k-sub"  s={11.5}>{L(lang, 'بنحسب بس الأطفال اللي أي طريقة توقعت غيابهم. التوقع بيتحسب قبل الجمعة من البيانات اللي قبلها بس.', 'We count kids that either method expected to be absent. Each prediction uses only data from before that Friday.')}</Txt></>
                 : <div className="k-sub">{L(lang, 'الدقة هتظهر بعد شوية توقعات متسجلة.', 'Accuracy shows after a few more predictions.')}</div>}
         </div>
         : <div className="k-card k-learn" data-testid="ins-learn">
             <div className="k-h"><div className="k-ic">{IC.brain}</div><div>{L(lang, 'التطبيق بيتعلم من حضوركم', 'The app learns from your attendance')}</div></div>
             <div className="k-acc"><div className="t"><span>{L(lang, `لسه بيتعلم · الأسبوع ${num(M.weeks)} من حوالي 10`, `Still learning · week ${M.weeks} of about 10`)}</span><span className="k-chip k-rule">{L(lang, 'قواعد بسيطة فقط', 'Simple rules only')}</span></div><div className="k-bar"><i className="o" style={{ width: Math.min(100, M.weeks / 10 * 100) + '%' }} /></div></div>
             <div className="k-sub">{L(lang, 'التوقعات ضعيفة دلوقتي وبتبقى مفيدة بعد 8 لـ 12 جمعة حضور حقيقي. لحد كده بنعرض قواعد بسيطة بس (مثلًا: غاب مرتين ورا بعض).', 'Predictions are weak for now. They become useful after 8 to 12 Fridays of real attendance. Until then we only show simple rules (for example: missed 2 in a row).')}</div>
-            <div className="k-sub" style={{ fontSize: 11.5 }}>{L(lang, `الدقة هتظهر بعد 6 جمعات على الأقل (عندنا ${num(M.weeks)}).`, `Accuracy shows here after at least 6 Fridays (we have ${M.weeks}).`)}</div>
+            <Txt className="k-sub"  s={11.5}>{L(lang, `الدقة هتظهر بعد 6 جمعات على الأقل (عندنا ${num(M.weeks)}).`, `Accuracy shows here after at least 6 Fridays (we have ${M.weeks}).`)}</Txt>
         </div>;
     const kidCard = (x: Pred, i: number) => {
         const k = kidOf(x.code); if (!k) return null; const c = clsInfo(k.cls); const ph = phoneOf(k); const called = calls.filter(cc => cc.code === k.id && cc.d >= lastKey).length > 0;
@@ -165,12 +166,12 @@ export function FollowUpSection(p: Common) {
     const ex = M.state === 'ok' && M.expected
         ? <div className="k-card"><div className="k-h"><div className="k-ic">{IC.users}</div>{L(lang, 'المتوقع الجمعة الجاية', 'Expected next Friday')}</div>
             <div className="k-big">{L(lang, `${num(M.expected.n)} طفل`, `${M.expected.n} kids`)}</div>
-            <div className="k-sub" style={{ fontWeight: 800, color: 'var(--title)' }}>{L(lang, `غالبًا بين ${num(M.expected.lo)} و${num(M.expected.hi)}`, `Most likely between ${M.expected.lo} and ${M.expected.hi}`)}</div>
+            <Txt className="k-sub"  w={800} style={{ color: 'var(--title)' }}>{L(lang, `غالبًا بين ${num(M.expected.lo)} و${num(M.expected.hi)}`, `Most likely between ${M.expected.lo} and ${M.expected.hi}`)}</Txt>
             <div className="k-chart">{M.counts.map((v, i) => <div key={i}><span>{num(v)}</span><i style={{ height: Math.max(6, v / Math.max(1, ...M.counts, M.expected!.hi) * 72) + '%' }} /><small>{num(i + 1)}</small></div>)}<div><span style={{ color: '#c4660b' }}>{num(M.expected.n)}</span><i className="p" style={{ height: M.expected.n / Math.max(1, ...M.counts, M.expected.hi) * 72 + '%' }} /><small>{L(lang, 'الجاية', 'Next')}</small></div></div>
-            <div className="k-sub" style={{ fontWeight: 800 }}>{L(lang, 'آخر 6 جمعات', 'Last 6 Fridays')}</div>
-            <div className="k-sub" style={{ fontSize: 11.5 }}>{L(lang, 'محسوب من متوسط آخر الجمعات واتجاه الحضور.', 'Based on the average of recent Fridays and the attendance trend.')}</div></div>
+            <Txt className="k-sub"  w={800}>{L(lang, 'آخر 6 جمعات', 'Last 6 Fridays')}</Txt>
+            <Txt className="k-sub"  s={11.5}>{L(lang, 'محسوب من متوسط آخر الجمعات واتجاه الحضور.', 'Based on the average of recent Fridays and the attendance trend.')}</Txt></div>
         : <div className="k-card"><div className="k-h"><div className="k-ic">{IC.users}</div>{L(lang, 'المتوقع الجمعة الجاية', 'Expected next Friday')}</div>
-            <div className="k-big" style={{ fontSize: 20 }}>{L(lang, 'مفيش توقع لسه', 'No forecast yet')}</div>
+            <Txt className="k-big"  s={20}>{L(lang, 'مفيش توقع لسه', 'No forecast yet')}</Txt>
             <div className="k-sub">{L(lang, `محتاجين 8 جمعات حضور على الأقل. عندنا ${num(M.weeks)}. آخر جمعة: ${num(M.counts[M.counts.length - 1] || 0)} طفل.`, `We need at least 8 Fridays of attendance. We have ${M.weeks}. Last Friday: ${M.counts[M.counts.length - 1] || 0} kids.`)}</div>
             <div className="k-bar"><i className="o" style={{ width: Math.min(100, M.weeks / 8 * 100) + '%' }} /></div></div>;
     // honor: steadiest attendance over the last 12 Fridays
