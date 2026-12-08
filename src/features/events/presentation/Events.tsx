@@ -223,8 +223,11 @@ export const EventsPage: React.FC<{
             ? ({ key: 'stage', label: L(lang, 'المرحلة', 'Stage'), allLabel: leaderStage ? stageName(leaderStage) : L(lang, 'كل المراحل', 'All stages'), allOn: true, onAll: () => {}, opts: [], sel: [], onToggle: () => {}, locked: true } as FSec)
             : ({ key: 'stage', label: L(lang, 'المرحلة', 'Stage'), allLabel: L(lang, 'كل المراحل', 'All stages'), allOn: fStage.length === 0, onAll: () => setFStage([]), opts: stageOpts.map(st => ({ id: st, label: stageName(st) })), sel: fStage, onToggle: (id: string) => setFStage(v => v.indexOf(id) === -1 ? [...v, id] : v.filter(x => x !== id)) } as FSec),
         { key: 'fam', label: L(lang, 'الأسر', 'Families'), allLabel: L(lang, 'كل الأسر', 'All families'), allOn: fFam.length === 0, onAll: () => setFFam([]), opts: famOpts.map(c => ({ id: c, label: clsName(c) })), sel: fFam, onToggle: (id: string) => setFFam(v => v.indexOf(id) === -1 ? [...v, id] : v.filter(x => x !== id)) },
-        { key: 'month', label: L(lang, 'الشهر', 'Month'), allLabel: L(lang, 'كل الشهور', 'All months'), allOn: fMonth.length === 0, onAll: () => setFMonth([]), opts: monthOpts.map(m => ({ id: m, label: monthName(m, lang) })), sel: fMonth, onToggle: (id: string) => setFMonth(v => v.indexOf(id) === -1 ? [...v, id] : v.filter(x => x !== id)) },
     ] : [];
+    // The months filter is only worth showing when the trips really span more than one month, and then as one
+    // compact row of chips instead of a panel with a checkbox per month (his 8 Dec note).
+    const monthChips = withFilter && monthOpts.length > 1;
+    useEffect(() => { if (!monthChips && fMonth.length) setFMonth([]); }, [monthChips]);
     const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
     const pgC = Math.min(evPg, pages);
     const pageRows = shown.slice((pgC - 1) * PAGE_SIZE, pgC * PAGE_SIZE);
@@ -366,6 +369,12 @@ export const EventsPage: React.FC<{
         {msg && !form && <Txt className="nsv" s={12.5} w={700} style={{ color: '#C0392B' }}>{msg}</Txt>}
         {evs === null && <div className="k-sub">...</div>}
         {secs.length > 0 && evs !== null && evs.length > 0 && <FilterBlock lang={lang} testid="ev-filter" secs={secs} />}
+        {monthChips && evs && evs.length > 0 && <div data-testid="ev-months" style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2, marginBottom: 8 }}>
+            {[{ id: '', label: L(lang, 'كل الشهور', 'All months') }, ...monthOpts.map(m => ({ id: m, label: monthName(m, lang) }))].map(o => {
+                const on = o.id ? (fMonth.length === 1 && fMonth[0] === o.id) : fMonth.length === 0;
+                return <button key={o.id || 'all'} type="button" data-testid={'ev-month-' + (o.id || 'all')} className={on ? 'att-chip on' : 'att-chip'} onClick={() => setFMonth(o.id ? [o.id] : [])} style={{ flexShrink: 0, fontSize: 12, padding: '7px 12px', whiteSpace: 'nowrap' }}>{o.label}</button>;
+            })}
+        </div>}
         {evs && !evs.length && <div className="k-sub" style={{ textAlign: 'center', padding: 10 }}>{L(lang, 'مفيش رحلات لسه', 'No trips yet')}</div>}
         {evs !== null && evs.length > 0 && shown.length === 0 && <div className="k-sub" style={{ textAlign: 'center', padding: 10 }}>{L(lang, 'مفيش رحلات بالفلتر ده', 'No trips match this filter')}</div>}
         {pageRows.map(e => <div className="k-card" key={e.id} data-testid="ev-item" style={e.cancelled ? { opacity: .65 } : undefined}>
