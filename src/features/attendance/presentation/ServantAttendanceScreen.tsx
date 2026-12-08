@@ -16,6 +16,7 @@ import type { SrvUser } from '../../staff/domain/permissions';
 import { Avatar } from '../../../core/avatars/Avatar';
 import { staffRole, staffSex } from '../../../core/avatars';
 import { StatusToast } from '../../../core/ui/StatusToast';
+import { Txt } from '../../../core/ui/Txt';
 
 /** Screen markup for "srvAttScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface ServantAttendanceScreenProps {
@@ -56,7 +57,7 @@ export interface ServantAttendanceScreenProps {
 export function ServantAttendanceScreen(s: ServantAttendanceScreenProps) {
     const { aqBox, clsList, lang, runMut, scopeSecs, session, setAdminView, setSelectedUser, setSrvBusy, setSrvInfo, setSrvMarks, setSrvPg, setSrvSaved, setSvFams, setSvGnd, setSvRoles, setSvStages, setSvYears, srvBusy, srvInfo, srvLoaded, srvMarks, srvPages, srvPgC, srvSaved, srvShown, svFams, svGnd, svRoles, svStages, svYears, users } = s;
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileSrvAtt" subKey="srvAttSub">
-        <div className="att-summary"><div style={{ fontWeight: 800, fontSize: 15 }}>{num(users.filter(u => srvMarks[u.id] === 'p').length, lang)} {t('presentOf', lang)} {num(users.length, lang)}</div></div>
+        <div className="att-summary"><Txt s={15} w={800}>{num(users.filter(u => srvMarks[u.id] === 'p').length, lang)} {t('presentOf', lang)} {num(users.length, lang)}</Txt></div>
         {(() => {
             // r194: المرحلة → النوع → السنة → الأسرة (then الدور), each list driven by the choice before it.
             const roleOf = (u: any) => u.role === 'admin' ? 'admin' : (u.leader ? 'leader' : 'teacher');
@@ -116,7 +117,7 @@ export function ServantAttendanceScreen(s: ServantAttendanceScreenProps) {
         {srvShown.slice((srvPgC - 1) * PAGE_SIZE, srvPgC * PAGE_SIZE).map(u => <div className="att-kid" key={u.id} style={session && u.id === session.username ? { border: '2px solid var(--orange)' } : undefined}>
             <div onClick={() => setSelectedUser(u)} style={{ cursor: 'pointer' }}><Avatar name={u.name[lang]} role={staffRole(u)} sex={staffSex(u)} seed={String(u.staffId || u.id)} px={40} color={u.cls ? clsOf(u.cls).color : 'var(--navy)'} /></div>
             <div className="att-kidname" onClick={() => setSelectedUser(u)} style={{ cursor: 'pointer' }}>
-                <div style={{ fontWeight: 700, fontSize: 14 }}>{u.name[lang]}{session && u.id === session.username ? <span data-testid="srv-me" className="att-perm" style={{ background: 'var(--orange)', color: '#1b1204', fontWeight: 900, marginInlineStart: 6 }}>{lang === 'ar' ? 'أنت' : 'You'}</span> : null}</div>
+                <Txt s={14} w={700}>{u.name[lang]}{session && u.id === session.username ? <Txt as="span" data-testid="srv-me" className="att-perm"  w={900} style={{ background: 'var(--orange)', color: '#1b1204', marginInlineStart: 6 }}>{lang === 'ar' ? 'أنت' : 'You'}</Txt> : null}</Txt>
                 <div className="att-kidclass">{u.role === 'admin' ? (lang === 'ar' ? 'مسؤول' : 'Admin') : u.role === 'parent' ? (lang === 'ar' ? 'ولي أمر' : 'Parent') : u.leader ? (lang === 'ar' ? 'أمين خدمة' : 'Leader') : (lang === 'ar' ? 'أستاذ' : 'Teacher')}{u.cls ? ' · ' + clsOf(u.cls).name[lang] : ''}</div>
             </div>
             <button type="button" className={srvMarks[u.id] === 'p' ? 'att-mark att-p-on' : 'att-mark att-p-off'} onClick={() => { setSrvMarks(m => ({ ...m, [u.id]: m[u.id] === 'p' ? null : 'p' })); setSrvSaved(false); }}>{t('present', lang)}</button>

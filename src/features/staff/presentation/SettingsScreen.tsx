@@ -7,6 +7,7 @@ import { apiCall } from '../../../core/api/client';
 import { I } from '../../../core/i18n/icons';
 import { AdminScreen } from '../../../core/ui/AdminScreen';
 import type { Session } from '../../auth/domain/session';
+import { Txt } from '../../../core/ui/Txt';
 
 /** Screen markup for "settingsScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface SettingsScreenProps {
@@ -38,7 +39,7 @@ export function SettingsScreen(s: SettingsScreenProps) {
             <div className="att-sub">{t('alertSetSub', lang)}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <button type="button" className="att-mini" style={{ minWidth: 36, minHeight: 36, fontSize: 16 }} onClick={() => { alertDirtyRef.current = true; setAlertDraft(d => Math.max(2, d - 1)); }}>−</button>
-                <div style={{ fontWeight: 800, fontSize: 20, minWidth: 32, textAlign: 'center' }}>{num(alertDraft, lang)}</div>
+                <Txt s={20} w={800} style={{ minWidth: 32, textAlign: 'center' }}>{num(alertDraft, lang)}</Txt>
                 <button type="button" className="att-mini" style={{ minWidth: 36, minHeight: 36, fontSize: 16 }} onClick={() => { alertDirtyRef.current = true; setAlertDraft(d => Math.min(10, d + 1)); }}>+</button>
                 <button type="button" className="att-btn att-btn-orange" style={{ padding: '8px 18px', fontSize: 13 }} onClick={() => askConfirm('save', async () => {
                     setAlertThreshold(alertDraft); alertDirtyRef.current = false;
@@ -47,7 +48,7 @@ export function SettingsScreen(s: SettingsScreenProps) {
             </div>
         </div>
         <div className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '13px 14px' }}>
-            <div style={{ flex: 1, fontWeight: 700, fontSize: 14 }}>{t('offlineMode', lang)}</div>
+            <Txt s={14} w={700} style={{ flex: 1 }}>{t('offlineMode', lang)}</Txt>
             <span style={{ color: 'var(--green)', display: 'inline-flex' }}>{I.check}</span>
         </div>
         <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
