@@ -339,11 +339,6 @@ export const EventsPage: React.FC<{
         </div>;
     };
 
-    const spanBadge = (e: Ev) => {
-        const n = spanDays(e);
-        if (n <= 1) return null;
-        return <span className="att-chip" style={{ fontSize: 11, padding: '3px 9px', fontWeight: 800 }} data-testid="ev-span">{n === 2 ? L(lang, '· بيات ليلة', '· overnight') : L(lang, '· ' + nd(n, lang) + ' أيام', '· ' + n + ' days')}</span>;
-    };
     const doCancelAsk = async (e: Ev) => {
         const ok = await confirm({
             msg: e.name + L(lang, ' · ', ' · ') + dTxt(e.date, lang) + L(lang, ' · ' + fmtT(e.from, lang) + '\n\nهتتشال من شاشة كل الأساتذة والأسر. المدفوعات اللي اتسجلت هتفضل في السجل، وتقدر ترجّعها.', ' · ' + fmtT(e.from, lang) + '\n\nIt comes off every teacher and family screen. Payments already recorded stay in the log and can be restored.'),
@@ -378,27 +373,39 @@ export const EventsPage: React.FC<{
         </div>}
         {evs && !evs.length && <div className="k-sub" style={{ textAlign: 'center', padding: 10 }}>{L(lang, 'مفيش رحلات لسه', 'No trips yet')}</div>}
         {evs !== null && evs.length > 0 && shown.length === 0 && <div className="k-sub" style={{ textAlign: 'center', padding: 10 }}>{L(lang, 'مفيش رحلات بالفلتر ده', 'No trips match this filter')}</div>}
-        {pageRows.map(e => <div className="k-card" key={e.id} data-testid="ev-item" style={e.cancelled ? { opacity: .65 } : undefined}>
-            <div className="k-h"><div style={{ flex: 1, minWidth: 0 }}>
-                <Txt as="b" s={15}>{e.name}</Txt>
-                {e.desc ? <div className="k-sub">{e.desc}</div> : null}
-                <div className="k-sub">{L(lang, 'من ', 'From ')}{dTxt(e.date, lang)} · {fmtT(e.from, lang)}</div>
-                <div className="k-sub" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>{L(lang, 'إلى ', 'To ')}{dTxt(endOf(e), lang)} · {fmtT(e.to, lang)}{spanBadge(e)}</div>
-                <div className="k-sub" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                    {e.price > 0 ? <span>{money(e.price, lang)}{L(lang, ' للفرد', ' each')}</span> : <span>{tName(e.type, lang)}</span>}
-                    {(e.photos || []).length > 0 ? <span>{L(lang, '· ' + nd((e.photos || []).length, lang) + ' صور', '· ' + (e.photos || []).length + ' photos')}</span> : null}
+        {pageRows.map(e => {
+            const days = spanDays(e);
+            const oneDay = endOf(e) === e.date;
+            const pn = (e.photos || []).length;
+            return <div className="k-card" key={e.id} data-testid="ev-item" style={e.cancelled ? { opacity: .65 } : undefined}>
+            <div className="k-h" style={{ alignItems: 'flex-start' }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                    <Txt as="b" s={17}>{e.name}</Txt>
+                    {e.desc ? <div className="k-sub">{e.desc}</div> : null}
                 </div>
-                <div className="k-sub">{e.cls.map(clsName).join('، ')}</div>
-                {e.cancelled && <Txt className="k-sub" w={800} style={{ color: '#C0392B' }}>{L(lang, 'اتلغت', 'Cancelled')}{e.reason ? ' · ' + e.reason : ''}</Txt>}
-            </div></div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <span className="att-chip" data-testid="ev-status" style={{ fontSize: 11, padding: '3px 9px', fontWeight: 800, borderColor: 'transparent', flexShrink: 0, ...(e.cancelled ? { background: 'var(--red-bg)', color: 'var(--red-t)' } : { background: 'var(--green-bg)', color: 'var(--green)' }) }}>{e.cancelled ? L(lang, 'اتلغت', 'Cancelled') : L(lang, 'متاحة', 'Open')}</span>
+            </div>
+            <div data-testid="ev-when" style={{ background: 'var(--bg)', border: '1.5px solid var(--line)', borderRadius: 14, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {oneDay
+                    ? <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}><b style={{ color: 'var(--title)', fontSize: 13.5 }}>{dTxt(e.date, lang)}</b><span className="k-sub" style={{ margin: 0 }}>{fmtT(e.from, lang)} — {fmtT(e.to, lang)}</span></div>
+                    : <><div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}><span className="k-lab" style={{ margin: 0 }}>{L(lang, 'من', 'From')}</span><b style={{ color: 'var(--title)', fontSize: 13.5 }}>{dTxt(e.date, lang)}</b><span className="k-sub" style={{ margin: 0 }}>{fmtT(e.from, lang)}</span></div>
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}><span className="k-lab" style={{ margin: 0 }}>{L(lang, 'إلى', 'To')}</span><b style={{ color: 'var(--title)', fontSize: 13.5 }}>{dTxt(endOf(e), lang)}</b><span className="k-sub" style={{ margin: 0 }}>{fmtT(e.to, lang)}</span></div></>}
+            </div>
+            <div className="att-stats3">
+                <div className="att-stat"><div className="att-stat-v" style={{ fontSize: 15.5 }}>{e.price > 0 ? money(e.price, lang) : L(lang, 'مش محدد', 'Not set')}</div><div className="att-stat-l">{L(lang, 'للفرد', 'per person')}</div></div>
+                <div className="att-stat" data-testid="ev-span"><div className="att-stat-v" style={{ fontSize: 15.5 }}>{days === 1 ? L(lang, 'يوم', '1 day') : days === 2 ? L(lang, 'يوم وليلة', '2 days') : nd(days, lang) + L(lang, ' أيام', ' days')}</div><div className="att-stat-l">{L(lang, 'المدة', 'Length')}</div></div>
+                <div className="att-stat"><div className="att-stat-v" style={{ fontSize: 15.5 }}>{nd(e.cls.length, lang)}</div><div className="att-stat-l">{L(lang, 'أسر', 'families')}</div></div>
+            </div>
+            <div className="k-sub" data-testid="ev-fams">{L(lang, 'الأسر: ', 'Families: ')}{e.cls.map(clsName).join('، ')}{pn > 0 ? L(lang, ' · ' + nd(pn, lang) + ' صور', ' · ' + pn + ' photos') : ''}</div>
+            {e.cancelled && e.reason ? <Txt className="k-sub" w={800} style={{ color: 'var(--red-t)' }}>{e.reason}</Txt> : null}
+<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button type="button" className="att-mini" data-testid="ev-kids" onClick={() => setDetail(detail === e.id ? null : e.id)}>{detail === e.id ? L(lang, 'اقفل', 'Hide') : L(lang, 'الأطفال والدفع', 'Kids and payments')}</button>
                 {canEdit(e) && <button type="button" className="att-mini" onClick={() => { setForm({ ...e, pay: {}, off: {}, endDate: endOf(e), photos: e.photos || [] }); setNewPhotos([]); setMsg(''); setEvTab('form'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{L(lang, 'تعديل', 'Edit')}</button>}
                 {canCancel(e) && <button type="button" className="att-mini att-mini-red" data-testid="ev-cancel" disabled={busy} onClick={() => doCancelAsk(e)}>{L(lang, 'إلغاء', 'Cancel')}</button>}
                 {isAdmin && <button type="button" className="att-mini att-mini-red" onClick={() => remove(e.id)}>{L(lang, 'حذف نهائي', 'Delete')}</button>}
             </div>
-            {detail === e.id && detailOf(e)}
-        </div>)}
+                        {detail === e.id && detailOf(e)}
+        </div>; })}
         <PageBar lang={lang} testid="ev-pager" page={pgC} pages={pages} total={shown.length} onPage={setEvPg} />
         </>}
     </div>;
