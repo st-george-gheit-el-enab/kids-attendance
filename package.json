@@ -6,7 +6,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "esbuild src/main.tsx --bundle --minify --outfile=dist/bundle.js --loader:.css=css --jsx=automatic --define:SHOT_HOOKS=false --define:process.env.NODE_ENV='\"production\"' && esbuild src/pdfview-entry.tsx --bundle --minify --format=iife --outfile=dist/pdfview.js && cp node_modules/pdfjs-dist/build/pdf.worker.min.mjs dist/pdf.worker.min.js",
-    "build:test": "npm run build && cp dist/bundle.js dist/bundle.css dist/pdfview.js dist/pdf.worker.min.js test/ && echo 'now bump test/index.html version + test/sw.js cache'",
+    "build:test": "esbuild src/main.tsx --bundle --minify --outfile=dist/bundle.js --loader:.css=css --jsx=automatic --define:SHOT_HOOKS=false --define:process.env.NODE_ENV='\"production\"' --define:__API_URL__='\"https://script.google.com/macros/s/AKfycbxiPjqDlsTdwTmmU8UQP3mSa5WGElBaYnbty4dyhbG1vuBEOASss4jDpmSZRsp6iA0yHg/exec\"' && esbuild src/pdfview-entry.tsx --bundle --minify --format=iife --outfile=dist/pdfview.js && cp node_modules/pdfjs-dist/build/pdf.worker.min.mjs dist/pdf.worker.min.js && cp dist/bundle.js dist/bundle.css dist/pdfview.js dist/pdf.worker.min.js test/ && echo 'now bump test/index.html version + test/sw.js cache'",
     "build:root": "npm run build && cp dist/bundle.js dist/bundle.css dist/pdfview.js dist/pdf.worker.min.js . && echo 'now bump index.html version + sw.js cache'"
   },
   "dependencies": {

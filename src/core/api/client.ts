@@ -1,4 +1,8 @@
-export const API_URL = 'https://script.google.com/macros/s/AKfycbxPScek2Y-m_NC8_IWnJ1sin39LsHpOzq12v3LDXteakq9KxYDb-5T0h1p6T8AbtU7XWA/exec';
+// The staging build (test/) talks to a separate Apps Script backend so tests never write to the real sheet.
+// Only build:test passes __API_URL__; the production build leaves it undefined and uses the real backend.
+declare const __API_URL__: string | undefined;
+export const REAL_API_URL = 'https://script.google.com/macros/s/AKfycbxPScek2Y-m_NC8_IWnJ1sin39LsHpOzq12v3LDXteakq9KxYDb-5T0h1p6T8AbtU7XWA/exec';
+export const API_URL = (typeof __API_URL__ === 'string' && __API_URL__) ? __API_URL__ : REAL_API_URL;
 
 // Reads are never de-duplicated; every other action is a write. An identical
 // write still in flight (double tap) reuses the first call instead of being sent twice.
