@@ -1,4 +1,5 @@
 import { EB } from '../core/ui/ErrorBoundary';
+import { LoadingState } from '../core/ui/LoadingState';
 import { AppView } from './AppView';
 import { LessonsScreen } from '../features/lessons/presentation/LessonsScreen';
 import { ActivityLogScreen } from '../features/audit/presentation/ActivityLogScreen';
@@ -1860,7 +1861,7 @@ export function App() {
     const archiveScreen = ArchiveScreen({ archSel, setArchSel, archBulkAsk, setArchBulkAsk, arch: archShown, archBusy, archLoad, archPages, archPgC, archPurgeId, archType, flashMsg, lang, refresh, session, setAdminView, setArchBusy, setArchPg, setArchPurgeId, setArchType });
     const eventsScreen = <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileEvents" subKey="eventsSub">
         {session && schedD ? <EventsPage lang={lang} call={(a2, p2) => apiCall(a2, { token: session.token, ...(p2 || {}) })} role={role || ''} mine={schedD.mine} classes={clsList as any} kids={kids as any} fam={schedD.fam} svcTypes={svcTypes} stages={STAGE_NAMES as any} today={schedD.today} exc={schedD.exc as any} priest={!!(session as any).priest} perms={(session as any).perms} leader={!!(session as any).leader} leaderStage={String((session as any).leaderStage || '')} renderDate={(v: string, on: (x: string) => void) => <DateInput value={v} onChange={e => on(e.target.value)} />} />
-            : <div className="att-card" data-testid="events-load" style={{ textAlign: 'center' }}>{schedErr ? <><div className="att-sub" style={{ marginBottom: 8 }}>{lang === 'ar' ? 'مقدرتش أجيب مواعيد الخدمة، فشاشة الرحلات مش جاهزة دلوقتي.' : 'Could not load the service times, so this screen is not ready.'}</div><button type="button" className="att-btn att-btn-ghost" onClick={() => { void schedReload(); }}>{lang === 'ar' ? 'حاول تاني' : 'Try again'}</button></> : <div className="att-sub">{lang === 'ar' ? 'بتحمّل المواعيد…' : 'Loading the times…'}</div>}</div>}
+            : <div data-testid="events-load">{schedErr ? <div className="att-card" style={{ textAlign: 'center' }}><div className="att-sub" style={{ marginBottom: 8 }}>{lang === 'ar' ? 'مقدرتش أجيب مواعيد الخدمة، فشاشة الرحلات مش جاهزة دلوقتي.' : 'Could not load the service times, so this screen is not ready.'}</div><button type="button" className="att-btn att-btn-ghost" onClick={() => { void schedReload(); }}>{lang === 'ar' ? 'حاول تاني' : 'Try again'}</button></div> : <LoadingState lang={lang} label={lang === 'ar' ? 'بتحمّل المواعيد…' : 'Loading the times…'} />}</div>}
     </AdminScreen>;
     const adminHome = AdminHome({ admChip, admQ, adminTiles, ar, countsReady: schedDone, lang, onRetrySched: () => { void schedReload(); }, role, schedErr, session, setAdmChip, setAdmQ, setAdminView });
 
