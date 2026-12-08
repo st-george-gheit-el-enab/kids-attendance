@@ -106,6 +106,8 @@ export const EventsPage: React.FC<{
         return { out, done };
     };
     const [cxl, setCxl] = useState<string[]>([]);
+    // Two tabs: the trips list, and the add/edit form. The form is long, so it no longer pushes the list down.
+    const [evTab, setEvTab] = useState<'list' | 'form'>('list');
     const setF = (p: Partial<Ev>) => setForm(f => (f ? { ...f, ...p } : f));
     const stageOf = (c: Cls) => c.stage || '';
     const [yOpen, setYOpen] = useState<string[]>([]);
@@ -175,7 +177,7 @@ export const EventsPage: React.FC<{
             });
             if (r && r.ok) {
                 if (newPhotos.length && r.id) await uploadPhotos(String(r.id));
-                setForm(null); setNewPhotos([]); await load();
+                setForm(null); setNewPhotos([]); setEvTab('list'); await load();
             } else setMsg(errTxt(r && r.error, lang));
         } catch { setMsg(L(lang, 'مفيش اتصال', 'No connection')); }
         setBusy(false);
@@ -309,7 +311,7 @@ export const EventsPage: React.FC<{
         {(bad || msg) && <Txt className="nsv" s={12.5} w={700} style={{ color: '#C0392B' }}>{bad || msg}</Txt>}
         <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" className="k-b o" data-testid="ev-save" style={{ justifyContent: 'center', padding: 12, flex: 2, opacity: bad || conf.length ? .5 : 1 }} disabled={!!bad || conf.length > 0 || busy} onClick={save}>{form.id ? L(lang, 'حفظ التعديلات', 'Save changes') : L(lang, 'حفظ وإرسال الإشعار', 'Save and notify')}</button>
-            <button type="button" className="k-b" style={{ justifyContent: 'center', padding: 12, flex: 1 }} onClick={() => { setForm(null); setNewPhotos([]); setMsg(''); }}>{L(lang, 'إلغاء', 'Close')}</button>
+            <button type="button" className="k-b" style={{ justifyContent: 'center', padding: 12, flex: 1 }} onClick={() => { setForm(null); setNewPhotos([]); setMsg(''); setEvTab('list'); }}>{L(lang, 'إلغاء', 'Close')}</button>
         </div>
     </div>;
 
@@ -349,9 +351,18 @@ export const EventsPage: React.FC<{
         setBusy(false);
     };
 
+    // Same segmented switch the kids/families screens use, so the trips screen keeps the app's own look.
+    const evTabBtn = (k: 'list' | 'form', label: string) => <button key={k} type="button" data-testid={'ev-tab-' + k} onClick={() => {
+        if (k === 'form' && !form) { setForm(openNewForm()); setNewPhotos([]); setMsg(''); setDetail(null); }
+        setEvTab(k);
+    }} style={{ flex: 1, padding: '9px 10px', borderRadius: 11, border: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 800, background: evTab === k ? 'var(--card)' : 'transparent', color: evTab === k ? 'var(--title)' : 'var(--sub)', boxShadow: evTab === k ? '0 1px 4px rgba(0,0,0,.22)' : 'none' }}>{label}</button>;
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {!form && canAdd && <button type="button" className="att-btn att-btn-orange" style={{ padding: '11px 14px' }} data-testid="ev-new" onClick={() => { setForm(openNewForm()); setNewPhotos([]); setMsg(''); setDetail(null); }}>+ {L(lang, 'رحلة جديدة', 'New trip')}</button>}
-        {formEl}
+        {canAdd && <div data-testid="ev-switch" style={{ display: 'flex', gap: 6, background: 'var(--chip)', border: '1px solid var(--line)', borderRadius: 14, padding: 4 }}>
+            {evTabBtn('list', L(lang, 'الرحلات', 'Trips'))}
+            {evTabBtn('form', form && form.id ? L(lang, 'تعديل الرحلة', 'Edit trip') : L(lang, '+ رحلة جديدة', '+ New trip'))}
+        </div>}
+        {evTab === 'form' && formEl}
+        {evTab === 'list' && <>
         {msg && !form && <Txt className="nsv" s={12.5} w={700} style={{ color: '#C0392B' }}>{msg}</Txt>}
         {evs === null && <div className="k-sub">...</div>}
         {secs.length > 0 && evs !== null && evs.length > 0 && <FilterBlock lang={lang} testid="ev-filter" secs={secs} />}
@@ -372,13 +383,14 @@ export const EventsPage: React.FC<{
             </div></div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button type="button" className="att-mini" data-testid="ev-kids" onClick={() => setDetail(detail === e.id ? null : e.id)}>{detail === e.id ? L(lang, 'اقفل', 'Hide') : L(lang, 'الأطفال والدفع', 'Kids and payments')}</button>
-                {canEdit(e) && <button type="button" className="att-mini" onClick={() => { setForm({ ...e, pay: {}, off: {}, endDate: endOf(e), photos: e.photos || [] }); setNewPhotos([]); setMsg(''); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{L(lang, 'تعديل', 'Edit')}</button>}
+                {canEdit(e) && <button type="button" className="att-mini" onClick={() => { setForm({ ...e, pay: {}, off: {}, endDate: endOf(e), photos: e.photos || [] }); setNewPhotos([]); setMsg(''); setEvTab('form'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{L(lang, 'تعديل', 'Edit')}</button>}
                 {canCancel(e) && <button type="button" className="att-mini att-mini-red" data-testid="ev-cancel" disabled={busy} onClick={() => doCancelAsk(e)}>{L(lang, 'إلغاء', 'Cancel')}</button>}
                 {isAdmin && <button type="button" className="att-mini att-mini-red" onClick={() => remove(e.id)}>{L(lang, 'حذف نهائي', 'Delete')}</button>}
             </div>
             {detail === e.id && detailOf(e)}
         </div>)}
         <PageBar lang={lang} testid="ev-pager" page={pgC} pages={pages} total={shown.length} onPage={setEvPg} />
+        </>}
     </div>;
 };
 
