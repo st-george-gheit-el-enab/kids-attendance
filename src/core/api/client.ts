@@ -105,7 +105,10 @@ export async function apiCall(action: string, payload: Record<string, unknown> =
 // JSONP fallback removed (2026-12-02, security review #5): plain POST only.
 export async function apiCallRaw(action: string, payload: Record<string, unknown> = {}): Promise<any> {
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const ms = SLOW_ACTIONS.has(action) ? SLOW_CALL_MS : CALL_TIMEOUT_MS;
+    // A write cannot be retried safely, so giving up early is worse than waiting: the write lands on the
+    // server anyway and he is told "مفيش اتصال" for work that actually saved. Writes therefore always
+    // get the long deadline; reads keep the short one because they retry.
+    const ms = (SLOW_ACTIONS.has(action) || !READ_ACTIONS.has(action)) ? SLOW_CALL_MS : CALL_TIMEOUT_MS;
     const tid = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch { /* noop */ } }, ms) : null;
     try {
         const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...payload }), signal: ctrl ? ctrl.signal : undefined });
