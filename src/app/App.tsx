@@ -1150,6 +1150,12 @@ export function App() {
         if (!session || session.role !== 'admin') return;
         apiCall('getRolePerms', { token: session.token, _bg: true }).then((r: any) => { if (r && r.ok && r.policy) setRolePolicy(r.policy); }).catch(() => {});
     }, [session?.token]);
+    // Speed: الرحلات costs a few seconds on the server, so its read is warmed once the session is up
+    // (background, no loader). The first tap then draws from the screen cache instead of waiting.
+    React.useEffect(() => {
+        if (!session) return;
+        apiCall('evGet', { token: session.token, _bg: true }).catch(() => {});
+    }, [session?.token]);
     const saveRolePerms = async (r4: string, on: string[]): Promise<boolean> => {
         if (!session) return false;
         const r = await apiCall('setRolePerms', { token: session.token, role: r4, perms: on }).catch(() => null);

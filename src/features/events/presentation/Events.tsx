@@ -84,6 +84,7 @@ export const EventsPage: React.FC<{
     const [evPg, setEvPg] = useState(1);
     const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
     const [delId, setDelId] = useState<string | null>(null);
+    const [cxlId, setCxlId] = useState<string | null>(null);
     const [cancelId, setCancelId] = useState<string | null>(null); const [why, setWhy] = useState('');
     const [fStage, setFStage] = useState<string[]>([]);
     const [fFam, setFFam] = useState<string[]>([]);
@@ -190,8 +191,8 @@ export const EventsPage: React.FC<{
                 Snack.showSuccess(form.id ? L(lang, 'التعديلات اتحفظت', 'Changes saved') : L(lang, 'الرحلة اتحفظت', 'Trip saved'));
                 if (newPhotos.length && r.id) uploadPhotos(String(r.id));
                 load(true);
-            } else setMsg(errTxt(r && r.error, lang));
-        } catch { setMsg(L(lang, 'مفيش اتصال', 'No connection')); }
+            } else Snack.showError(errTxt(r && r.error, lang), { onRetry: save });
+        } catch { Snack.showError(L(lang, 'مفيش اتصال', 'No connection'), { onRetry: save }); }
         setBusy(false);
     };
     const doCancel = async () => {
@@ -219,7 +220,8 @@ export const EventsPage: React.FC<{
         setDelId(null);
     };
     const pay = async (e: Ev, kid: string, p: { paid?: number; going?: boolean }) => {
-        const r = await call('evPay', { id: e.id, kid, ...p });
+        const r = await call('evPay', { id: e.id, kid, ...p }).catch(() => null);
+        if (!r || !r.ok) { Snack.showError(errTxt(r && r.error, lang)); return; }
         if (r && r.ok) setEvs(list => (list || []).map(x => x.id !== e.id ? x : {
             ...x,
             pay: p.paid !== undefined ? (() => { const o = { ...x.pay }; if (r.pay) o[kid] = r.pay; else delete o[kid]; return o; })() : x.pay,
@@ -339,7 +341,7 @@ export const EventsPage: React.FC<{
         <div className="k-sub">{L(lang, 'هيتبعت إشعار لأولياء الأمور والأساتذة وأمناء الخدمة للأسر المشاركة. من غير أسماء أطفال.', 'A notice goes to the parents, teachers and service leaders of the families taking part. No child names.')}</div>
         {(bad || msg) && <Txt className="nsv" s={12.5} w={700} style={{ color: '#C0392B' }}>{bad || msg}</Txt>}
         <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="k-b o" data-testid="ev-save" style={{ justifyContent: 'center', padding: 12, flex: 2, opacity: bad || conf.length ? .5 : 1 }} disabled={!!bad || conf.length > 0 || busy} onClick={save}>{form.id ? L(lang, 'حفظ التعديلات', 'Save changes') : L(lang, 'حفظ وإرسال الإشعار', 'Save and notify')}</button>
+            <button type="button" className="k-b o" data-testid="ev-save" style={{ justifyContent: 'center', padding: 12, flex: 2, opacity: bad || conf.length ? .5 : 1 }} disabled={!!bad || conf.length > 0 || busy} onClick={save}>{busy ? L(lang, 'بيتحفظ…', 'Saving…') : form.id ? L(lang, 'حفظ التعديلات', 'Save changes') : L(lang, 'حفظ وإرسال الإشعار', 'Save and notify')}</button>
             <button type="button" className="k-b" style={{ justifyContent: 'center', padding: 12, flex: 1 }} onClick={() => { setForm(null); setNewPhotos([]); setMsg(''); setEvTab('list'); }}>{L(lang, 'إلغاء', 'Close')}</button>
         </div>
     </div>;
@@ -370,16 +372,16 @@ export const EventsPage: React.FC<{
             danger: true, confirmLabel: L(lang, 'إلغاء الرحلة', 'Cancel trip'), cancelLabel: L(lang, 'رجوع', 'Back'), lang,
         });
         if (!ok) return;
-        setBusy(true);
+        setBusy(true); setCxlId(e.id);
         try {
             const r = await call('evCancel', { id: e.id, reason: '' });
             if (r && r.ok) {
                 setEvs(l => (l || []).map(x => x.id === e.id ? { ...x, cancelled: true, reason: '' } : x));
                 Snack.showSuccess(L(lang, 'الرحلة اتلغت', 'Trip cancelled'));
                 load(true);
-            } else setMsg(errTxt(r && r.error, lang));
-        } catch { setMsg(L(lang, 'مفيش اتصال', 'No connection')); }
-        setBusy(false);
+            } else Snack.showError(errTxt(r && r.error, lang), { onRetry: () => doCancelAsk(e) });
+        } catch { Snack.showError(L(lang, 'مفيش اتصال', 'No connection'), { onRetry: () => doCancelAsk(e) }); }
+        setBusy(false); setCxlId(null);
     };
 
     // Same segmented switch the kids/families screens use, so the trips screen keeps the app's own look.
@@ -435,7 +437,7 @@ export const EventsPage: React.FC<{
 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button type="button" className="att-mini" data-testid="ev-kids" onClick={() => setDetail(detail === e.id ? null : e.id)}>{detail === e.id ? L(lang, 'اقفل', 'Hide') : L(lang, 'الأطفال والدفع', 'Kids and payments')}</button>
                 {canEdit(e) && <button type="button" className="att-mini" onClick={() => { setForm({ ...e, pay: {}, off: {}, endDate: endOf(e), photos: e.photos || [] }); setNewPhotos([]); setMsg(''); setEvTab('form'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{L(lang, 'تعديل', 'Edit')}</button>}
-                {canCancel(e) && <button type="button" className="att-mini att-mini-red" data-testid="ev-cancel" disabled={busy} onClick={() => doCancelAsk(e)}>{L(lang, 'إلغاء', 'Cancel')}</button>}
+                {canCancel(e) && <button type="button" className="att-mini att-mini-red" data-testid="ev-cancel" disabled={busy} onClick={() => doCancelAsk(e)}>{cxlId === e.id ? L(lang, 'بيلغي…', 'Cancelling…') : L(lang, 'إلغاء', 'Cancel')}</button>}
                 {isAdmin && <button type="button" className="att-mini att-mini-red" disabled={delId === e.id} onClick={() => remove(e.id)}>{delId === e.id ? L(lang, 'بيتمسح…', 'Deleting…') : L(lang, 'حذف نهائي', 'Delete')}</button>}
             </div>
                         {detail === e.id && detailOf(e)}
