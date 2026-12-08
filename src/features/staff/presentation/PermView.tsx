@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { askConfirm } from '../../../core/ui/ConfirmHost';
 import { GROUPS as GROUPS_SRC } from '../domain/rolePerms';
 import { StatusToast } from '../../../core/ui/StatusToast';
+import { Txt } from '../../../core/ui/Txt';
 
 // Map of who can do what. Lines come from the rules he settled on 2026-12-04.
 // y = fixed for the role (nobody can change it), g = optional (an admin decides; the pending
@@ -85,17 +86,17 @@ export const PermView: React.FC<{ lang: Lang; policy?: Record<string, string[]>;
         <div className="adm-search"><input data-testid="perm-search" value={q} onChange={e => setQ(e.target.value)} placeholder={ar ? 'دوّر في الصلاحيات...' : 'Search permissions...'} /></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
             {ROLES.map(x => <button key={x.k} type="button" data-testid={'perm-role-' + x.k} onClick={() => { setRole(x.k); setSavedMsg(''); }} style={{ background: 'var(--card, var(--surface, #fff))', color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: 16, padding: '10px 4px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, fontFamily: 'inherit', fontWeight: 800, fontSize: 12.5, cursor: 'pointer', boxShadow: role === x.k ? '0 0 0 3px var(--orange, #F28C28)' : 'none', minWidth: 0 }}>
-                <span style={{ width: 38, height: 38, borderRadius: 12, background: x.c, color: '#fff', display: 'grid', placeItems: 'center', fontSize: 18 }}>{x.ic === 'book' ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg> : x.ic === 'shield' ? <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/></svg> : x.ic}</span>
+                <Txt as="span"  s={18} style={{ width: 38, height: 38, borderRadius: 12, background: x.c, color: '#fff', display: 'grid', placeItems: 'center' }}>{x.ic === 'book' ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg> : x.ic === 'shield' ? <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/></svg> : x.ic}</Txt>
                 <span>{ar ? x.ar : x.en}</span>
             </button>)}
         </div>
         <div className="att-card" style={{ padding: 0, overflow: 'hidden' }}>
             <div style={{ background: `linear-gradient(135deg, ${r.c}, ${r.c2})`, color: '#fff', padding: '16px 16px 14px' }}>
-                <div style={{ fontSize: 20, fontWeight: 900 }}>{ar ? r.ar : r.en}</div>
-                <div style={{ fontSize: 12.5, opacity: .95, marginTop: 4 }}>{ar ? r.sar : r.sen}</div>
-                <div style={{ marginTop: 10, display: 'inline-block', background: 'rgba(255,255,255,.22)', borderRadius: 999, padding: '4px 12px', fontSize: 12.5, fontWeight: 800 }}>
+                <Txt s={20} w={900}>{ar ? r.ar : r.en}</Txt>
+                <Txt s={12.5} style={{ opacity: .95, marginTop: 4 }}>{ar ? r.sar : r.sen}</Txt>
+                <Txt s={12.5} w={800} style={{ marginTop: 10, display: 'inline-block', background: 'rgba(255,255,255,.22)', borderRadius: 999, padding: '4px 12px' }}>
                     {ar ? `${nd(nY, lang)} ثابت` + (nG ? ` · ${nd(nG, lang)} اختياري` : '') : `${nY} fixed` + (nG ? ` · ${nG} optional` : '')}
-                </div>
+                </Txt>
             </div>
             <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {opts.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }} data-testid={'perm-bulk-' + role}>
@@ -107,15 +108,15 @@ export const PermView: React.FC<{ lang: Lang; policy?: Record<string, string[]>;
                     const its = g.items.filter(i => !ql || i.ar.toLowerCase().includes(ql) || i.en.toLowerCase().includes(ql));
                     if (!its.length) return null;
                     return <div key={g.ar}>
-                        <div style={{ fontSize: 12, fontWeight: 900, color: 'var(--muted)', marginBottom: 8 }}>{ar ? g.ar : g.en}</div>
+                        <Txt s={12} w={900} style={{ color: 'var(--muted)', marginBottom: 8 }}>{ar ? g.ar : g.en}</Txt>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{its.map(pill)}</div>
                     </div>;
                 })}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: 12, color: 'var(--muted)', fontWeight: 700, borderTop: '1px solid var(--line)', paddingTop: 10 }}>
+                <Txt s={12} w={700} style={{ display: 'flex', flexWrap: 'wrap', gap: 14, color: 'var(--muted)', borderTop: '1px solid var(--line)', paddingTop: 10 }}>
                     <span>{legend('var(--p-off-bg, #E8F5EE)', 'solid var(--green, #2E7D5B)', 'y')}{ar ? '✓ ثابت' : '✓ Fixed'}</span>
                     <span>{legend('rgba(242,140,40,.25)', 'solid var(--orange, #F28C28)', 'g')}{ar ? '+ اختياري (الأدمن يفعّله)' : '+ Optional (admin grants)'}</span>
                     <span>{legend('transparent', 'dashed var(--muted, #888)', 'x')}{ar ? '✕ ممنوع' : '✕ Never'}</span>
-                </div>
+                </Txt>
                 {role === 'admin' && <div className="att-sub" data-testid="perm-owner-note" style={{ margin: 0 }}>{ar ? 'إدارة المسؤولين للمالك بس: هو الوحيد اللي يضيف أو يشيل أو يوقف أو يحذف مسؤول، أو يغيّر كلمة سر مسؤول.' : 'Managing admins belongs to the owner alone: only he adds, removes, blocks or deletes an admin, or resets an admin password.'}</div>}
                 {role === 'leader' && <div className="att-sub" data-testid="perm-leader-note" style={{ margin: 0 }}>{ar ? 'أمين الخدمة بيدخل من «أمين الخدمة (أساتذة مرحلتي)» ويضيف أستاذ ويحدد صلاحياته، جوّه مرحلته بس. والباقي (تصدير/تقارير/افتقاد/مراجعة بيانات/رسائل) بمنحة من الأدمن.' : 'The service lead opens "Service lead (my stage teachers)" to add a teacher and set his powers, inside his stage only. The rest (export / reports / follow-up / data review / messages) is granted by the admin.'}</div>}
                 {role === 'teacher' && <div className="att-sub" data-testid="perm-teacher-note" style={{ margin: 0 }}>{ar ? 'الحضور ثابت للأستاذ. الباقي بمنحة من الأدمن أو أمين خدمته، وجوّه أسرته بس.' : 'Attendance is fixed for a teacher. The rest is granted by the admin or his service lead, inside his family only.'}</div>}
@@ -123,7 +124,7 @@ export const PermView: React.FC<{ lang: Lang; policy?: Record<string, string[]>;
             </div>
         </div>
         {opts.length > 0 && <div className="att-card" data-testid="perm-save-bar" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div className="att-sub" style={{ margin: 0, fontWeight: 700 }}>{dirty ? (ar ? 'هيتغيّر: ' + summary : 'Will change: ' + summary) : (ar ? 'مفيش تغيير لسه' : 'No change yet')}</div>
+            <Txt className="att-sub"  w={700} style={{ margin: 0 }}>{dirty ? (ar ? 'هيتغيّر: ' + summary : 'Will change: ' + summary) : (ar ? 'مفيش تغيير لسه' : 'No change yet')}</Txt>
             <button type="button" data-testid="perm-save" className="att-btn att-btn-orange" disabled={!dirty} style={!dirty ? { opacity: .5 } : {}} onClick={save}>{ar ? 'حفظ الصلاحيات' : 'Save permissions'}</button>
             <StatusToast msg={savedMsg} kind={/ما اتحفظتش|Not saved/.test(savedMsg) ? 'err' : 'ok'} testid="perm-saved" />
         </div>}
