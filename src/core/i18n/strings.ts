@@ -108,7 +108,7 @@ export const T = {
     alertsTitle: { ar: 'تنبيهات البيانات', en: 'Data alerts' },
     alertsSub: { ar: 'كل تنبيه بيقول السبب — راجعه وقرر', en: 'Each alert shows the reason — review and decide' },
     tileEvents: { ar: 'الرحلات', en: 'Events' },
-    eventsSub: { ar: 'رحلة أو مسابقة أو إجازة وتأثيرها على الحضور', en: 'Trips, contests, holidays and how they change attendance' },
+    eventsSub: { ar: 'رحلة من يوم ليوم، سعر الفرد، ومين رايح ومين دفع', en: 'A trip from one day to another, the price per person, who is going and who paid' },
     notifTitle: { ar: 'الإشعارات', en: 'Notifications' },
     notifMore: { ar: 'المزيد', en: 'More' },
     notifGo: { ar: 'افتح', en: 'Open' },
