@@ -85,6 +85,9 @@ export const EventsPage: React.FC<{
     const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
     const [delId, setDelId] = useState<string | null>(null);
     const [cxlId, setCxlId] = useState<string | null>(null);
+    // Payment search (his ask, 8 Dec 2026): 28 children in one trip is a long scroll when he only
+    // wants to record one payment, so the children list gets the app's own search box.
+    const [payQ, setPayQ] = useState('');
     const [cancelId, setCancelId] = useState<string | null>(null); const [why, setWhy] = useState('');
     const [fStage, setFStage] = useState<string[]>([]);
     const [fFam, setFFam] = useState<string[]>([]);
@@ -348,6 +351,9 @@ export const EventsPage: React.FC<{
 
     const detailOf = (e: Ev) => {
         const fams = e.cls.filter(c => isAdmin || isPriest || inMine(c));
+        const pq = payQ.trim().toLowerCase();
+        const hit = (k: any, c: string) => !pq || (String(k.name.ar) + ' ' + String(k.name.en) + ' ' + clsName(c)).toLowerCase().indexOf(pq) !== -1;
+        const hits = fams.reduce((n, c) => n + kids.filter(k => k.cls === c && hit(k, c)).length, 0);
         let going = 0, got = 0, rest = 0, total = 0;
         fams.forEach(c => kids.filter(k => k.cls === c).forEach(k => { total++; if (e.off[k.id]) return; going++; got += Math.min(e.pay[k.id] || 0, e.price || 0); rest += Math.max(0, (e.price || 0) - (e.pay[k.id] || 0)); }));
         return <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="ev-detail">
@@ -358,11 +364,13 @@ export const EventsPage: React.FC<{
             </div>}
             <div className="k-sub" style={{ margin: 0 }}>{L(lang, 'رايحين: ', 'Going: ')}{nd(going, lang)}{L(lang, ' من ', ' of ')}{nd(total, lang)}</div>
             {(e.photos || []).length > 0 && <PhotoStrip call={call} ids={e.photos || []} lang={lang} />}
-            {fams.map(c => <div key={c} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div className="att-search" data-testid="ev-pay-search">{I.search}<input value={payQ} onChange={x => setPayQ(x.target.value)} placeholder={L(lang, 'ابحث باسم الطفل أو الأسرة', 'Search by child or family')} /></div>
+            {pq && !hits && <Empty ic={I.search} text={L(lang, 'مفيش طفل بالاسم ده', 'No child by that name')} />}
+            {fams.map(c => { const ks = kids.filter(k => k.cls === c && hit(k, c)); if (pq && !ks.length) return null; return <div key={c} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <Txt className="k-sub" w={800}>{clsName(c)}</Txt>
-                {kids.filter(k => k.cls === c).map(k => <KidRow key={k.id} e={e} k={k} lang={lang} onPay={pay} canPay={canPay(e)} />)}
+                {ks.map(k => <KidRow key={k.id} e={e} k={k} lang={lang} onPay={pay} canPay={canPay(e)} />)}
                 {!kids.some(k => k.cls === c) && <div className="k-sub">{L(lang, 'مفيش أطفال في الأسرة دي', 'No kids in this family')}</div>}
-            </div>)}
+            </div>; })}
         </div>;
     };
 
