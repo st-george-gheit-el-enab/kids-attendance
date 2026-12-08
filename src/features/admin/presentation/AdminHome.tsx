@@ -6,6 +6,7 @@ import type { Role, Session } from '../../auth/domain/session';
 import { useNavigate } from 'react-router-dom';
 import { canDo, role4Of } from '../../staff/domain/rolePerms';
 import { StatusToast } from '../../../core/ui/StatusToast';
+import { Txt } from '../../../core/ui/Txt';
 
 /** Screen markup for "adminHome". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface AdminHomeProps {
@@ -29,7 +30,7 @@ export function AdminHome(s: AdminHomeProps) {
     const nav = useNavigate();
     return <div className="att-shell">
         <div>
-            <div className="att-title" style={{ fontSize: 20 }}>{role4Of(session) === 'leader' ? (lang === 'ar' ? 'إدارة مرحلتي' : 'My stage') : role4Of(session) === 'teacher' ? t('tileSettings', lang) : t('adminPanel', lang)}</div>
+            <Txt className="att-title"  s={20}>{role4Of(session) === 'leader' ? (lang === 'ar' ? 'إدارة مرحلتي' : 'My stage') : role4Of(session) === 'teacher' ? t('tileSettings', lang) : t('adminPanel', lang)}</Txt>
             <div className="att-sub">{role4Of(session) === 'leader' ? (lang === 'ar' ? 'أساتذة وأسر مرحلتك من مكان واحد' : 'Your stage teachers and families in one place') : role4Of(session) === 'teacher' ? (lang === 'ar' ? 'بياناتك وحسابك' : 'Your details and your account') : t('adminSub', lang)}</div>
             <div className="att-tiles att-tiles-9 adm-grid adm-grid-3" style={{ marginTop: 12 }}>
                 <button type="button" data-testid="admin-about" className="att-tile att-tile-btn adm-big" onClick={() => nav('/about')}>

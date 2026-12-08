@@ -9,6 +9,7 @@ import { AdminScreen } from '../../../core/ui/AdminScreen';
 import type { T } from '../../../core/i18n/strings';
 import type { Session } from '../../auth/domain/session';
 import { StatusToast } from '../../../core/ui/StatusToast';
+import { Txt } from '../../../core/ui/Txt';
 
 /** Screen markup for "svcTypesScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface ServiceTypesScreenProps {
@@ -62,7 +63,7 @@ export function ServiceTypesScreen(s: ServiceTypesScreenProps) {
         {!svcSel
             ? (svcShown.length > 1 ? <button type="button" className="att-mini att-mini-ghost" style={{ width: '100%', padding: '10px' }} onClick={() => { setSvcSel(true); setSvcSelIds([]); }}>{lang === 'ar' ? 'تحديد عدة أنواع' : 'Select several types'}</button> : null)
             : <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, border: '1.5px solid var(--orange)' }}>
-                <div style={{ fontWeight: 800, fontSize: 14 }}>{lang === 'ar' ? `اتحدد ${num(svcSelIds.length, lang)} من ${num(svcShown.length, lang)}` : `${svcSelIds.length} of ${svcShown.length} selected`}</div>
+                <Txt s={14} w={800}>{lang === 'ar' ? `اتحدد ${num(svcSelIds.length, lang)} من ${num(svcShown.length, lang)}` : `${svcSelIds.length} of ${svcShown.length} selected`}</Txt>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button type="button" className="att-mini att-mini-ghost" onClick={() => setSvcSelIds(svcSelIds.length === svcShown.length ? [] : svcShown.map(x => x.id))}>{svcSelIds.length === svcShown.length && svcShown.length > 0 ? (lang === 'ar' ? 'إلغاء تحديد الكل' : 'Clear all') : (lang === 'ar' ? `تحديد الكل (${num(svcShown.length, lang)})` : `Select all (${svcShown.length})`)}</button>
                     <button type="button" className="att-mini att-mini-ghost" onClick={() => { setSvcSel(false); setSvcSelIds([]); }}>{t('cancel', lang)}</button>
@@ -76,10 +77,10 @@ export function ServiceTypesScreen(s: ServiceTypesScreenProps) {
             const sPicked = svcSelIds.includes(s2.id);
             return <div className="att-card" key={s2.id} style={{ display: 'flex', flexDirection: 'column', gap: 8, opacity: s2.archived ? 0.65 : 1, ...(svcSel && sPicked ? { border: '1.5px solid var(--orange)' } : {}) }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, ...(svcSel ? { cursor: 'pointer' } : {}) }} {...(svcSel ? { onClick: () => setSvcSelIds(a2 => a2.includes(s2.id) ? a2.filter(x => x !== s2.id) : [...a2, s2.id]) } : {})}>
-                    {svcSel && <span aria-hidden="true" style={{ flexShrink: 0, width: 22, height: 22, borderRadius: 7, border: '2px solid ' + (sPicked ? 'var(--orange)' : 'var(--muted)'), background: sPicked ? 'var(--orange)' : 'transparent', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 900 }}>{sPicked ? '✓' : ''}</span>}
+                    {svcSel && <Txt as="span" aria-hidden="true"  s={14} w={900} style={{ flexShrink: 0, width: 22, height: 22, borderRadius: 7, border: '2px solid ' + (sPicked ? 'var(--orange)' : 'var(--muted)'), background: sPicked ? 'var(--orange)' : 'transparent', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{sPicked ? '✓' : ''}</Txt>}
                     <span className="att-tile-ic" style={{ background: s2.id === 'hymn' ? '#F1ECFA' : '#E8F5EE', color: s2.id === 'hymn' ? 'var(--orange)' : 'var(--green)', width: 38, height: 38, flexShrink: 0 }}>{s2.id === 'hymn' ? I.music : I.church}</span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 800, fontSize: 15 }}>{nm('svc', s2.id, s2.name, lang)}{s2.archived ? ` · ${t('svcArchivedB', lang)}` : ''}</div>
+                        <Txt s={15} w={800}>{nm('svc', s2.id, s2.name, lang)}{s2.archived ? ` · ${t('svcArchivedB', lang)}` : ''}</Txt>
                         <div className="att-sub">{recCount > 0 ? `${num(recCount, lang)} ${t('svcRecordsN', lang)}` : t('svcRecordsNone', lang)}</div>
                     </div>
                     {!editing && !svcSel && <button type="button" className="att-mini att-mini-ghost" onClick={() => { setSvcEdit(s2.id); setSvcDraft(s2.name); }}>{I.pencil}</button>}
