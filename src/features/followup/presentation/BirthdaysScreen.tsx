@@ -15,6 +15,7 @@ import type { Kid } from '../../kids/domain/kid';
 import type { FSec } from '../../attendance/domain/attendance';
 import type { Session } from '../../auth/domain/session';
 import { Avatar } from '../../../core/avatars/Avatar';
+import { Txt } from '../../../core/ui/Txt';
 
 /** Screen markup for "bdaysScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface BirthdaysScreenProps {
@@ -173,13 +174,13 @@ export function BirthdaysScreen(s: BirthdaysScreenProps) {
         <div className="att-sub" style={{ margin: 0 }} data-testid="bd-count">{ar ? `${num(inRange.length, lang)} عيد ميلاد · ${num(days.length, lang)} يوم` : `${inRange.length} birthdays · ${days.length} days`}</div>
             {aqBox}
             {inRange.length === 0 && <Empty ic={I.gift} text={ar ? 'مفيش أعياد ميلاد في الفترة دي' : 'No birthdays in this period'} />}
-            {(() => { const td = cairoTodayIso(); const n = inRange.filter(x => x.iso === td).length; return n > 0 ? <div data-testid="bday-today-banner" style={{ background: 'linear-gradient(135deg,#F28C28,#f5a553)', color: '#1b1204', borderRadius: 16, padding: '12px 14px', fontWeight: 900, fontSize: 14 }}>{ar ? `النهارده عيد ميلاد ${num(n, lang)}، افتكر تهنّيهم` : `${n} birthday${n === 1 ? '' : 's'} today, remember to greet them`}</div> : null; })()}
+            {(() => { const td = cairoTodayIso(); const n = inRange.filter(x => x.iso === td).length; return n > 0 ? <Txt data-testid="bday-today-banner"  s={14} w={900} style={{ background: 'linear-gradient(135deg,#F28C28,#f5a553)', color: '#1b1204', borderRadius: 16, padding: '12px 14px' }}>{ar ? `النهارده عيد ميلاد ${num(n, lang)}، افتكر تهنّيهم` : `${n} birthday${n === 1 ? '' : 's'} today, remember to greet them`}</Txt> : null; })()}
             {(bdGroups[bdPgC - 1] || []).map(d => <div key={d.iso} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div className="att-section-t" data-testid="bday-day" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span>{dayLbl(d.iso)}</span><span style={{ fontWeight: 700, color: 'var(--muted)', fontSize: 12 }}>{ar ? `${num(d.rows.length, lang)} ${d.rows.length === 1 ? 'شخص' : 'أشخاص'}` : `${d.rows.length}`}</span></div>
+                <div className="att-section-t" data-testid="bday-day" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span>{dayLbl(d.iso)}</span><Txt as="span"  s={12} w={700} style={{ color: 'var(--muted)' }}>{ar ? `${num(d.rows.length, lang)} ${d.rows.length === 1 ? 'شخص' : 'أشخاص'}` : `${d.rows.length}`}</Txt></div>
                 {d.rows.map(p => { const td = cairoTodayIso(); const isToday = d.iso === td; const diff = Math.round((new Date(d.iso + 'T00:00:00').getTime() - new Date(td + 'T00:00:00').getTime()) / 86400000); const past = diff < 0; return <div className="att-kid" key={p.id + d.iso} data-testid={isToday ? 'bday-today' : 'bday-row'} style={{ flexWrap: 'wrap', ...(isToday ? { border: '2px solid var(--orange)', background: 'rgba(242,140,40,.16)' } : past ? { opacity: 0.6 } : {}) }}>
                     <Avatar name={p.name} role="kid" stage={String(p.stage || '')} sex={p.sex} seed={p.id || p.name} px={44} color={colOf(p.cls)} />
                     <div className="att-kidname" style={{ minWidth: 0, cursor: 'pointer' }} onClick={() => { const kk = kids.find(x => x.id === p.id); if (kk) setSelectedKid(kk); else { const uu = (users as SrvUser[]).find(x => x.id === (p as any).id); if (uu) setSelectedUser(uu); } }}>
-                        <div style={{ fontWeight: 700, fontSize: 14, overflowWrap: 'anywhere' }}>{p.name}</div>
+                        <Txt s={14} w={700} style={{ overflowWrap: 'anywhere' }}>{p.name}</Txt>
                         <div className="att-kidclass"><span className="att-dot" style={{ background: colOf(p.cls), width: 7, height: 7 }} />{p.sub}{p.stage ? ' · ' + p.stage : ''} · {ar ? (past || isToday ? 'كمّل ' : 'هيكمل ') : (past || isToday ? 'turned ' : 'turns ')}{num(ageOn(p.dob, d.iso) ?? '', lang)}</div>
                     </div>
                     <span className={isToday ? 'att-perm full' : 'att-perm'} style={isToday ? { background: 'var(--orange)', color: '#1b1204', fontWeight: 900 } : undefined}>{isToday ? (ar ? 'النهارده · هنّيه' : 'Today · greet') : past ? (ar ? `فات من ${num(-diff, lang)} ${-diff === 1 ? 'يوم' : 'أيام'}` : `${-diff}d ago`) : `${t('daysLeft', lang)} ${num(diff, lang)}`}</span>
