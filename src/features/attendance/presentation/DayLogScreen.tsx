@@ -13,6 +13,7 @@ import type { Kid } from '../../kids/domain/kid';
 import type { Role, Session } from '../../auth/domain/session';
 import type { DayFilter } from '../../files/presentation/Files';
 import { Avatar } from '../../../core/avatars/Avatar';
+import { Txt } from '../../../core/ui/Txt';
 
 /** Screen markup for "dayLogScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface DayLogScreenProps {
@@ -59,7 +60,7 @@ export function DayLogScreen(s: DayLogScreenProps) {
     const { chainMut, clsList, cmtFor, cmtTxt, dayLogDate, dayLogDates, dlAllMode, dlCalOpen, dlData, dlEmpty, dlFilesTick, dlFilter, dlForms, dlScope, dlShowEmpty, dlShown, dlStageOpts, effCan, filesCall, hymnAtt, hymnGroupOf, kids, lang, reloadDayLog, role, runMut, session, setCmtFor, setCmtTxt, setDayLogDate, setDlCalOpen, setDlDataRaw, setDlFilesTick, setDlFilter, setDlForms, setDlShowEmpty, setSelectedKid } = s;
     return <div className="att-shell">
         <div>
-            <div className="att-title" style={{ fontSize: 20, display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ color: 'var(--orange)', display: 'inline-flex' }}>{I.sheet}</span>{T.tabs.daylog[lang]}</div>
+            <Txt className="att-title"  s={20} style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ color: 'var(--orange)', display: 'inline-flex' }}>{I.sheet}</span>{T.tabs.daylog[lang]}</Txt>
             <div className="att-sub">{t('dayLogSub', lang)}</div>
         </div>
         <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -72,7 +73,7 @@ export function DayLogScreen(s: DayLogScreenProps) {
         <DayCompose lang={lang} call={filesCall} date={dayLogDate} scope={dlScope as any} stageOpts={dlStageOpts} filter={dlFilter} setFilter={setDlFilter} kids={kids as any}
             canNote={(cid, k) => effCan(cid, k, 'notes')} addNote={async (cid, k, txt) => { const r = await runMut('addDayNote', { date: dayLogDate, cls: cid, kind: k, vis: true, txt }, false); return !!r; }}
             confirm={(m, run) => askConfirm('add', async () => { run(); }, m)} onSaved={() => { reloadDayLog(); setDlFilesTick(x => x + 1); }} />
-        {dlShown.length === 0 && <div className="att-card" data-testid="dl-empty" style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 13 }}>{session && role !== 'admin' && dlScope.length === 0 ? t('noClassesForYou', lang) : (lang === 'ar' ? 'مفيش أسر بالاختيار ده. غيّر المرحلة أو السنة أو النوع.' : 'No families match this selection. Change the stage, year or gender.')}</div>}
+        {dlShown.length === 0 && <Txt className="att-card" data-testid="dl-empty"  s={13} style={{ textAlign: 'center', color: 'var(--muted)' }}>{session && role !== 'admin' && dlScope.length === 0 ? t('noClassesForYou', lang) : (lang === 'ar' ? 'مفيش أسر بالاختيار ده. غيّر المرحلة أو السنة أو النوع.' : 'No families match this selection. Change the stage, year or gender.')}</Txt>}
         {dlShown.map(c => {
             const dayMarks: [string, string, string][] = (session && dlData)
                 ? ((dlData.att || []).filter((a: any) => a.cls === c.id).map((a: any) => [a.code, a.status, a.by] as [string, string, string]))
@@ -91,7 +92,7 @@ export function DayLogScreen(s: DayLogScreenProps) {
             return <div className="att-card" key={c.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span className="att-dot" style={{ background: c.color }} />
-                    <div style={{ flex: 1, fontWeight: 800, fontSize: 14 }}>{c.name[lang]}</div>
+                    <Txt s={14} w={800} style={{ flex: 1 }}>{c.name[lang]}</Txt>
                 </div>
                 {lesson && dayMarks.length > 0 && <div className="att-sub">{t('lessonLbl', lang)}: {lesson} · {t('respLbl', lang)}: {dayMarks[0][2]}</div>}
                 {!dayMarks.length && <div className="att-sub">{t('noDayData', lang)}</div>}
@@ -101,8 +102,8 @@ export function DayLogScreen(s: DayLogScreenProps) {
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                 <Avatar name={kid.name[lang]} role="kid" stage={String(((clsOf(kid.cls) as any) || {}).stage || '')} sex={kid.sex} seed={kid.id} chosen={(kid as any).avatar} px={30} color={c.color} />
                                 <div style={{ flex: 1, minWidth: 0, cursor: 'pointer' }} onClick={() => setSelectedKid(kid)}>
-                                    <div style={{ fontWeight: 700, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{kid.name[lang]}</div>
-                                    <div style={{ fontSize: 10, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('recByLbl', lang)}: {String(by).split(' · ')[0]}</div>
+                                    <Txt s={13} w={700} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{kid.name[lang]}</Txt>
+                                    <Txt s={10} style={{ color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('recByLbl', lang)}: {String(by).split(' · ')[0]}</Txt>
                                 </div>
                                 {canNote && <button type="button" className="att-mini att-mini-ghost" style={{ flexShrink: 0 }} onClick={() => { setCmtFor(cmtFor === code ? null : code); setCmtTxt(''); }}>{t('cmtAdd', lang)}</button>}
                                 <span className={st === 'حاضر' ? 'att-perm full' : 'att-perm'} style={{ flexShrink: 0 }}>{st === 'حاضر' ? t('hymnPresent', lang) : t('hymnAbsent', lang)}</span>
@@ -121,7 +122,7 @@ export function DayLogScreen(s: DayLogScreenProps) {
                     <div className="att-sub" style={{ marginBottom: 4 }}>{t('hymnAttLbl', lang)} · {t('respLbl', lang)}: {pn(g.teacherName, lang)}</div>
                     {kids.filter(k => k.cls === c.id && (hymnAtt[k.id] || []).some(x => x.d === dayLogDate)).map(k => { const rec = (hymnAtt[k.id] || []).find(x => x.d === dayLogDate)!; return (
                         <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '2px 0' }}>
-                            <div style={{ flex: 1, fontWeight: 700, fontSize: 13 }}>{k.name[lang]}</div>
+                            <Txt s={13} w={700} style={{ flex: 1 }}>{k.name[lang]}</Txt>
                             <span className={rec.status === 'حاضر' ? 'att-perm full' : 'att-perm'}>{rec.status === 'حاضر' ? t('hymnPresent', lang) : t('hymnAbsent', lang)}</span>
                             {rec.lesson && <span className="att-mini" style={{ color: 'var(--muted)' }}>{nm('lesson', rec.lesson, rec.lesson, lang)}</span>}
                         </div> ); })}
@@ -130,14 +131,14 @@ export function DayLogScreen(s: DayLogScreenProps) {
                     <div className="att-sub" style={{ marginBottom: 4 }}>{t('commentsLbl', lang)}</div>
                     {dlCmts.map((x: any, i: number) => <div key={i} className="att-rowline" style={{ alignItems: 'flex-start' }}>
                         <span style={{ color: 'var(--orange)', display: 'inline-flex' }}>{I.person}</span>
-                        <div style={{ flex: 1, fontSize: 13 }}><b>{lang === 'en' ? ((kids.find((k0: any) => k0.name.ar === x.name) || { name: { en: x.name } } as any).name.en) : x.name}</b>: {x.txt}<div className="att-sub">{x.kind === 'hymn' ? t('attKindHymn', lang) : t('attKindSchool', lang)} · {pn(x.by, lang)}</div></div>
+                        <Txt s={13} style={{ flex: 1 }}><b>{lang === 'en' ? ((kids.find((k0: any) => k0.name.ar === x.name) || { name: { en: x.name } } as any).name.en) : x.name}</b>: {x.txt}<div className="att-sub">{x.kind === 'hymn' ? t('attKindHymn', lang) : t('attKindSchool', lang)} · {pn(x.by, lang)}</div></Txt>
                     </div>)}
                 </div>}
                 <div>
                     <div className="att-sub" style={{ marginBottom: 4 }}>{t('notesLbl', lang)}</div>
                     {dlNotes.map((n: any) => <div key={n.row} className="att-rowline" style={{ alignItems: 'flex-start' }}>
                         <span className="att-perm">{n.kind === 'hymn' ? t('attKindHymn', lang) : n.kind === 'school' ? t('attKindSchool', lang) : t('generalLbl', lang)}</span>
-                        <div style={{ flex: 1, fontSize: 13 }}>{n.txt}<div className="att-sub">{pn(n.by, lang)}</div></div>
+                        <Txt s={13} style={{ flex: 1 }}>{n.txt}<div className="att-sub">{pn(n.by, lang)}</div></Txt>
                         <button type="button" className={n.vis ? 'att-permt on' : 'att-permt'} onClick={() => askConfirm('save', async () => { const on0 = !n.vis; setDlDataRaw((d: any) => d && d.notes ? { ...d, notes: d.notes.map((x: any) => x.row === n.row ? { ...x, vis: on0 } : x) } : d); const r = await chainMut(() => runMut('dayNoteVis', { row: n.row, on: on0 }, false)); if (!r) reloadDayLog(); }, lang === 'ar' ? (n.vis ? `هتخفي الملاحظة «${String(n.txt).slice(0, 60)}» عن الأهل. متأكد؟` : `هتظهّر الملاحظة «${String(n.txt).slice(0, 60)}» للأهل. متأكد؟`) : (n.vis ? `Hide the note '${String(n.txt).slice(0, 60)}' from parents?` : `Show the note '${String(n.txt).slice(0, 60)}' to parents?`))}>{t('noteVisLbl', lang)}</button>
                     </div>)}
                 </div>
