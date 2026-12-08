@@ -3,8 +3,9 @@ import type { Lang } from '../../auth/domain/session';
 import { PICK_STAGES, YOUTH_MIXED, gradeText } from '../domain/families';
 import { T, t } from '../../../core/i18n/strings';
 import { num } from '../../../core/ui/pager';
+import { Txt } from '../../../core/ui/Txt';
 
-export function IdTag({ id }: { id: string }) { return <span dir="ltr" style={{ display: 'inline-block', marginInlineStart: 6, padding: '1px 7px', borderRadius: 8, fontSize: 10.5, fontWeight: 800, letterSpacing: .3, color: 'var(--muted)', background: 'var(--surface)', border: '1px solid var(--line)', verticalAlign: 'middle' }}>{id}</span>; }
+export function IdTag({ id }: { id: string }) { return <Txt as="span" dir="ltr" s={10.5} w={800} style={{ display: 'inline-block', marginInlineStart: 6, padding: '1px 7px', borderRadius: 8, letterSpacing: .3, color: 'var(--muted)', background: 'var(--surface)', border: '1px solid var(--line)', verticalAlign: 'middle' }}>{id}</Txt>; }
 
 // Stage → year → boys/girls → family, limited to the families the signed-in user may already see.
 // A level with only one option is skipped, so a servant with one family sees nothing extra.

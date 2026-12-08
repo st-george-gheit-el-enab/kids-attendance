@@ -4,11 +4,12 @@ import { Sheet } from '../../../core/ui/Sheet';
 import { t } from '../../../core/i18n/strings';
 import { waNum } from '../../../core/format/phone';
 import { I } from '../../../core/i18n/icons';
+import { Txt } from '../../../core/ui/Txt';
 
 export function WaComposer({ draft, lang, onClose, inert }: { draft: { phone: string; who: string; text: string }; lang: Lang; onClose: () => void; inert?: boolean }) {
     const [text, setText] = useState(draft.text);
     return <Sheet onClose={onClose}>
-        <div className="att-title" style={{ fontSize: 17 }}>{t('waComposeT', lang)}</div>
+        <Txt s={17} className="att-title">{t('waComposeT', lang)}</Txt>
         <div className="att-sub">{t('waComposeTo', lang)}: <strong style={{ color: 'var(--title)' }}>{draft.who || draft.phone}</strong> <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{draft.phone}</span></div>
         <div className="att-sub">{t('waComposeHint', lang)}</div>
         <div className="att-field" style={{ margin: 0 }}><textarea className="att-wa-text" rows={5} value={text} onChange={e => setText(e.target.value)} /></div>

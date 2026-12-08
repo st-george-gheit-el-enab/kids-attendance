@@ -73,7 +73,7 @@ export function KidOverlay({ kid, lang, addrCard, onClose, dates, alertThreshold
             <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     {avatarCtl ? <AvatarEdit name={kid.name[lang]} role="kid" stage={String(((clsOf(kid.cls) as any) || {}).stage || '')} pool={(kid as any).avatarPool || null} sex={kid.sex || String(((clsOf(kid.cls) as any) || {}).sex || '')} seed={kid.id} chosen={(kid as any).avatar} px={54} color={c.color} busy={avatarCtl.busy} ar={lang === 'ar'} onPick={avatarCtl.onPick} /> : <Avatar name={kid.name[lang]} role="kid" stage={String(((clsOf(kid.cls) as any) || {}).stage || '')} pool={(kid as any).avatarPool || null} sex={kid.sex || String(((clsOf(kid.cls) as any) || {}).sex || '')} seed={kid.id} chosen={(kid as any).avatar} px={54} color={c.color} />}
-                    <Txt  s={18} w={800} style={{ flex: 1, minWidth: 0, color: 'var(--title)', lineHeight: 1.3, overflowWrap: 'anywhere' }}>{kid.name[lang]}</Txt>
+                    <Txt s={18} w={800} style={{ flex: 1, minWidth: 0, color: 'var(--title)', lineHeight: 1.3, overflowWrap: 'anywhere' }}>{kid.name[lang]}</Txt>
                     {<div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, flexShrink: 0 }}>
                         <Txt as="span"  s={10} w={600} style={{ color: 'var(--muted)', whiteSpace: 'nowrap' }}>{t('coinsBalanceLbl', lang)}</Txt>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'var(--chip)', border: '1.5px solid var(--line)', borderRadius: 999, padding: '4px 6px 4px 10px' }}>
@@ -84,16 +84,16 @@ export function KidOverlay({ kid, lang, addrCard, onClose, dates, alertThreshold
                     </div>}
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <span className="att-chip" style={{ padding: '3px 10px', fontSize: 11, whiteSpace: 'normal' }}><span className="att-dot" style={{ background: c.color }} />{kidWho(kid, lang)}</span>
+                    <Txt as="span"  s={11} className="att-chip" style={{ padding: '3px 10px', whiteSpace: 'normal' }}><span className="att-dot" style={{ background: c.color }} />{kidWho(kid, lang)}</Txt>
                     <Txt as="span"  s={12} style={{ color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>{I.gift}{kid.birthday[lang]}{ageFrom(kid.bdayIso) !== null ? ` · ${num(ageFrom(kid.bdayIso)!, lang)} ${t('ageUnit', lang)}` : ''}</Txt>
                 </div>
             </div>
             {(!!kid.guardian?.ar || !!kid.guardianEmail || (kid.siblings && kid.siblings.length > 0) || (sibCtl && sibCtl.canEdit)) && <div className="att-card" data-testid="kid-guardian-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, color: 'var(--title)' }}>
-                <Txt  s={14} w={800}>{t('guardianCardT', lang)}</Txt>
+                <Txt s={14} w={800}>{t('guardianCardT', lang)}</Txt>
                 {!!kid.guardian?.ar && <div className="att-rowline"><div style={{ flex: 1 }}>{kid.guardian[lang] || kid.guardian.ar}{kid.guardianNameEn ? <Txt as="span" dir="ltr"  s={12} style={{ color: 'var(--muted)' }}> · {kid.guardianNameEn}</Txt> : null}</div>{kid.phone ? <Txt as="span" dir="ltr"  s={13}>{kid.phone}</Txt> : null}</div>}
                 {!!kid.motherDob && <div className="att-sub" style={{ margin: 0 }}>{lang === 'ar' ? 'تاريخ ميلاد ولي الأمر' : 'Guardian birth date'}: {fmtDmy(kid.motherDob)}{ageFrom(kid.motherDob) !== null ? ` · ${t('ageLbl', lang)}: ${num(ageFrom(kid.motherDob)!, lang)}` : ''}</div>}
                 {!!kid.guardianEmail && <div className="att-rowline"><div style={{ flex: 1 }}>{t('fgEmailLbl', lang)}</div><Txt as="span" dir="ltr"  s={13} w={700}>{kid.guardianEmail}</Txt></div>}
-                <Txt  s={14} w={800} style={{ marginTop: 2 }}>{t('kidSiblings', lang)}</Txt>
+                <Txt s={14} w={800} style={{ marginTop: 2 }}>{t('kidSiblings', lang)}</Txt>
                 {(!kid.siblings || kid.siblings.length === 0) && <div className="att-sub" style={{ margin: 0 }}>{t('noSiblings', lang)}</div>}
                 {(kid.siblings || []).map(s2 => <div key={s2.code} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <button type="button" data-testid={'sib-open-' + s2.code} className="att-mini att-mini-ghost" style={{ flex: 1, textAlign: 'start' }} onClick={() => onOpenKid && onOpenKid(s2.code)}>{s2.name}</button>
@@ -109,11 +109,11 @@ export function KidOverlay({ kid, lang, addrCard, onClose, dates, alertThreshold
                     const qd = sibQ.trim().replace(/\D/g, '');
                     const list = sibCtl.guardians.filter(g => g.email !== sibCtl.currentEmail && (!qq || g.nameAr.indexOf(sibQ.trim()) !== -1 || g.nameEn.toLowerCase().indexOf(qq) !== -1 || g.email.toLowerCase().indexOf(qq) !== -1 || (!!qd && (g.phone.replace(/\D/g, '').indexOf(qd) !== -1 || (!!phoneNat(qd) && phoneNat(g.phone).indexOf(phoneNat(qd)) !== -1))))).slice(0, 6);
                     return <div data-testid="guard-move-panel" className="att-sibbox" style={{ display: 'flex', flexDirection: 'column', gap: 8, color: 'var(--title)' }}>
-                        <Txt  s={13.5} w={800}>{t('moveGuardianPick', lang)}</Txt>
+                        <Txt s={13.5} w={800}>{t('moveGuardianPick', lang)}</Txt>
                         <div className="att-field" style={{ margin: 0 }}><input data-testid="guard-move-search" placeholder={t('guardSearchPh', lang)} value={sibQ} onChange={e => setSibQ(e.target.value)} /></div>
                         {list.length === 0 && <div className="att-sub" style={{ margin: 0 }}>{t('sibNoMatch', lang)}</div>}
                         {list.map(g => <div key={g.email} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <Txt  s={13.5} style={{ flex: 1, minWidth: 0 }}>{g.nameAr}<Txt  s={12} style={{ color: 'var(--muted)' }}><span dir="ltr">{g.email}</span> · {t('guardOnAccount', lang)}: {g.kids.map(x => x.name).join('، ')}</Txt></Txt>
+                            <Txt s={13.5} style={{ flex: 1, minWidth: 0 }}>{g.nameAr}<Txt s={12} style={{ color: 'var(--muted)' }}><span dir="ltr">{g.email}</span> · {t('guardOnAccount', lang)}: {g.kids.map(x => x.name).join('، ')}</Txt></Txt>
                             <button type="button" data-testid={'guard-move-' + g.email} className="att-mini att-mini-or" disabled={sibCtl.busy} onClick={() => { setSibQ(''); setSibOpen(false); sibCtl.onMove(g.email); }}>{t('moveGuardianHere', lang)}</button>
                         </div>)}
                     </div>;
@@ -180,7 +180,7 @@ export function KidOverlay({ kid, lang, addrCard, onClose, dates, alertThreshold
                     <div className="att-field" style={{ flex: 1 }}><label>{t('fromL', lang)}</label><DateInput value={rFrom} onChange={e => setRFrom(e.target.value)} /></div>
                     <div className="att-field" style={{ flex: 1 }}><label>{t('toL', lang)}</label><DateInput value={rTo} onChange={e => setRTo(e.target.value)} /></div>
                 </div>
-                <Txt  s={13} w={700} style={{ color: 'var(--title)' }}>{t('present', lang)} {num(rp, lang)} · {t('absent', lang)} {num(ra, lang)}</Txt>
+                <Txt s={13} w={700} style={{ color: 'var(--title)' }}>{t('present', lang)} {num(rp, lang)} · {t('absent', lang)} {num(ra, lang)}</Txt>
                 {inRange.length === 0 && <div className="att-sub">{t('noRecords', lang)}</div>}
                 <div style={{ maxHeight: 170, overflowY: 'auto', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {[...inRange].reverse().map(r => <Txt key={r.d}  s={12} style={{ display: 'flex', alignItems: 'center' }}>
@@ -190,8 +190,8 @@ export function KidOverlay({ kid, lang, addrCard, onClose, dates, alertThreshold
                 </div>
             </div>
             <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <Txt  s={14} w={800} style={{ color: 'var(--title)' }}>{t('guardian', lang)}: {kid.guardian[lang]}</Txt>
-                {kid.motherName ? <Txt  s={13} style={{ color: 'var(--muted)' }}>{t('motherLbl', lang)}: {kid.motherName}</Txt> : null}
+                <Txt s={14} w={800} style={{ color: 'var(--title)' }}>{t('guardian', lang)}: {kid.guardian[lang]}</Txt>
+                {kid.motherName ? <Txt s={13} style={{ color: 'var(--muted)' }}>{t('motherLbl', lang)}: {kid.motherName}</Txt> : null}
                 {API_URL && !kid.phone ? <div className="att-sub" style={{ textAlign: 'center' }}>{t('noContactPerm', lang)}</div> : <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <div style={{ display: 'flex', gap: 10 }}>
                         <a className="att-btn att-btn-navy" style={{ flex: 1, textDecoration: 'none' }} href={inert ? undefined : `tel:${kid.phone || ''}`} onClick={inert ? e => e.preventDefault() : undefined}>{I.phone}{t('call', lang)}</a>
@@ -202,7 +202,7 @@ export function KidOverlay({ kid, lang, addrCard, onClose, dates, alertThreshold
                 </div>}
             </div>
             {waDraftK && <WaComposer draft={waDraftK} lang={lang} inert={inert} onClose={() => setWaDraftK(null)} />}
-            {kid.note && <div className="att-note"><div className="att-note-title">{t('notes', lang)}</div><Txt  s={13.5}>{kid.noteText || t('noteBody', lang)}</Txt></div>}
+            {kid.note && <div className="att-note"><div className="att-note-title">{t('notes', lang)}</div><Txt s={13.5}>{kid.noteText || t('noteBody', lang)}</Txt></div>}
             <div className="att-card">
                 <div className="att-section-t">{t('recent', lang)}</div>
                 <div className="att-history">{last.map((h, i) => <div key={i} className={h === 'p' ? 'att-hcell att-hp' : 'att-hcell att-ha'}>{h === 'p' ? '✓' : '✕'}</div>)}</div>
