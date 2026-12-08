@@ -65,7 +65,7 @@ export const CALL_TIMEOUT_MS = 20000;
 // cold Apps Script start. When the client gives up first the account is created anyway and the user is
 // told the connection failed, so these few slow writes get a longer wait.
 export const SLOW_CALL_MS = 45000;
-const SLOW_ACTIONS = new Set(['addUser', 'setLeader', 'changeLoginEmail', 'resetPassword', 'lessonFile', 'lessonAdd', 'lessonEdit', 'lessonArchive', 'lessonRestore']);
+const SLOW_ACTIONS = new Set(['addUser', 'setLeader', 'changeLoginEmail', 'resetPassword', 'lessonFile', 'lessonAdd', 'lessonEdit', 'lessonArchive', 'lessonRestore', 'evSave', 'evPhotoAdd']);
 
 export async function apiCall(action: string, payload: Record<string, unknown> = {}): Promise<any> {
     // _bg marks background refreshes: no loading overlay for those.

@@ -143,7 +143,7 @@ export const EventsPage: React.FC<{
 
     const uploadPhotos = async (id: string) => {
         for (const p of newPhotos) {
-            try { await call('evPhotoAdd', { id, name: p.name, mime: p.mime, data: p.data }); } catch { /* one photo failing must not lose the trip */ }
+            try { await call('evPhotoAdd', { id, name: p.name, mime: p.mime, data: String(p.data).split(',')[1] || '' }); } catch { /* one photo failing must not lose the trip */ }
         }
     };
     const save = async () => {
