@@ -44,8 +44,8 @@ export const GROUPS: { ar: string; en: string; rows: Row[] }[] = [
     { ar: 'الخدمة', en: 'Service', rows: [
         { key: 'comps', ar: 'المسابقات', en: 'Contests', s: R('lock', 'lock', 'lock', 'never') },
         { key: 'famtimes', ar: 'تغيير مواعيد الأسر وإلغاء الخدمة', en: 'Change family times and cancel services', s: R('lock', 'lock', 'never', 'never') },
-        { key: 'events', ar: 'إدارة الفعاليات', en: 'Manage events', s: R('lock', 'lock', 'never', 'never') },
-        { key: 'famevents', ar: 'عرض فعاليات أسرته (قراءة فقط)', en: 'See his families events (read only)', s: R('lock', 'lock', 'lock', 'never') },
+        { key: 'events', ar: 'إضافة وإلغاء الرحلات', en: 'Add and cancel trips', s: R('lock', 'lock', 'lock', 'never', 'opt') },
+        { key: 'famevents', ar: 'عرض فعاليات أسرته (قراءة فقط)', en: 'See his families events (read only)', s: R('lock', 'lock', 'lock', 'never', 'lock') },
         { key: 'ownkid', ar: 'مشاهدة بيانات ابنه وملفاته', en: 'See own child and files', s: R('never', 'never', 'never', 'lock') },
     ] },
     { ar: 'الدروس', en: 'Lessons', rows: [
@@ -66,7 +66,7 @@ export const STORE: Partial<Record<PKey, string>> = {
     viewAtt: 'viewAtt', recAtt: 'recAtt', guardian: 'guardian', notes: 'notes', coins: 'coins',
     kids: 'kids', siblings: 'siblings', fams: 'nurseryFam', assign: 'assign',
     export: 'export', reports: 'reports', follow: 'follow', dcheck: 'dcheck', msgs: 'msgs',
-    users: 'users', compaccess: 'comp', prep: 'prep', othersLessons: 'othersLessons',
+    users: 'users', compaccess: 'comp', prep: 'prep', othersLessons: 'othersLessons', events: 'events',
 };
 
 export const role4Of = (u: { role?: string; leader?: boolean; priest?: boolean } | null | undefined): Role4 => {

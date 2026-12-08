@@ -18,6 +18,7 @@ const PERM_AR = {
   siblings: 'إدارة الإخوة',
   prep: 'تحضير الدروس',
   othersLessons: 'دروس الآخرين',
+  events: 'إدارة الرحلات',
 };
 const ALL_PERMS = Object.keys(PERM_AR);
 // Permissions an أمين/أمينة may grant at creation: his own effective
@@ -28,7 +29,7 @@ const LEADER_GRANTABLE = ['viewAtt', 'recAtt', 'guardian', 'notes', 'coins'];
 const PRIEST_PERMS = ['viewAtt', 'guardian', 'reports', 'follow', 'dcheck', 'msgs'];
 // The permissions an أب كاهن may also be given on top of his fixed set (his 2026-12-07 rule:
 // «دروس الآخرين» stays optional, and the admin's tick at creation must actually be saved).
-const PRIEST_OPTIONAL = ['export', 'othersLessons'];
+const PRIEST_OPTIONAL = ['export', 'othersLessons', 'events'];
 // Sibling add/link/unlink: admin, or an account granted the dedicated siblings permission
 // (kidScopeOk still applies). NOT implied by users and NOT implied by the leader rank.
 function canSibling(sess) { return !!sess && (sess.role === 'admin' || need(sess, 'siblings')); }
@@ -1261,7 +1262,7 @@ const ROLE_OPT = {
   leader: ['export', 'reports', 'follow', 'dcheck', 'msgs'],
   teacher: ['guardian', 'notes', 'coins', 'kids', 'assign', 'export', 'msgs', 'comp', 'prep', 'othersLessons'],
   parent: [],
-  priest: ['othersLessons'],
+  priest: ['othersLessons', 'events'],
 };
 function roleKeyOfUser(u) {
   if (!u) return 'teacher';

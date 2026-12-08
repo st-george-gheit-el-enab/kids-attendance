@@ -49,7 +49,7 @@ function schedCheckItems_(list) {
 function schedHandle(b) {
   const a = b && b.action;
   { const fr = (typeof filesHandle === 'function') ? filesHandle(b) : null; if (fr) return fr; }
-  if (['schedGet', 'schedSet', 'excAdd', 'excDel', 'cleanGet', 'cleanSet', 'evGet', 'evSave', 'evCancel', 'evRemove', 'evPay', 'evMine'].indexOf(String(a)) === -1) return null;
+  if (['schedGet', 'schedSet', 'excAdd', 'excDel', 'cleanGet', 'cleanSet', 'evGet', 'evSave', 'evCancel', 'evRemove', 'evPay', 'evMine', 'evPhotoAdd', 'evPhotoDel'].indexOf(String(a)) === -1) return null;
   const sess = auth(b);
   if (!sess) return { ok: false, error: 'not_logged_in' };
   if (sess.mustChange) return { ok: false, error: 'must_change' };
@@ -70,9 +70,11 @@ function schedHandle(b) {
   if (a === 'schedGet') {
     return { ok: true, fam: schedLoad_(), exc: excLoad_().concat(evExc_()), mine: mine, today: today, now: cairoNow('HH:mm'), dow: Number(cairoNow('u')) % 7 };
   }
-  // His 2026-11-30 answer: an ostaz (not admin, not amin khidma) cannot change family times, cancel services or edit events. Reading stays open.
+  // His 2026-11-30 answer stays for family times and cancelled services: admin or أمين خدمة only.
+  // Events (الرحلات) changed on 8 Dec 2026: an ostaz may add and cancel his own family's trips,
+  // so event actions pass to evHandle_, which enforces the family scope itself.
   const canManage = sess.role === 'admin' || !!sess.leader;
-  if (!canManage && a !== 'evGet' && (a === 'schedSet' || a === 'excAdd' || a === 'excDel' || String(a).indexOf('ev') === 0)) return { ok: false, error: 'no_permission' };
+  if (!canManage && (a === 'schedSet' || a === 'excAdd' || a === 'excDel')) return { ok: false, error: 'no_permission' };
   // Speed (2026-12-03): evGet only reads, so it does not take the script lock.
   if (a === 'evGet') return evHandle_(a, b, sess, mine, today);
   const lock = LockService.getScriptLock();
@@ -270,7 +272,7 @@ function evMine_(sess) {
   table(TAB.kids).data.forEach(r => { if (String(r[0]) === kid) kc = clsIdFromName(r[2]) || String(r[2]); });
   if (!kc) return { ok: true, events: [] };
   const cut = Utilities.formatDate(new Date(Date.now() - 14 * 86400000), 'Africa/Cairo', 'yyyy-MM-dd');
-  const out = evLoad_().filter(e => e.date >= cut && (e.cls || []).indexOf(kc) !== -1).map(e => { const t = (e.times && e.times[kc]) || { from: e.from, to: e.to }; return { id: e.id, name: e.name, desc: e.desc || '', type: e.type, date: e.date, from: t.from, to: t.to, price: e.price || 0, going: !(e.off && e.off[kid]), paid: (e.pay && e.pay[kid]) || 0, cancelled: !!e.cancelled, reason: e.reason || '' }; });
+  const out = evLoad_().filter(e => e.date >= cut && (e.cls || []).indexOf(kc) !== -1).map(e => { const t = (e.times && e.times[kc]) || { from: e.from, to: e.to }; return { id: e.id, name: e.name, desc: e.desc || '', type: e.type, date: e.date, endDate: e.endDate || e.date, from: t.from, to: t.to, price: e.price || 0, going: !(e.off && e.off[kid]), paid: (e.pay && e.pay[kid]) || 0, cancelled: !!e.cancelled, reason: e.reason || '', photos: (e.photos || []).slice(0, 6) }; });
   return { ok: true, events: out };
 }
 function evClean_(raw, allIds) {
@@ -280,14 +282,22 @@ function evClean_(raw, allIds) {
   const type = ['trip', 'contest', 'holiday', 'other'].indexOf(e.type) !== -1 ? e.type : 'other';
   const date = String(e.date || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'bad_date';
+  // One trip = a start (date + time) and an end (date + time). The end may be a later day (بيات).
+  const endDate = /^\d{4}-\d{2}-\d{2}$/.test(String(e.endDate || '')) ? String(e.endDate) : date;
+  if (endDate < date) return 'bad_date';
   const f = hm_(e.from), t = hm_(e.to);
-  if (f < 0 || t < 0 || t <= f) return 'bad_time';
+  if (f < 0 || t < 0) return 'bad_time';
+  if (endDate === date && t <= f) return 'bad_time';
   const cls = (Array.isArray(e.cls) ? e.cls.map(String) : []).filter((c, i, a) => a.indexOf(c) === i && allIds.indexOf(c) !== -1).slice(0, 80);
   if (!cls.length) return 'no_families';
   const times = {};
   cls.forEach(c => { const x = e.times && e.times[c]; if (x && hm_(x.from) >= 0 && hm_(x.to) > hm_(x.from)) times[c] = { from: String(x.from), to: String(x.to) }; });
   const price = Math.max(0, Math.min(100000, Math.round(Number(e.price) || 0)));
-  return { name: name, desc: String(e.desc || '').trim().slice(0, 120), type: type, date: date, from: String(e.from), to: String(e.to), stages: (Array.isArray(e.stages) ? e.stages.map(x => String(x).slice(0, 20)) : []).slice(0, 8), cls: cls, times: times, price: price };
+  // His 8 Dec 2026 rule: every trip is paid, so a trip without a per-person price is not a trip.
+  // The old screen never sent an end day, so it keeps working unchanged; the new form always sends
+  // endDate, and only that path requires the price.
+  if (type === 'trip' && price <= 0 && !!e.endDate) return 'bad_price';
+  return { name: name, desc: String(e.desc || '').trim().slice(0, 120), type: type, date: date, endDate: endDate, from: String(e.from), to: String(e.to), stages: (Array.isArray(e.stages) ? e.stages.map(x => String(x).slice(0, 20)) : []).slice(0, 8), cls: cls, times: times, price: price };
 }
 function evFmtT_(hm) { const n = hm_(hm); if (n < 0) return hm; const h = Math.floor(n / 60), m = n % 60; const h12 = h % 12 === 0 ? 12 : h % 12; return h12 + ':' + ('0' + m).slice(-2) + (h >= 12 ? ' م' : ' ص'); }
 function evDateTxt_(iso) {
@@ -307,7 +317,8 @@ function evNotify_(e, kind, ids, reason, by) {
   ids.forEach(cid => {
     const nm = clsName[cid] || '';
     const t = (e.times && e.times[cid]) || { from: e.from, to: e.to };
-    const when = evDateTxt_(e.date) + ' من ' + evFmtT_(t.from) + ' إلى ' + evFmtT_(t.to);
+    const endIso = e.endDate || e.date;
+    const when = evDateTxt_(e.date) + ' من ' + evFmtT_(t.from) + (endIso !== e.date ? ' إلى ' + evDateTxt_(endIso) + ' ' + evFmtT_(t.to) : ' إلى ' + evFmtT_(t.to));
     const price = e.price ? ' السعر ' + e.price + ' جنيه للفرد.' : '';
     let pT, pB, tT, tB;
     if (kind === 'create') { pT = 'فعالية جديدة: ' + e.name; pB = e.name + (e.desc ? ' (' + e.desc + ')' : '') + ': ' + when + ' لأسرة ' + nm + '.' + price; tT = 'فعالية لأسرتك'; tB = pB; }
@@ -328,15 +339,17 @@ function evNotify_(e, kind, ids, reason, by) {
 }
 function evHandle_(a, b, sess, mine, today) {
   // Speed (2026-12-03): the events read for an admin needs neither the class list nor the kids sheet; skip those two reads there.
-  const allIds = a === 'evGet' ? [] : classesList().map(c => c.id);
+  // The priest follows everything, like an admin (his 8 Dec 2026 brief). Writes are still his own to make.
+  const broad = sess.role === 'admin' || !!sess.priest;
+  const allIds = (a === 'evGet' && broad) ? [] : classesList().map(c => c.id);
   const isAdmin = sess.role === 'admin';
   const list = evLoad_();
   const kidCls = {};
-  if (!(a === 'evGet' && isAdmin)) table(TAB.kids).data.forEach(r => { if (r[0]) kidCls[String(r[0])] = clsIdFromName(r[2]) || String(r[2]); });
+  if (!(a === 'evGet' && broad)) table(TAB.kids).data.forEach(r => { if (r[0]) kidCls[String(r[0])] = clsIdFromName(r[2]) || String(r[2]); });
   const inMine = c => mine.indexOf(c) !== -1;
   if (a === 'evGet') {
-    const out = list.filter(e => isAdmin || (e.cls || []).some(inMine)).map(e => {
-      if (isAdmin) return e;
+    const out = list.filter(e => broad || (e.cls || []).some(inMine)).map(e => {
+      if (broad) return e;
       const copy = JSON.parse(JSON.stringify(e)); const pay = {}, off = {};
       Object.keys(e.pay || {}).forEach(k => { if (inMine(kidCls[k])) pay[k] = e.pay[k]; });
       Object.keys(e.off || {}).forEach(k => { if (inMine(kidCls[k])) off[k] = 1; });
@@ -345,17 +358,19 @@ function evHandle_(a, b, sess, mine, today) {
     return { ok: true, events: out, mine: mine };
   }
   if (a === 'evSave') {
+    // The priest adds a trip only when the admin has opened that permission for him (his 8 Dec rule).
+    if (sess.priest && !need(sess, 'events')) return { ok: false, error: 'no_permission' };
     const c = evClean_(b.ev, allIds);
     if (typeof c === 'string') return { ok: false, error: c };
-    if (!isAdmin && c.cls.some(x => !inMine(x))) return { ok: false, error: 'no_permission' };
+    if (!broad && c.cls.some(x => !inMine(x))) return { ok: false, error: 'no_permission' };
     const conf = evConflicts_(c);
     const want = Array.isArray(b.cancelSvc) ? b.cancelSvc.map(String) : [];
     if (conf.some(k => want.indexOf(k) === -1)) return { ok: false, error: 'conflict' };
-    if (conf.some(k => !isAdmin && !inMine(k.split(':')[0]))) return { ok: false, error: 'no_permission' };
+    if (conf.some(k => !broad && !inMine(k.split(':')[0]))) return { ok: false, error: 'no_permission' };
     const id = String((b.ev && b.ev.id) || '');
     const old = id ? list.filter(e => e.id === id)[0] : null;
     if (id && !old) return { ok: false, error: 'not_found' };
-    if (old && !isAdmin && (old.cls || []).some(x => !inMine(x))) return { ok: false, error: 'no_permission' };
+    if (old && !broad && (old.cls || []).some(x => !inMine(x))) return { ok: false, error: 'no_permission' };
     if (old && old.cancelled) return { ok: false, error: 'cancelled' };
     let ev, kind = 'create', removed = [];
     if (old) {
@@ -375,11 +390,41 @@ function evHandle_(a, b, sess, mine, today) {
     try { if (kind) evNotify_(ev, kind, ev.cls, '', sess.name); if (removed.length) evNotify_(ev, 'removed', removed, '', sess.name); } catch (x) {}
     return { ok: true, id: ev.id };
   }
+  if (a === 'evPhotoAdd' || a === 'evPhotoDel') {
+    const pid = String(b.id || '');
+    const pe = list.filter(x => x.id === pid)[0];
+    if (!pe) return { ok: false, error: 'not_found' };
+    if (!broad && (pe.cls || []).some(x => !inMine(x))) return { ok: false, error: 'no_permission' };
+    const photos = Array.isArray(pe.photos) ? pe.photos.slice() : [];
+    if (a === 'evPhotoDel') {
+      const fid = String(b.photo || '');
+      if (photos.indexOf(fid) === -1) return { ok: true, photos: photos };
+      const rest = photos.filter(x => x !== fid);
+      pe.photos = rest; settingSet(EV_KEY, JSON.stringify(list));
+      try { DriveApp.getFileById(fid).setTrashed(true); } catch (x) {}
+      try { const sh = ensureTab(FILES_TAB, FILES_HEAD); filesRows_().filter(r => r.id === fid).map(r => r.row).sort((p1, q1) => q1 - p1).forEach(rr => sh.deleteRow(rr)); } catch (x) {}
+      try { auditLog(sess.username, 'حذف صورة رحلة', pe.name); } catch (x) {}
+      return { ok: true, photos: rest };
+    }
+    if (photos.length >= 6) return { ok: false, error: 'too_many' };
+    const mime = String(b.mime || '');
+    if (!/^image\//.test(mime) || !FILES_MIME.test(mime)) return { ok: false, error: 'bad_type' };
+    let bytes; try { bytes = Utilities.base64Decode(String(b.data || '')); } catch (x) { return { ok: false, error: 'bad_data' }; }
+    if (!bytes.length || bytes.length > FILES_MAX_BYTES) return { ok: false, error: 'too_big' };
+    if (!filesSniffOk_(mime, bytes)) return { ok: false, error: 'bad_type' };
+    const nm = String(b.name || 'trip.jpg').replace(/[\\\/:*?"<>|\r\n]/g, '_').slice(0, 80) || 'trip.jpg';
+    const f = filesFolder_().createFile(Utilities.newBlob(bytes, mime, nm));
+    ensureTab(FILES_TAB, FILES_HEAD).appendRow([f.getId(), pe.date, 'event', pe.id, nm, mime, bytes.length, sess.username, Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd HH:mm'), 'نعم']);
+    pe.photos = photos.concat([f.getId()]);
+    settingSet(EV_KEY, JSON.stringify(list));
+    try { auditLog(sess.username, 'صورة رحلة', pe.name); } catch (x) {}
+    return { ok: true, id: f.getId(), photos: pe.photos };
+  }
   const id = String(b.id || '');
   const e = list.filter(x => x.id === id)[0];
   if (!e) return { ok: false, error: 'not_found' };
   if (a === 'evCancel') {
-    if (!isAdmin && (e.cls || []).some(x => !inMine(x))) return { ok: false, error: 'no_permission' };
+    if (!broad && (e.cls || []).some(x => !inMine(x))) return { ok: false, error: 'no_permission' };
     if (e.cancelled) return { ok: true };
     e.cancelled = true; e.reason = String(b.reason || '').trim().slice(0, 80);
     settingSet(EV_KEY, JSON.stringify(list));
@@ -492,8 +537,15 @@ function filesKidCls_(code) {
 }
 function filesPub_(x) { return { id: x.id, d: x.d, kind: x.kind, ref: x.ref, name: x.name, mime: x.mime, size: x.size, by: x.by, at: x.at, vis: x.vis }; }
 // Can this staff session see/manage a row?
+function filesEvent_(id) {
+  const l = evLoad_();
+  for (let i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
+  return null;
+}
 function filesStaffCan_(sess, x, mine) {
-  if (sess.role === 'admin') return true;
+  if (sess.role === 'admin' || sess.priest) return true;
+  // Trip photos belong to the whole trip: only someone who can edit every family on it may manage them.
+  if (x.kind === 'event') { const e = filesEvent_(x.ref); return !!e && (e.cls || []).length > 0 && (e.cls || []).every(c => mine.indexOf(c) !== -1); }
   const cls = x.kind === 'kid' ? filesKidCls_(x.ref) : x.ref;
   return !!cls && mine.indexOf(cls) !== -1;
 }
@@ -502,7 +554,9 @@ function filesParentRows_(sess) {
   const kid = String(sess.kid || '');
   if (!kid) return [];
   const cls = filesKidCls_(kid);
-  return filesRows_().filter(x => x.vis && ((x.kind === 'kid' && x.ref === kid) || (x.kind === 'family' && x.ref === cls)));
+  const evOk = {};
+  try { evLoad_().forEach(e => { if (!e.cancelled && (e.cls || []).indexOf(cls) !== -1) evOk[e.id] = 1; }); } catch (e2) {}
+  return filesRows_().filter(x => x.vis && ((x.kind === 'kid' && x.ref === kid) || (x.kind === 'family' && x.ref === cls) || (x.kind === 'event' && !!evOk[x.ref])));
 }
 function filesStray_(cutIso, indexed) {
   // Files sitting in the app's folder that the index does not know: same retention applies, whatever their type.

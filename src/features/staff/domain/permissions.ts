@@ -1,10 +1,10 @@
 
 
-export interface Perms { viewAtt: boolean; recAtt: boolean; guardian: boolean; notes: boolean; export: boolean; users: boolean; msgs: boolean; coins: boolean; comp: boolean; nurseryFam?: boolean; siblings?: boolean; prep?: boolean; othersLessons?: boolean }
+export interface Perms { viewAtt: boolean; recAtt: boolean; guardian: boolean; notes: boolean; export: boolean; users: boolean; msgs: boolean; coins: boolean; comp: boolean; nurseryFam?: boolean; siblings?: boolean; prep?: boolean; othersLessons?: boolean; events?: boolean }
 
 export const NO_PERMS: Perms = { viewAtt: false, recAtt: false, guardian: false, notes: false, export: false, users: false, msgs: false, coins: false, comp: false };
 
-export const ALL_PERMS: Perms = { viewAtt: true, recAtt: true, guardian: true, notes: true, export: true, users: true, msgs: true, coins: true, comp: true, nurseryFam: true, siblings: true, prep: true, othersLessons: true };
+export const ALL_PERMS: Perms = { viewAtt: true, recAtt: true, guardian: true, notes: true, export: true, users: true, msgs: true, coins: true, comp: true, nurseryFam: true, siblings: true, prep: true, othersLessons: true, events: true };
 
 export const SERVANT_PERMS: Perms = { ...NO_PERMS, viewAtt: true, recAtt: true };
 
