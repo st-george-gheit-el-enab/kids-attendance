@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Sheet } from '../../../core/ui/Sheet';
 import { LoadingState } from '../../../core/ui/LoadingState';
+import { Txt } from '../../../core/ui/Txt';
 
 /**
  * سجل الحركة — the admin's activity log.
@@ -197,7 +198,7 @@ export function ActivityLogScreen({ lang, session, call, onBack }: ActivityLogPr
             <div className="att-sub" style={{ margin: 0 }}>{ar ? 'مفيش حركة في الفترة دي.' : 'No activity in this range.'}</div>
         </div> : <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {groups.map(g => <div key={g.day}>
-                <div className="att-section-t" style={{ fontSize: 13, margin: '4px 0 6px' }}>{dayLabel(g.day, lang)}</div>
+                <Txt className="att-section-t"  s={13} style={{ margin: '4px 0 6px' }}>{dayLabel(g.day, lang)}</Txt>
                 <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 0, padding: 0 }}>
                     {g.items.map((r, i) => {
                         const c = CATS.filter(x => x.id === catOf(r.act))[0] || CATS[CATS.length - 1];
@@ -205,11 +206,11 @@ export function ActivityLogScreen({ lang, session, call, onBack }: ActivityLogPr
                             style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px', background: 'none', border: 0, borderTop: i ? '1px solid var(--line)' : 0, textAlign: 'start', cursor: 'pointer', color: 'var(--ink)', width: '100%' }}>
                             <span className="att-dot" style={{ background: c.color, width: 9, height: 9, marginTop: 6, flex: '0 0 auto' }} />
                             <span style={{ flex: 1, minWidth: 0 }}>
-                                <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>{r.act}</span>
+                                <Txt as="span"  s={14} w={700} style={{ display: 'block' }}>{r.act}</Txt>
                                 <span className="att-sub" style={{ margin: 0, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.det || '—'}</span>
-                                <span className="att-sub" style={{ margin: 0, display: 'block', fontSize: 12 }}>{String(r.who || '').split('@')[0]}</span>
+                                <Txt as="span" className="att-sub"  s={12} style={{ margin: 0, display: 'block' }}>{String(r.who || '').split('@')[0]}</Txt>
                             </span>
-                            <span className="att-sub" style={{ margin: 0, flex: '0 0 auto', fontSize: 12 }}>{timeOf(r.t)}</span>
+                            <Txt as="span" className="att-sub"  s={12} style={{ margin: 0, flex: '0 0 auto' }}>{timeOf(r.t)}</Txt>
                         </button>;
                     })}
                 </div>
