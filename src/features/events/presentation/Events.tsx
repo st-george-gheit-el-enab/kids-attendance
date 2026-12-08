@@ -381,7 +381,6 @@ export const EventsPage: React.FC<{
             <div className="k-h" style={{ alignItems: 'flex-start' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <Txt as="b" s={17}>{e.name}</Txt>
-                    {e.desc ? <div className="k-sub">{e.desc}</div> : null}
                 </div>
                 <span className="att-chip" data-testid="ev-status" style={{ fontSize: 11, padding: '3px 9px', fontWeight: 800, borderColor: 'transparent', flexShrink: 0, ...(e.cancelled ? { background: 'var(--red-bg)', color: 'var(--red-t)' } : { background: 'var(--green-bg)', color: 'var(--green)' }) }}>{e.cancelled ? L(lang, 'اتلغت', 'Cancelled') : L(lang, 'متاحة', 'Open')}</span>
             </div>
