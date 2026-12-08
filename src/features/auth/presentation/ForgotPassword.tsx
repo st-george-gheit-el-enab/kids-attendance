@@ -5,6 +5,7 @@ import { AR_DIG, EMAIL_RE, pwProblem } from '../domain/validation';
 import { t } from '../../../core/i18n/strings';
 import { apiCall } from '../../../core/api/client';
 import { PwField } from '../../../core/ui/PwField';
+import { Txt } from '../../../core/ui/Txt';
 
 export function ForgotPassword({ lang, onBack }: { lang: Lang; onBack: (done: boolean) => void }) {
     const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -54,15 +55,15 @@ export function ForgotPassword({ lang, onBack }: { lang: Lang; onBack: (done: bo
     };
     const sub = step === 1 ? t('forgotSub', lang) : step === 2 ? t('fgSentTo', lang) : t('fgNewPassSub', lang);
     return <div className="att-shell" style={{ justifyContent: 'center', minHeight: 520 }}>
-        <div style={{ textAlign: 'center' }}><div className="att-title" style={{ fontSize: 22 }}>{t('forgotTitle', lang)}</div><div className="att-sub">{sub}</div>
+        <div style={{ textAlign: 'center' }}><Txt className="att-title" s={22}>{t('forgotTitle', lang)}</Txt><div className="att-sub">{sub}</div>
             <div data-testid="fg-dots" style={{ display: 'flex', gap: 6, justifyContent: 'center', marginTop: 10 }}>{[1, 2, 3].map(n => <span key={n} style={{ width: n === step ? 22 : 8, height: 8, borderRadius: 8, background: n <= step ? '#F28C28' : 'var(--line)', transition: 'width .2s' }} />)}</div></div>
         <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {step === 1 && <>
                 <div className="att-field"><label>{t('fgEmailLbl', lang)}</label><input data-testid="fg-email" dir="ltr" style={{ textAlign: 'left' }} type="email" inputMode="email" maxLength={120} value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" onKeyDown={e => { if (e.key === 'Enter') request(false); }} /></div>
-                <div data-testid="fg-answer" style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--title)', background: 'var(--chip)', border: '1px solid var(--line)', borderRadius: 12, padding: '10px 12px' }}>{t('forgotAnswer', lang)}</div>
+                <Txt data-testid="fg-answer" s={13} style={{ lineHeight: 1.7, color: 'var(--title)', background: 'var(--chip)', border: '1px solid var(--line)', borderRadius: 12, padding: '10px 12px' }}>{t('forgotAnswer', lang)}</Txt>
             </>}
             {step === 2 && <>
-                <div data-testid="fg-answer" style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--title)', background: 'var(--chip)', border: '1px solid var(--line)', borderRadius: 12, padding: '10px 12px' }}>{t('forgotAnswer', lang)}</div>
+                <Txt data-testid="fg-answer" s={13} style={{ lineHeight: 1.7, color: 'var(--title)', background: 'var(--chip)', border: '1px solid var(--line)', borderRadius: 12, padding: '10px 12px' }}>{t('forgotAnswer', lang)}</Txt>
                 <div dir="ltr" data-testid="fg-boxes" style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
                     {digits.map((d, n) => <input key={n} ref={el => { refs.current[n] = el; }} data-testid={'fg-d' + n} dir="ltr" inputMode="numeric" autoComplete={n === 0 ? 'one-time-code' : 'off'} maxLength={6} value={d}
                         aria-label={t('codeLbl', lang) + ' ' + (n + 1)}
@@ -72,16 +73,16 @@ export function ForgotPassword({ lang, onBack }: { lang: Lang; onBack: (done: bo
                         onChange={e => { const v = norm(e.target.value); if (!v) { const nd = digits.slice(); nd[n] = ''; setDigits(nd); return; } fill(n, v); }}
                         onKeyDown={e => { if (e.key === 'Backspace' && !digits[n] && n > 0) { const el = refs.current[n - 1]; if (el) el.focus(); } if (e.key === 'Enter') toPass(); }} />)}
                 </div>
-                <div data-testid="fg-timer" style={{ textAlign: 'center', fontSize: 13, color: 'var(--sub)', fontWeight: 700 }}>
+                <Txt data-testid="fg-timer" s={13} w={700} style={{ textAlign: 'center', color: 'var(--sub)' }}>
                     {left > 0 ? <span>{t('fgResendIn', lang)} <b dir="ltr" style={{ color: '#F28C28' }}>{mm(left)}</b></span> : <button type="button" data-testid="fg-resend" disabled={busy} onClick={() => request(true)} style={{ background: 'none', border: 0, color: '#F28C28', fontWeight: 800, fontSize: 14, cursor: 'pointer', textDecoration: 'underline' }}>{t('fgResend', lang)}</button>}
-                </div>
+                </Txt>
             </>}
             {step === 3 && <>
                 <div className="att-field"><label>{t('newPass', lang)}</label><PwField lang={lang} testid="fg-p1" maxLength={80} value={p1} onChange={setP1} autoComplete="new-password" /></div>
                 <div className="att-field"><label>{t('newPass2', lang)}</label><PwField lang={lang} testid="fg-p2" maxLength={80} value={p2} onChange={setP2} autoComplete="new-password" onKeyDown={e => { if (e.key === 'Enter') reset(); }} /></div>
             </>}
-            {note && <div data-testid="fg-note" style={{ color: 'var(--title)', fontSize: 13, fontWeight: 700, textAlign: 'center' }}>{note}</div>}
-            {err && <div data-testid="fg-err" style={{ color: 'var(--red)', fontSize: 13, fontWeight: 700, textAlign: 'center' }}>{err}</div>}
+            {note && <Txt data-testid="fg-note" s={13} w={700} style={{ color: 'var(--title)', textAlign: 'center' }}>{note}</Txt>}
+            {err && <Txt data-testid="fg-err" s={13} w={700} style={{ color: 'var(--red)', textAlign: 'center' }}>{err}</Txt>}
             {step === 1 && <button type="button" data-testid="fg-send" className="att-btn att-btn-orange" disabled={busy} onClick={() => request(false)}>{busy ? t('loading', lang) : t('sendCode', lang)}</button>}
             {step === 2 && <button type="button" data-testid="fg-next" className="att-btn att-btn-orange" onClick={toPass}>{t('fgContinue', lang)}</button>}
             {step === 3 && <button type="button" data-testid="fg-reset" className="att-btn att-btn-orange" disabled={busy} onClick={reset}>{busy ? t('loading', lang) : t('resetBtn', lang)}</button>}

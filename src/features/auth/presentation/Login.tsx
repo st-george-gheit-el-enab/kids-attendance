@@ -9,6 +9,7 @@ import { ModeButtons } from '../../../core/ui/ModeButtons';
 import { CHURCH_IMG } from '../../../core/assets/churchImg';
 import { I } from '../../../core/i18n/icons';
 import { PwField } from '../../../core/ui/PwField';
+import { Txt } from '../../../core/ui/Txt';
 
 export function Login({ lang, onPick, onLiveLogin, dark, setDark, setLang }: { lang: Lang; onPick: (r: Role) => void; onLiveLogin: (u: string, p: string, remember: boolean) => Promise<string | null>; dark: boolean; setDark: (v: boolean) => void; setLang: (l: Lang) => void }) {
     const [role, setRole] = useState<Role>('servant');
@@ -36,7 +37,7 @@ export function Login({ lang, onPick, onLiveLogin, dark, setDark, setLang }: { l
         <div className="att-topbar"><span className="att-chip" style={{ border: 'none', background: 'var(--chip)' }}>{t(live ? 'live' : 'demo', lang)}</span><ModeButtons dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></div>
         <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', marginTop: 12 }}>
             <img src={CHURCH_IMG} alt="" style={{ width: 104, height: 104, borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--orange)', boxShadow: '0 8px 20px rgba(31,58,95,.3)' }} />
-            <div className="att-title" style={{ fontSize: 26 }}>{t('appTitle', lang)}</div>
+            <Txt className="att-title" s={26}>{t('appTitle', lang)}</Txt>
             <div className="att-sub">{t('appSub', lang)}</div>
         </div>
         <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -53,12 +54,12 @@ export function Login({ lang, onPick, onLiveLogin, dark, setDark, setLang }: { l
                 <label>{t('password', lang)}{REQ}</label>
                 <PwField lang={lang} testid="lg-p" eyeTestid="pw-eye" readOnly={!live} value={live ? p : 'admin'} onChange={setP} autoComplete="current-password" onKeyDown={e => { if (e.key === 'Enter') submit(); }} inputStyle={{ textAlign: 'left' }} />
             </div>
-                        {err && <div style={{ color: 'var(--red)', fontSize: 13, fontWeight: 700, textAlign: 'center' }}>{err.split('\n')[0]}{err.includes('\n') && <div dir="ltr" style={{ fontSize: 10, fontWeight: 400, opacity: .75, marginTop: 4, wordBreak: 'break-all' }}>{err.split('\n').slice(1).join(' ')}</div>}</div>}
-            {resetOk && <div data-testid="fg-done" style={{ color: 'var(--green, #2e7d32)', fontSize: 13, fontWeight: 700, textAlign: 'center' }}>{t('resetDone', lang)}</div>}
+                        {err && <Txt s={13} w={700} style={{ color: 'var(--red)', textAlign: 'center' }}>{err.split('\n')[0]}{err.includes('\n') && <Txt dir="ltr" s={10} w={400} style={{ opacity: .75, marginTop: 4, wordBreak: 'break-all' }}>{err.split('\n').slice(1).join(' ')}</Txt>}</Txt>}
+            {resetOk && <Txt data-testid="fg-done" s={13} w={700} style={{ color: 'var(--green, #2e7d32)', textAlign: 'center' }}>{t('resetDone', lang)}</Txt>}
             <button type="button" className="att-btn att-btn-orange" disabled={busy} onClick={submit}>{busy ? t('loading', lang) : t('signIn', lang)}</button>
             {live && <button type="button" data-testid="fg-link" style={{ background: 'none', border: 'none', color: 'var(--title)', fontWeight: 700, fontSize: 13, cursor: 'pointer', padding: 4 }} onClick={() => { setErr(null); setResetOk(false); setForgot(true); }}>{t('forgotLink', lang)}</button>}
         </div>
         <div className="att-sub" style={{ textAlign: 'center' }}>{t('loginHint', lang)}</div>
-        {!live && <div className="att-sub" style={{ textAlign: 'center', fontWeight: 700, color: 'var(--orange)' }}>{t('demoCreds', lang)}</div>}
+        {!live && <Txt className="att-sub" w={700} style={{ textAlign: 'center', color: 'var(--orange)' }}>{t('demoCreds', lang)}</Txt>}
     </div>;
 }
