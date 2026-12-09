@@ -382,12 +382,9 @@ export const EventsPage: React.FC<{
         </div>;
     };
 
-    const doCancelAsk = async (e: Ev) => {
-        const ok = await confirm({
-            msg: e.name + L(lang, ' · ', ' · ') + dTxt(e.date, lang) + L(lang, ' · ' + fmtT(e.from, lang) + '\n\nهتتشال من شاشة كل الأساتذة والأسر. المدفوعات اللي اتسجلت هتفضل في السجل، وتقدر ترجّعها.', ' · ' + fmtT(e.from, lang) + '\n\nIt comes off every teacher and family screen. Payments already recorded stay in the log and can be restored.'),
-            danger: true, confirmLabel: L(lang, 'إلغاء الرحلة', 'Cancel trip'), cancelLabel: L(lang, 'رجوع', 'Back'), lang,
-        });
-        if (!ok) return;
+    // The actual cancel call. «حاول تاني» on a failure goes straight here, with no second
+    // confirm dialog: he already confirmed once, and a retry that asks again is an extra tap.
+    const doCancelNow = async (e: Ev) => {
         setBusy(true); setCxlId(e.id);
         try {
             const r = await call('evCancel', { id: e.id, reason: '' });
@@ -395,9 +392,18 @@ export const EventsPage: React.FC<{
                 setEvs(l => (l || []).map(x => x.id === e.id ? { ...x, cancelled: true, reason: '' } : x));
                 Snack.showSuccess(L(lang, 'الرحلة اتلغت', 'Trip cancelled'));
                 load(true);
-            } else Snack.showError(errTxt(r && r.error, lang), { onRetry: () => doCancelAsk(e) });
-        } catch { Snack.showError(L(lang, 'مفيش اتصال', 'No connection'), { onRetry: () => doCancelAsk(e) }); }
+            } else Snack.showError(errTxt(r && r.error, lang), { onRetry: () => { void doCancelNow(e); } });
+        } catch { Snack.showError(L(lang, 'مفيش اتصال', 'No connection'), { onRetry: () => { void doCancelNow(e); } }); }
         setBusy(false); setCxlId(null);
+    };
+
+    const doCancelAsk = async (e: Ev) => {
+        const ok = await confirm({
+            msg: e.name + L(lang, ' · ', ' · ') + dTxt(e.date, lang) + L(lang, ' · ' + fmtT(e.from, lang) + '\n\nهتتشال من شاشة كل الأساتذة والأسر. المدفوعات اللي اتسجلت هتفضل في السجل، وتقدر ترجّعها.', ' · ' + fmtT(e.from, lang) + '\n\nIt comes off every teacher and family screen. Payments already recorded stay in the log and can be restored.'),
+            danger: true, confirmLabel: L(lang, 'إلغاء الرحلة', 'Cancel trip'), cancelLabel: L(lang, 'رجوع', 'Back'), lang,
+        });
+        if (!ok) return;
+        await doCancelNow(e);
     };
 
     // Same segmented switch the kids/families screens use, so the trips screen keeps the app's own look.
