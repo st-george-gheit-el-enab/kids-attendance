@@ -549,7 +549,7 @@ const EvGallery: React.FC<{ call: Call; ids: string[]; lang: Lang; start: number
         window.addEventListener('keydown', k);
         return () => window.removeEventListener('keydown', k);
     }, []);
-    const dark = typeof document !== 'undefined' && /dark/i.test(document.documentElement.className || '');
+    const dark = typeof document !== 'undefined' && !!document.querySelector('.att-dark');
     return <div className={'ev3-lb' + (dark ? ' ev3-dark' : '')} data-testid="ev-gallery" onClick={onClose}>
         <div className="ev3-lb-in" onClick={ev => ev.stopPropagation()}>
             <div className="ev3-lb-h">
