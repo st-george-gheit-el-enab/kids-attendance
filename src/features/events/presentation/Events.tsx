@@ -542,17 +542,17 @@ const PhotoBox: React.FC<{ call: Call; id: string; lang: Lang; w: number; h: num
 const CardPhotos: React.FC<{ call: Call; ids: string[]; lang: Lang; onOpen: (i: number) => void }> = ({ call, ids, lang, onOpen }) => {
     const ref = useRef<HTMLDivElement | null>(null);
     const [cur, setCur] = useState(0);
-    // Which photo is in view, from the boxes themselves: works in RTL and LTR without relying on
-    // the sign of scrollLeft, which differs between engines.
+    // Which photo the strip starts on, read from the boxes themselves: no reliance on the sign of
+    // scrollLeft (it differs between engines) and the same code works for RTL and LTR.
     const onScroll = () => {
         const el = ref.current; if (!el) return;
         const box = el.getBoundingClientRect();
-        const mid = box.left + box.width / 2;
+        const rtl = getComputedStyle(el).direction === 'rtl';
+        const edge = rtl ? box.right : box.left;
         let best = 0; let bestD = Infinity;
-        const kids = Array.from(el.children) as HTMLElement[];
-        kids.forEach((k, i) => {
+        (Array.from(el.children) as HTMLElement[]).forEach((k, i) => {
             const r = k.getBoundingClientRect();
-            const d = Math.abs((r.left + r.width / 2) - mid);
+            const d = Math.abs((rtl ? r.right : r.left) - edge);
             if (d < bestD) { bestD = d; best = i; }
         });
         if (best !== cur) setCur(best);
