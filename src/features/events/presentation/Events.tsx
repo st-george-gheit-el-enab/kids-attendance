@@ -198,6 +198,10 @@ export const EventsPage: React.FC<{
     const setCT = (id: string, p: Partial<{ from: string; to: string }>) => setForm(f => f ? { ...f, times: { ...f.times, [id]: { from: (f.times[id] || { from: f.from }).from, to: (f.times[id] || { to: f.to }).to, ...p } } } : f);
     const clearCT = (id: string) => setForm(f => { if (!f) return f; const t = { ...f.times }; delete t[id]; return { ...f, times: t }; });
 
+    const [tried, setTried] = useState(false);
+    // The red line only shows after he actually taps save (his 9 Dec ask); a fresh form starts quiet.
+    const hadForm = useRef(false);
+    useEffect(() => { if (form && !hadForm.current) setTried(false); hadForm.current = !!form; }, [form]);
     const bad = form ? (!form.name.trim() ? L(lang, 'اكتب اسم الرحلة', 'Enter the trip name')
         : !form.cls.length ? L(lang, 'اختار أسرة واحدة على الأقل', 'Choose at least one family')
         : (form.endDate || form.date) < form.date ? L(lang, 'تاريخ النهاية لازم يكون بعد البداية', 'End date must not be before the start')
@@ -217,7 +221,9 @@ export const EventsPage: React.FC<{
         }
     };
     const save = async () => {
-        if (!form || bad || conf.length || busy) return; setBusy(true); setMsg(''); setSlowSave(false);
+        if (!form) return;
+        setTried(true);
+        if (bad || conf.length || busy) return; setBusy(true); setMsg(''); setSlowSave(false);
         const slowT = setTimeout(() => setSlowSave(true), 12000);
         const snapshot: Ev = { ...form, type: form.type || 'trip', endDate: form.endDate || form.date };
         try {
@@ -395,9 +401,9 @@ export const EventsPage: React.FC<{
             <div className="k-sub" style={{ margin: 0 }}>{L(lang, 'هيتبعت إشعار إلغاء لأولياء الأمور والأساتذة وأمناء الخدمة، وسببه اسم الرحلة.', 'A cancel notice goes to parents, teachers and service leaders, with the trip name as the reason.')}</div></Txt>}
         {cf.done.length > 0 && <Txt s={12.5} w={700} style={{ background: 'rgba(46,158,107,.14)', border: '1.5px solid rgba(46,158,107,.55)', borderRadius: 14, padding: '10px 12px', lineHeight: 1.7, color: 'var(--title)' }}>{cf.done.map((x, i) => <div key={i}>✓ {x}{L(lang, ' ملغية اليوم ده من قبل، فمفيش تعارض والرحلة مكانها.', ' is already cancelled this day, so no conflict and the trip takes its place.')}</div>)}</Txt>}
         <div className="k-sub">{L(lang, 'هيتبعت إشعار لأولياء الأمور والأساتذة وأمناء الخدمة للأسر المشاركة. من غير أسماء أطفال.', 'A notice goes to the parents, teachers and service leaders of the families taking part. No child names.')}</div>
-        {(bad || msg) && <Txt className="nsv" s={12.5} w={700} style={{ color: '#C0392B' }}>{bad || msg}</Txt>}
+        {((bad && tried) || msg) && <Txt className="nsv" s={12.5} w={700} style={{ color: '#C0392B' }}>{bad && tried ? bad : msg}</Txt>}
         <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="k-b o" data-testid="ev-save" style={{ justifyContent: 'center', padding: 12, flex: 2, opacity: bad || conf.length ? .5 : 1 }} disabled={!!bad || conf.length > 0 || busy} onClick={save}>{busy ? (slowSave ? L(lang, 'السيرفر بياخد وقت… استنى شوية', 'The server is slow… still saving') : L(lang, 'بيتحفظ…', 'Saving…')) : form.id ? L(lang, 'حفظ التعديلات', 'Save changes') : L(lang, 'حفظ وإرسال الإشعار', 'Save and notify')}</button>
+            <button type="button" className="k-b o" data-testid="ev-save" style={{ justifyContent: 'center', padding: 12, flex: 2, opacity: bad || conf.length ? .5 : 1 }} disabled={!!busy} onClick={save}>{busy ? (slowSave ? L(lang, 'السيرفر بياخد وقت… استنى شوية', 'The server is slow… still saving') : L(lang, 'بيتحفظ…', 'Saving…')) : form.id ? L(lang, 'حفظ التعديلات', 'Save changes') : L(lang, 'حفظ وإرسال الإشعار', 'Save and notify')}</button>
             <button type="button" className="k-b" style={{ justifyContent: 'center', padding: 12, flex: 1 }} onClick={() => { setForm(null); setNewPhotos([]); setMsg(''); setEvTab('list'); }}>{L(lang, 'إلغاء', 'Close')}</button>
         </div>
     </div>;
