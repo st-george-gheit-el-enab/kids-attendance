@@ -501,10 +501,7 @@ export const EventsPage: React.FC<{
                 <div className="att-stat" data-testid="ev-span"><div className="att-stat-v" style={{ fontSize: 15.5 }}>{days === 1 ? L(lang, 'يوم', '1 day') : days === 2 ? L(lang, 'يوم وليلة', '2 days') : nd(days, lang) + L(lang, ' أيام', ' days')}</div><div className="att-stat-l">{L(lang, 'المدة', 'Length')}</div></div>
                 <div className="att-stat"><div className="att-stat-v" style={{ fontSize: 15.5 }}>{nd(e.cls.length, lang)}</div><div className="att-stat-l">{L(lang, 'أسر', 'families')}</div></div>
             </div>
-            {pn > 0 ? <div className="ev3-thumbs" data-testid="ev-photos">
-                {(e.photos || []).slice(0, 3).map((id, k) => <button type="button" key={id} className="ev3-th" data-testid="ev-thumb" onClick={() => setGal({ pid: e.id, ids: (e.photos || []).slice(), i: k })}><PhotoBox call={call} id={id} lang={lang} w={0} h={0} /></button>)}
-                {pn > 3 ? <button type="button" className="ev3-th-more" data-testid="ev-more-photos" onClick={() => setGal({ pid: e.id, ids: (e.photos || []).slice(), i: 0 })}>{L(lang, 'مزيد', 'More')}<span>+{nd(pn - 3, lang)}</span></button> : null}
-            </div> : null}
+            {pn > 0 ? <CardPhotos call={call} ids={e.photos || []} lang={lang} onOpen={k => setGal({ pid: e.id, ids: (e.photos || []).slice(), i: k })} /> : null}
             {gal && gal.pid === e.id ? createPortal(<EvGallery call={call} ids={gal.ids} lang={lang} start={gal.i} onClose={() => setGal(null)} />, document.body) : null}
             {e.cancelled && e.reason ? <Txt className="k-sub" w={800} style={{ color: 'var(--red-t)' }}>{e.reason}</Txt> : null}
 <div className="ev3-btns" data-testid="ev-btns">
@@ -539,6 +536,29 @@ const PhotoBox: React.FC<{ call: Call; id: string; lang: Lang; w: number; h: num
     if (bad) return <div style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', fontSize: 11 }}>{L(lang, 'صورة', 'Photo')}</div>;
     if (!src) return <div style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', fontSize: 11 }}>...</div>;
     return <img src={src} alt="" style={{ ...box, cursor: onClick ? 'zoom-in' : 'default' }} onClick={onClick} />;
+};
+// The trip card shows its photos as one wide strip you can swipe sideways (his 10 Dec ask), with a
+// small dot under it for the photo you are on. No badge, no count. Tapping a photo opens the gallery.
+const CardPhotos: React.FC<{ call: Call; ids: string[]; lang: Lang; onOpen: (i: number) => void }> = ({ call, ids, lang, onOpen }) => {
+    const ref = useRef<HTMLDivElement | null>(null);
+    const [cur, setCur] = useState(0);
+    const onScroll = () => {
+        const el = ref.current; if (!el) return;
+        const first = el.querySelector('[data-testid="ev-thumb"]') as HTMLElement | null;
+        const step = first ? first.offsetWidth + 8 : 1;
+        const i = Math.min(ids.length - 1, Math.max(0, Math.round(Math.abs(el.scrollLeft) / step)));
+        if (i !== cur) setCur(i);
+    };
+    return <div className="ev3-photos" data-testid="ev-photos">
+        <div className="ev3-strip" data-testid="ev-strip" ref={ref} onScroll={onScroll}>
+            {ids.map((id, k) => <button type="button" key={id} className="ev3-strip-b" data-testid="ev-thumb" onClick={() => onOpen(k)}>
+                <PhotoBox call={call} id={id} lang={lang} w={0} h={0} />
+            </button>)}
+        </div>
+        {ids.length > 1 ? <div className="ev3-dots" data-testid="ev-dots" aria-hidden="true">
+            {ids.map((id, k) => <span key={id} className={'ev3-dot' + (k === cur ? ' on' : '')} />)}
+        </div> : null}
+    </div>;
 };
 // A wide gallery for the card thumbnails: the tapped photo big, then a grid of all of them.
 // Opened from a thumbnail or from «مزيد» (his 9 Dec ask), never inside the small card space.

@@ -988,3 +988,14 @@ body{margin:0;background:#FFF8EC;}
 .ev3-dark .ev3-lb-x{border-color:#41567F; background:#34496F; color:#EFF4FC;}
 .ev3-dark .ev3-lb-big{background:#1D2B47;}
 .ev3-dark .ev3-lb-cell{background:#34496F;}
+
+/* Trip card photos: one wide strip you swipe sideways, plus the dot that says which photo you are on. */
+.ev3-photos{display:flex; flex-direction:column; gap:6px; margin-top:4px;}
+.ev3-strip{display:flex; gap:8px; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding-bottom:2px;}
+.ev3-strip::-webkit-scrollbar{display:none;}
+.ev3-strip-b{flex:0 0 74%; max-width:74%; padding:0; border:1.5px solid var(--line); border-radius:14px; overflow:hidden; background:var(--chip); scroll-snap-align:start; cursor:zoom-in; line-height:0;}
+.ev3-strip-b img{width:100% !important; height:150px !important; object-fit:cover; border:0 !important; border-radius:0 !important;}
+.ev3-dots{display:flex; gap:5px; justify-content:center; align-items:center;}
+.ev3-dot{width:6px; height:6px; border-radius:50%; background:var(--line); display:block;}
+.ev3-dot.on{background:var(--orange); width:16px; border-radius:3px;}
+@media (min-width:900px){ .ev3-strip-b{flex-basis:46%; max-width:46%;} .ev3-strip-b img{height:170px !important;} }
