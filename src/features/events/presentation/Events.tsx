@@ -504,7 +504,7 @@ export const EventsPage: React.FC<{
             {pn > 0 ? <CardPhotos call={call} ids={e.photos || []} lang={lang} onOpen={k => setGal({ pid: e.id, ids: (e.photos || []).slice(), i: k })} /> : null}
             {gal && gal.pid === e.id ? createPortal(<EvGallery call={call} ids={gal.ids} lang={lang} start={gal.i} onClose={() => setGal(null)} />, document.body) : null}
             {e.cancelled && e.reason ? <Txt className="k-sub" w={800} style={{ color: 'var(--red-t)' }}>{e.reason}</Txt> : null}
-<div className="ev3-btns" data-testid="ev-btns">
+<div className="ev3-btns v-c" data-testid="ev-btns">
                 <button type="button" className="ev3-b ev3-b-main" data-testid="ev-kids" onClick={() => setDetail(detail === e.id ? null : e.id)}>{detail === e.id ? L(lang, 'اقفل', 'Hide') : L(lang, 'الأطفال والدفع', 'Kids and payments')}</button>
                 {canEdit(e) && <button type="button" className="ev3-b" onClick={() => { setForm({ ...e, pay: {}, off: {}, endDate: endOf(e), photos: e.photos || [] }); setNewPhotos([]); setMsg(''); setEvTab('form'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{L(lang, 'تعديل', 'Edit')}</button>}
                 {canCancel(e) && <button type="button" className="ev3-b ev3-b-red" data-testid="ev-cancel" disabled={busy} onClick={() => doCancelAsk(e)}>{cxlId === e.id ? L(lang, 'بيلغي…', 'Cancelling…') : L(lang, 'إلغاء', 'Cancel')}</button>}

@@ -927,7 +927,7 @@ body{margin:0;background:#FFF8EC;}
 .ev3-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px;}
 .ev3-btns .ev3-b{min-height:42px;border:none;border-radius:12px;padding:0 10px;font-family:inherit;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.11);color:#fff;cursor:pointer;white-space:nowrap;}
 .ev3-btns .ev3-b:disabled{opacity:.6;}
-.ev3-btns .ev3-b-main{grid-column:1/-1;background:var(--orange);color:#231303;font-size:12.5px;box-shadow:0 6px 16px rgba(242,140,40,.30);}
+.ev3-btns .ev3-b-main{grid-column:1/-1;background:var(--orange);color:#fff;font-size:12.5px;box-shadow:0 6px 16px rgba(242,140,40,.30);}
 .ev3-btns .ev3-b-wide{grid-column:1/-1;}
 .ev3-btns .ev3-b-red{background:rgba(255,154,144,.14);color:#FFB4AC;}
 /* the long family-times list lives inside one dropdown he opens and closes */
@@ -955,17 +955,17 @@ body{margin:0;background:#FFF8EC;}
 .ev3-btns.v-a .ev3-b{background:rgba(255,255,255,.11);color:#fff;}
 .ev3-btns.v-a .ev3-b-red{background:transparent;border:1.5px solid rgba(255,255,255,.34);color:#fff;}
 .ev3-btns.v-a .ev3-b-wide.ev3-b-red{background:#B4473C;border:none;color:#fff;}
-.ev3-btns.v-a .ev3-b-main{background:var(--orange);color:#231303;border:none;}
+.ev3-btns.v-a .ev3-b-main{background:var(--orange);color:#fff;border:none;}
 
 .ev3-btns.v-b .ev3-b{background:rgba(255,255,255,.11);color:#fff;}
 .ev3-btns.v-b .ev3-b-red{background:rgba(242,140,40,.18);border:none;color:#FFC58A;}
 .ev3-btns.v-b .ev3-b-wide.ev3-b-red{background:rgba(255,120,110,.24);color:#FFD6D1;}
-.ev3-btns.v-b .ev3-b-main{background:var(--orange);color:#231303;}
+.ev3-btns.v-b .ev3-b-main{background:var(--orange);color:#fff;}
 
 .ev3-btns.v-c .ev3-b{background:rgba(255,255,255,.17);color:#fff;}
 .ev3-btns.v-c .ev3-b-red{background:transparent;border:1.5px solid rgba(255,255,255,.34);color:rgba(255,255,255,.88);}
 .ev3-btns.v-c .ev3-b-wide.ev3-b-red{background:#C0392B;border:none;color:#fff;}
-.ev3-btns.v-c .ev3-b-main{background:var(--orange);color:#231303;border:none;}
+.ev3-btns.v-c .ev3-b-main{background:var(--orange);color:#fff;border:none;}
 
 /* Trip card thumbnails + the wide gallery they open (9 Dec). Same palette, no new colours. */
 .ev3-thumbs{display:flex; gap:6px; align-items:stretch; margin-top:2px;}
