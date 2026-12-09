@@ -389,14 +389,20 @@ function evHandle_(a, b, sess, mine, today) {
     if (conf.some(k => !broad && !inMine(k.split(':')[0]))) return { ok: false, error: 'no_permission' };
   const id = String((b.ev && b.ev.id) || '');
     const cid = String(b.cid || '').trim().slice(0, 40);
-    if (!id && cid) { const dup = list.filter(e => String(e.cid || '') === cid)[0]; if (dup) return { ok: true, id: dup.id, dup: true }; }
+    if (!id && cid) { const dup = list.filter(e => String(e.cid || '') === cid)[0]; if (dup) return { ok: true, id: dup.id, dup: true, rev: Number(dup.rev) || 0 }; }
     const old = id ? list.filter(e => e.id === id)[0] : null;
     if (id && !old) return { ok: false, error: 'not_found' };
+    // A retry after a lost reply must not overwrite an edit another session saved: the form
+    // carries the revision it opened, and a newer stored revision is refused, not overwritten.
+    if (old && b.exp !== undefined && b.exp !== null && String(b.exp) !== '') {
+      if ((Number(old.rev) || 0) !== (Number(b.exp) || 0)) return { ok: false, error: 'changed', rev: Number(old.rev) || 0 };
+    }
     if (old && !broad && (old.cls || []).some(x => !inMine(x))) return { ok: false, error: 'no_permission' };
     if (old && old.cancelled) return { ok: false, error: 'cancelled' };
     let ev, kind = 'create', removed = [];
     if (old) {
       ev = Object.assign({}, old, c);
+      ev.rev = (Number(old.rev) || 0) + 1;
       const same = old.name === c.name && old.date === c.date && old.from === c.from && old.to === c.to && old.price === c.price && JSON.stringify(old.cls) === JSON.stringify(c.cls) && JSON.stringify(old.times || {}) === JSON.stringify(c.times);
       kind = same ? '' : 'change';
       removed = (old.cls || []).filter(x => c.cls.indexOf(x) === -1);
@@ -404,13 +410,14 @@ function evHandle_(a, b, sess, mine, today) {
       settingSet(EV_KEY, JSON.stringify(next));
     } else {
       ev = Object.assign({ id: Utilities.getUuid().slice(0, 8), pay: {}, off: {}, by: sess.username, byName: sess.name }, c);
+      ev.rev = 1;
       if (cid) ev.cid = cid;
       list.push(ev);
       settingSet(EV_KEY, JSON.stringify(list.slice(-300))); }
     if (conf.length) { try { evCancelSvcs_(ev, conf, sess); } catch (x) {} }
     try { auditLog(sess.username, old ? 'تعديل فعالية' : 'فعالية جديدة', ev.name + ' ' + ev.date); } catch (x) {}
     try { if (kind) evNotify_(ev, kind, ev.cls, '', sess.name); if (removed.length) evNotify_(ev, 'removed', removed, '', sess.name); } catch (x) {}
-    return { ok: true, id: ev.id };
+    return { ok: true, id: ev.id, rev: Number(ev.rev) || 0 };
   }
   if (a === 'evPhotoAdd' || a === 'evPhotoDel') {
     const pid = String(b.id || '');
@@ -480,6 +487,12 @@ function evHandle_(a, b, sess, mine, today) {
     const kid = String(b.kid || ''); const kc = kidCls[kid];
     if (!kc || (e.cls || []).indexOf(kc) === -1 || (!isAdmin && !inMine(kc))) return { ok: false, error: 'no_permission' };
     e.pay = e.pay || {}; e.off = e.off || {};
+    // A retry after a lost reply must never overwrite a newer payment another session saved:
+    // the request carries the amount it saw (exp), and a mismatch is refused, not applied.
+    if (b.paid !== undefined && b.paid !== null && b.exp !== undefined && b.exp !== null) {
+      const nowPaid = Math.max(0, Math.round(Number(e.pay[kid] || 0) || 0));
+      if (nowPaid !== Math.max(0, Math.round(Number(b.exp) || 0))) return { ok: false, error: 'changed', paid: nowPaid };
+    }
     if (b.paid !== undefined && b.paid !== null) { const v = Math.max(0, Math.min(100000, Math.round(Number(b.paid) || 0))); if (v) e.pay[kid] = v; else delete e.pay[kid]; }
     if (b.going !== undefined && b.going !== null) { if (b.going) delete e.off[kid]; else e.off[kid] = 1; }
     settingSet(EV_KEY, JSON.stringify(list));

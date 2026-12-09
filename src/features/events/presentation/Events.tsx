@@ -26,7 +26,7 @@ export type Ev = {
     id: string; name: string; desc: string; type: string; date: string; endDate?: string; from: string; to: string;
     stages: string[]; cls: string[]; times: Record<string, { from: string; to: string }>;
     price: number; pay: Record<string, number>; off: Record<string, number>;
-    cancelled?: boolean; reason?: string; photos?: string[]; by?: string;
+    cancelled?: boolean; reason?: string; photos?: string[]; by?: string; rev?: number;
 };
 type Photo = { id?: string; name: string; mime: string; data: string };
 
@@ -54,6 +54,8 @@ const errTxt = (e: string, lang: Lang) => e === 'conflict' ? L(lang, 'الرحل
     : e === 'too_many' ? L(lang, 'الحد 6 صور للرحلة', 'Six photos per trip at most')
     : e === 'too_big' ? L(lang, 'الصورة أكبر من 8 ميجا', 'That photo is over 8 MB')
     : e === 'bad_type' ? L(lang, 'الملف لازم يكون صورة', 'That file is not an image')
+    // Someone else saved a newer value between the tap and the retry: the screen reloads the truth.
+    : e === 'changed' ? L(lang, 'حد تاني حفظ حاجة أحدث. بنحمّل الشاشة من جديد.', 'Someone else saved something newer. Reloading the screen.')
     : L(lang, 'مااتحفظش. جرّب تاني.', 'Not saved. Try again.');
 
 const emptyForm = (today: string): Ev => ({ id: '', name: '', desc: '', type: 'trip', date: today, endDate: today, from: '08:00', to: '17:00', stages: [], cls: [], times: {}, price: 0, pay: {}, off: {}, photos: [] });
@@ -190,18 +192,23 @@ export const EventsPage: React.FC<{
                     price: form.price,
                 },
                 cid: form.id ? '' : cid,
+                // The revision the form was opened on. A newer one means someone else saved in between.
+                exp: form.id ? Number(form.rev || 0) : undefined,
                 cancelSvc: confAll.filter(x => cxl.indexOf(x.key) !== -1).map(x => x.key),
             });
             if (r && r.ok) {
                 // Speed: the list takes the saved trip at once and the fresh copy loads behind it,
                 // instead of holding the screen for a second server round trip after the save.
-                const saved: Ev = { ...snapshot, id: String(r.id || form.id) };
+                const saved: Ev = { ...snapshot, id: String(r.id || form.id), rev: Number(r.rev || snapshot.rev || 0) };
                 setEvs(l => { const arr = l || []; return arr.some(x => x.id === saved.id) ? arr.map(x => x.id === saved.id ? { ...x, ...saved } : x) : [saved, ...arr]; });
                 setForm(null); setNewPhotos([]); setEvTab('list');
                 Snack.showSuccess(form.id ? L(lang, 'التعديلات اتحفظت', 'Changes saved') : L(lang, 'الرحلة اتحفظت', 'Trip saved'));
                 if (newPhotos.length && r.id) uploadPhotos(String(r.id));
                 load(true);
-            } else Snack.showError(errTxt(r && r.error, lang), { onRetry: save });
+            } else {
+                Snack.showError(errTxt(r && r.error, lang), { onRetry: save });
+                if (r && r.error === 'changed') { setForm(null); setNewPhotos([]); setEvTab('list'); load(true); }
+            }
         } catch { Snack.showError(L(lang, 'مفيش اتصال', 'No connection'), { onRetry: save }); }
         setBusy(false);
     };
@@ -225,8 +232,15 @@ export const EventsPage: React.FC<{
         setDelId(null);
     };
     const pay = async (e: Ev, kid: string, p: { paid?: number; going?: boolean }) => {
-        const r = await call('evPay', { id: e.id, kid, ...p }).catch(() => null);
-        if (!r || !r.ok) { Snack.showError(errTxt(r && r.error, lang), { onRetry: () => { void pay(e, kid, p); } }); return; }
+        // What the screen believes is stored right now. The server refuses the write when the stored
+        // amount differs, so a retry after a lost reply cannot overwrite a newer payment.
+        const exp = p.paid !== undefined ? Number(((((evs || []).find(x => x.id === e.id) || e).pay || {}) as Record<string, number>)[kid] || 0) : undefined;
+        const r = await call('evPay', { id: e.id, kid, ...p, exp }).catch(() => null);
+        if (!r || !r.ok) {
+            Snack.showError(errTxt(r && r.error, lang), { onRetry: () => { void pay(e, kid, p); } });
+            if (r && r.error === 'changed') load(true);
+            return;
+        }
         if (r && r.ok) setEvs(list => (list || []).map(x => x.id !== e.id ? x : {
             ...x,
             pay: p.paid !== undefined ? (() => { const o = { ...x.pay }; if (r.pay) o[kid] = r.pay; else delete o[kid]; return o; })() : x.pay,
