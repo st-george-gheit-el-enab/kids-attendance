@@ -11,6 +11,7 @@ import { I, TI } from '../../../core/i18n/icons';
 import { Avatar } from '../../../core/avatars/Avatar';
 import type { FSec } from '../../attendance/domain/attendance';
 import { role4Of, stateOf } from '../../staff/domain/rolePerms';
+import { REQ } from '../../../core/form/requirements';
 
 /**
  * الرحلات (trips). One trip = one option: a start (day + time) and an end (day + time).
@@ -682,7 +683,12 @@ const KidRow: React.FC<{ e: Ev; k: any; lang: Lang; canPay?: boolean; canChurch?
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <input className="k-in" inputMode="numeric" style={{ flex: 1, minWidth: 0, boxSizing: 'border-box' }} value={chV} placeholder={L(lang, 'المبلغ اللي الكنيسة تغطيه', 'Amount the church covers')} onChange={x => { const d = x.target.value.replace(/\D/g, ''); setChV(d === '' ? '' : String(Math.min(Number(d), price - paid))); }} />
             </div>
-            <input className="k-in" data-testid="ev-church-why" value={chWhy} placeholder={whyReq ? L(lang, 'السبب (مطلوب · يبان للأدمن بس)', 'Reason (required · admins only)') : L(lang, 'السبب (اختياري · يبان للأدمن بس)', 'Reason (optional · admins only)')} onChange={x => setChWhy(x.target.value.slice(0, 120))} />
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 800, color: 'var(--title)' }} data-testid="ev-church-why-lbl">
+                {L(lang, 'السبب', 'Reason')}
+                {whyReq ? REQ : null}
+                {whyReq ? <span className="att-sub" style={{ margin: 0, fontSize: 11 }}>{L(lang, 'مطلوب', 'required')}</span> : null}
+            </label>
+            <input className="k-in" data-testid="ev-church-why" value={chWhy} placeholder={L(lang, 'يبان للأدمن بس', 'Admins only')} onChange={x => setChWhy(x.target.value.slice(0, 120))} />
             <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="att-mini ev3-cta" data-testid="ev-church-save" disabled={chV === '' || (!!whyReq && chWhy.trim() === '')} onClick={async () => { await onPay(e, k.id, { church: { a: Number(chV), why: chWhy.trim() } }); setChEd(false); }}>{L(lang, 'حفظ التغطية', 'Save cover')}</button>
                 <button type="button" className="att-mini" onClick={() => setChEd(false)}>{L(lang, 'رجوع', 'Back')}</button>

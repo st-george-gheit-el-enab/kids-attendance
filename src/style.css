@@ -878,6 +878,8 @@ body{margin:0;background:#FFF8EC;}
 .ev3 .k-card .att-mini{background:rgba(255,255,255,.10);color:#fff;}
 .ev3 .k-card .att-mini-red{background:rgba(255,154,144,.14);color:#FFB4AC;}
 .ev3 .k-card .att-mini.ev3-cta{background:var(--orange);color:#231303;box-shadow:0 6px 16px rgba(242,140,40,.30);}
+/* A locked save must look locked: the same orange, dimmed, with no glow (his 9 Dec ask). */
+.ev3 .k-card .att-mini.ev3-cta:disabled{opacity:.42; box-shadow:none; cursor:default;}
 .ev3 .k-card .k-b{background:rgba(255,255,255,.10);color:#fff;}
 .ev3 .k-card .k-b.o{background:var(--orange);color:#231303;}
 .ev3 .k-card .att-chip{background:rgba(255,255,255,.10);border-color:transparent;color:#fff;}
