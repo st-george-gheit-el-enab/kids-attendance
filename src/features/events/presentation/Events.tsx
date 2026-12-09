@@ -91,7 +91,6 @@ export const EventsPage: React.FC<{
     // Alongside the search: payment status is the question he actually asks on this screen
     // (who has not paid), so it is the filter that fits here rather than a family picker.
     const [payF, setPayF] = useState<'all' | 'none' | 'part' | 'full'>('all');
-    const [cancelId, setCancelId] = useState<string | null>(null); const [why, setWhy] = useState('');
     const [fStage, setFStage] = useState<string[]>([]);
     const [fFam, setFFam] = useState<string[]>([]);
     const [fMonth, setFMonth] = useState<string[]>([]);
@@ -204,12 +203,6 @@ export const EventsPage: React.FC<{
                 load(true);
             } else Snack.showError(errTxt(r && r.error, lang), { onRetry: save });
         } catch { Snack.showError(L(lang, 'مفيش اتصال', 'No connection'), { onRetry: save }); }
-        setBusy(false);
-    };
-    const doCancel = async () => {
-        if (!cancelId || busy) return; setBusy(true);
-        // A failed cancel keeps the same request and says why in the red toast with a retry, like save and delete.
-        try { const r = await call('evCancel', { id: cancelId, reason: why.trim().slice(0, 80) }); if (r && r.ok) { setCancelId(null); setWhy(''); await load(); } else Snack.showError(errTxt(r && r.error, lang), { onRetry: () => { void doCancel(); } }); } catch { Snack.showError(L(lang, 'مفيش اتصال', 'No connection'), { onRetry: () => { void doCancel(); } }); }
         setBusy(false);
     };
     const remove = async (id: string) => {
