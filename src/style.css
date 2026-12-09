@@ -948,3 +948,21 @@ body{margin:0;background:#FFF8EC;}
   .ev3 .k-card .att-stats3 .att-stat{flex:0 1 220px;}
   .ev3 .k-card .ev3-gal{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));}
 }
+
+/* ===== colour variants for the trip-card buttons (his 9 Dec ask: same layout, better colours) =====
+   Only colour changes; height, radius, weight and order stay exactly as approved in r430.
+   Each variant is one class on the button row: v-a, v-b, v-c. Nothing uses them until he picks. */
+.ev3-btns.v-a .ev3-b{background:rgba(255,255,255,.11);color:#fff;}
+.ev3-btns.v-a .ev3-b-red{background:transparent;border:1.5px solid rgba(255,255,255,.34);color:#fff;}
+.ev3-btns.v-a .ev3-b-wide.ev3-b-red{background:#B4473C;border:none;color:#fff;}
+.ev3-btns.v-a .ev3-b-main{background:var(--orange);color:#231303;border:none;}
+
+.ev3-btns.v-b .ev3-b{background:rgba(255,255,255,.11);color:#fff;}
+.ev3-btns.v-b .ev3-b-red{background:rgba(242,140,40,.18);border:none;color:#FFC58A;}
+.ev3-btns.v-b .ev3-b-wide.ev3-b-red{background:rgba(255,120,110,.24);color:#FFD6D1;}
+.ev3-btns.v-b .ev3-b-main{background:var(--orange);color:#231303;}
+
+.ev3-btns.v-c .ev3-b{background:rgba(255,255,255,.17);color:#fff;}
+.ev3-btns.v-c .ev3-b-red{background:transparent;border:1.5px solid rgba(255,255,255,.34);color:rgba(255,255,255,.88);}
+.ev3-btns.v-c .ev3-b-wide.ev3-b-red{background:#C0392B;border:none;color:#fff;}
+.ev3-btns.v-c .ev3-b-main{background:var(--orange);color:#231303;border:none;}
