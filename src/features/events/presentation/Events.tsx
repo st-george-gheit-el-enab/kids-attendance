@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { SItem, fmtT } from '../../schedule/presentation/Schedule';
 import { confirm } from '../../../core/ui/Confirm';
-import { PageBar, PAGE_SIZE, num } from '../../../core/ui/pager';
 import { Txt } from '../../../core/ui/Txt';
 import { FilterBlock } from '../../../core/ui/FilterBlock';
 import { LoadingState } from '../../../core/ui/LoadingState';
@@ -83,7 +82,7 @@ export const EventsPage: React.FC<{
     const [form, setForm] = useState<Ev | null>(null);
     const [newPhotos, setNewPhotos] = useState<Photo[]>([]);
     const [detail, setDetail] = useState<string | null>(null);
-    const [evPg, setEvPg] = useState(1);
+    const [evN, setEvN] = useState(20);
     const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
     const [delId, setDelId] = useState<string | null>(null);
     const [cxlId, setCxlId] = useState<string | null>(null);
@@ -93,9 +92,10 @@ export const EventsPage: React.FC<{
     // Alongside the search: payment status is the question he actually asks on this screen
     // (who has not paid), so it is the filter that fits here rather than a family picker.
     const [payF, setPayF] = useState<'all' | 'none' | 'part' | 'full'>('all');
+    const [payN, setPayN] = useState(20);
+    useEffect(() => { setPayN(20); }, [detail]);
     const [fStage, setFStage] = useState<string[]>([]);
     const [fFam, setFFam] = useState<string[]>([]);
-    const [fMonth, setFMonth] = useState<string[]>([]);
 
     const allowed = classes.filter(c => isAdmin || isPriest || inMine(c.id));
     // A teacher with a single family should not have to tick it: it starts selected and cannot be unticked by mistake.
@@ -225,10 +225,10 @@ export const EventsPage: React.FC<{
             const r = await call('evRemove', { id });
             if (r && r.ok) {
                 setEvs(l => (l || []).filter(x => x.id !== id));
-                Snack.showSuccess(L(lang, 'الرحلة اتمسحت', 'Trip deleted'));
+                Snack.showSuccess(L(lang, 'الرحلة اتمسحت', 'Trip deleted'), { noIcon: true });
                 load(true);
-            } else Snack.showError(errTxt(r && r.error, lang), { onRetry: () => doRemove(id) });
-        } catch { Snack.showError(L(lang, 'مفيش اتصال', 'No connection'), { onRetry: () => doRemove(id) }); }
+            } else Snack.showError(errTxt(r && r.error, lang), { onRetry: () => doRemove(id), noIcon: true });
+        } catch { Snack.showError(L(lang, 'مفيش اتصال', 'No connection'), { onRetry: () => doRemove(id), noIcon: true }); }
         setDelId(null);
     };
     const pay = async (e: Ev, kid: string, p: { paid?: number; going?: boolean }) => {
@@ -260,25 +260,20 @@ export const EventsPage: React.FC<{
     const shown = evSorted.filter(e => {
         if (withFilter && fStage.length && !fStage.some(st => stageOfEv(e, st))) return false;
         if (withFilter && fFam.length && !fFam.some(c => (e.cls || []).indexOf(c) !== -1)) return false;
-        if (withFilter && fMonth.length && fMonth.indexOf(monthId(e.date)) === -1) return false;
         return true;
     });
     const stageOpts = Array.from(new Set(evSorted.flatMap(e => (e.stages || []).length ? e.stages : (e.cls || []).map(c => { const k = classes.find(x => x.id === c); return k ? stageOf(k) : ''; })))).filter(Boolean) as string[];
     const famOpts = Array.from(new Set(evSorted.flatMap(e => e.cls || [])));
-    const monthOpts = Array.from(new Set(evSorted.map(e => monthId(e.date)))).filter(Boolean).sort().reverse() as string[];
     const secs: FSec[] = withFilter ? [
         isLeader
             ? ({ key: 'stage', label: L(lang, 'المرحلة', 'Stage'), allLabel: leaderStage ? stageName(leaderStage) : L(lang, 'كل المراحل', 'All stages'), allOn: true, onAll: () => {}, opts: [], sel: [], onToggle: () => {}, locked: true } as FSec)
             : ({ key: 'stage', label: L(lang, 'المرحلة', 'Stage'), allLabel: L(lang, 'كل المراحل', 'All stages'), allOn: fStage.length === 0, onAll: () => setFStage([]), opts: stageOpts.map(st => ({ id: st, label: stageName(st) })), sel: fStage, onToggle: (id: string) => setFStage(v => v.indexOf(id) === -1 ? [...v, id] : v.filter(x => x !== id)) } as FSec),
         { key: 'fam', label: L(lang, 'الأسر', 'Families'), allLabel: L(lang, 'كل الأسر', 'All families'), allOn: fFam.length === 0, onAll: () => setFFam([]), opts: famOpts.map(c => ({ id: c, label: clsName(c) })), sel: fFam, onToggle: (id: string) => setFFam(v => v.indexOf(id) === -1 ? [...v, id] : v.filter(x => x !== id)) },
     ] : [];
-    // The months filter is only worth showing when the trips really span more than one month, and then as one
-    // compact row of chips instead of a panel with a checkbox per month (his 8 Dec note).
-    const monthChips = withFilter && monthOpts.length > 1;
-    useEffect(() => { if (!monthChips && fMonth.length) setFMonth([]); }, [monthChips]);
-    const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
-    const pgC = Math.min(evPg, pages);
-    const pageRows = shown.slice((pgC - 1) * PAGE_SIZE, pgC * PAGE_SIZE);
+    // 20 at a time then «حمّل 20 كمان» — the same pattern as الإشعارات (his 9 Dec ask).
+    const STEP = 20;
+    const pageRows = shown.slice(0, evN);
+    useEffect(() => { setEvN(20); }, [fStage, fFam]);
 
     const fileRef = useRef<HTMLInputElement | null>(null);
     const field = (lab: string, el: React.ReactNode) => <div><div className="k-lab">{lab}</div>{el}</div>;
@@ -312,8 +307,8 @@ export const EventsPage: React.FC<{
 
     const formEl = form && <div className="k-card" data-testid="ev-form">
         <div className="k-h"><div>{form.id ? L(lang, 'تعديل الرحلة', 'Edit trip') : L(lang, 'إضافة رحلة', 'Add trip')}</div></div>
-        {field(L(lang, 'اسم الرحلة', 'Trip name') + ' *', inp(form.name, v => setF({ name: v.slice(0, 60) }), L(lang, 'مثلًا: رحلة 3 أديرة', 'e.g. Three monasteries trip')))}
-        {field(L(lang, 'الوصف', 'Description'), inp(form.desc, v => setF({ desc: v.slice(0, 120) }), L(lang, 'مثلًا: 3 أديرة · القاهرة - وادي النطرون', 'e.g. 3 monasteries, Cairo - Wadi El Natrun')))}
+        {field(L(lang, 'اسم الرحلة', 'Trip name') + ' *', inp(form.name, v => setF({ name: v.slice(0, 60) }), ''))}
+        {field(L(lang, 'الوصف', 'Description'), inp(form.desc, v => setF({ desc: v.slice(0, 120) }), ''))}
         {field(L(lang, 'البداية', 'Starts'), <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
             <div style={{ flex: '2.4 1 0', minWidth: 0 }}>{renderDate(form.date, v => setF({ date: v, endDate: (!form.endDate || form.endDate < v) ? v : form.endDate }))}</div>
             <div style={{ flex: '1 1 0', minWidth: 0 }}>{timeIn(form.from, v => setF({ from: v }))}</div>
@@ -381,18 +376,35 @@ export const EventsPage: React.FC<{
                 <div className="k-item" style={{ flex: 1, flexDirection: 'column', gap: 2 }}><span className="k-sub">{L(lang, 'الباقي', 'Remaining')}</span><Txt as="b" s={18}>{money(rest, lang)}</Txt></div>
             </div>}
             <div className="k-sub" style={{ margin: 0 }}>{L(lang, 'رايحين: ', 'Going: ')}{nd(going, lang)}{L(lang, ' من ', ' of ')}{nd(total, lang)}</div>
-            {(e.photos || []).length > 0 && <PhotoStrip call={call} ids={e.photos || []} lang={lang} />}
-            <div className="att-search" data-testid="ev-pay-search">{I.search}<input value={payQ} onChange={x => setPayQ(x.target.value)} placeholder={L(lang, 'ابحث باسم الطفل أو الأسرة', 'Search by child or family')} /></div>
             {e.type === 'trip' && e.price > 0 && <div className="att-chips" data-testid="ev-pay-filter">
                 {([['all', 'الكل', 'All'], ['none', 'ما دفعش', 'Not paid'], ['part', 'جزئي', 'Partial'], ['full', 'مدفوع كامل', 'Paid in full']] as [typeof payF, string, string][]).map(([id, a, en]) =>
                     <button type="button" key={id} className={payF === id ? 'att-chip on' : 'att-chip'} onClick={() => setPayF(id)}>{L(lang, a, en)}</button>)}
             </div>}
+            <div className="att-search" data-testid="ev-pay-search">{I.search}<input value={payQ} onChange={x => setPayQ(x.target.value)} placeholder={L(lang, 'ابحث باسم الطفل أو الأسرة', 'Search by child or family')} /></div>
             {(pq || payF !== 'all') && !hits && <Empty ic={I.search} text={pq ? L(lang, 'مفيش طفل بالاسم ده', 'No child by that name') : L(lang, 'مفيش طفل بالفلتر ده', 'No child matches this filter')} />}
-            {fams.map(c => { const ks = kids.filter(k => k.cls === c && hit(k, c)); if ((pq || payF !== 'all') && !ks.length) return null; return <div key={c} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <Txt className="k-sub" w={800}>{clsName(c)}</Txt>
-                {ks.map(k => <KidRow key={k.id} e={e} k={k} lang={lang} onPay={pay} canPay={canPay(e)} />)}
-                {!kids.some(k => k.cls === c) && <div className="k-sub">{L(lang, 'مفيش أطفال في الأسرة دي', 'No kids in this family')}</div>}
-            </div>; })}
+            {(() => {
+                const clsOf = (id: string) => classes.find(x => x.id === id);
+                const grpKey = (c: string) => { const f = clsOf(c); if (!f) return 'zz'; return [stageOf(f), String(Number(f.year) || 0), String((f as any).sex || '')].join('|'); };
+                const grpLbl = (k: string) => { const q = k.split('|'); const st = q[0]; const yr = Number(q[1]) || 0; const sx = q[2];
+                    return [st ? stageName(st) : L(lang, 'بدون مرحلة', 'No stage'), yr ? yName(st, yr) : '', sx].filter(Boolean).join(' · '); };
+                const list = fams.filter(c => !(pq || payF !== 'all') || kids.some(k => k.cls === c && hit(k, c)));
+                const order: string[] = []; const byG: Record<string, string[]> = {};
+                list.forEach(c => { const g = grpKey(c); if (!byG[g]) { byG[g] = []; order.push(g); } byG[g].push(c); });
+                let budget = payN;
+                return <>{order.map(g => <div key={g} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <Txt as="b" s={13} style={{ color: 'var(--title)' }}>{grpLbl(g)}</Txt>
+                    {byG[g].map(c => { const all = kids.filter(k => k.cls === c); const f0 = clsOf(c);
+                        const sub = f0 ? [stageName(stageOf(f0)), yName(stageOf(f0), Number(f0.year) || 0), clsName(c)].filter(Boolean).join(' · ') : clsName(c);
+                        const ks = all.filter(k => hit(k, c)).slice(0, Math.max(0, budget)); budget -= ks.length;
+                        return <div key={c} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            <Txt className="k-sub" w={800}>{clsName(c)}</Txt>
+                            {ks.map(k => <KidRow key={k.id} e={e} k={k} lang={lang} onPay={pay} canPay={canPay(e)} sub={sub} />)}
+                            {!all.length && <div className="k-sub">{L(lang, 'مفيش أطفال في الأسرة دي', 'No kids in this family')}</div>}
+                        </div>; })}
+                </div>)}
+                {hits > payN && <button type="button" className="att-mini" data-testid="ev-pay-more" style={{ alignSelf: 'center' }} onClick={() => setPayN(n => n + 20)}>{L(lang, 'حمّل 20 كمان', 'Load 20 more')}</button>}</>;
+            })()}
+            <PhotoStrip call={call} ids={e.photos || []} lang={lang} empty={L(lang, 'مفيش صور للرحلة دي لسه', 'No photos for this trip yet')} />
         </div>;
     };
 
@@ -404,10 +416,10 @@ export const EventsPage: React.FC<{
             const r = await call('evCancel', { id: e.id, reason: '' });
             if (r && r.ok) {
                 setEvs(l => (l || []).map(x => x.id === e.id ? { ...x, cancelled: true, reason: '' } : x));
-                Snack.showSuccess(L(lang, 'الرحلة اتلغت', 'Trip cancelled'));
+                Snack.showSuccess(L(lang, 'الرحلة اتلغت', 'Trip cancelled'), { noIcon: true });
                 load(true);
-            } else Snack.showError(errTxt(r && r.error, lang), { onRetry: () => { void doCancelNow(e); } });
-        } catch { Snack.showError(L(lang, 'مفيش اتصال', 'No connection'), { onRetry: () => { void doCancelNow(e); } }); }
+            } else Snack.showError(errTxt(r && r.error, lang), { onRetry: () => { void doCancelNow(e); }, noIcon: true });
+        } catch { Snack.showError(L(lang, 'مفيش اتصال', 'No connection'), { onRetry: () => { void doCancelNow(e); }, noIcon: true }); }
         setBusy(false); setCxlId(null);
     };
 
@@ -435,12 +447,6 @@ export const EventsPage: React.FC<{
         {msg && !form && <Txt className="nsv" s={12.5} w={700} style={{ color: '#C0392B' }}>{msg}</Txt>}
         {evs === null && <div data-skel-ignore><LoadingState lang={lang} testid="ev-loading" /></div>}
         {secs.length > 0 && evs !== null && evs.length > 0 && <FilterBlock lang={lang} testid="ev-filter" secs={secs} />}
-        {monthChips && evs && evs.length > 0 && <div data-testid="ev-months" style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2, marginBottom: 8 }}>
-            {[{ id: '', label: L(lang, 'كل الشهور', 'All months') }, ...monthOpts.map(m => ({ id: m, label: monthName(m, lang) }))].map(o => {
-                const on = o.id ? (fMonth.length === 1 && fMonth[0] === o.id) : fMonth.length === 0;
-                return <button key={o.id || 'all'} type="button" data-testid={'ev-month-' + (o.id || 'all')} className={on ? 'att-chip on' : 'att-chip'} onClick={() => setFMonth(o.id ? [o.id] : [])} style={{ flexShrink: 0, fontSize: 12, padding: '7px 12px', whiteSpace: 'nowrap' }}>{o.label}</button>;
-            })}
-        </div>}
         {evs && !evs.length && <Empty ic={TI.sched} text={<>
             <div>{L(lang, 'مفيش رحلات لسه', 'No trips yet')}</div>
             <div className="k-sub" style={{ marginTop: 6 }}>{canAdd ? L(lang, 'اضغط «إضافة رحلة» وابدأ أول رحلة', 'Tap "Add trip" to start the first one') : L(lang, 'أول ما حد يضيف رحلة هتظهر هنا', 'Trips show up here as soon as one is added')}</div>
@@ -473,12 +479,14 @@ export const EventsPage: React.FC<{
 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button type="button" className="att-mini" data-testid="ev-kids" onClick={() => setDetail(detail === e.id ? null : e.id)}>{detail === e.id ? L(lang, 'اقفل', 'Hide') : L(lang, 'الأطفال والدفع', 'Kids and payments')}</button>
                 {canEdit(e) && <button type="button" className="att-mini" onClick={() => { setForm({ ...e, pay: {}, off: {}, endDate: endOf(e), photos: e.photos || [] }); setNewPhotos([]); setMsg(''); setEvTab('form'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{L(lang, 'تعديل', 'Edit')}</button>}
+            </div>
+            {(canCancel(e) || isAdmin) && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
                 {canCancel(e) && <button type="button" className="att-mini att-mini-red" data-testid="ev-cancel" disabled={busy} onClick={() => doCancelAsk(e)}>{cxlId === e.id ? L(lang, 'بيلغي…', 'Cancelling…') : L(lang, 'إلغاء', 'Cancel')}</button>}
                 {isAdmin && <button type="button" className="att-mini att-mini-red" disabled={delId === e.id} onClick={() => remove(e.id)}>{delId === e.id ? L(lang, 'بيتمسح…', 'Deleting…') : L(lang, 'حذف نهائي', 'Delete')}</button>}
-            </div>
+            </div>}
                         {detail === e.id && detailOf(e)}
         </div>; })}
-        <PageBar lang={lang} testid="ev-pager" page={pgC} pages={pages} total={shown.length} onPage={setEvPg} />
+        {shown.length > pageRows.length && <button type="button" className="att-mini" data-testid="ev-more" style={{ alignSelf: 'center' }} onClick={() => setEvN(n => n + STEP)}>{L(lang, 'حمّل 20 كمان', 'Load 20 more')}</button>}
         </>}
     </div>;
 };
@@ -503,12 +511,13 @@ const PhotoBox: React.FC<{ call: Call; id: string; lang: Lang; w: number; h: num
     if (!src) return <div style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', fontSize: 11 }}>...</div>;
     return <img src={src} alt="" style={{ ...box, cursor: onClick ? 'zoom-in' : 'default' }} onClick={onClick} />;
 };
-const PhotoStrip: React.FC<{ call: Call; ids: string[]; lang: Lang }> = ({ call, ids, lang }) => {
+const PhotoStrip: React.FC<{ call: Call; ids: string[]; lang: Lang; empty?: string }> = ({ call, ids, lang, empty }) => {
     const [big, setBig] = useState('');
     return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="ev-photos">
         <div className="k-sub" style={{ margin: 0 }}>{L(lang, 'صور الرحلة', 'Trip photos')}</div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {ids.slice(0, 6).map(id => <PhotoBox key={id} call={call} id={id} lang={lang} w={72} h={72} onClick={() => setBig(id)} />)}
+            {ids.map(id => <PhotoBox key={id} call={call} id={id} lang={lang} w={72} h={72} onClick={() => setBig(id)} />)}
+            {!ids.length && empty ? <div className="k-sub" style={{ margin: 0 }}>{empty}</div> : null}
         </div>
         {big && <div onClick={() => setBig('')} style={{ position: 'fixed', inset: 0, background: 'rgba(31,58,95,.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 60, cursor: 'zoom-out' }}>
             <img src={PHOTO_CACHE[big] || ''} alt="" style={{ maxWidth: '100%', maxHeight: '100%', borderRadius: 14, background: 'var(--surface)' }} />
@@ -516,7 +525,7 @@ const PhotoStrip: React.FC<{ call: Call; ids: string[]; lang: Lang }> = ({ call,
     </div>;
 };
 
-const KidRow: React.FC<{ e: Ev; k: any; lang: Lang; canPay?: boolean; onPay: (e: Ev, kid: string, p: { paid?: number; going?: boolean }) => Promise<void> }> = ({ e, k, lang, canPay, onPay }) => {
+const KidRow: React.FC<{ e: Ev; k: any; lang: Lang; canPay?: boolean; sub?: string; onPay: (e: Ev, kid: string, p: { paid?: number; going?: boolean }) => Promise<void> }> = ({ e, k, lang, canPay, sub, onPay }) => {
     const [ed, setEd] = useState(false); const [v, setV] = useState('');
     const off = !!e.off[k.id]; const paid = e.pay[k.id] || 0; const price = e.price || 0; const trip = e.type === 'trip' && price > 0;
     const st = off ? 'off' : !trip ? '' : paid >= price ? 'full' : paid > 0 ? 'part' : 'none';
@@ -524,7 +533,7 @@ const KidRow: React.FC<{ e: Ev; k: any; lang: Lang; canPay?: boolean; onPay: (e:
     const label = st === 'full' ? L(lang, 'مدفوع كامل', 'Paid in full') : st === 'part' ? L(lang, 'جزئي', 'Partial') : st === 'none' ? L(lang, 'لسه ما دفعش', 'Not paid') : st === 'off' ? L(lang, 'مش رايح', 'Not going') : '';
     return <div style={{ border: '1.5px solid var(--line)', borderRadius: 14, padding: '9px 12px', display: 'flex', flexDirection: 'column', gap: 8, opacity: off ? .7 : 1 }} data-testid="ev-kid">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <div style={{ minWidth: 0 }}><Txt as="b" s={13.5} style={{ color: 'var(--title)' }}>{k.name[lang]}</Txt>{trip && !off && <div className="k-sub" style={{ margin: 0 }}>{nd(paid, lang)} {L(lang, 'من', 'of')} {nd(price, lang)}{paid < price ? ' · ' + L(lang, 'باقي ', 'left ') + nd(price - paid, lang) : ''}</div>}</div>
+            <div style={{ minWidth: 0 }}><Txt as="b" s={13.5} style={{ color: 'var(--title)' }}>{k.name[lang]}</Txt>{sub ? <div className="k-sub" style={{ margin: 0, fontSize: 11.5 }}>{sub}</div> : null}{trip && !off && <div className="k-sub" style={{ margin: 0 }}>{nd(paid, lang)} {L(lang, 'من', 'of')} {nd(price, lang)}{paid < price ? ' · ' + L(lang, 'باقي ', 'left ') + nd(price - paid, lang) : ''}</div>}</div>
             {label && <Txt as="span" s={12} w={800} style={{ ...cs, borderRadius: 999, padding: '3px 10px', whiteSpace: 'nowrap' }}>{label}</Txt>}
         </div>
         {canPay && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

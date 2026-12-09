@@ -166,6 +166,14 @@ function srvAttEndTick() {
   const nowMin = hm_(Utilities.formatDate(new Date(), 'Africa/Cairo', 'HH:mm'));
   const dow = Number(Utilities.formatDate(new Date(), 'Africa/Cairo', 'u')) % 7;
   const fam = schedLoad_(); const exc = excLoad_().concat(evExc_());
+  // Runs every 5 minutes: do nothing unless a service actually ended in the last ten minutes,
+  // instead of reading every user and the whole attendance sheet on every tick.
+  let _due = false;
+  Object.keys(fam).forEach(function (cid) { if (_due) return; (fam[cid] || []).forEach(function (it) {
+    if (_due || it.day !== dow || excHas_(exc, date, it.svc, cid)) return;
+    const e2 = hm_(it.to); if (e2 >= 0 && nowMin >= e2 && nowMin - e2 < 10) _due = true;
+  }); });
+  if (!_due) { try { notifQFlushMem_(); } catch (e) {} return 0; }
   const assign = famTeachersList();
   const due = [];
   usersActive().forEach(u => {

@@ -18,6 +18,8 @@ export interface SnackOpts {
     lang?: Lang;
     /** Error only: the حاول تاني button re-runs this. */
     onRetry?: () => void;
+    /** No icon on this message (his 9 Dec ask for the delete and cancel messages). */
+    noIcon?: boolean;
 }
 
 export interface SnackSink {
@@ -30,19 +32,22 @@ let sink: SnackSink | null = null;
 /** Bound once by the shell to the app's one message store. */
 export function bindSnack(s: SnackSink | null) { sink = s; }
 
-function say(msg: string | null | undefined) {
+/** A zero-width marker the toast strips before it renders: it means "no icon on this one". */
+export const NO_ICON = '\u200B';
+
+function say(msg: string | null | undefined, opts?: SnackOpts) {
     const text = (msg || '').trim();
     if (!text || !sink) return;
-    sink.ok(text);
+    sink.ok(opts && opts.noIcon ? NO_ICON + text : text);
 }
 
 export const Snack = {
-    showSuccess(msg: string | null | undefined, _opts?: SnackOpts) { say(msg); },
-    showInfo(msg: string | null | undefined, _opts?: SnackOpts) { say(msg); },
-    showWarning(msg: string | null | undefined, _opts?: SnackOpts) { say(msg); },
+    showSuccess(msg: string | null | undefined, opts?: SnackOpts) { say(msg, opts); },
+    showInfo(msg: string | null | undefined, opts?: SnackOpts) { say(msg, opts); },
+    showWarning(msg: string | null | undefined, opts?: SnackOpts) { say(msg, opts); },
     showError(msg: string | null | undefined, opts?: SnackOpts) {
         const text = (msg || '').trim();
         if (!text || !sink) return;
-        sink.err(text, opts && opts.onRetry);
+        sink.err(opts && opts.noIcon ? NO_ICON + text : text, opts && opts.onRetry);
     },
 };

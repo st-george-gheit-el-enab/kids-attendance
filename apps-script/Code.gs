@@ -286,7 +286,7 @@ function ensureStaffIds() {
   let lock = null;
   try {
     lock = LockService.getScriptLock();
-    if (!lock.tryLock(5000)) return;
+    if (!lock.tryLock(800)) return;
     const sh = sheet(TAB.users);
     const v = sh.getDataRange().getValues();
     const empties = [];
@@ -344,7 +344,7 @@ function retentionPruneArchive() {
 function retentionAutoRun() {
   if (settingGet('ret_enabled', '') !== 'نعم') return;
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return;
+  if (!lock.tryLock(800)) return;
   try {
     const plan = retentionPlan();
     const removed = retentionExecute(plan);
@@ -1368,11 +1368,13 @@ function notifQFlushMem_() {
   return rows.length;
 }
 function notifQueueFlush() {
-  // one lock, so two runs cannot send the same rows twice. A row that fails is kept and
-  // retried on the next run (tries column), and dropped only after 5 failed attempts so it cannot
-  // sit in the queue forever.
+  // Cheap by design: a short lock wait, a bounded batch, and the lock is released before any
+  // call to OneSignal. The rows taken for sending leave the tab first, so a second run can never
+  // send them twice, and a user request never waits behind a network call.
+  try { if (notifQueueTab_().getLastRow() < 2) return { done: 0, errs: [] }; } catch (e) { return { done: 0, errs: [] }; }
   const lk = LockService.getScriptLock();
-  if (!lk.tryLock(15000)) return { done: 0, errs: ["busy"] };
+  if (!lk.tryLock(800)) return { done: 0, errs: ["busy"] };
+  let take = [];
   try {
     const sh = notifQueueTab_();
     try { if (!String(sh.getRange(1, 7).getValue() || "")) sh.getRange(1, 7).setValue("tries"); } catch (e) {}
@@ -1380,65 +1382,72 @@ function notifQueueFlush() {
     if (last < 2) return { done: 0, errs: [] };
     const n = last - 1;
     const rows = sh.getRange(2, 1, n, NOTIF_Q_HEAD.length).getValues();
-    const jobs = []; const keep = [];
-    let done = 0; const errs = [];
-    rows.forEach(function (r) {
-      const tries = Number(r[6] || 0) || 0;
-      if (String(r[2] || "") === "evfan") { try { const jj = JSON.parse(String(r[4] || "{}")); jj.__tries = tries; jj.__at = r[0]; jobs.push(jj); } catch (e) { errs.push("bad job"); } return; }
-      const us = String(r[1] || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
-      if (!us.length) return;
-      // A push that failed after its notification row was written comes back as a push-only row:
-      // the row is already in the person's bell, so only the push is retried, never the row.
-      if (String(r[2] || "") === "__push") {
-        const pr0 = sendPush(us, String(r[3] || ""), String(r[4] || ""));
-        if (pr0.ok) { done++; return; }
-        const t0 = tries + 1;
-        if (t0 >= 5) { errs.push("push dropped after 5: " + pr0.err); errLog_("push", pr0.err, String(r[5] || "") + " -> " + us.join(",")); return; }
-        errs.push("push retry " + t0 + ": " + pr0.err);
-        keep.push([r[0], r[1], "__push", r[3], r[4], r[5], t0]);
-        return;
-      }
-      try {
-        const res0 = notifyNow_(us, String(r[2] || ""), String(r[3] || ""), String(r[4] || ""), String(r[5] || ""));
-        done++;
-        const pr = (res0 && res0.push) || { ok: true };
-        if (!pr.ok) {
-          const t1 = tries + 1;
-          if (t1 >= 5) { errs.push("push dropped after 5: " + pr.err); errLog_("push", pr.err, String(r[5] || "") + " -> " + us.join(",")); }
-          else { errs.push("push retry " + t1 + ": " + pr.err); keep.push([r[0], r[1], "__push", r[3], r[4], r[5], t1]); }
-        }
-      } catch (e) {
-        const msg = String((e && e.message) || e);
-        if (tries + 1 >= 5) { errs.push("dropped after 5 tries: " + msg); errLog_("notify", msg, String(r[5] || "")); return; }
-        errs.push("retry " + (tries + 1) + ": " + msg);
-        keep.push([r[0], r[1], r[2], r[3], r[4], r[5], tries + 1]);
-      }
-    });
-    if (jobs.length) {
-      _reqTab = {}; _reqMisc = {};
-      jobs.forEach(function (j) { try { evNotifyOrig_(j, j.kind, j.ids, j.reason, j.by); done++; } catch (e) { const msg = String((e && e.message) || e); const tt = (j.__tries || 0) + 1; if (tt < 5) { errs.push("job retry " + tt + ": " + msg); keep.push([j.__at || cairoNow(), "", "evfan", "trip", JSON.stringify(j), "", tt]); } else { errs.push("job dropped after 5 tries: " + msg); } } });
-      const q2 = _QROWS_.splice(0, _QROWS_.length);
-      q2.forEach(function (r2) {
-        const us2 = String(r2[1] || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
-        if (!us2.length) return;
-        try {
-          const res2 = notifyNow_(us2, String(r2[2] || ""), String(r2[3] || ""), String(r2[4] || ""), String(r2[5] || ""));
-          done++;
-          const pr2 = (res2 && res2.push) || { ok: true };
-          if (!pr2.ok) { errs.push("push retry 1: " + pr2.err); keep.push([r2[0], r2[1], "__push", r2[3], r2[4], r2[5], 1]); }
-        } catch (e) { errs.push("send: " + String((e && e.message) || e)); keep.push([r2[0], r2[1], r2[2], r2[3], r2[4], r2[5], 1]); }
-      });
-      _reqTab = null; _reqMisc = null;
-    }
+    take = rows.slice(0, 25);
+    const rest = rows.slice(25);
     sh.getRange(2, 1, n, NOTIF_Q_HEAD.length).clearContent();
-    if (keep.length) sh.getRange(2, 1, keep.length, NOTIF_Q_HEAD.length).setValues(keep);
-    return { done: done, kept: keep.length, errs: errs.slice(0, 3) };
+    if (rest.length) sh.getRange(2, 1, rest.length, NOTIF_Q_HEAD.length).setValues(rest);
   } finally { try { lk.releaseLock(); } catch (e) {} }
+  const jobs = []; const keep = []; const errs = []; let done = 0;
+  take.forEach(function (r) {
+    const tries = Number(r[6] || 0) || 0;
+    if (String(r[2] || "") === "evfan") { try { const jj = JSON.parse(String(r[4] || "{}")); jj.__tries = tries; jj.__at = r[0]; jobs.push(jj); } catch (e) { errs.push("bad job"); } return; }
+    const us = String(r[1] || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+    if (!us.length) return;
+    if (String(r[2] || "") === "__push") {
+      const pr0 = sendPush(us, String(r[3] || ""), String(r[4] || ""));
+      if (pr0.ok) { done++; return; }
+      const t0 = tries + 1;
+      if (t0 >= 5) { errs.push("push dropped after 5: " + pr0.err); errLog_("push", pr0.err, String(r[5] || "") + " -> " + us.join(",")); return; }
+      errs.push("push retry " + t0 + ": " + pr0.err);
+      keep.push([r[0], r[1], "__push", r[3], r[4], r[5], t0]);
+      return;
+    }
+    try {
+      const res0 = notifyNow_(us, String(r[2] || ""), String(r[3] || ""), String(r[4] || ""), String(r[5] || ""));
+      done++;
+      const pr = (res0 && res0.push) || { ok: true };
+      if (!pr.ok) {
+        const t1 = tries + 1;
+        if (t1 >= 5) { errs.push("push dropped after 5: " + pr.err); errLog_("push", pr.err, String(r[5] || "") + " -> " + us.join(",")); }
+        else { errs.push("push retry " + t1 + ": " + pr.err); keep.push([r[0], r[1], "__push", r[3], r[4], r[5], t1]); }
+      }
+    } catch (e) {
+      const msg = String((e && e.message) || e);
+      if (tries + 1 >= 5) { errs.push("dropped after 5 tries: " + msg); errLog_("notify", msg, String(r[5] || "")); return; }
+      errs.push("retry " + (tries + 1) + ": " + msg);
+      keep.push([r[0], r[1], r[2], r[3], r[4], r[5], tries + 1]);
+    }
+  });
+  if (jobs.length) {
+    _reqTab = {}; _reqMisc = {};
+    jobs.forEach(function (j) { try { evNotifyOrig_(j, j.kind, j.ids, j.reason, j.by); done++; } catch (e) { const msg = String((e && e.message) || e); const tt = (j.__tries || 0) + 1; if (tt < 5) { errs.push("job retry " + tt + ": " + msg); keep.push([j.__at || cairoNow(), "", "evfan", "trip", JSON.stringify(j), "", tt]); } else { errs.push("job dropped after 5 tries: " + msg); } } });
+    const q2 = _QROWS_.splice(0, _QROWS_.length);
+    q2.forEach(function (r2) {
+      const us2 = String(r2[1] || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+      if (!us2.length) return;
+      try {
+        const res2 = notifyNow_(us2, String(r2[2] || ""), String(r2[3] || ""), String(r2[4] || ""), String(r2[5] || ""));
+        done++;
+        const pr2 = (res2 && res2.push) || { ok: true };
+        if (!pr2.ok) { errs.push("push retry 1: " + pr2.err); keep.push([r2[0], r2[1], "__push", r2[3], r2[4], r2[5], 1]); }
+      } catch (e) { errs.push("send: " + String((e && e.message) || e)); keep.push([r2[0], r2[1], r2[2], r2[3], r2[4], r2[5], 1]); }
+    });
+    _reqTab = null; _reqMisc = null;
+  }
+  if (keep.length) {
+    const lk2 = LockService.getScriptLock();
+    if (lk2.tryLock(800)) {
+      try { const s2 = notifQueueTab_(); const at = Math.max(2, s2.getLastRow() + 1); s2.getRange(at, 1, keep.length, NOTIF_Q_HEAD.length).setValues(keep); }
+      catch (e) { try { errLog_("queue", "keep write failed", String(keep.length)); } catch (x) {} }
+      finally { try { lk2.releaseLock(); } catch (e) {} }
+    } else { try { errLog_("queue", "keep write busy", String(keep.length)); } catch (e) {} }
+  }
+  return { done: done, kept: keep.length, errs: errs.slice(0, 3) };
 }
 
 function installNotifQueueTrigger() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "notifQueueFlush") ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger("notifQueueFlush").timeBased().everyMinutes(1).create();
+  ScriptApp.newTrigger("notifQueueFlush").timeBased().everyMinutes(5).create();
   return "ok";
 }
 function notifyNow_(users, type, title, body, ref) {
@@ -1574,14 +1583,18 @@ function notifyAfter(b, res, sess) {
   }
 }
 function handle(b) {
+  const _t0 = Date.now();
   let r;
-  try { r = handleInner_(b); } finally { tbFlush_(); try { notifQFlushMem_(); } catch (e) {} }
+  try { r = handleInner_(b); } finally {
+    tbFlush_(); try { notifQFlushMem_(); } catch (e) {}
+    try { const _ms = Date.now() - _t0; if (_ms > 4000) errLog_("slow", String((b && b.action) || "?") + " " + _ms + "ms", ""); } catch (e) {}
+  }
   return r;
 }
 function handleInner_(b) {
   const a = b && b.action;
   // The queue is drained by a time trigger; make sure it exists (once per project).
-  try { const pr = PropertiesService.getScriptProperties(); if (!pr.getProperty("notifTrig")) { installNotifQueueTrigger(); pr.setProperty("notifTrig", "1"); } } catch (e) {}
+  try { const pr = PropertiesService.getScriptProperties(); if (pr.getProperty("notifTrigV") !== "5m") { installNotifQueueTrigger(); pr.setProperty("notifTrig", "1"); pr.setProperty("notifTrigV", "5m"); } } catch (e) {}
   try { if (typeof ensureReminderTrigger_ === 'function') ensureReminderTrigger_(); } catch (e) {}
   // One execution instead of three: سجل اليوم needs the day record plus the file list and the
   // per-day file counts. Each Apps Script execution costs seconds and counts against the
@@ -2214,7 +2227,7 @@ function handleCore(b) {
     // Serialized: two servants saving the same day must not interleave the
     // clear-and-rewrite below (2026-12-02 review).
     const attLock = LockService.getScriptLock();
-    if (!attLock.tryLock(25000)) return { ok: false, error: 'busy' };
+    if (!attLock.tryLock(800)) return { ok: false, error: 'busy' };
     try {
     const kind0 = String(b.kind || 'school');
     const kt = table(TAB.kids);
@@ -3052,7 +3065,7 @@ function handleCore(b) {
     const itemsB = (Array.isArray(b.items) ? b.items : []).slice(0, 2000);
     if (!itemsB.length) return { ok: false, error: 'no_ids' };
     const lkB = LockService.getScriptLock();
-    if (!lkB.tryLock(25000)) return { ok: false, error: 'busy' };
+    if (!lkB.tryLock(800)) return { ok: false, error: 'busy' };
     try {
       const teachersB = {};
       table(TAB.users).data.forEach(r => { if (String(r[2]).trim() === 'خادم') teachersB[String(r[0])] = 1; });
@@ -3367,7 +3380,7 @@ function handleCore(b) {
     const qids = (b.qids || []).map(x => String(x)).filter(x => x);
     if (!cid || !qids.length) return { ok: false, error: 'bad_request' };
     const lock = LockService.getScriptLock();
-    if (!lock.tryLock(10000)) return { ok: false, error: 'busy' };
+    if (!lock.tryLock(800)) return { ok: false, error: 'busy' };
     try {
       const sh = ensureTab('أسئلة معروضة', ['المفتاح', 'المسابقة', 'السؤال', 'بواسطة', 'الوقت']);
       const served = {};
@@ -3396,7 +3409,7 @@ function handleCore(b) {
     if (!cid || !qid) return { ok: false, error: 'bad_request' };
     const key = cid + '|' + qid;
     const lock = LockService.getScriptLock();
-    if (!lock.tryLock(10000)) return { ok: false, error: 'busy' };
+    if (!lock.tryLock(800)) return { ok: false, error: 'busy' };
     try {
       const sh = ensureTab('أسئلة معروضة', ['المفتاح', 'المسابقة', 'السؤال', 'بواسطة', 'الوقت']);
       const t = table('أسئلة معروضة');
@@ -3436,7 +3449,7 @@ function handleCore(b) {
     }
     const key = cid + '|' + rnd + '|' + qid + '|' + kidCode;
     const lock = LockService.getScriptLock();
-    if (!lock.tryLock(10000)) return { ok: false, error: 'busy' };
+    if (!lock.tryLock(800)) return { ok: false, error: 'busy' };
     try {
       // The ledger row IS the award: totals are derived from it at read time,
       // so there is no second write to lose or double. One write, idempotent.

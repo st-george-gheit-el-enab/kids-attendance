@@ -98,7 +98,7 @@ function archHandle(b) {
   if (sess.mustChange) return { ok: false, error: 'must_change' };
   if (sess.role !== 'admin') return { ok: false, error: 'no_permission' };
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  if (!lock.tryLock(800)) return { ok: false, error: 'busy' };
   try { return archRun_(a, b, sess); } finally { try { lock.releaseLock(); } catch (e) {} }
 }
 
