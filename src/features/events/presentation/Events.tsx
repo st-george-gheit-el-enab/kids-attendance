@@ -542,13 +542,22 @@ const PhotoBox: React.FC<{ call: Call; id: string; lang: Lang; w: number; h: num
 const CardPhotos: React.FC<{ call: Call; ids: string[]; lang: Lang; onOpen: (i: number) => void }> = ({ call, ids, lang, onOpen }) => {
     const ref = useRef<HTMLDivElement | null>(null);
     const [cur, setCur] = useState(0);
+    // Which photo is in view, from the boxes themselves: works in RTL and LTR without relying on
+    // the sign of scrollLeft, which differs between engines.
     const onScroll = () => {
         const el = ref.current; if (!el) return;
-        const first = el.querySelector('[data-testid="ev-thumb"]') as HTMLElement | null;
-        const step = first ? first.offsetWidth + 8 : 1;
-        const i = Math.min(ids.length - 1, Math.max(0, Math.round(Math.abs(el.scrollLeft) / step)));
-        if (i !== cur) setCur(i);
+        const box = el.getBoundingClientRect();
+        const mid = box.left + box.width / 2;
+        let best = 0; let bestD = Infinity;
+        const kids = Array.from(el.children) as HTMLElement[];
+        kids.forEach((k, i) => {
+            const r = k.getBoundingClientRect();
+            const d = Math.abs((r.left + r.width / 2) - mid);
+            if (d < bestD) { bestD = d; best = i; }
+        });
+        if (best !== cur) setCur(best);
     };
+    useEffect(() => { onScroll(); }, [ids.length]);
     return <div className="ev3-photos" data-testid="ev-photos">
         <div className="ev3-strip" data-testid="ev-strip" ref={ref} onScroll={onScroll}>
             {ids.map((id, k) => <button type="button" key={id} className="ev3-strip-b" data-testid="ev-thumb" onClick={() => onOpen(k)}>
