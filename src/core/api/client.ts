@@ -70,6 +70,10 @@ export const CALL_TIMEOUT_MS = 20000;
 // told the connection failed, so these few slow writes get a longer wait.
 export const SLOW_CALL_MS = 45000;
 const SLOW_ACTIONS = new Set(['addUser', 'setLeader', 'changeLoginEmail', 'resetPassword', 'lessonFile', 'lessonAdd', 'lessonEdit', 'lessonArchive', 'lessonRestore', 'evSave', 'evPhotoAdd']);
+// A trip save fans out notices and can genuinely outrun 45s on the live sheet. Giving up on it
+// early tells him the connection failed while the trip was actually saved, so these get 90s.
+const LONG_SAVE_ACTIONS = new Set(['evSave', 'evCancel', 'evRemove']);
+const LONG_SAVE_MS = 90000;
 
 export async function apiCall(action: string, payload: Record<string, unknown> = {}): Promise<any> {
     // _bg marks background refreshes: no loading overlay for those.
@@ -112,7 +116,7 @@ export async function apiCallRaw(action: string, payload: Record<string, unknown
     // A write cannot be retried safely, so giving up early is worse than waiting: the write lands on the
     // server anyway and he is told "مفيش اتصال" for work that actually saved. Writes therefore always
     // get the long deadline; reads keep the short one because they retry.
-    const ms = (SLOW_ACTIONS.has(action) || !READ_ACTIONS.has(action)) ? SLOW_CALL_MS : CALL_TIMEOUT_MS;
+    const ms = LONG_SAVE_ACTIONS.has(action) ? LONG_SAVE_MS : (SLOW_ACTIONS.has(action) || !READ_ACTIONS.has(action)) ? SLOW_CALL_MS : CALL_TIMEOUT_MS;
     const tid = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch { /* noop */ } }, ms) : null;
     try {
         const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...payload }), signal: ctrl ? ctrl.signal : undefined });

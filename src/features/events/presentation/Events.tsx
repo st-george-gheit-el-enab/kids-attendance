@@ -97,6 +97,8 @@ export const EventsPage: React.FC<{
     const [detail, setDetail] = useState<string | null>(null);
     const [evN, setEvN] = useState(20);
     const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
+    // A slow save must look slow, not broken: after 12s the button says the server is taking its time.
+    const [slowSave, setSlowSave] = useState(false);
     const [delId, setDelId] = useState<string | null>(null);
     const [cxlId, setCxlId] = useState<string | null>(null);
     // Payment search (his ask, 8 Dec 2026): 28 children in one trip is a long scroll when he only
@@ -198,7 +200,8 @@ export const EventsPage: React.FC<{
         }
     };
     const save = async () => {
-        if (!form || bad || conf.length || busy) return; setBusy(true); setMsg('');
+        if (!form || bad || conf.length || busy) return; setBusy(true); setMsg(''); setSlowSave(false);
+        const slowT = setTimeout(() => setSlowSave(true), 12000);
         const snapshot: Ev = { ...form, type: form.type || 'trip', endDate: form.endDate || form.date };
         try {
             const r = await call('evSave', {
@@ -226,7 +229,7 @@ export const EventsPage: React.FC<{
                 if (r && r.error === 'changed') { setForm(null); setNewPhotos([]); setEvTab('list'); load(true); }
             }
         } catch { Snack.showError(L(lang, 'مفيش اتصال', 'No connection'), { onRetry: save }); }
-        setBusy(false);
+        clearTimeout(slowT); setSlowSave(false); setBusy(false);
     };
     const remove = async (id: string) => {
         if (!(await confirm({ msg: L(lang, 'تحذف الرحلة نهائيًا؟ مفيش إشعار هيتبعت.', 'Delete this trip for good? No notification is sent.'), danger: true, cls: 'ev3-dialog', confirmLabel: L(lang, 'حذف الرحلة', 'Delete trip'), cancelLabel: L(lang, 'رجوع', 'Back'), lang }))) return;
@@ -378,7 +381,7 @@ export const EventsPage: React.FC<{
         <div className="k-sub">{L(lang, 'هيتبعت إشعار لأولياء الأمور والأساتذة وأمناء الخدمة للأسر المشاركة. من غير أسماء أطفال.', 'A notice goes to the parents, teachers and service leaders of the families taking part. No child names.')}</div>
         {(bad || msg) && <Txt className="nsv" s={12.5} w={700} style={{ color: '#C0392B' }}>{bad || msg}</Txt>}
         <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="k-b o" data-testid="ev-save" style={{ justifyContent: 'center', padding: 12, flex: 2, opacity: bad || conf.length ? .5 : 1 }} disabled={!!bad || conf.length > 0 || busy} onClick={save}>{busy ? L(lang, 'بيتحفظ…', 'Saving…') : form.id ? L(lang, 'حفظ التعديلات', 'Save changes') : L(lang, 'حفظ وإرسال الإشعار', 'Save and notify')}</button>
+            <button type="button" className="k-b o" data-testid="ev-save" style={{ justifyContent: 'center', padding: 12, flex: 2, opacity: bad || conf.length ? .5 : 1 }} disabled={!!bad || conf.length > 0 || busy} onClick={save}>{busy ? (slowSave ? L(lang, 'السيرفر بياخد وقت… استنى شوية', 'The server is slow… still saving') : L(lang, 'بيتحفظ…', 'Saving…')) : form.id ? L(lang, 'حفظ التعديلات', 'Save changes') : L(lang, 'حفظ وإرسال الإشعار', 'Save and notify')}</button>
             <button type="button" className="k-b" style={{ justifyContent: 'center', padding: 12, flex: 1 }} onClick={() => { setForm(null); setNewPhotos([]); setMsg(''); setEvTab('list'); }}>{L(lang, 'إلغاء', 'Close')}</button>
         </div>
     </div>;
