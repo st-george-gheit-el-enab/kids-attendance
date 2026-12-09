@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { SItem, fmtT } from '../../schedule/presentation/Schedule';
 import { confirm } from '../../../core/ui/Confirm';
 import { Txt } from '../../../core/ui/Txt';
@@ -504,7 +505,7 @@ export const EventsPage: React.FC<{
                 {(e.photos || []).slice(0, 3).map((id, k) => <button type="button" key={id} className="ev3-th" data-testid="ev-thumb" onClick={() => setGal({ pid: e.id, ids: (e.photos || []).slice(), i: k })}><PhotoBox call={call} id={id} lang={lang} w={0} h={0} /></button>)}
                 {pn > 3 ? <button type="button" className="ev3-th-more" data-testid="ev-more-photos" onClick={() => setGal({ pid: e.id, ids: (e.photos || []).slice(), i: 0 })}>{L(lang, 'مزيد', 'More')}<span>+{nd(pn - 3, lang)}</span></button> : null}
             </div> : null}
-            {gal && gal.pid === e.id ? <EvGallery call={call} ids={gal.ids} lang={lang} start={gal.i} onClose={() => setGal(null)} /> : null}
+            {gal && gal.pid === e.id ? createPortal(<EvGallery call={call} ids={gal.ids} lang={lang} start={gal.i} onClose={() => setGal(null)} />, document.body) : null}
             {e.cancelled && e.reason ? <Txt className="k-sub" w={800} style={{ color: 'var(--red-t)' }}>{e.reason}</Txt> : null}
 <div className="ev3-btns" data-testid="ev-btns">
                 <button type="button" className="ev3-b ev3-b-main" data-testid="ev-kids" onClick={() => setDetail(detail === e.id ? null : e.id)}>{detail === e.id ? L(lang, 'اقفل', 'Hide') : L(lang, 'الأطفال والدفع', 'Kids and payments')}</button>
