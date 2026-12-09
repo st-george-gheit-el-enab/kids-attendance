@@ -145,6 +145,7 @@ export const EventsPage: React.FC<{
     const [yOpen, setYOpen] = useState<string[]>([]);
     // his 9 Dec 2026 ask: the long family-times list opens and closes from one dropdown
     const [famOpen, setFamOpen] = useState(false);
+    const [gal, setGal] = useState<{ pid: string; ids: string[]; i: number } | null>(null);
     const YW = ['أولى', 'تانية', 'تالتة', 'رابعة', 'خامسة', 'سادسة'];
     const yName = (st: string, n: number) => st === 'شباب' ? (n ? L(lang, 'دفعة ' + n, 'Cohort ' + n) : L(lang, 'عام', 'General')) : (n ? (lang === 'ar' ? YW[n - 1] + ' ' + st : st + ' ' + n) : L(lang, 'عام', 'General'));
     const yearsOf = (st: string) => Array.from(new Set(allowed.filter(c => stageOf(c) === st).map(c => Number(c.year) || 0))).sort((a, b) => a - b);
@@ -499,7 +500,11 @@ export const EventsPage: React.FC<{
                 <div className="att-stat" data-testid="ev-span"><div className="att-stat-v" style={{ fontSize: 15.5 }}>{days === 1 ? L(lang, 'يوم', '1 day') : days === 2 ? L(lang, 'يوم وليلة', '2 days') : nd(days, lang) + L(lang, ' أيام', ' days')}</div><div className="att-stat-l">{L(lang, 'المدة', 'Length')}</div></div>
                 <div className="att-stat"><div className="att-stat-v" style={{ fontSize: 15.5 }}>{nd(e.cls.length, lang)}</div><div className="att-stat-l">{L(lang, 'أسر', 'families')}</div></div>
             </div>
-            {pn > 0 ? <div className="k-sub" data-testid="ev-photos">{L(lang, nd(pn, lang) + ' صور', pn + ' photos')}</div> : null}
+            {pn > 0 ? <div className="ev3-thumbs" data-testid="ev-photos">
+                {(e.photos || []).slice(0, 3).map((id, k) => <button type="button" key={id} className="ev3-th" data-testid="ev-thumb" onClick={() => setGal({ pid: e.id, ids: (e.photos || []).slice(), i: k })}><PhotoBox call={call} id={id} lang={lang} w={0} h={0} /></button>)}
+                {pn > 3 ? <button type="button" className="ev3-th-more" data-testid="ev-more-photos" onClick={() => setGal({ pid: e.id, ids: (e.photos || []).slice(), i: 0 })}>{L(lang, 'مزيد', 'More')}<span>+{nd(pn - 3, lang)}</span></button> : null}
+            </div> : null}
+            {gal && gal.pid === e.id ? <EvGallery call={call} ids={gal.ids} lang={lang} start={gal.i} onClose={() => setGal(null)} /> : null}
             {e.cancelled && e.reason ? <Txt className="k-sub" w={800} style={{ color: 'var(--red-t)' }}>{e.reason}</Txt> : null}
 <div className="ev3-btns" data-testid="ev-btns">
                 <button type="button" className="ev3-b ev3-b-main" data-testid="ev-kids" onClick={() => setDetail(detail === e.id ? null : e.id)}>{detail === e.id ? L(lang, 'اقفل', 'Hide') : L(lang, 'الأطفال والدفع', 'Kids and payments')}</button>
@@ -533,6 +538,26 @@ const PhotoBox: React.FC<{ call: Call; id: string; lang: Lang; w: number; h: num
     if (bad) return <div style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', fontSize: 11 }}>{L(lang, 'صورة', 'Photo')}</div>;
     if (!src) return <div style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', fontSize: 11 }}>...</div>;
     return <img src={src} alt="" style={{ ...box, cursor: onClick ? 'zoom-in' : 'default' }} onClick={onClick} />;
+};
+// A wide gallery for the card thumbnails: the tapped photo big, then a grid of all of them.
+// Opened from a thumbnail or from «مزيد» (his 9 Dec ask), never inside the small card space.
+const EvGallery: React.FC<{ call: Call; ids: string[]; lang: Lang; start: number; onClose: () => void }> = ({ call, ids, lang, start, onClose }) => {
+    const [i, setI] = useState(start);
+    useEffect(() => {
+        const k = (ev: KeyboardEvent) => { if (ev.key === 'Escape') onClose(); };
+        window.addEventListener('keydown', k);
+        return () => window.removeEventListener('keydown', k);
+    }, []);
+    return <div className="ev3-lb" data-testid="ev-gallery" onClick={onClose}>
+        <div className="ev3-lb-in" onClick={ev => ev.stopPropagation()}>
+            <div className="ev3-lb-h">
+                <b>{L(lang, 'صور الرحلة', 'Trip photos')} · {nd(ids.length, lang)}</b>
+                <button type="button" className="ev3-lb-x" data-testid="ev-gallery-close" onClick={onClose}>{L(lang, 'رجوع', 'Back')}</button>
+            </div>
+            <div className="ev3-lb-big"><PhotoBox call={call} id={ids[i]} lang={lang} w={0} h={0} /></div>
+            {ids.length > 1 ? <div className="ev3-lb-grid">{ids.map((id, k) => <button type="button" key={id} className={'ev3-lb-cell' + (k === i ? ' on' : '')} onClick={() => setI(k)}><PhotoBox call={call} id={id} lang={lang} w={0} h={0} /></button>)}</div> : null}
+        </div>
+    </div>;
 };
 const PhotoStrip: React.FC<{ call: Call; ids: string[]; lang: Lang; empty?: string }> = ({ call, ids, lang, empty }) => {
     const [big, setBig] = useState('');
