@@ -227,7 +227,7 @@ export const EventsPage: React.FC<{
         setBusy(false);
     };
     const remove = async (id: string) => {
-        if (!(await confirm({ msg: L(lang, 'تحذف الرحلة نهائيًا؟ مفيش إشعار هيتبعت.', 'Delete this trip for good? No notification is sent.'), danger: true, cls: 'ev3-dialog', confirmLabel: L(lang, 'امسح', 'Delete') }))) return;
+        if (!(await confirm({ msg: L(lang, 'تحذف الرحلة نهائيًا؟ مفيش إشعار هيتبعت.', 'Delete this trip for good? No notification is sent.'), danger: true, cls: 'ev3-dialog', confirmLabel: L(lang, 'حذف الرحلة', 'Delete trip'), cancelLabel: L(lang, 'رجوع', 'Back'), lang }))) return;
         doRemove(id);
     };
     // Deleting used to run with no sign on the screen and to swallow every error, so a slow or failed
@@ -440,7 +440,7 @@ export const EventsPage: React.FC<{
     const doCancelAsk = async (e: Ev) => {
         const ok = await confirm({
             msg: e.name + L(lang, ' · ', ' · ') + dTxt(e.date, lang) + L(lang, ' · ' + fmtT(e.from, lang) + '\n\nهتتشال من شاشة كل الأساتذة والأسر. المدفوعات اللي اتسجلت هتفضل في السجل، وتقدر ترجّعها.', ' · ' + fmtT(e.from, lang) + '\n\nIt comes off every teacher and family screen. Payments already recorded stay in the log and can be restored.'),
-            danger: true, cls: 'ev3-dialog', confirmLabel: L(lang, 'إلغاء الرحلة', 'Cancel trip'), cancelLabel: L(lang, 'رجوع', 'Back'), lang,
+            danger: true, cls: 'ev3-dialog', noIcon: true, confirmLabel: L(lang, 'إلغاء الرحلة', 'Cancel trip'), cancelLabel: L(lang, 'رجوع', 'Back'), lang,
         });
         if (!ok) return;
         await doCancelNow(e);

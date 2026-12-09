@@ -23,6 +23,8 @@ export interface ConfirmOpts {
     danger?: boolean;
     /** Extra class on the centred card, so one screen can dress its own dialogs. */
     cls?: string;
+    /** Drop the trash icon: the action is not a delete (cancelling a trip). */
+    noIcon?: boolean;
 }
 
 type Req = ConfirmOpts & { resolve: (v: boolean) => void };
@@ -51,6 +53,7 @@ export function ConfirmPromptHost({ lang }: { lang: Lang }) {
         cls={r.cls}
         confirmLabel={r.confirmLabel}
         cancelLabel={r.cancelLabel}
+        noIcon={r.noIcon}
         onConfirm={() => done(true)}
         onCancel={() => done(false)}
     />;
