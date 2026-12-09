@@ -58,7 +58,8 @@ export function makeLiveLogin(s: makeLiveLoginDeps) {
             }
             if (chk.reason === 'wrong') return t('wrongCreds', lang);
             if (chk.reason === 'expired') return t('connErr', lang) + '\n' + (lang === 'ar' ? 'برجاء تسجيل الدخول مرة واحدة عبر الإنترنت لتجديد الدخول على هذا الجهاز' : 'Sign in once online to renew access on this device');
-            return e && e.message === 'old_backend' ? t('connErrOld', lang) : t('connErr', lang) + '\n' + ((e && e.message) || 'offline');
+            // Never show the raw browser/JS error text: it reached a screen once as "signal is aborted without reason".
+            return e && e.message === 'old_backend' ? t('connErrOld', lang) : t('connErr', lang);
         }
     };
 }

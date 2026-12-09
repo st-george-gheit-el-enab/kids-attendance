@@ -208,7 +208,8 @@ export const EventsPage: React.FC<{
     };
     const doCancel = async () => {
         if (!cancelId || busy) return; setBusy(true);
-        try { const r = await call('evCancel', { id: cancelId, reason: why.trim().slice(0, 80) }); if (r && r.ok) { setCancelId(null); setWhy(''); await load(); } else setMsg(errTxt(r && r.error, lang)); } catch { setMsg(L(lang, 'مفيش اتصال', 'No connection')); }
+        // A failed cancel keeps the same request and says why in the red toast with a retry, like save and delete.
+        try { const r = await call('evCancel', { id: cancelId, reason: why.trim().slice(0, 80) }); if (r && r.ok) { setCancelId(null); setWhy(''); await load(); } else Snack.showError(errTxt(r && r.error, lang), { onRetry: () => { void doCancel(); } }); } catch { Snack.showError(L(lang, 'مفيش اتصال', 'No connection'), { onRetry: () => { void doCancel(); } }); }
         setBusy(false);
     };
     const remove = async (id: string) => {
@@ -232,7 +233,7 @@ export const EventsPage: React.FC<{
     };
     const pay = async (e: Ev, kid: string, p: { paid?: number; going?: boolean }) => {
         const r = await call('evPay', { id: e.id, kid, ...p }).catch(() => null);
-        if (!r || !r.ok) { Snack.showError(errTxt(r && r.error, lang)); return; }
+        if (!r || !r.ok) { Snack.showError(errTxt(r && r.error, lang), { onRetry: () => { void pay(e, kid, p); } }); return; }
         if (r && r.ok) setEvs(list => (list || []).map(x => x.id !== e.id ? x : {
             ...x,
             pay: p.paid !== undefined ? (() => { const o = { ...x.pay }; if (r.pay) o[kid] = r.pay; else delete o[kid]; return o; })() : x.pay,
