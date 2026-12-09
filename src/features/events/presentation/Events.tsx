@@ -54,6 +54,20 @@ const dShort = (iso: string, lang: Lang) => new Date(iso + 'T12:00:00').toLocale
 const money = (n: number, lang: Lang) => nd(n, lang) + ' ' + L(lang, 'جنيه', 'EGP');
 const endOf = (e: Ev) => e.endDate || e.date;
 const spanDays = (e: Ev) => Math.max(1, Math.round((Date.parse(endOf(e) + 'T12:00:00Z') - Date.parse(e.date + 'T12:00:00Z')) / 86400000) + 1);
+// How long the trip actually lasts: hours when it is under a day, days only when it is more (his 9 Dec ask).
+const spanMin = (d1: string, t1: string, d2: string, t2: string) => {
+    const a = Date.parse(d1 + 'T' + (t1 || '00:00') + ':00'); const b = Date.parse(d2 + 'T' + (t2 || '00:00') + ':00');
+    const m = (b - a) / 60000; return isFinite(m) && m > 0 ? m : 0;
+};
+const lenTxt = (mins: number, days: number, lang: Lang) => {
+    if (mins > 0 && mins < 1440) {
+        if (mins < 60) return L(lang, nd(Math.round(mins), lang) + ' دقيقة', Math.round(mins) + ' min');
+        const h = Math.floor(mins / 60), m = Math.round(mins % 60);
+        return L(lang, nd(h, lang) + (h === 1 ? ' ساعة' : ' ساعات') + (m ? ' و' + nd(m, lang) + ' دقيقة' : ''),
+            h + (h === 1 ? ' hour' : ' hours') + (m ? ' ' + m + ' min' : ''));
+    }
+    return days === 1 ? L(lang, 'يوم', '1 day') : days === 2 ? L(lang, 'يوم وليلة', '2 days') : nd(days, lang) + L(lang, ' أيام', ' days');
+};
 const dayCnt = (d: string, lang: Lang) => { const p = d.split('-'); const mn = lang === 'ar' ? ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'] : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return String(Number(p[2])) + ' ' + mn[Number(p[1]) - 1]; };
 const monthId = (iso: string) => String(iso || '').slice(0, 7);
 const monthName = (id: string, lang: Lang) => { const y = id.slice(0, 4), m = Number(id.slice(5, 7)); const mn = lang === 'ar' ? ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'] : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return mn[m - 1] + ' ' + y; };
@@ -68,6 +82,7 @@ const errTxt = (e: string, lang: Lang) => e === 'conflict' ? L(lang, 'الرحل
     : e === 'too_big' ? L(lang, 'الصورة أكبر من 8 ميجا', 'That photo is over 8 MB')
     : e === 'bad_type' ? L(lang, 'الملف لازم يكون صورة', 'That file is not an image')
     // Someone else saved a newer value between the tap and the retry: the screen reloads the truth.
+    : e === 'over' ? L(lang, 'المبلغ أكبر من سعر الفرد. أقصى حاجة تتسجل ', 'More than the per-person price. The most you can record is ') + ''
     : e === 'changed' ? L(lang, 'حد تاني حفظ حاجة أحدث. بنحمّل الشاشة من جديد.', 'Someone else saved something newer. Reloading the screen.')
     : L(lang, 'مااتحفظش. جرّب تاني.', 'Not saved. Try again.');
 
@@ -107,7 +122,7 @@ export const EventsPage: React.FC<{
     const [payQ, setPayQ] = useState('');
     // Alongside the search: payment status is the question he actually asks on this screen
     // (who has not paid), so it is the filter that fits here rather than a family picker.
-    const [payF, setPayF] = useState<'all' | 'none' | 'part' | 'full'>('all');
+    const [payF, setPayF] = useState<'all' | 'none' | 'part' | 'full' | 'off'>('all');
     const [payN, setPayN] = useState(20);
     const [q, setQ] = useState('');
     useEffect(() => { setPayN(20); }, [detail]);
@@ -313,9 +328,8 @@ export const EventsPage: React.FC<{
         });
     };
     const spanN = form ? spanDays({ ...form, endDate: form.endDate || form.date } as Ev) : 1;
-    const durTxt = spanN === 1 ? L(lang, 'المدة: يوم واحد', 'Duration: one day')
-        : spanN === 2 ? L(lang, 'المدة: يومين · بيات (النهاية في يوم تاني)', 'Duration: two days, overnight')
-        : L(lang, 'المدة: ' + nd(spanN, lang) + ' أيام · بيات (النهاية في يوم تاني)', 'Duration: ' + spanN + ' days, overnight');
+    const durTxt = L(lang, 'المدة: ', 'Duration: ') + lenTxt(form ? spanMin(form.date, form.from, form.endDate || form.date, form.to) : 0, spanN, lang)
+        + (spanN > 1 ? L(lang, ' · بيات (النهاية في يوم تاني)', ', overnight') : '');
     const fid = form ? form.id : '';
     const thumbs = (form ? (form.photos || []) : []).map(id => <div key={id} style={{ position: 'relative' }}>
         <PhotoBox call={call} id={id} lang={lang} w={64} h={64} />
@@ -404,7 +418,7 @@ export const EventsPage: React.FC<{
             </div>}
             <div className="k-sub" style={{ margin: 0 }}>{L(lang, 'رايحين: ', 'Going: ')}{nd(going, lang)}{L(lang, ' من ', ' of ')}{nd(total, lang)}</div>
             {e.type === 'trip' && e.price > 0 && <div className="att-chips" data-testid="ev-pay-filter">
-                {([['all', 'الكل', 'All'], ['none', 'ما دفعش', 'Not paid'], ['part', 'جزئي', 'Partial'], ['full', 'مدفوع كامل', 'Paid in full']] as [typeof payF, string, string][]).map(([id, a, en]) =>
+                {([['all', 'الكل', 'All'], ['none', 'ما دفعش', 'Not paid'], ['part', 'جزئي', 'Partial'], ['full', 'مدفوع كامل', 'Paid in full'], ['off', 'مش رايح', 'Not going']] as [typeof payF, string, string][]).map(([id, a, en]) =>
                     <button type="button" key={id} className={payF === id ? 'att-chip on' : 'att-chip'} onClick={() => setPayF(id)}>{L(lang, a, en)}</button>)}
             </div>}
             <div className="att-search" data-testid="ev-pay-search">{I.search}<input value={payQ} onChange={x => setPayQ(x.target.value)} placeholder={L(lang, 'ابحث باسم الطفل أو الأسرة', 'Search by child or family')} /></div>
@@ -498,7 +512,7 @@ export const EventsPage: React.FC<{
             </div>
             <div className="att-stats3">
                 <div className="att-stat"><div className="att-stat-v" style={{ fontSize: 15.5 }}>{e.price > 0 ? money(e.price, lang) : L(lang, 'مش محدد', 'Not set')}</div><div className="att-stat-l">{L(lang, 'للفرد', 'per person')}</div></div>
-                <div className="att-stat" data-testid="ev-span"><div className="att-stat-v" style={{ fontSize: 15.5 }}>{days === 1 ? L(lang, 'يوم', '1 day') : days === 2 ? L(lang, 'يوم وليلة', '2 days') : nd(days, lang) + L(lang, ' أيام', ' days')}</div><div className="att-stat-l">{L(lang, 'المدة', 'Length')}</div></div>
+                <div className="att-stat" data-testid="ev-span"><div className="att-stat-v" style={{ fontSize: 15.5 }}>{lenTxt(spanMin(e.date, e.from, endOf(e), e.to), days, lang)}</div><div className="att-stat-l">{L(lang, 'المدة', 'Length')}</div></div>
                 <div className="att-stat"><div className="att-stat-v" style={{ fontSize: 15.5 }}>{nd(e.cls.length, lang)}</div><div className="att-stat-l">{L(lang, 'أسر', 'families')}</div></div>
             </div>
             {pn > 0 ? <CardPhotos call={call} ids={e.photos || []} lang={lang} onOpen={k => setGal({ pid: e.id, ids: (e.photos || []).slice(), i: k })} /> : null}
@@ -628,9 +642,12 @@ const KidRow: React.FC<{ e: Ev; k: any; lang: Lang; canPay?: boolean; sub?: stri
             {trip && !off && <button type="button" className="att-mini" onClick={() => { setEd(!ed); setV(''); }}>{L(lang, 'سجّل دفعة', 'Record payment')}</button>}
             {trip && !off && paid < price && <button type="button" className="att-mini ev3-cta" onClick={() => onPay(e, k.id, { paid: price })}>{L(lang, 'دفع كامل', 'Paid in full')}</button>}
         </div>}
-        {ed && <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <input className="k-in" inputMode="numeric" style={{ flex: 1, minWidth: 0, boxSizing: 'border-box' }} value={v} placeholder={L(lang, 'إجمالي المدفوع', 'Total paid so far')} onChange={x => setV(x.target.value.replace(/\D/g, ''))} />
-            <button type="button" className="att-mini ev3-cta" disabled={v === ''} onClick={async () => { await onPay(e, k.id, { paid: Number(v) }); setEd(false); }}>{L(lang, 'حفظ', 'Save')}</button>
+        {ed && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <input className="k-in" inputMode="numeric" style={{ flex: 1, minWidth: 0, boxSizing: 'border-box' }} value={v} placeholder={L(lang, 'إجمالي المدفوع', 'Total paid so far')} onChange={x => { const d = x.target.value.replace(/\D/g, ''); setV(d === '' ? '' : String(Math.min(Number(d), price))); }} />
+                <button type="button" className="att-mini ev3-cta" disabled={v === ''} onClick={async () => { await onPay(e, k.id, { paid: Number(v) }); setEd(false); }}>{L(lang, 'حفظ', 'Save')}</button>
+            </div>
+            <div className="k-sub" data-testid="ev-pay-max">{L(lang, 'أقصى مبلغ تقدر تسجله: ', 'Most you can record: ')}{money(price, lang)}</div>
         </div>}
     </div>;
 };
