@@ -1582,6 +1582,7 @@ function handleInner_(b) {
   const a = b && b.action;
   // The queue is drained by a time trigger; make sure it exists (once per project).
   try { const pr = PropertiesService.getScriptProperties(); if (!pr.getProperty("notifTrig")) { installNotifQueueTrigger(); pr.setProperty("notifTrig", "1"); } } catch (e) {}
+  try { if (typeof ensureReminderTrigger_ === 'function') ensureReminderTrigger_(); } catch (e) {}
   // One execution instead of three: سجل اليوم needs the day record plus the file list and the
   // per-day file counts. Each Apps Script execution costs seconds and counts against the
   // 30-at-a-time ceiling, so the screen asks once. Additive: dayLog/fileList/fileDays stay as they are.
@@ -1877,6 +1878,9 @@ function handleCore(b) {
   // Reads get the per-invocation memo (bootstrap used to cost 1,200+ sheet
   // API calls; writes stay on live sheets so nothing inside them goes stale.
   if (a === 'bootstrap' || a === 'dayLog' || a === 'daylogAll' || a === 'kidDay' || a === 'exportReport' || a === 'retentionPreview' || a === 'session' || a === 'prepPlan') _memoOn = true;
+  // Opening the day log runs the «no attendance recorded» check right then, so the admin sees it
+  // without waiting for the hourly pass. Same tag, so nothing is sent twice.
+  if (a === 'dayLog' || a === 'daylogAll') { try { if (typeof noattTick_ === 'function') noattTick_(); } catch (e) {} }
 
   if (a === 'ping') return { ok: true, service: 'kids-attendance', time: new Date().toISOString() };
 

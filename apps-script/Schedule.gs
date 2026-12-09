@@ -155,12 +155,24 @@ function reminderTick() {
   const fam = schedLoad_(); const exc = excLoad_().concat(evExc_());
   const ids = Object.keys(fam);
   if (!ids.length) { try { notifQFlushMem_(); } catch (e) {} return; }
+  // Cheap first pass: nothing to send unless a service is inside a reminder window right now.
+  // This is what makes a 5-minute tick cost two settings reads instead of a full sheet sweep.
+  const WIN = 14;
+  let due = false;
+  for (let i = 0; i < ids.length && !due; i++) {
+    const cid = ids[i];
+    (fam[cid] || []).forEach(it => {
+      if (due || it.day !== dow || excHas_(exc, date, it.svc, cid)) return;
+      const f = hm_(it.from), e = hm_(it.to);
+      [f - 90, f, e - 15].forEach(t => { if (t >= 0 && nowMin >= t && nowMin < t + WIN) due = true; });
+    });
+  }
+  if (!due) { try { notifQFlushMem_(); } catch (e) {} return; }
   const clsName = {}; classesList().forEach(c => { clsName[c.id] = c.name; });
   const kidCls = {}; table(TAB.kids).data.forEach(r => { if (r[0]) kidCls[String(r[0])] = clsIdFromName(r[2]) || String(r[2]); });
   const rec = {};
   table(TAB.att).data.forEach(r => { if (isoDate(r[0]) === date) { const c = kidCls[String(r[1])]; if (c) rec[c + '|' + attKindOf(r)] = true; } });
   const _pre = { ua: usersActive(), ft: famTeachersList() };
-  const WIN = 14;
   const fire = (t) => nowMin >= t && nowMin < t + WIN;
   ids.forEach(cid => {
     (fam[cid] || []).forEach(it => {
@@ -174,16 +186,69 @@ function reminderTick() {
       if (fire(f - 90)) notify(who, 'remind', 'تذكير بالحضور', 'خدمة ' + nm + ' الساعة ' + it.from + '. جهّز تسجيل الحضور.', tag + 'a');
       if (fire(f) && !done) notify(who, 'remind', 'الخدمة بدأت', 'خدمة ' + nm + ' بدأت. سجّل الحضور.', tag + 'b');
       if (fire(e - 15) && checkable && !done) notify(who, 'remind', 'باقي ١٥ دقيقة', 'لسه ماتسجلش حضور ' + nm + '. الخدمة بتخلص ' + it.to + '.', tag + 'c');
-      if (fire(e) && checkable && !done) notify(adminNames('').concat(remLeaders_(cid, _pre)), 'noatt', 'حضور ماتسجلش', nm + ': الخدمة خلصت من غير ما يتسجل حضور. مش بتتحسب غياب.', tag + 'd');
     });
   });
   try { notifQFlushMem_(); } catch (e) {}
 }
+
+// «الخدمة خلصت من غير حضور»: an hourly background pass, and the same pass again the moment
+// anyone opens the day log so the admin sees the state right away. Each run covers every service
+// that ended since the previous run (never less than an hour, never more than six), so a missed
+// run cannot silently skip a service. The tag keeps it to one message per class per service per
+// day, and it goes to the supervisors plus that class's leaders only.
+function noattTick_() {
+  const nowMs = Date.now();
+  let last = 0; try { last = Number(settingGetLive('noattLast', '0')) || 0; } catch (e) {}
+  const look = Math.min(360, Math.max(60, last ? Math.round((nowMs - last) / 60000) : 60));
+  const fam = schedLoad_(); const ids = Object.keys(fam);
+  if (!ids.length) return 0;
+  const exc = excLoad_().concat(evExc_());
+  const clsName = {}; try { classesList().forEach(c => { clsName[c.id] = c.name; }); } catch (e) {}
+  const kidCls = {}; table(TAB.kids).data.forEach(r => { if (r[0]) kidCls[String(r[0])] = clsIdFromName(r[2]) || String(r[2]); });
+  const pre = { ua: usersActive(), ft: famTeachersList() };
+  const nowMin = hm_(cairoNow('HH:mm'));
+  let n = 0;
+  n += noattScan_(cairoNow('yyyy-MM-dd'), nowMin, look, fam, ids, exc, clsName, kidCls, pre);
+  if (nowMin < look) {
+    const dt = new Date(cairoNow('yyyy-MM-dd') + 'T00:00:00Z');
+    n += noattScan_(new Date(dt.getTime() - 86400000).toISOString().slice(0, 10), nowMin + 1440, look, fam, ids, exc, clsName, kidCls, pre);
+  }
+  try { settingSet('noattLast', String(nowMs)); } catch (e) {}
+  try { notifQFlushMem_(); } catch (e) {}
+  return n;
+}
+function noattScan_(date, nowMin, look, fam, ids, exc, clsName, kidCls, pre) {
+  const dow = new Date(date + 'T12:00:00Z').getUTCDay();
+  const rec = {};
+  table(TAB.att).data.forEach(r => { if (isoDate(r[0]) === date) { const c = kidCls[String(r[1])]; if (c) rec[c + '|' + attKindOf(r)] = true; } });
+  let n = 0;
+  ids.forEach(cid => {
+    (fam[cid] || []).forEach(it => {
+      if (it.day !== dow || it.svc === 'hymn' || excHas_(exc, date, it.svc, cid)) return;
+      const e = hm_(it.to);
+      if (e < 0 || nowMin < e || nowMin - e > look) return;
+      if (rec[cid + '|' + it.svc]) return;
+      const nm = clsName[cid] || '';
+      const tag = 'rem_' + date + '_' + cid + '_' + it.svc + '_';
+      notify(adminNames('').concat(remLeaders_(cid, pre)), 'noatt', 'حضور ماتسجلش', nm + ': الخدمة خلصت من غير ما يتسجل حضور. مش بتتحسب غياب.', tag + 'd');
+      n++;
+    });
+  });
+  return n;
+}
+function ensureReminderTrigger_() {
+  let pr; try { pr = PropertiesService.getScriptProperties(); } catch (e) { return; }
+  if (pr.getProperty('remTrigV') === 'h1') return;
+  // Additive only: nothing is deleted, so there is never a moment without a reminder trigger.
+  const have = ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction());
+  if (have.indexOf('reminderTick') === -1) ScriptApp.newTrigger('reminderTick').timeBased().everyMinutes(5).create();
+  if (have.indexOf('noattTick') === -1) ScriptApp.newTrigger('noattTick').timeBased().everyHours(1).create();
+  if (have.indexOf('cleanupTick') === -1) ScriptApp.newTrigger('cleanupTick').timeBased().everyDays(1).atHour(3).create();
+  pr.setProperty('remTrigV', 'h1');
+}
 function installReminderTrigger() {
-  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'reminderTick') ScriptApp.deleteTrigger(t); });
-  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'cleanupTick') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('reminderTick').timeBased().everyMinutes(5).create();
-  ScriptApp.newTrigger('cleanupTick').timeBased().everyDays(1).atHour(3).create();
+  try { PropertiesService.getScriptProperties().deleteProperty('remTrigV'); } catch (e) {}
+  ensureReminderTrigger_();
 }
 
 // ===== Daily self-clean: ONLY the two archive tabs and expired logins. Never kids, families, users or attendance. =====
