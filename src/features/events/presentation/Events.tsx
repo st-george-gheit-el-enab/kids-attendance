@@ -10,6 +10,7 @@ import { Snack } from '../../../core/ui/Snack';
 import { I, TI } from '../../../core/i18n/icons';
 import { Avatar } from '../../../core/avatars/Avatar';
 import type { FSec } from '../../attendance/domain/attendance';
+import { role4Of, stateOf } from '../../staff/domain/rolePerms';
 
 /**
  * الرحلات (trips). One trip = one option: a start (day + time) and an end (day + time).
@@ -84,6 +85,7 @@ const errTxt = (e: string, lang: Lang) => e === 'conflict' ? L(lang, 'الرحل
     : e === 'bad_type' ? L(lang, 'الملف لازم يكون صورة', 'That file is not an image')
     // Someone else saved a newer value between the tap and the retry: the screen reloads the truth.
     : e === 'over' ? L(lang, 'المبلغ أكبر من سعر الفرد. أقصى حاجة تتسجل ', 'More than the per-person price. The most you can record is ') + ''
+    : e === 'why_required' ? L(lang, 'اكتب سبب تغطية الكنيسة', 'Enter the reason for the church cover')
     : e === 'changed' ? L(lang, 'حد تاني حفظ حاجة أحدث. بنحمّل الشاشة من جديد.', 'Someone else saved something newer. Reloading the screen.')
     : L(lang, 'مااتحفظش. جرّب تاني.', 'Not saved. Try again.');
 
@@ -299,6 +301,10 @@ export const EventsPage: React.FC<{
     const canPay = (e: Ev) => !e.cancelled && (isAdmin || isLeader || isTeacher) && e.cls.some(inMine);
     // Church covers the rest: أب كاهن and أدمن always; أستاذ and أمين خدمة only when the permission is on.
     const canChurch = (e: Ev) => !e.cancelled && e.cls.some(inMine) && (isAdmin || isPriest || !!(perms && perms.churchPay));
+    // The reason is required exactly where the church-cover permission is locked for the role
+    // (أدمن، أب كاهن), and optional where the admin may grant it or not (أمين خدمة، أستاذ), so a role
+    // is never allowed the action and then stopped by a field the other way round (his 9 Dec rule).
+    const churchWhyReq = stateOf(role4Of({ role, priest, leader }), 'churchpay') === 'lock';
 
     const evSorted = (evs || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
     const withFilter = !isTeacher; // the teacher sees his own families only, so he gets no filter (his 8 Dec answer)
@@ -449,7 +455,7 @@ export const EventsPage: React.FC<{
                         const ks = all.filter(k => hit(k, c)).slice(0, Math.max(0, budget)); budget -= ks.length;
                         return <div key={c} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                             <Txt className="k-sub" w={800}>{clsName(c)}</Txt>
-                            {ks.map(k => <KidRow key={k.id} e={e} k={k} lang={lang} onPay={pay} canPay={canPay(e)} canChurch={canChurch(e)} sub={sub} cls={f0} fam={clsName(c)} />)}
+                            {ks.map(k => <KidRow key={k.id} e={e} k={k} lang={lang} onPay={pay} canPay={canPay(e)} canChurch={canChurch(e)} whyReq={churchWhyReq} showWhy={isAdmin} sub={sub} cls={f0} fam={clsName(c)} />)}
                             {!all.length && <div className="k-sub">{L(lang, 'مفيش أطفال في الأسرة دي', 'No kids in this family')}</div>}
                         </div>; })}
                 </div>)}
@@ -629,7 +635,7 @@ const PhotoStrip: React.FC<{ call: Call; ids: string[]; lang: Lang; empty?: stri
     </div>;
 };
 
-const KidRow: React.FC<{ e: Ev; k: any; lang: Lang; canPay?: boolean; canChurch?: boolean; sub?: string; cls?: any; fam?: string; onPay: (e: Ev, kid: string, p: { paid?: number; going?: boolean; church?: { a: number; why: string } }) => Promise<void> }> = ({ e, k, lang, canPay, canChurch, sub, cls, fam, onPay }) => {
+const KidRow: React.FC<{ e: Ev; k: any; lang: Lang; canPay?: boolean; canChurch?: boolean; whyReq?: boolean; showWhy?: boolean; sub?: string; cls?: any; fam?: string; onPay: (e: Ev, kid: string, p: { paid?: number; going?: boolean; church?: { a: number; why: string } }) => Promise<void> }> = ({ e, k, lang, canPay, canChurch, whyReq, showWhy, sub, cls, fam, onPay }) => {
     const [ed, setEd] = useState(false); const [v, setV] = useState('');
     const [chEd, setChEd] = useState(false); const [chV, setChV] = useState(''); const [chWhy, setChWhy] = useState('');
     const off = !!e.off[k.id]; const paid = e.pay[k.id] || 0; const price = e.price || 0; const trip = e.type === 'trip' && price > 0;
@@ -666,18 +672,19 @@ const KidRow: React.FC<{ e: Ev; k: any; lang: Lang; canPay?: boolean; canChurch?
             </div>
             <div className="k-sub" data-testid="ev-pay-max">{L(lang, 'أقصى مبلغ تقدر تسجله: ', 'Most you can record: ')}{money(price, lang)}</div>
         </div>}
-        {covered > 0 && <div className="ev3-church" data-testid="ev-church-note">
+        {/* The cover amount shows to whoever may act on it; the reason, who and when stay with the admin. */}
+        {covered > 0 && canChurch && <div className="ev3-church" data-testid="ev-church-note">
             <b>{L(lang, 'الكنيسة غطّت ', 'Church covered ')}{money(covered, lang)}</b>
-            {chRec && chRec.why ? <span> · {chRec.why}</span> : null}
-            {chRec && chRec.by ? <span className="ev3-church-by"> · {chRec.by}{chRec.at ? ' · ' + chRec.at : ''}</span> : null}
+            {showWhy && chRec && chRec.why ? <span data-testid="ev-church-why-note"> · {chRec.why}</span> : null}
+            {showWhy && chRec && chRec.by ? <span className="ev3-church-by"> · {chRec.by}{chRec.at ? ' · ' + chRec.at : ''}</span> : null}
         </div>}
         {chEd && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }} data-testid="ev-church-form">
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <input className="k-in" inputMode="numeric" style={{ flex: 1, minWidth: 0, boxSizing: 'border-box' }} value={chV} placeholder={L(lang, 'المبلغ اللي الكنيسة تغطيه', 'Amount the church covers')} onChange={x => { const d = x.target.value.replace(/\D/g, ''); setChV(d === '' ? '' : String(Math.min(Number(d), price - paid))); }} />
             </div>
-            <input className="k-in" value={chWhy} placeholder={L(lang, 'السبب (يبان للأدمن بس)', 'Reason (admins only)')} onChange={x => setChWhy(x.target.value.slice(0, 120))} />
+            <input className="k-in" data-testid="ev-church-why" value={chWhy} placeholder={whyReq ? L(lang, 'السبب (مطلوب · يبان للأدمن بس)', 'Reason (required · admins only)') : L(lang, 'السبب (اختياري · يبان للأدمن بس)', 'Reason (optional · admins only)')} onChange={x => setChWhy(x.target.value.slice(0, 120))} />
             <div style={{ display: 'flex', gap: 8 }}>
-                <button type="button" className="att-mini ev3-cta" disabled={chV === ''} onClick={async () => { await onPay(e, k.id, { church: { a: Number(chV), why: chWhy.trim() } }); setChEd(false); }}>{L(lang, 'حفظ التغطية', 'Save cover')}</button>
+                <button type="button" className="att-mini ev3-cta" data-testid="ev-church-save" disabled={chV === '' || (!!whyReq && chWhy.trim() === '')} onClick={async () => { await onPay(e, k.id, { church: { a: Number(chV), why: chWhy.trim() } }); setChEd(false); }}>{L(lang, 'حفظ التغطية', 'Save cover')}</button>
                 <button type="button" className="att-mini" onClick={() => setChEd(false)}>{L(lang, 'رجوع', 'Back')}</button>
             </div>
             <div className="k-sub">{L(lang, 'أقصى مبلغ تقدر تغطيه: ', 'Most the church can cover: ')}{money(Math.max(0, price - paid), lang)}</div>
