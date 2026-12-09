@@ -167,6 +167,7 @@ function srvAttEndTick() {
   const dow = Number(Utilities.formatDate(new Date(), 'Africa/Cairo', 'u')) % 7;
   const fam = schedLoad_(); const exc = excLoad_().concat(evExc_());
   const assign = famTeachersList();
+  const due = [];
   usersActive().forEach(u => {
     if (u.role !== 'servant') return;
     const cls = {};
@@ -177,9 +178,48 @@ function srvAttEndTick() {
       if (it.day !== dow || excHas_(exc, date, it.svc, cid)) return;
       end = Math.max(end, hm_(it.to));
     }));
-    if (end >= 0 && nowMin >= end) srvAttAuto_(u.username, 'e');
+    if (end >= 0 && nowMin >= end) due.push(u.username);
   });
+  const _n = srvAttAutoBatch_(due, 'e');
+  try { notifQFlushMem_(); } catch (e) {}
+  return _n;
 }
+// One lock and one read of the attendance sheet for the whole tick, instead of a lock plus a
+// full sheet read per servant. Same rule as srvAttAuto_: write only for a servant with no row today.
+function srvAttAutoBatch_(names, kind) {
+  if (!names || !names.length) return 0;
+  const date = srvAttToday_();
+  const nameBy = {};
+  table(TAB.users).data.forEach(r => { if (r[0]) nameBy[String(r[0])] = String(r[1] || ''); });
+  const want = names.filter(function (u) { return u in nameBy; });
+  if (!want.length) return 0;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return 0;
+  try {
+    const sh = srvAttSheet_();
+    const v = sh.getDataRange().getValues();
+    const have = {};
+    for (let i = 1; i < v.length; i++) {
+      if (srvAttDate_(v[i][0]) !== date) continue;
+      const u = String(v[i][1]);
+      const src = String(v[i][6] || '') || 'm';
+      if (!(u in have) || src === 'm') have[u] = src;
+    }
+    const now = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd HH:mm');
+    const add = [];
+    want.forEach(function (u) {
+      if (have[u] !== undefined) return;
+      add.push([date, u, nameBy[u], kind === 'k' ? 'p' : 'a', kind === 'k' ? 'تلقائي: سجّل حضور الأطفال' : 'تلقائي: الخدمة خلصت', now, kind]);
+    });
+    if (!add.length) return 0;
+    const r0 = sh.getLastRow() + 1;
+    sh.getRange(r0, 1, add.length, 1).setNumberFormat('@');
+    sh.getRange(r0, 6, add.length, 2).setNumberFormat('@');
+    sh.getRange(r0, 1, add.length, SRVATT_HEAD.length).setValues(add);
+    return add.length;
+  } finally { lock.releaseLock(); }
+}
+
 function srvAttInstallTick() {
   ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'srvAttEndTick') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('srvAttEndTick').timeBased().everyMinutes(5).create();

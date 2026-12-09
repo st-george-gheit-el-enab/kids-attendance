@@ -55,13 +55,21 @@ function memoized(key, fn) {
 }
 // Sheets touched by a write action are marked dirty; handle() flushes the marks into per-tab cache versions.
 const _dirty = {};
-function sheet(name) { if (!_memoOn) _dirty[name] = 1; return ss().getSheetByName(name); }
+function sheet(name) { if (!_memoOn) _dirty[name] = 1; if (name === TAB.users) _uaMemo = null; if (name === TAB.kids) _ktCache = null; return ss().getSheetByName(name); }
 function isoDate(v) {
   if (v instanceof Date) return Utilities.formatDate(v, 'Africa/Cairo', 'yyyy-MM-dd');
   return String(v);
 }
 const _tabMemo = {};
+// Speed (2026-12-09): one read per tab per request, so a fan-out that asks for the same
+// tab a hundred times reads it once. Cleared before a write action runs.
+let _reqTab = null;
+let _reqMisc = null;
+let _uaMemo = null;
+let _ktCache = null;
+function reqMisc_(k, fn2) { if (_reqMisc && (k in _reqMisc)) return _reqMisc[k]; const v = fn2(); if (_reqMisc) _reqMisc[k] = v; return v; }
 function table(name) {
+  if (_reqTab && (name in _reqTab)) return _reqTab[name];
   // In read actions (memo on) each tab is read at most once per request:
   // read actions never write, so the snapshot cannot go stale. ensureStaffIds
   // is the one exception and drops its tab below after writing.
@@ -75,6 +83,7 @@ function table(name) {
     if (_memoOn) tbCachePut_(name, ver0, v);
   }
   if (_memoOn) _tabMemo[name] = t;
+  if (_reqTab) _reqTab[name] = t;
   return t;
 }
 // Cross-request tab cache (reads only). A write action bumps the version of every tab it touched, so the next read
@@ -685,7 +694,7 @@ function followStatusMapLive() {
 
 // v14: families (classes) live in the الفصول tab: [id, name, color]; seeded on first read.
 const CLASS_COLORS = ['#7FB3E0', '#7FC8A9', '#F5D76E', '#C39BD3', '#F0A35E', '#8FD3E8', '#E8A0BF', '#A3C9A8'];
-function classesList() { return memoized('classesList', classesListLive); }
+function classesList() { return reqMisc_('classes', function () { return memoized('classesList', classesListLive); }); }
 function classesListLive() {
   const sh = ensureTab(TAB.classes, ['id', 'الاسم', 'اللون', 'الخدام', 'المرحلة', 'السنة', 'ولاد/بنات']);
   const t = table(TAB.classes);
@@ -885,7 +894,7 @@ function questionsListLive() {
 // points carry no snapshot and count 5, the flat rate they were awarded at).
 // The ledger is the single source of truth: a crash at any point can never
 // double-count or lose an award — re-reading always yields the same totals.
-function famTeachersList() { return memoized('famTeachersList', famTeachersListLive); }
+function famTeachersList() { return reqMisc_('ft', function () { return memoized('famTeachersList', famTeachersListLive); }); }
 function famTeachersListLive() {
   // Per assignment: which ostaz holds this family for this meeting type, and
   // with what powers — 'all' (can do everything in the family) or a CSV subset
@@ -1222,7 +1231,7 @@ function cairoNow(fmt) { return Utilities.formatDate(new Date(), 'Africa/Cairo',
 function parentPhoneFrom(codes) {
   const want = (codes || []).map(x => String(x).trim()).filter(Boolean);
   if (!want.length) return '';
-  const kt = table(TAB.kids).data;
+  const kt = _ktCache || (_ktCache = table(TAB.kids).data);
   for (let i = 0; i < kt.length; i++) {
     if (want.indexOf(String(kt[i][0]).trim()) === -1) continue;
     const ph = String(kt[i][9] || '').trim() || String(kt[i][5] || '').trim();
@@ -1231,11 +1240,13 @@ function parentPhoneFrom(codes) {
   return '';
 }
 function usersActive() {
-  return table(TAB.users).data.filter(v => v[0] && String(v[5]).trim() === 'نشط').map(v => {
+  if (_uaMemo) return _uaMemo;
+  _uaMemo = table(TAB.users).data.filter(v => v[0] && String(v[5]).trim() === 'نشط').map(v => {
     const u = sessOf({ v: v });
     if (u.role === 'parent') u.phone = parentPhoneFrom(u.kids || [u.kid]);
     return u;
   });
+  return _uaMemo;
 }
 function familyRecipients(cls, exclude) {
   const out = {};
@@ -1249,8 +1260,8 @@ function familyRecipients(cls, exclude) {
   delete out[exclude || ''];
   return Object.keys(out);
 }
-function parentsOfKid(code) {
-  return usersActive().filter(u => u.role === 'parent' && (u.kids || [u.kid]).map(String).indexOf(String(code)) !== -1).map(u => u.username);
+function parentsOfKid(code, pre) {
+  return ((pre && pre.ua) || usersActive()).filter(u => u.role === 'parent' && (u.kids || [u.kid]).map(String).indexOf(String(code)) !== -1).map(u => u.username);
 }
 function adminNames(exclude) {
   return usersActive().filter(u => u.role === 'admin' && u.username !== exclude).map(u => u.username);
@@ -1302,19 +1313,135 @@ function setRolePermsAction(b, sess) {
   return { ok: true, changed: changed };
 }
 function sendPush(users, title, body) {
+  // Returns {ok:true} when OneSignal accepted the message, {ok:false, err} when it did not, and
+  // {ok:true, skipped:...} when there is nothing to send to (no keys, no users). The queue keeps
+  // the failed ones and retries them, so a push that never reached a phone is not lost silently.
   try {
     const props = PropertiesService.getScriptProperties();
     const appId = props.getProperty('ONESIGNAL_APP_ID'); const key = props.getProperty('ONESIGNAL_API_KEY');
-    if (!appId || !key || !users.length) return;
-    UrlFetchApp.fetch('https://api.onesignal.com/notifications', {
+    if (!appId || !key) return { ok: true, skipped: 'no_keys' };
+    if (!users || !users.length) return { ok: true, skipped: 'no_users' };
+    const res = UrlFetchApp.fetch('https://api.onesignal.com/notifications', {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { Authorization: 'Key ' + key },
       payload: JSON.stringify({ app_id: appId, target_channel: 'push', include_aliases: { external_id: users.slice(0, 1000) },
         headings: { en: title, ar: title }, contents: { en: body, ar: body }, url: APP_URL }),
     });
-  } catch (e) {}
+    const code = Number(res.getResponseCode()) || 0;
+    if (code >= 200 && code < 300) return { ok: true };
+    return { ok: false, err: 'push ' + code + ': ' + String(res.getContentText() || '').slice(0, 180) };
+  } catch (e) { return { ok: false, err: 'push: ' + String((e && e.message) || e) }; }
 }
-function notify(users, type, title, body, ref) {
+// A push that fails is retried from the queue up to 5 times; after that the reason is written
+// here instead of vanishing, so "the notification did not arrive" always leaves a trace.
+const ERR_TAB = 'سجل الأخطاء';
+const ERR_HEAD = ['at', 'where', 'reason', 'ref'];
+function errLog_(where, reason, ref) {
+  try {
+    const sh = ensureTab(ERR_TAB, ERR_HEAD);
+    sh.appendRow([cairoNow(), String(where || ''), String(reason || '').slice(0, 300), String(ref || '')]);
+    const last = sh.getLastRow();
+    if (last > 400) { try { sh.deleteRows(2, last - 400); } catch (x) {} }
+  } catch (e) {}
+  try { console.error('[err] ' + where + ' ' + reason); } catch (e) {}
+}
+const NOTIF_Q_TAB = "إشعارات الطابور";
+const NOTIF_Q_HEAD = ["at", "users", "type", "title", "body", "ref", "tries"];
+function notifQueueTab_() { return ensureTab(NOTIF_Q_TAB, NOTIF_Q_HEAD); }
+function notify(users, type, title, body, ref) { return notifyQ_(users, type, title, body, ref); }
+const _QROWS_ = [];
+function notifyQ_(users, type, title, body, ref) {
+  const list = Array.from(new Set((users || []).filter(Boolean)));
+  if (!list.length) return 0;
+  _QROWS_.push([cairoNow(), list.join(","), type || "", title || "", body || "", ref || "", 0]);
+  return list.length;
+}
+// the queue is written with ONE setValues at the end of the execution
+// instead of one appendRow per recipient, which is what made a single trip save take 75s.
+function notifQFlushMem_() {
+  if (!_QROWS_.length) return 0;
+  const rows = _QROWS_.splice(0, _QROWS_.length);
+  try {
+    const sh = notifQueueTab_();
+    sh.getRange(sh.getLastRow() + 1, 1, rows.length, NOTIF_Q_HEAD.length).setValues(rows);
+  } catch (e) { return 0; }
+  return rows.length;
+}
+function notifQueueFlush() {
+  // one lock, so two runs cannot send the same rows twice. A row that fails is kept and
+  // retried on the next run (tries column), and dropped only after 5 failed attempts so it cannot
+  // sit in the queue forever.
+  const lk = LockService.getScriptLock();
+  if (!lk.tryLock(15000)) return { done: 0, errs: ["busy"] };
+  try {
+    const sh = notifQueueTab_();
+    try { if (!String(sh.getRange(1, 7).getValue() || "")) sh.getRange(1, 7).setValue("tries"); } catch (e) {}
+    const last = sh.getLastRow();
+    if (last < 2) return { done: 0, errs: [] };
+    const n = last - 1;
+    const rows = sh.getRange(2, 1, n, NOTIF_Q_HEAD.length).getValues();
+    const jobs = []; const keep = [];
+    let done = 0; const errs = [];
+    rows.forEach(function (r) {
+      const tries = Number(r[6] || 0) || 0;
+      if (String(r[2] || "") === "evfan") { try { const jj = JSON.parse(String(r[4] || "{}")); jj.__tries = tries; jj.__at = r[0]; jobs.push(jj); } catch (e) { errs.push("bad job"); } return; }
+      const us = String(r[1] || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+      if (!us.length) return;
+      // A push that failed after its notification row was written comes back as a push-only row:
+      // the row is already in the person's bell, so only the push is retried, never the row.
+      if (String(r[2] || "") === "__push") {
+        const pr0 = sendPush(us, String(r[3] || ""), String(r[4] || ""));
+        if (pr0.ok) { done++; return; }
+        const t0 = tries + 1;
+        if (t0 >= 5) { errs.push("push dropped after 5: " + pr0.err); errLog_("push", pr0.err, String(r[5] || "") + " -> " + us.join(",")); return; }
+        errs.push("push retry " + t0 + ": " + pr0.err);
+        keep.push([r[0], r[1], "__push", r[3], r[4], r[5], t0]);
+        return;
+      }
+      try {
+        const res0 = notifyNow_(us, String(r[2] || ""), String(r[3] || ""), String(r[4] || ""), String(r[5] || ""));
+        done++;
+        const pr = (res0 && res0.push) || { ok: true };
+        if (!pr.ok) {
+          const t1 = tries + 1;
+          if (t1 >= 5) { errs.push("push dropped after 5: " + pr.err); errLog_("push", pr.err, String(r[5] || "") + " -> " + us.join(",")); }
+          else { errs.push("push retry " + t1 + ": " + pr.err); keep.push([r[0], r[1], "__push", r[3], r[4], r[5], t1]); }
+        }
+      } catch (e) {
+        const msg = String((e && e.message) || e);
+        if (tries + 1 >= 5) { errs.push("dropped after 5 tries: " + msg); errLog_("notify", msg, String(r[5] || "")); return; }
+        errs.push("retry " + (tries + 1) + ": " + msg);
+        keep.push([r[0], r[1], r[2], r[3], r[4], r[5], tries + 1]);
+      }
+    });
+    if (jobs.length) {
+      _reqTab = {}; _reqMisc = {};
+      jobs.forEach(function (j) { try { evNotifyOrig_(j, j.kind, j.ids, j.reason, j.by); done++; } catch (e) { const msg = String((e && e.message) || e); const tt = (j.__tries || 0) + 1; if (tt < 5) { errs.push("job retry " + tt + ": " + msg); keep.push([j.__at || cairoNow(), "", "evfan", "trip", JSON.stringify(j), "", tt]); } else { errs.push("job dropped after 5 tries: " + msg); } } });
+      const q2 = _QROWS_.splice(0, _QROWS_.length);
+      q2.forEach(function (r2) {
+        const us2 = String(r2[1] || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+        if (!us2.length) return;
+        try {
+          const res2 = notifyNow_(us2, String(r2[2] || ""), String(r2[3] || ""), String(r2[4] || ""), String(r2[5] || ""));
+          done++;
+          const pr2 = (res2 && res2.push) || { ok: true };
+          if (!pr2.ok) { errs.push("push retry 1: " + pr2.err); keep.push([r2[0], r2[1], "__push", r2[3], r2[4], r2[5], 1]); }
+        } catch (e) { errs.push("send: " + String((e && e.message) || e)); keep.push([r2[0], r2[1], r2[2], r2[3], r2[4], r2[5], 1]); }
+      });
+      _reqTab = null; _reqMisc = null;
+    }
+    sh.getRange(2, 1, n, NOTIF_Q_HEAD.length).clearContent();
+    if (keep.length) sh.getRange(2, 1, keep.length, NOTIF_Q_HEAD.length).setValues(keep);
+    return { done: done, kept: keep.length, errs: errs.slice(0, 3) };
+  } finally { try { lk.releaseLock(); } catch (e) {} }
+}
+
+function installNotifQueueTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "notifQueueFlush") ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger("notifQueueFlush").timeBased().everyMinutes(1).create();
+  return "ok";
+}
+function notifyNow_(users, type, title, body, ref) {
   const list = Array.from(new Set((users || []).filter(Boolean)));
   if (!list.length) return 0;
   const sh = ensureTab(TAB_NOTIF, NOTIF_HEAD);
@@ -1325,9 +1452,10 @@ function notify(users, type, title, body, ref) {
   const now = cairoNow();
   const rows = fresh.map(u => [Utilities.getUuid().slice(0, 8), u, type, title, body, ref || '', now, '']);
   const rg = sh.getRange(sh.getLastRow() + 1, 1, rows.length, NOTIF_HEAD.length); rg.setNumberFormat('@'); rg.setValues(rows);
-  sendPush(fresh, title, body);
-  return fresh.length;
+  const pr = sendPush(fresh, title, body);
+  return { rows: fresh.length, push: pr };
 }
+
 function notifTs(v) { return v instanceof Date ? Utilities.formatDate(v, 'Africa/Cairo', 'yyyy-MM-dd HH:mm') : String(v); }
 function notifKey(v) { try { if (v instanceof Date) return v.getTime(); const s = String(v); if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(s)) return Utilities.parseDate(s.slice(0, 16), 'Africa/Cairo', 'yyyy-MM-dd HH:mm').getTime(); const d = new Date(s); return isNaN(d.getTime()) ? 0 : d.getTime(); } catch (e) { return 0; } }
 function notifList(username, offset, limit) {
@@ -1446,10 +1574,14 @@ function notifyAfter(b, res, sess) {
   }
 }
 function handle(b) {
-  try { return handleInner_(b); } finally { tbFlush_(); }
+  let r;
+  try { r = handleInner_(b); } finally { tbFlush_(); try { notifQFlushMem_(); } catch (e) {} }
+  return r;
 }
 function handleInner_(b) {
   const a = b && b.action;
+  // The queue is drained by a time trigger; make sure it exists (once per project).
+  try { const pr = PropertiesService.getScriptProperties(); if (!pr.getProperty("notifTrig")) { installNotifQueueTrigger(); pr.setProperty("notifTrig", "1"); } } catch (e) {}
   // One execution instead of three: سجل اليوم needs the day record plus the file list and the
   // per-day file counts. Each Apps Script execution costs seconds and counts against the
   // 30-at-a-time ceiling, so the screen asks once. Additive: dayLog/fileList/fileDays stay as they are.

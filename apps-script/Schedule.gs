@@ -77,8 +77,13 @@ function schedHandle(b) {
   if (!canManage && (a === 'schedSet' || a === 'excAdd' || a === 'excDel')) return { ok: false, error: 'no_permission' };
   // Speed (2026-12-03): evGet only reads, so it does not take the script lock.
   if (a === 'evGet') return evHandle_(a, b, sess, mine, today);
+  // Photo actions do Drive work, so they run without the outer lock; evHandle_ takes a short
+  // lock around the settings write only.
+  if (a === 'evPhotoAdd' || a === 'evPhotoDel') { _reqTab = {}; _reqMisc = {}; return evHandle_(a, b, sess, mine, today); }
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  // never wait 20s and throw an HTML 'Lock timeout'; fail fast with JSON
+  // the app can show, so the user sees a real error instead of a dead button.
+  if (!lock.tryLock(12000)) return { ok: false, error: 'busy' };
   try {
     if (a === 'schedSet') {
       const cls = String(b.cls || '');
@@ -93,7 +98,7 @@ function schedHandle(b) {
       try { auditLog(sess.username, 'مواعيد الأسرة', cls + ': ' + items.length); } catch (e) {}
       return { ok: true, fam: all };
     }
-    if (String(a).indexOf('ev') === 0) return evHandle_(a, b, sess, mine, today);
+    if (String(a).indexOf('ev') === 0) { _reqTab = {}; _reqMisc = {}; return evHandle_(a, b, sess, mine, today); }
     if (a === 'excAdd') {
       const date = String(b.date || '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) return { ok: false, error: 'bad_date' };
@@ -128,17 +133,19 @@ function schedHandle(b) {
 
 // ===== Reminders (time trigger every 5 minutes; install once with installReminderTrigger) =====
 function excHas_(exc, date, svc, cls) { return exc.some(x => x.date === date && x.svc === svc && (x.all || x.cls.indexOf(cls) !== -1)); }
-function remTeachers_(cls) {
+function remTeachers_(cls, pre) {
   const out = {};
-  usersActive().forEach(u => {
+  const _ua = (pre && pre.ua) || usersActive();
+  const _ft = (pre && pre.ft) || famTeachersList();
+  _ua.forEach(u => {
     if (u.role !== 'servant') return;
     if (u.leader && leaderScoped(u)) { if (leaderCovers(u, cls)) out[u.username] = true; }
-    else if (famTeachersList().some(x => x.cls === cls && x.teacher === u.username)) out[u.username] = true;
+    else if (_ft.some(x => x.cls === cls && x.teacher === u.username)) out[u.username] = true;
   });
   return Object.keys(out);
 }
-function remLeaders_(cls) {
-  return usersActive().filter(u => u.role === 'servant' && u.leader && leaderScoped(u) && leaderCovers(u, cls)).map(u => u.username);
+function remLeaders_(cls, pre) {
+  return ((pre && pre.ua) || usersActive()).filter(u => u.role === 'servant' && u.leader && leaderScoped(u) && leaderCovers(u, cls)).map(u => u.username);
 }
 function reminderTick() {
   const date = cairoNow('yyyy-MM-dd');
@@ -147,11 +154,12 @@ function reminderTick() {
   try { evRemind_(date, nowMin); } catch (x) {}
   const fam = schedLoad_(); const exc = excLoad_().concat(evExc_());
   const ids = Object.keys(fam);
-  if (!ids.length) return;
+  if (!ids.length) { try { notifQFlushMem_(); } catch (e) {} return; }
   const clsName = {}; classesList().forEach(c => { clsName[c.id] = c.name; });
   const kidCls = {}; table(TAB.kids).data.forEach(r => { if (r[0]) kidCls[String(r[0])] = clsIdFromName(r[2]) || String(r[2]); });
   const rec = {};
   table(TAB.att).data.forEach(r => { if (isoDate(r[0]) === date) { const c = kidCls[String(r[1])]; if (c) rec[c + '|' + attKindOf(r)] = true; } });
+  const _pre = { ua: usersActive(), ft: famTeachersList() };
   const WIN = 14;
   const fire = (t) => nowMin >= t && nowMin < t + WIN;
   ids.forEach(cid => {
@@ -160,15 +168,16 @@ function reminderTick() {
       const f = hm_(it.from), e = hm_(it.to);
       const checkable = it.svc !== 'hymn';
       const done = checkable && !!rec[cid + '|' + it.svc];
-      const who = remTeachers_(cid);
+      const who = remTeachers_(cid, _pre);
       const nm = clsName[cid] || '';
       const tag = 'rem_' + date + '_' + cid + '_' + it.svc + '_';
       if (fire(f - 90)) notify(who, 'remind', 'تذكير بالحضور', 'خدمة ' + nm + ' الساعة ' + it.from + '. جهّز تسجيل الحضور.', tag + 'a');
       if (fire(f) && !done) notify(who, 'remind', 'الخدمة بدأت', 'خدمة ' + nm + ' بدأت. سجّل الحضور.', tag + 'b');
       if (fire(e - 15) && checkable && !done) notify(who, 'remind', 'باقي ١٥ دقيقة', 'لسه ماتسجلش حضور ' + nm + '. الخدمة بتخلص ' + it.to + '.', tag + 'c');
-      if (fire(e) && checkable && !done) notify(adminNames('').concat(remLeaders_(cid)), 'noatt', 'حضور ماتسجلش', nm + ': الخدمة خلصت من غير ما يتسجل حضور. مش بتتحسب غياب.', tag + 'd');
+      if (fire(e) && checkable && !done) notify(adminNames('').concat(remLeaders_(cid, _pre)), 'noatt', 'حضور ماتسجلش', nm + ': الخدمة خلصت من غير ما يتسجل حضور. مش بتتحسب غياب.', tag + 'd');
     });
   });
+  try { notifQFlushMem_(); } catch (e) {}
 }
 function installReminderTrigger() {
   ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'reminderTick') ScriptApp.deleteTrigger(t); });
@@ -209,13 +218,14 @@ function excNotify_(x) {
   const kidsByCls = {};
   table(TAB.kids).data.forEach(r => { if (r[0]) { const c = clsIdFromName(r[2]) || String(r[2]); (kidsByCls[c] = kidsByCls[c] || []).push(String(r[0])); } });
   const leaderFams = {};
+  const _pre = { ua: usersActive(), ft: famTeachersList() };
   ids.forEach(cid => {
     const nm = clsName[cid] || '';
     const par = [];
-    (kidsByCls[cid] || []).forEach(code => parentsOfKid(code).forEach(u => par.push(u)));
+    (kidsByCls[cid] || []).forEach(code => parentsOfKid(code, _pre).forEach(u => par.push(u)));
     notify(par, 'cancel', 'مفيش خدمة يوم ' + dn, 'مفيش خدمة ' + sn + ' ' + dtxt + ' لأسرة ' + nm + why + ' نشوفكم في الخدمة اللي بعدها.', 'xp:' + x.id + ':' + cid);
     notify(remTeachers_(cid), 'cancel', 'اتلغت خدمة أسرتك', 'خدمة ' + sn + ' ' + dtxt + ' (' + nm + ') اتلغت' + why + ' مش هتوصلك تذكيرات اليوم ده ومش هتتحسب لسه متسجلتش.', 'xt:' + x.id + ':' + cid);
-    remLeaders_(cid).forEach(u => { (leaderFams[u] = leaderFams[u] || []).push(nm); });
+    remLeaders_(cid, _pre).forEach(u => { (leaderFams[u] = leaderFams[u] || []).push(nm); });
   });
   Object.keys(leaderFams).forEach(u => {
     const l = leaderFams[u];
@@ -306,11 +316,21 @@ function evDateTxt_(iso) {
   const p = iso.split('-'); return dn + ' ' + Number(p[2]) + ' ' + mn[Number(p[1]) - 1];
 }
 // kind: create | change | cancel | removed. Name-free: family names only, never a child.
+// the recipient fan-out no longer runs inside the save. The save writes ONE job row and
+// returns; the every-minute notifQueueFlush trigger expands it (evNotifyOrig_) and sends.
 function evNotify_(e, kind, ids, reason, by) {
+  if (!ids || !ids.length) return;
+  try {
+    const job = { id: e.id, name: e.name, date: e.date, endDate: e.endDate, from: e.from, to: e.to, price: e.price, desc: e.desc, times: e.times || {}, kind: kind, ids: ids, reason: reason || "", by: by || "" };
+    notifQueueTab_().appendRow([cairoNow(), "", "evfan", "trip", JSON.stringify(job), "", 0]);
+  } catch (x) {}
+}
+function evNotifyOrig_(e, kind, ids, reason, by) {
   if (!ids || !ids.length) return;
   const clsName = {}; classesList().forEach(c => { clsName[c.id] = c.name; });
   const kidsByCls = {};
   table(TAB.kids).data.forEach(r => { if (r[0]) { const c = clsIdFromName(r[2]) || String(r[2]); (kidsByCls[c] = kidsByCls[c] || []).push(String(r[0])); } });
+  const _pre = { ua: usersActive(), ft: famTeachersList() };
   const stamp = Date.now();
   const what = e.name + ' ' + evDateTxt_(e.date);
   const leaderFams = {};
@@ -328,7 +348,7 @@ function evNotify_(e, kind, ids, reason, by) {
     const par = []; (kidsByCls[cid] || []).forEach(code => parentsOfKid(code).forEach(u => par.push(u)));
     const ref = 'ev' + kind + ':' + e.id + ':' + stamp + ':' + cid;
     notify(par, 'event', pT, pB, ref + 'p');
-    notify(remTeachers_(cid), 'event', tT, tB, ref + 't');
+    notify(remTeachers_(cid, _pre), 'event', tT, tB, ref + 't');
     remLeaders_(cid).forEach(u => { (leaderFams[u] = leaderFams[u] || []).push(nm); });
   });
   Object.keys(leaderFams).forEach(u => {
@@ -367,10 +387,7 @@ function evHandle_(a, b, sess, mine, today) {
     const want = Array.isArray(b.cancelSvc) ? b.cancelSvc.map(String) : [];
     if (conf.some(k => want.indexOf(k) === -1)) return { ok: false, error: 'conflict' };
     if (conf.some(k => !broad && !inMine(k.split(':')[0]))) return { ok: false, error: 'no_permission' };
-    const id = String((b.ev && b.ev.id) || '');
-    // A create carries a client id (cid) from the form that opened it. If the same cid arrives again
-    // (the client timed out and the person tapped save a second time) we return the trip that already
-    // exists instead of creating a duplicate.
+  const id = String((b.ev && b.ev.id) || '');
     const cid = String(b.cid || '').trim().slice(0, 40);
     if (!id && cid) { const dup = list.filter(e => String(e.cid || '') === cid)[0]; if (dup) return { ok: true, id: dup.id, dup: true }; }
     const old = id ? list.filter(e => e.id === id)[0] : null;
@@ -389,8 +406,7 @@ function evHandle_(a, b, sess, mine, today) {
       ev = Object.assign({ id: Utilities.getUuid().slice(0, 8), pay: {}, off: {}, by: sess.username, byName: sess.name }, c);
       if (cid) ev.cid = cid;
       list.push(ev);
-      settingSet(EV_KEY, JSON.stringify(list.slice(-300)));
-    }
+      settingSet(EV_KEY, JSON.stringify(list.slice(-300))); }
     if (conf.length) { try { evCancelSvcs_(ev, conf, sess); } catch (x) {} }
     try { auditLog(sess.username, old ? 'تعديل فعالية' : 'فعالية جديدة', ev.name + ' ' + ev.date); } catch (x) {}
     try { if (kind) evNotify_(ev, kind, ev.cls, '', sess.name); if (removed.length) evNotify_(ev, 'removed', removed, '', sess.name); } catch (x) {}
@@ -402,11 +418,18 @@ function evHandle_(a, b, sess, mine, today) {
     if (!pe) return { ok: false, error: 'not_found' };
     if (!broad && (pe.cls || []).some(x => !inMine(x))) return { ok: false, error: 'no_permission' };
     const photos = Array.isArray(pe.photos) ? pe.photos.slice() : [];
+    // The Drive work (upload / trash) runs outside the script lock; the lock is taken only
+    // for the short settings write, and the trip list is re-read inside it.
     if (a === 'evPhotoDel') {
       const fid = String(b.photo || '');
       if (photos.indexOf(fid) === -1) return { ok: true, photos: photos };
       const rest = photos.filter(x => x !== fid);
-      pe.photos = rest; settingSet(EV_KEY, JSON.stringify(list));
+      const lk1 = LockService.getScriptLock();
+      if (!lk1.tryLock(10000)) return { ok: false, error: 'busy' };
+      try {
+        const fresh = evLoad_(); const fe = fresh.filter(x => x.id === pid)[0];
+        if (fe) { fe.photos = rest; settingSet(EV_KEY, JSON.stringify(fresh)); }
+      } finally { lk1.releaseLock(); }
       try { DriveApp.getFileById(fid).setTrashed(true); } catch (x) {}
       try { const sh = ensureTab(FILES_TAB, FILES_HEAD); filesRows_().filter(r => r.id === fid).map(r => r.row).sort((p1, q1) => q1 - p1).forEach(rr => sh.deleteRow(rr)); } catch (x) {}
       try { auditLog(sess.username, 'حذف صورة رحلة', pe.name); } catch (x) {}
@@ -420,11 +443,15 @@ function evHandle_(a, b, sess, mine, today) {
     if (!filesSniffOk_(mime, bytes)) return { ok: false, error: 'bad_type' };
     const nm = String(b.name || 'trip.jpg').replace(/[\\\/:*?"<>|\r\n]/g, '_').slice(0, 80) || 'trip.jpg';
     const f = filesFolder_().createFile(Utilities.newBlob(bytes, mime, nm));
+    const lk2 = LockService.getScriptLock();
+    if (!lk2.tryLock(10000)) { try { f.setTrashed(true); } catch (x) {} return { ok: false, error: 'busy' }; }
+    try {
+      const fresh = evLoad_(); const fe = fresh.filter(x => x.id === pid)[0];
+      if (fe) { fe.photos = (Array.isArray(fe.photos) ? fe.photos.slice() : []).concat([f.getId()]); settingSet(EV_KEY, JSON.stringify(fresh)); }
+    } finally { lk2.releaseLock(); }
     ensureTab(FILES_TAB, FILES_HEAD).appendRow([f.getId(), pe.date, 'event', pe.id, nm, mime, bytes.length, sess.username, Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd HH:mm'), 'نعم']);
-    pe.photos = photos.concat([f.getId()]);
-    settingSet(EV_KEY, JSON.stringify(list));
     try { auditLog(sess.username, 'صورة رحلة', pe.name); } catch (x) {}
-    return { ok: true, id: f.getId(), photos: pe.photos };
+    return { ok: true, id: f.getId(), photos: photos.concat([f.getId()]) };
   }
   const id = String(b.id || '');
   const e = list.filter(x => x.id === id)[0];
