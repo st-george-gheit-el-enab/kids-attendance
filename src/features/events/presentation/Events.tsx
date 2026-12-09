@@ -141,6 +141,8 @@ export const EventsPage: React.FC<{
     const setF = (p: Partial<Ev>) => setForm(f => (f ? { ...f, ...p } : f));
     const stageOf = (c: Cls) => c.stage || '';
     const [yOpen, setYOpen] = useState<string[]>([]);
+    // his 9 Dec 2026 ask: the long family-times list opens and closes from one dropdown
+    const [famOpen, setFamOpen] = useState(false);
     const YW = ['أولى', 'تانية', 'تالتة', 'رابعة', 'خامسة', 'سادسة'];
     const yName = (st: string, n: number) => st === 'شباب' ? (n ? L(lang, 'دفعة ' + n, 'Cohort ' + n) : L(lang, 'عام', 'General')) : (n ? (lang === 'ar' ? YW[n - 1] + ' ' + st : st + ' ' + n) : L(lang, 'عام', 'General'));
     const yearsOf = (st: string) => Array.from(new Set(allowed.filter(c => stageOf(c) === st).map(c => Number(c.year) || 0))).sort((a, b) => a - b);
@@ -322,8 +324,8 @@ export const EventsPage: React.FC<{
 
     const formEl = form && <div className="k-card ev3-card" data-testid="ev-form">
         <div className="k-h"><div>{form.id ? L(lang, 'تعديل الرحلة', 'Edit trip') : L(lang, 'إضافة رحلة', 'Add trip')}</div></div>
-        {field(L(lang, 'اسم الرحلة', 'Trip name') + ' *', inp(form.name, v => setF({ name: v.slice(0, 60) }), ''))}
-        {field(L(lang, 'الوصف', 'Description'), inp(form.desc, v => setF({ desc: v.slice(0, 120) }), ''))}
+        {field(L(lang, 'اسم الرحلة', 'Trip name') + ' *', inp(form.name, v => setF({ name: v.slice(0, 60) }), L(lang, 'مثلًا: رحلة 3 أديرة', 'e.g. 3 monasteries trip')))}
+        {field(L(lang, 'الوصف', 'Description'), <textarea className="k-in ev3-ta" data-testid="ev-desc" rows={5} value={form.desc} placeholder={L(lang, 'اكتب تفاصيل الرحلة: المكان، موعد التجمع، وكل واحد يجيب معاه إيه…', 'Trip details: the place, the meeting point, what everyone should bring…')} onChange={e => setF({ desc: e.target.value.slice(0, 600) })} />)}
         {field(L(lang, 'البداية', 'Starts'), <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
             <div style={{ flex: '2.4 1 0', minWidth: 0 }}>{renderDate(form.date, v => setF({ date: v, endDate: (!form.endDate || form.endDate < v) ? v : form.endDate }))}</div>
             <div style={{ flex: '1 1 0', minWidth: 0 }}>{timeIn(form.from, v => setF({ from: v }))}</div>
@@ -333,7 +335,7 @@ export const EventsPage: React.FC<{
             <div style={{ flex: '1 1 0', minWidth: 0 }}>{timeIn(form.to, v => setF({ to: v }))}</div>
         </div>)}
         <div className="att-sub" style={{ margin: 0 }} data-testid="ev-dur">{durTxt}</div>
-        {field(L(lang, 'سعر الفرد (جنيه)', 'Price per person (EGP)') + ' *', <input className="k-in" inputMode="numeric" style={{ width: '100%', boxSizing: 'border-box' }} value={form.price ? String(form.price) : ''} placeholder="0" onChange={e => setF({ price: Math.min(100000, Number(e.target.value.replace(/\D/g, '')) || 0) })} />)}
+        {field(L(lang, 'سعر الفرد (جنيه)', 'Price per person (EGP)') + ' *', <input className="k-in" inputMode="numeric" style={{ width: '100%', boxSizing: 'border-box' }} value={form.price ? String(form.price) : ''} placeholder={L(lang, 'مثلًا: 300', 'e.g. 300')} onChange={e => setF({ price: Math.min(100000, Number(e.target.value.replace(/\D/g, '')) || 0) })} />)}
         {<div className="att-sub" style={{ margin: 0 }}>{L(lang, 'الإجمالي بيتحسب لوحده: سعر الفرد × عدد الأطفال الرايحين.', 'The total works itself out: price per person x the children going.')}</div>}
         {field(L(lang, 'صور الرحلة (اختياري)', 'Trip photos (optional)'), <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <input ref={fileRef} type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={onPick} data-testid="ev-photo-input" />
@@ -351,7 +353,13 @@ export const EventsPage: React.FC<{
             {allowed.filter(c => isTeacher || (form.stages.indexOf(stageOf(c)) !== -1 && (stageOf(c) === 'حضانة' || yOpen.indexOf(stageOf(c) + '|' + (Number(c.year) || 0)) !== -1 || form.cls.indexOf(c.id) !== -1))).map(c => <button type="button" key={c.id} className={form.cls.indexOf(c.id) !== -1 ? 'att-chip on' : 'att-chip'} onClick={() => { if (onlyMine) return; toggleCls(c.id); }}>{c.name[lang]}</button>)}
             {!isTeacher && form.stages.length === 0 && <span className="att-sub">{L(lang, 'اختار المرحلة الأول', 'Pick a stage first')}</span>}
         </div>)}
-        {form.cls.map(c => <div key={c} style={{ border: '1.5px solid var(--line)', borderRadius: 14, padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {form.cls.length > 0 && <div className="ev3-drop" data-testid="ev-times">
+            <button type="button" className="ev3-drop-h" data-testid="ev-times-toggle" onClick={() => setFamOpen(o => !o)}>
+                <span>{L(lang, 'أوقات الأسر', 'Family times')}</span>
+                <span className="ev3-drop-n">{nd(form.cls.length, lang)}</span>
+                <span className={'ev3-chev' + (famOpen ? ' on' : '')}>▾</span>
+            </button>
+            {famOpen && <div className="ev3-drop-b">{form.cls.map(c => <div key={c} style={{ border: '1.5px solid var(--line)', borderRadius: 14, padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <Txt as="b" s={13.5}>{clsName(c)}</Txt>
             {(fam[c] || []).length > 0 && <div className="k-sub">{L(lang, 'الخدمة العادية: ', 'Regular service: ')}{(fam[c] || []).map(it => svcN(it.svc) + ' · ' + ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][it.day] + ' ' + fmtT(it.from, lang) + ' - ' + fmtT(it.to, lang)).join(' | ')}</div>}
             {form.times[c] ? <><div style={{ display: 'flex', gap: 10 }}>
@@ -359,7 +367,7 @@ export const EventsPage: React.FC<{
                 <Txt as="label" s={12} style={{ flex: '1 1 0', minWidth: 0 }}>{L(lang, 'إلى', 'To')}{timeIn(form.times[c].to, v => setCT(c, { to: v }))}</Txt>
             </div><button type="button" className="att-mini" style={{ alignSelf: 'flex-start' }} onClick={() => clearCT(c)}>{L(lang, 'ارجع لوقت الرحلة', 'Use the trip time')}</button></>
                 : <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><span className="k-sub" style={{ margin: 0 }}>{L(lang, 'نفس وقت الرحلة', 'Same as the trip time')}</span><button type="button" className="att-mini" onClick={() => setCT(c, {})}>{L(lang, 'وقت مختلف', 'Different time')}</button></div>}
-        </div>)}
+        </div>)}</div>}</div>}
         {confAll.length > 0 && <Txt s={12.5} w={700} style={{ background: conf.length ? 'var(--cf-bg, rgba(192,57,43,.12))' : 'rgba(46,158,107,.14)', border: '1.5px solid ' + (conf.length ? 'rgba(192,57,43,.5)' : 'rgba(46,158,107,.55)'), borderRadius: 14, padding: '10px 12px', lineHeight: 1.7, color: 'var(--title)', display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div>{conf.length ? L(lang, 'فيه خدمة عادية في نفس الوقت. غيّر الوقت، أو شيل الأسرة، أو الغي الخدمة دي لليوم ده:', 'A regular service is at the same time. Change the time, remove the family, or cancel that service for this day:') : L(lang, 'تمام. الخدمات دي هتتلغي في اليوم ده لما تحفظ:', 'OK. These services will be cancelled for this day when you save:')}</div>
             {confAll.map(x => { const on = cxl.indexOf(x.key) !== -1; return <div key={x.key} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -490,14 +498,12 @@ export const EventsPage: React.FC<{
             </div>
             {pn > 0 ? <div className="k-sub" data-testid="ev-photos">{L(lang, nd(pn, lang) + ' صور', pn + ' photos')}</div> : null}
             {e.cancelled && e.reason ? <Txt className="k-sub" w={800} style={{ color: 'var(--red-t)' }}>{e.reason}</Txt> : null}
-<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button type="button" className="att-mini ev3-cta" data-testid="ev-kids" onClick={() => setDetail(detail === e.id ? null : e.id)}>{detail === e.id ? L(lang, 'اقفل', 'Hide') : L(lang, 'الأطفال والدفع', 'Kids and payments')}</button>
-                {canEdit(e) && <button type="button" className="att-mini" onClick={() => { setForm({ ...e, pay: {}, off: {}, endDate: endOf(e), photos: e.photos || [] }); setNewPhotos([]); setMsg(''); setEvTab('form'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{L(lang, 'تعديل', 'Edit')}</button>}
+<div className="ev3-btns" data-testid="ev-btns">
+                <button type="button" className="ev3-b ev3-b-main" data-testid="ev-kids" onClick={() => setDetail(detail === e.id ? null : e.id)}>{detail === e.id ? L(lang, 'اقفل', 'Hide') : L(lang, 'الأطفال والدفع', 'Kids and payments')}</button>
+                {canEdit(e) && <button type="button" className="ev3-b" onClick={() => { setForm({ ...e, pay: {}, off: {}, endDate: endOf(e), photos: e.photos || [] }); setNewPhotos([]); setMsg(''); setEvTab('form'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{L(lang, 'تعديل', 'Edit')}</button>}
+                {canCancel(e) && <button type="button" className="ev3-b ev3-b-red" data-testid="ev-cancel" disabled={busy} onClick={() => doCancelAsk(e)}>{cxlId === e.id ? L(lang, 'بيلغي…', 'Cancelling…') : L(lang, 'إلغاء', 'Cancel')}</button>}
+                {isAdmin && <button type="button" className="ev3-b ev3-b-wide ev3-b-red" disabled={delId === e.id} onClick={() => remove(e.id)}>{delId === e.id ? L(lang, 'بيتمسح…', 'Deleting…') : L(lang, 'حذف نهائي', 'Delete')}</button>}
             </div>
-            {(canCancel(e) || isAdmin) && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
-                {canCancel(e) && <button type="button" className="att-mini att-mini-red" data-testid="ev-cancel" disabled={busy} onClick={() => doCancelAsk(e)}>{cxlId === e.id ? L(lang, 'بيلغي…', 'Cancelling…') : L(lang, 'إلغاء', 'Cancel')}</button>}
-                {isAdmin && <button type="button" className="att-mini att-mini-red" disabled={delId === e.id} onClick={() => remove(e.id)}>{delId === e.id ? L(lang, 'بيتمسح…', 'Deleting…') : L(lang, 'حذف نهائي', 'Delete')}</button>}
-            </div>}
                         {detail === e.id && detailOf(e)}
         </div>; })}
         {shown.length > pageRows.length && <button type="button" className="att-mini" data-testid="ev-more" style={{ alignSelf: 'center' }} onClick={() => setEvN(n => n + STEP)}>{L(lang, 'حمّل 20 كمان', 'Load 20 more')}</button>}
