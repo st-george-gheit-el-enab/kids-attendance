@@ -370,7 +370,6 @@ export const EventsPage: React.FC<{
         let going = 0, got = 0, rest = 0, total = 0;
         fams.forEach(c => kids.filter(k => k.cls === c).forEach(k => { total++; if (e.off[k.id]) return; going++; got += Math.min(e.pay[k.id] || 0, e.price || 0); rest += Math.max(0, (e.price || 0) - (e.pay[k.id] || 0)); }));
         return <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="ev-detail">
-            <div className="att-sub" style={{ margin: 0 }}>{L(lang, 'من ', 'From ')}{dTxt(e.date, lang)} · {fmtT(e.from, lang)}{endOf(e) !== e.date ? L(lang, ' إلى ', ' to ') + dTxt(endOf(e), lang) + ' · ' + fmtT(e.to, lang) : L(lang, ' إلى ', ' to ') + fmtT(e.to, lang)}</div>
             {e.type === 'trip' && e.price > 0 && <div style={{ display: 'flex', gap: 8 }}>
                 <div className="k-item" style={{ flex: 1, flexDirection: 'column', gap: 2 }}><span className="k-sub">{L(lang, 'اتحصّل', 'Collected')}</span><Txt as="b" s={18}>{money(got, lang)}</Txt></div>
                 <div className="k-item" style={{ flex: 1, flexDirection: 'column', gap: 2 }}><span className="k-sub">{L(lang, 'الباقي', 'Remaining')}</span><Txt as="b" s={18}>{money(rest, lang)}</Txt></div>
@@ -474,7 +473,7 @@ export const EventsPage: React.FC<{
                 <div className="att-stat" data-testid="ev-span"><div className="att-stat-v" style={{ fontSize: 15.5 }}>{days === 1 ? L(lang, 'يوم', '1 day') : days === 2 ? L(lang, 'يوم وليلة', '2 days') : nd(days, lang) + L(lang, ' أيام', ' days')}</div><div className="att-stat-l">{L(lang, 'المدة', 'Length')}</div></div>
                 <div className="att-stat"><div className="att-stat-v" style={{ fontSize: 15.5 }}>{nd(e.cls.length, lang)}</div><div className="att-stat-l">{L(lang, 'أسر', 'families')}</div></div>
             </div>
-            <div className="k-sub" data-testid="ev-fams">{L(lang, 'الأسر: ', 'Families: ')}{e.cls.map(clsName).join('، ')}{pn > 0 ? L(lang, ' · ' + nd(pn, lang) + ' صور', ' · ' + pn + ' photos') : ''}</div>
+            {pn > 0 ? <div className="k-sub" data-testid="ev-photos">{L(lang, nd(pn, lang) + ' صور', pn + ' photos')}</div> : null}
             {e.cancelled && e.reason ? <Txt className="k-sub" w={800} style={{ color: 'var(--red-t)' }}>{e.reason}</Txt> : null}
 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button type="button" className="att-mini" data-testid="ev-kids" onClick={() => setDetail(detail === e.id ? null : e.id)}>{detail === e.id ? L(lang, 'اقفل', 'Hide') : L(lang, 'الأطفال والدفع', 'Kids and payments')}</button>
