@@ -21,6 +21,8 @@ export interface ConfirmOpts {
     cancelLabel?: string;
     /** A permanent delete: the red centred card. */
     danger?: boolean;
+    /** Extra class on the centred card, so one screen can dress its own dialogs. */
+    cls?: string;
 }
 
 type Req = ConfirmOpts & { resolve: (v: boolean) => void };
@@ -46,6 +48,7 @@ export function ConfirmPromptHost({ lang }: { lang: Lang }) {
     if (r.danger) return <ConfirmCenter
         lang={lg}
         msg={r.msg}
+        cls={r.cls}
         confirmLabel={r.confirmLabel}
         onConfirm={() => done(true)}
         onCancel={() => done(false)}

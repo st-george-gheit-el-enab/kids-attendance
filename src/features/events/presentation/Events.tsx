@@ -7,6 +7,7 @@ import { LoadingState } from '../../../core/ui/LoadingState';
 import { Empty } from '../../../core/ui/Empty';
 import { Snack } from '../../../core/ui/Snack';
 import { I, TI } from '../../../core/i18n/icons';
+import { Avatar } from '../../../core/avatars/Avatar';
 import type { FSec } from '../../attendance/domain/attendance';
 
 /**
@@ -31,6 +32,18 @@ type Photo = { id?: string; name: string; mime: string; data: string };
 
 const L = (lang: Lang, a: string, e: string) => (lang === 'ar' ? a : e);
 const nd = (n: number | string, lang: Lang) => String(n); // Latin digits everywhere (his call, 2026-12-05)
+// Age from the stored birthday, so the payment row carries name / stage / age / family (his 9 Dec ask).
+const ageTxt = (k: any, lang: Lang) => {
+    const iso = k && k.bdayIso ? String(k.bdayIso) : '';
+    if (!iso) return '';
+    const d = new Date(iso); if (isNaN(+d)) return '';
+    const t = new Date(); let a = t.getFullYear() - d.getFullYear();
+    const m = t.getMonth() - d.getMonth();
+    if (m < 0 || (m === 0 && t.getDate() < d.getDate())) a--;
+    if (a < 0 || a > 30) return '';
+    const ar = a === 1 ? 'سنة' : a === 2 ? 'سنتين' : a <= 10 ? nd(a, lang) + ' سنين' : nd(a, lang) + ' سنة';
+    return L(lang, ar, a + (a === 1 ? ' year' : ' years'));
+};
 const hmN = (s: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : -1; };
 const dowOf = (iso: string) => new Date(iso + 'T12:00:00Z').getUTCDay();
 const TYPES: [string, string, string][] = [['trip', 'رحلة', 'Trip'], ['contest', 'مسابقة', 'Contest'], ['holiday', 'إجازة', 'Holiday'], ['other', 'أخرى', 'Other']];
@@ -93,6 +106,7 @@ export const EventsPage: React.FC<{
     // (who has not paid), so it is the filter that fits here rather than a family picker.
     const [payF, setPayF] = useState<'all' | 'none' | 'part' | 'full'>('all');
     const [payN, setPayN] = useState(20);
+    const [q, setQ] = useState('');
     useEffect(() => { setPayN(20); }, [detail]);
     const [fStage, setFStage] = useState<string[]>([]);
     const [fFam, setFFam] = useState<string[]>([]);
@@ -213,7 +227,7 @@ export const EventsPage: React.FC<{
         setBusy(false);
     };
     const remove = async (id: string) => {
-        if (!(await confirm({ msg: L(lang, 'تحذف الرحلة نهائيًا؟ مفيش إشعار هيتبعت.', 'Delete this trip for good? No notification is sent.'), danger: true, confirmLabel: L(lang, 'امسح', 'Delete') }))) return;
+        if (!(await confirm({ msg: L(lang, 'تحذف الرحلة نهائيًا؟ مفيش إشعار هيتبعت.', 'Delete this trip for good? No notification is sent.'), danger: true, cls: 'ev3-dialog', confirmLabel: L(lang, 'امسح', 'Delete') }))) return;
         doRemove(id);
     };
     // Deleting used to run with no sign on the screen and to swallow every error, so a slow or failed
@@ -260,6 +274,7 @@ export const EventsPage: React.FC<{
     const shown = evSorted.filter(e => {
         if (withFilter && fStage.length && !fStage.some(st => stageOfEv(e, st))) return false;
         if (withFilter && fFam.length && !fFam.some(c => (e.cls || []).indexOf(c) !== -1)) return false;
+        if (q.trim() && (e.name + ' ' + (e.desc || '')).toLowerCase().indexOf(q.trim().toLowerCase()) === -1) return false;
         return true;
     });
     const stageOpts = Array.from(new Set(evSorted.flatMap(e => (e.stages || []).length ? e.stages : (e.cls || []).map(c => { const k = classes.find(x => x.id === c); return k ? stageOf(k) : ''; })))).filter(Boolean) as string[];
@@ -305,7 +320,7 @@ export const EventsPage: React.FC<{
     </div>);
     const photoCount = (form ? (form.photos || []).length : 0) + newPhotos.length;
 
-    const formEl = form && <div className="k-card" data-testid="ev-form">
+    const formEl = form && <div className="k-card ev3-card" data-testid="ev-form">
         <div className="k-h"><div>{form.id ? L(lang, 'تعديل الرحلة', 'Edit trip') : L(lang, 'إضافة رحلة', 'Add trip')}</div></div>
         {field(L(lang, 'اسم الرحلة', 'Trip name') + ' *', inp(form.name, v => setF({ name: v.slice(0, 60) }), ''))}
         {field(L(lang, 'الوصف', 'Description'), inp(form.desc, v => setF({ desc: v.slice(0, 120) }), ''))}
@@ -393,11 +408,11 @@ export const EventsPage: React.FC<{
                 return <>{order.map(g => <div key={g} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <Txt as="b" s={13} style={{ color: 'var(--title)' }}>{grpLbl(g)}</Txt>
                     {byG[g].map(c => { const all = kids.filter(k => k.cls === c); const f0 = clsOf(c);
-                        const sub = f0 ? [stageName(stageOf(f0)), yName(stageOf(f0), Number(f0.year) || 0), clsName(c)].filter(Boolean).join(' · ') : clsName(c);
+                        const sub = f0 ? [stageName(stageOf(f0)), yName(stageOf(f0), Number(f0.year) || 0)].filter(Boolean).join(' · ') : '';
                         const ks = all.filter(k => hit(k, c)).slice(0, Math.max(0, budget)); budget -= ks.length;
                         return <div key={c} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                             <Txt className="k-sub" w={800}>{clsName(c)}</Txt>
-                            {ks.map(k => <KidRow key={k.id} e={e} k={k} lang={lang} onPay={pay} canPay={canPay(e)} sub={sub} />)}
+                            {ks.map(k => <KidRow key={k.id} e={e} k={k} lang={lang} onPay={pay} canPay={canPay(e)} sub={sub} cls={f0} fam={clsName(c)} />)}
                             {!all.length && <div className="k-sub">{L(lang, 'مفيش أطفال في الأسرة دي', 'No kids in this family')}</div>}
                         </div>; })}
                 </div>)}
@@ -425,7 +440,7 @@ export const EventsPage: React.FC<{
     const doCancelAsk = async (e: Ev) => {
         const ok = await confirm({
             msg: e.name + L(lang, ' · ', ' · ') + dTxt(e.date, lang) + L(lang, ' · ' + fmtT(e.from, lang) + '\n\nهتتشال من شاشة كل الأساتذة والأسر. المدفوعات اللي اتسجلت هتفضل في السجل، وتقدر ترجّعها.', ' · ' + fmtT(e.from, lang) + '\n\nIt comes off every teacher and family screen. Payments already recorded stay in the log and can be restored.'),
-            danger: true, confirmLabel: L(lang, 'إلغاء الرحلة', 'Cancel trip'), cancelLabel: L(lang, 'رجوع', 'Back'), lang,
+            danger: true, cls: 'ev3-dialog', confirmLabel: L(lang, 'إلغاء الرحلة', 'Cancel trip'), cancelLabel: L(lang, 'رجوع', 'Back'), lang,
         });
         if (!ok) return;
         await doCancelNow(e);
@@ -436,7 +451,7 @@ export const EventsPage: React.FC<{
         if (k === 'form' && !form) { setForm(openNewForm()); setNewPhotos([]); setMsg(''); setDetail(null); }
         setEvTab(k);
     }} style={{ flex: 1, padding: '9px 10px', borderRadius: 11, border: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 800, background: evTab === k ? 'var(--card)' : 'transparent', color: evTab === k ? 'var(--title)' : 'var(--sub)', boxShadow: evTab === k ? '0 1px 4px rgba(0,0,0,.22)' : 'none' }}>{label}</button>;
-    return <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    return <div className="ev3" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {canAdd && <div data-testid="ev-switch" data-skel-ignore style={{ display: 'flex', gap: 6, background: 'var(--chip)', border: '1px solid var(--line)', borderRadius: 14, padding: 4 }}>
             {evTabBtn('list', L(lang, 'الرحلات', 'Trips'))}
             {evTabBtn('form', form && form.id ? L(lang, 'تعديل الرحلة', 'Edit trip') : L(lang, 'إضافة رحلة', 'Add trip'))}
@@ -445,7 +460,7 @@ export const EventsPage: React.FC<{
         {evTab === 'list' && <>
         {msg && !form && <Txt className="nsv" s={12.5} w={700} style={{ color: '#C0392B' }}>{msg}</Txt>}
         {evs === null && <div data-skel-ignore><LoadingState lang={lang} testid="ev-loading" /></div>}
-        {secs.length > 0 && evs !== null && evs.length > 0 && <FilterBlock lang={lang} testid="ev-filter" secs={secs} />}
+        {secs.length > 0 && evs !== null && evs.length > 0 && <FilterBlock lang={lang} testid="ev-filter" secs={secs} search={{ value: q, onChange: setQ, placeholder: L(lang, 'ابحث باسم الرحلة', 'Search by trip name') }} />}
         {evs && !evs.length && <Empty ic={TI.sched} text={<>
             <div>{L(lang, 'مفيش رحلات لسه', 'No trips yet')}</div>
             <div className="k-sub" style={{ marginTop: 6 }}>{canAdd ? L(lang, 'اضغط «إضافة رحلة» وابدأ أول رحلة', 'Tap "Add trip" to start the first one') : L(lang, 'أول ما حد يضيف رحلة هتظهر هنا', 'Trips show up here as soon as one is added')}</div>
@@ -458,7 +473,7 @@ export const EventsPage: React.FC<{
             return <div className="k-card" key={e.id} data-testid="ev-item" style={e.cancelled ? { opacity: .65 } : undefined}>
             <div className="k-h" style={{ alignItems: 'flex-start' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                    <Txt as="b" s={17}>{e.name}</Txt>
+                    <Txt as="b" s={17} className="ev3-name">{e.name}</Txt>
                 </div>
                 <span className="att-chip" data-testid="ev-status" style={{ fontSize: 11, padding: '3px 9px', fontWeight: 800, borderColor: 'transparent', flexShrink: 0, ...(e.cancelled ? { background: 'var(--red-bg)', color: 'var(--red-t)' } : { background: 'var(--green-bg)', color: 'var(--green)' }) }}>{e.cancelled ? L(lang, 'اتلغت', 'Cancelled') : L(lang, 'متاحة', 'Open')}</span>
             </div>
@@ -476,7 +491,7 @@ export const EventsPage: React.FC<{
             {pn > 0 ? <div className="k-sub" data-testid="ev-photos">{L(lang, nd(pn, lang) + ' صور', pn + ' photos')}</div> : null}
             {e.cancelled && e.reason ? <Txt className="k-sub" w={800} style={{ color: 'var(--red-t)' }}>{e.reason}</Txt> : null}
 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button type="button" className="att-mini" data-testid="ev-kids" onClick={() => setDetail(detail === e.id ? null : e.id)}>{detail === e.id ? L(lang, 'اقفل', 'Hide') : L(lang, 'الأطفال والدفع', 'Kids and payments')}</button>
+                <button type="button" className="att-mini ev3-cta" data-testid="ev-kids" onClick={() => setDetail(detail === e.id ? null : e.id)}>{detail === e.id ? L(lang, 'اقفل', 'Hide') : L(lang, 'الأطفال والدفع', 'Kids and payments')}</button>
                 {canEdit(e) && <button type="button" className="att-mini" onClick={() => { setForm({ ...e, pay: {}, off: {}, endDate: endOf(e), photos: e.photos || [] }); setNewPhotos([]); setMsg(''); setEvTab('form'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{L(lang, 'تعديل', 'Edit')}</button>}
             </div>
             {(canCancel(e) || isAdmin) && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
@@ -505,44 +520,52 @@ const PhotoBox: React.FC<{ call: Call; id: string; lang: Lang; w: number; h: num
         }).catch(() => { if (live) setBad(true); });
         return () => { live = false; };
     }, [id]);
-    const box: React.CSSProperties = { width: w, height: h, borderRadius: 10, border: '1.5px solid var(--line)', background: 'var(--chip)', objectFit: 'cover', display: 'block', flexShrink: 0 };
+    const box: React.CSSProperties = { width: w || '100%', height: h || 78, borderRadius: 12, border: '1.5px solid var(--line)', background: 'var(--chip)', objectFit: 'cover', display: 'block', flexShrink: 0 };
     if (bad) return <div style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', fontSize: 11 }}>{L(lang, 'صورة', 'Photo')}</div>;
     if (!src) return <div style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', fontSize: 11 }}>...</div>;
     return <img src={src} alt="" style={{ ...box, cursor: onClick ? 'zoom-in' : 'default' }} onClick={onClick} />;
 };
 const PhotoStrip: React.FC<{ call: Call; ids: string[]; lang: Lang; empty?: string }> = ({ call, ids, lang, empty }) => {
     const [big, setBig] = useState('');
-    return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="ev-photos">
-        <div className="k-sub" style={{ margin: 0 }}>{L(lang, 'صور الرحلة', 'Trip photos')}</div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {ids.map(id => <PhotoBox key={id} call={call} id={id} lang={lang} w={72} h={72} onClick={() => setBig(id)} />)}
-            {!ids.length && empty ? <div className="k-sub" style={{ margin: 0 }}>{empty}</div> : null}
-        </div>
-        {big && <div onClick={() => setBig('')} style={{ position: 'fixed', inset: 0, background: 'rgba(31,58,95,.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 60, cursor: 'zoom-out' }}>
-            <img src={PHOTO_CACHE[big] || ''} alt="" style={{ maxWidth: '100%', maxHeight: '100%', borderRadius: 14, background: 'var(--surface)' }} />
+    // A real gallery at the end of the trip, and the same block with a dashed card when there are no
+    // photos yet, so every trip ends the same way (his 9 Dec ask).
+    return <div className="ev3-gal-wrap" data-testid="ev-photos">
+        <div className="ev3-gal-h">{L(lang, 'صور الرحلة', 'Trip photos')}{ids.length ? <span> · {nd(ids.length, lang)}</span> : null}</div>
+        {ids.length
+            ? <div className="ev3-gal">{ids.map(id => <PhotoBox key={id} call={call} id={id} lang={lang} w={0} h={0} onClick={() => setBig(id)} />)}</div>
+            : <div className="ev3-gal-empty">{empty || L(lang, 'مفيش صور للرحلة دي لسه', 'No photos for this trip yet')}</div>}
+        {big && <div onClick={() => setBig('')} style={{ position: 'fixed', inset: 0, background: 'rgba(16,26,43,.82)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 60, cursor: 'zoom-out' }}>
+            <img src={PHOTO_CACHE[big] || ''} alt="" style={{ maxWidth: '100%', maxHeight: '100%', borderRadius: 16, background: '#1B3253' }} />
         </div>}
     </div>;
 };
 
-const KidRow: React.FC<{ e: Ev; k: any; lang: Lang; canPay?: boolean; sub?: string; onPay: (e: Ev, kid: string, p: { paid?: number; going?: boolean }) => Promise<void> }> = ({ e, k, lang, canPay, sub, onPay }) => {
+const KidRow: React.FC<{ e: Ev; k: any; lang: Lang; canPay?: boolean; sub?: string; cls?: any; fam?: string; onPay: (e: Ev, kid: string, p: { paid?: number; going?: boolean }) => Promise<void> }> = ({ e, k, lang, canPay, sub, cls, fam, onPay }) => {
     const [ed, setEd] = useState(false); const [v, setV] = useState('');
     const off = !!e.off[k.id]; const paid = e.pay[k.id] || 0; const price = e.price || 0; const trip = e.type === 'trip' && price > 0;
     const st = off ? 'off' : !trip ? '' : paid >= price ? 'full' : paid > 0 ? 'part' : 'none';
-    const cs = st === 'full' ? { background: 'rgba(46,125,91,.16)', color: '#2E7D5B' } : st === 'part' ? { background: 'rgba(242,140,40,.2)', color: '#C4660B' } : st === 'none' ? { background: 'rgba(192,57,43,.14)', color: '#C0392B' } : { background: 'var(--chip)', color: 'var(--muted)' };
     const label = st === 'full' ? L(lang, 'مدفوع كامل', 'Paid in full') : st === 'part' ? L(lang, 'جزئي', 'Partial') : st === 'none' ? L(lang, 'لسه ما دفعش', 'Not paid') : st === 'off' ? L(lang, 'مش رايح', 'Not going') : '';
-    return <div style={{ border: '1.5px solid var(--line)', borderRadius: 14, padding: '9px 12px', display: 'flex', flexDirection: 'column', gap: 8, opacity: off ? .7 : 1 }} data-testid="ev-kid">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <div style={{ minWidth: 0 }}><Txt as="b" s={13.5} style={{ color: 'var(--title)' }}>{k.name[lang]}</Txt>{sub ? <div className="k-sub" style={{ margin: 0, fontSize: 11.5 }}>{sub}</div> : null}{trip && !off && <div className="k-sub" style={{ margin: 0 }}>{nd(paid, lang)} {L(lang, 'من', 'of')} {nd(price, lang)}{paid < price ? ' · ' + L(lang, 'باقي ', 'left ') + nd(price - paid, lang) : ''}</div>}</div>
-            {label && <Txt as="span" s={12} w={800} style={{ ...cs, borderRadius: 999, padding: '3px 10px', whiteSpace: 'nowrap' }}>{label}</Txt>}
+    // The shape he picked on 9 Dec: a small card with the avatar and the name/stage on top, a rule,
+    // then the amount and the state pill on their own line, and the actions under them.
+    return <div className="ev3-kid" data-testid="ev-kid" style={off ? { opacity: .8 } : undefined}>
+        <div className="ev3-kid-top">
+            <Avatar name={k.name[lang]} role="kid" stage={String((cls || {}).stage || '')} sex={k.sex || (cls || {}).sex || ''} seed={k.id} chosen={(k as any).avatar} px={34} color={(cls || {}).color} />
+            <div className="ev3-kid-who"><b>{k.name[lang]}</b><div className="ev3-kid-meta">{[sub, ageTxt(k, lang), fam].filter(Boolean).join(' · ')}</div></div>
         </div>
-        {canPay && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {trip && <div className="ev3-kid-pay">
+            {off
+                ? <span className="ev3-amt-off">{L(lang, 'مش داخل الحساب', 'Not counted')}</span>
+                : <span className="ev3-amt">{nd(paid, lang)}<small>{L(lang, ' من ', ' of ')}{nd(price, lang)}{paid < price ? ' · ' + L(lang, 'باقي ', 'left ') + nd(price - paid, lang) : ''}</small></span>}
+            {label ? <span className={'ev3-pill ' + st}>{label}</span> : null}
+        </div>}
+        {canPay && <div className="ev3-kid-acts">
             <button type="button" className="att-mini" onClick={() => onPay(e, k.id, { going: off })}>{off ? L(lang, 'رايح', 'Mark going') : L(lang, 'مش رايح', 'Not going')}</button>
             {trip && !off && <button type="button" className="att-mini" onClick={() => { setEd(!ed); setV(''); }}>{L(lang, 'سجّل دفعة', 'Record payment')}</button>}
-            {trip && !off && paid < price && <button type="button" className="att-mini" onClick={() => onPay(e, k.id, { paid: price })}>{L(lang, 'دفع كامل', 'Paid in full')}</button>}
+            {trip && !off && paid < price && <button type="button" className="att-mini ev3-cta" onClick={() => onPay(e, k.id, { paid: price })}>{L(lang, 'دفع كامل', 'Paid in full')}</button>}
         </div>}
         {ed && <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <input className="k-in" inputMode="numeric" style={{ flex: 1, minWidth: 0, boxSizing: 'border-box' }} value={v} placeholder={L(lang, 'إجمالي المدفوع', 'Total paid so far')} onChange={x => setV(x.target.value.replace(/\D/g, ''))} />
-            <button type="button" className="att-mini" disabled={v === ''} onClick={async () => { await onPay(e, k.id, { paid: Number(v) }); setEd(false); }}>{L(lang, 'حفظ', 'Save')}</button>
+            <button type="button" className="att-mini ev3-cta" disabled={v === ''} onClick={async () => { await onPay(e, k.id, { paid: Number(v) }); setEd(false); }}>{L(lang, 'حفظ', 'Save')}</button>
         </div>}
     </div>;
 };

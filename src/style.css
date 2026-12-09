@@ -852,3 +852,73 @@ body{margin:0;background:#FFF8EC;}
 .att-toast-cancel:active{opacity:1; transform:scale(.97);}
 .att-toast .att-banner-retry{min-height:40px;}
 @media (max-width:380px){ .att-toast{width:min(94vw,380px); flex-wrap:wrap; row-gap:8px;} .att-toast .att-banner-retry{margin-inline-start:auto;} }
+
+/* ===== اتجاه 3 (فخم كحلي) — نطاق شاشة الرحلات فقط =====
+   His pick, 9 Dec 2026. Every rule here is scoped to .ev3 so no other screen changes. */
+.ev3{--ev3-1:#24446E;--ev3-2:#1B3253;--ev3-3:#16273F;--ev3-num:'KufiNum','Noto Kufi Arabic','Segoe UI',Tahoma,sans-serif;}
+.att-dark .ev3{--ev3-1:#2A4C7A;--ev3-2:#1E3557;--ev3-3:#15243A;}
+/* the trip card and the add/edit form: one navy gradient surface, and the inner tokens flip to
+   light-on-navy so every shared piece inside (k-sub, k-item, att-chip, k-in) follows for free */
+.ev3 .k-card{background:linear-gradient(150deg,var(--ev3-1) 0%,var(--ev3-2) 55%,var(--ev3-3) 100%);border:none;border-radius:20px;padding:15px;gap:11px;box-shadow:0 18px 38px rgba(22,39,63,.24);
+  --title:#fff;--muted:rgba(255,255,255,.68);--ink:#fff;--sub:rgba(255,255,255,.68);--line:rgba(255,255,255,.16);
+  --surface:rgba(255,255,255,.10);--chip:rgba(255,255,255,.10);--bg:rgba(255,255,255,.07);--card:rgba(255,255,255,.10);
+  --green:#7FE0B0;--green-bg:rgba(127,224,176,.16);--red:#FFB4AC;--red-t:#FFB4AC;--red-bg:rgba(255,154,144,.14);--warn-bg:rgba(242,140,40,.16);}
+.att-dark .ev3 .k-card{box-shadow:0 18px 40px rgba(0,0,0,.5);}
+.ev3 .k-card .k-h{color:#fff;}
+.ev3 .ev3-name{font-family:var(--ev3-num);font-weight:700;color:#fff;font-size:17.5px;}
+.ev3 .att-stat{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14);border-radius:999px;box-shadow:none;padding:9px 8px;}
+.ev3 .att-stat-v{font-family:var(--ev3-num);font-weight:700;color:#fff;letter-spacing:-.3px;}
+.ev3 .att-stat-l{color:rgba(255,255,255,.60);}
+.ev3 .k-item{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14);}
+.ev3 .k-item b{font-family:var(--ev3-num);color:#fff;}
+.ev3 .k-in{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:#fff;}
+.ev3 .k-in::placeholder{color:rgba(255,255,255,.40);}
+.ev3 .k-lab{color:rgba(255,255,255,.60);}
+.ev3 .k-card .k-sub,.ev3 .k-card .att-sub{color:rgba(255,255,255,.66);}
+.ev3 .att-mini{background:rgba(255,255,255,.10);color:#fff;}
+.ev3 .att-mini-red{background:rgba(255,154,144,.14);color:#FFB4AC;}
+.ev3 .att-mini.ev3-cta{background:var(--orange);color:#231303;box-shadow:0 6px 16px rgba(242,140,40,.30);}
+.ev3 .k-b{background:rgba(255,255,255,.10);color:#fff;}
+.ev3 .k-b.o{background:var(--orange);color:#231303;}
+.ev3 .att-chip{background:rgba(255,255,255,.10);border-color:transparent;color:#fff;}
+.ev3 .att-chip.on{background:var(--orange);border-color:var(--orange);color:#231303;}
+.ev3 .ev3-fam{color:#fff;opacity:.88;font-size:11.5px;font-weight:700;}
+/* the search on the list sits on the page, so it stays a white pill */
+.ev3 .att-search{background:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(31,58,95,.07);}
+.att-dark .ev3 .att-search{background:#283A5E;box-shadow:none;border-color:#41567F;}
+/* inside the card the same search goes glass */
+.ev3 .k-card .att-search{background:rgba(255,255,255,.10);border-color:transparent;box-shadow:none;color:rgba(255,255,255,.60);}
+.ev3 .k-card .att-search input{color:#fff;}
+.ev3 .k-card .att-search input::placeholder{color:rgba(255,255,255,.45);}
+/* the child row: the small card he picked (avatar, name+stage on top, a rule, then the amount
+   and the state pill on their own line) */
+.ev3-kid{background:linear-gradient(150deg,rgba(255,255,255,.14),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px 11px;display:flex;flex-direction:column;gap:8px;box-shadow:0 8px 18px rgba(0,0,0,.16);}
+.ev3-kid-top{display:flex;align-items:center;gap:9px;min-width:0;}
+.ev3-kid-top .att-avatar{border-radius:11px;flex:0 0 auto;}
+.ev3-kid-who{min-width:0;flex:1;}
+.ev3-kid-who b{display:block;font-size:13.5px;color:#fff;font-family:var(--ev3-num);font-weight:700;}
+.ev3-kid-meta{font-size:10px;color:rgba(255,255,255,.60);margin-top:2px;line-height:1.5;}
+.ev3-kid-pay{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid rgba(255,255,255,.14);padding-top:8px;flex-wrap:wrap;}
+.ev3-amt{font-family:var(--ev3-num);font-weight:700;font-size:15px;color:#fff;}
+.ev3-amt small{font-family:'Segoe UI',Tahoma,'Noto Sans Arabic',sans-serif;font-weight:400;font-size:10.5px;color:rgba(255,255,255,.62);margin-inline-start:3px;}
+.ev3-amt-off{font-size:11px;color:rgba(255,255,255,.55);}
+.ev3-pill{font-size:9.5px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap;}
+.ev3-pill.full{background:rgba(127,224,176,.18);color:#7FE0B0;}
+.ev3-pill.part{background:rgba(242,140,40,.20);color:#FFC58A;}
+.ev3-pill.none{background:rgba(255,154,144,.16);color:#FFB4AC;}
+.ev3-pill.off{background:rgba(255,255,255,.10);color:rgba(255,255,255,.55);}
+.ev3-kid-acts{display:flex;gap:6px;flex-wrap:wrap;}
+/* trip photos: a real gallery at the end of the trip, and a dashed card when there are none */
+.ev3-gal-wrap{display:flex;flex-direction:column;gap:8px;}
+.ev3-gal-h{font-size:11.5px;font-weight:700;color:rgba(255,255,255,.78);font-family:var(--ev3-num);}
+.ev3-gal-h span{font-family:'Segoe UI',Tahoma,sans-serif;font-weight:400;color:rgba(255,255,255,.55);}
+.ev3-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:7px;}
+.ev3-gal img{border-radius:12px;border:1px solid rgba(255,255,255,.14);}
+.ev3-gal-empty{border:1.5px dashed rgba(255,255,255,.22);border-radius:14px;padding:14px;text-align:center;color:rgba(255,255,255,.58);font-size:11.5px;}
+/* the cancel and delete dialogs speak the same language (only when the trips screen asks for it) */
+.att-confirm-card.ev3-dialog{background:linear-gradient(150deg,var(--ev3-1,#24446E) 0%,var(--ev3-2,#1B3253) 55%,var(--ev3-3,#16273F) 100%);}
+.att-confirm-card.ev3-dialog .att-confirm-t{color:#fff;font-family:var(--ev3-num);}
+.att-confirm-card.ev3-dialog .att-confirm-m{color:rgba(255,255,255,.72);}
+.att-confirm-card.ev3-dialog .att-confirm-ic{background:rgba(255,154,144,.16);color:#FFB4AC;}
+.att-confirm-card.ev3-dialog .att-confirm-yes{background:var(--orange);color:#231303;}
+.att-confirm-card.ev3-dialog .att-confirm-no{background:rgba(255,255,255,.12);color:#fff;}

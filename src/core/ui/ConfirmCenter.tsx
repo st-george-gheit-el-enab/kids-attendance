@@ -7,9 +7,10 @@ import type { Lang } from '../../features/auth/domain/session';
  * the card sits in the middle and names what will go, the confirm button is red, the cancel is navy,
  * and tapping outside the card cancels. Nothing is deleted until the red button is tapped.
  */
-export function ConfirmCenter({ lang, msg, confirmLabel, onConfirm, onCancel, busy }: {
+export function ConfirmCenter({ lang, msg, confirmLabel, onConfirm, onCancel, busy, cls }: {
     lang: Lang;
     msg: string;
+    cls?: string;
     confirmLabel?: string;
     onConfirm: () => void;
     onCancel: () => void;
@@ -24,7 +25,7 @@ export function ConfirmCenter({ lang, msg, confirmLabel, onConfirm, onCancel, bu
     return <dialog ref={ref} className="att-dialog att-dialog-center" data-testid="confirm-center"
         onClose={e => { if (e.target === e.currentTarget) onCancel(); }}
         onClick={e => { if (e.target === ref.current) onCancel(); }}>
-        <div className="att-confirm-card" onClick={e => e.stopPropagation()}>
+        <div className={"att-confirm-card" + (cls ? " " + cls : "")} onClick={e => e.stopPropagation()}>
             <div className="att-confirm-ic" aria-hidden="true">{I.trash}</div>
             <div className="att-confirm-t">{ar ? 'هل أنت متأكد؟' : 'Are you sure?'}</div>
             <div className="att-confirm-m">{msg}</div>
