@@ -50,6 +50,7 @@ export function ConfirmPromptHost({ lang }: { lang: Lang }) {
         msg={r.msg}
         cls={r.cls}
         confirmLabel={r.confirmLabel}
+        cancelLabel={r.cancelLabel}
         onConfirm={() => done(true)}
         onCancel={() => done(false)}
     />;

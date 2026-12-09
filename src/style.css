@@ -922,3 +922,9 @@ body{margin:0;background:#FFF8EC;}
 .att-confirm-card.ev3-dialog .att-confirm-ic{background:rgba(255,154,144,.16);color:#FFB4AC;}
 .att-confirm-card.ev3-dialog .att-confirm-yes{background:var(--orange);color:#231303;}
 .att-confirm-card.ev3-dialog .att-confirm-no{background:rgba(255,255,255,.12);color:#fff;}
+/* wide screens: the trips card keeps a readable width instead of stretching the stat pills */
+@media (min-width:900px){
+  .ev3 .k-card{max-width:900px;margin-inline:auto;width:100%;}
+  .ev3 .k-card .att-stats3 .att-stat{flex:0 1 220px;}
+  .ev3 .k-card .ev3-gal{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));}
+}

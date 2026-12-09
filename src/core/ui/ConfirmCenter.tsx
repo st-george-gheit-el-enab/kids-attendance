@@ -7,10 +7,11 @@ import type { Lang } from '../../features/auth/domain/session';
  * the card sits in the middle and names what will go, the confirm button is red, the cancel is navy,
  * and tapping outside the card cancels. Nothing is deleted until the red button is tapped.
  */
-export function ConfirmCenter({ lang, msg, confirmLabel, onConfirm, onCancel, busy, cls }: {
+export function ConfirmCenter({ lang, msg, confirmLabel, cancelLabel, onConfirm, onCancel, busy, cls }: {
     lang: Lang;
     msg: string;
     cls?: string;
+    cancelLabel?: string;
     confirmLabel?: string;
     onConfirm: () => void;
     onCancel: () => void;
@@ -33,7 +34,7 @@ export function ConfirmCenter({ lang, msg, confirmLabel, onConfirm, onCancel, bu
                 <button type="button" data-testid="confirm-center-yes" className="att-btn att-confirm-yes" disabled={busy} onClick={onConfirm}>
                     {busy ? <span className="att-spinner" /> : I.trash}{busy ? (ar ? 'بيتمسح...' : 'Deleting...') : (confirmLabel || (ar ? 'احذف نهائيًا' : 'Delete forever'))}
                 </button>
-                <button ref={noRef} type="button" data-testid="confirm-center-no" className="att-btn att-btn-navy att-confirm-no" disabled={busy} onClick={onCancel}>{ar ? 'إلغاء' : 'Cancel'}</button>
+                <button ref={noRef} type="button" data-testid="confirm-center-no" className="att-btn att-btn-navy att-confirm-no" disabled={busy} onClick={onCancel}>{cancelLabel || (ar ? 'إلغاء' : 'Cancel')}</button>
             </div>
         </div>
     </dialog>;
