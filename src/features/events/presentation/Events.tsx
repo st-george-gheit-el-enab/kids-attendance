@@ -27,6 +27,7 @@ export type Ev = {
     id: string; name: string; desc: string; type: string; date: string; endDate?: string; from: string; to: string;
     stages: string[]; cls: string[]; times: Record<string, { from: string; to: string }>;
     price: number; pay: Record<string, number>; off: Record<string, number>;
+    ch?: Record<string, { a: number; why: string; by?: string; at?: string }>;
     cancelled?: boolean; reason?: string; photos?: string[]; by?: string; rev?: number;
 };
 type Photo = { id?: string; name: string; mime: string; data: string };
@@ -86,7 +87,7 @@ const errTxt = (e: string, lang: Lang) => e === 'conflict' ? L(lang, 'الرحل
     : e === 'changed' ? L(lang, 'حد تاني حفظ حاجة أحدث. بنحمّل الشاشة من جديد.', 'Someone else saved something newer. Reloading the screen.')
     : L(lang, 'مااتحفظش. جرّب تاني.', 'Not saved. Try again.');
 
-const emptyForm = (today: string): Ev => ({ id: '', name: '', desc: '', type: 'trip', date: today, endDate: today, from: '08:00', to: '17:00', stages: [], cls: [], times: {}, price: 0, pay: {}, off: {}, photos: [] });
+const emptyForm = (today: string): Ev => ({ id: '', name: '', desc: '', type: 'trip', date: today, endDate: today, from: '08:00', to: '17:00', stages: [], cls: [], times: {}, price: 0, pay: {}, off: {}, ch: {}, photos: [] });
 
 export const EventsPage: React.FC<{
     lang: Lang; call: Call; role: string; mine: string[]; classes: Cls[]; kids: any[]; fam: Record<string, SItem[]>;
@@ -273,7 +274,7 @@ export const EventsPage: React.FC<{
         } catch { Snack.showError(L(lang, 'مفيش اتصال', 'No connection'), { onRetry: () => doRemove(id), noIcon: true }); }
         setDelId(null);
     };
-    const pay = async (e: Ev, kid: string, p: { paid?: number; going?: boolean }) => {
+    const pay = async (e: Ev, kid: string, p: { paid?: number; going?: boolean; church?: { a: number; why: string } }) => {
         // What the screen believes is stored right now. The server refuses the write when the stored
         // amount differs, so a retry after a lost reply cannot overwrite a newer payment.
         const exp = p.paid !== undefined ? Number(((((evs || []).find(x => x.id === e.id) || e).pay || {}) as Record<string, number>)[kid] || 0) : undefined;
@@ -287,6 +288,7 @@ export const EventsPage: React.FC<{
             ...x,
             pay: p.paid !== undefined ? (() => { const o = { ...x.pay }; if (r.pay) o[kid] = r.pay; else delete o[kid]; return o; })() : x.pay,
             off: p.going !== undefined ? (() => { const o = { ...x.off }; if (r.going) delete o[kid]; else o[kid] = 1; return o; })() : x.off,
+            ch: p.church !== undefined ? (() => { const o = { ...(x.ch || {}) }; if (r.ch) o[kid] = r.ch; else delete o[kid]; return o; })() : x.ch,
         })); else setMsg(errTxt(r && r.error, lang));
     };
     const delPhoto = async (e: Ev, id: string) => { const r = await call('evPhotoDel', { id: e.id, photo: id }); if (r && r.ok) setEvs(list => (list || []).map(x => x.id === e.id ? { ...x, photos: r.photos } : x)); };
@@ -295,6 +297,8 @@ export const EventsPage: React.FC<{
     const canEdit = (e: Ev) => !e.cancelled && (isAdmin ? true : isLeader || isTeacher ? e.cls.every(inMine) : false);
     const canCancel = (e: Ev) => !e.cancelled && (isAdmin || isPriest || (e.cls.length > 0 && e.cls.every(inMine)));
     const canPay = (e: Ev) => !e.cancelled && (isAdmin || isLeader || isTeacher) && e.cls.some(inMine);
+    // Church covers the rest: أب كاهن and أدمن always; أستاذ and أمين خدمة only when the permission is on.
+    const canChurch = (e: Ev) => !e.cancelled && e.cls.some(inMine) && (isAdmin || isPriest || !!(perms && perms.churchPay));
 
     const evSorted = (evs || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
     const withFilter = !isTeacher; // the teacher sees his own families only, so he gets no filter (his 8 Dec answer)
@@ -416,7 +420,7 @@ export const EventsPage: React.FC<{
             && (payF === 'all' || paySt(k) === payF);
         const hits = fams.reduce((n, c) => n + kids.filter(k => k.cls === c && hit(k, c)).length, 0);
         let going = 0, got = 0, rest = 0, total = 0;
-        fams.forEach(c => kids.filter(k => k.cls === c).forEach(k => { total++; if (e.off[k.id]) return; going++; got += Math.min(e.pay[k.id] || 0, e.price || 0); rest += Math.max(0, (e.price || 0) - (e.pay[k.id] || 0)); }));
+        fams.forEach(c => kids.filter(k => k.cls === c).forEach(k => { total++; if (e.off[k.id]) return; going++; const cov = (((e.ch || {})[k.id] || {}).a) || 0; got += Math.min((e.pay[k.id] || 0) + cov, e.price || 0); rest += Math.max(0, (e.price || 0) - (e.pay[k.id] || 0) - cov); }));
         return <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="ev-detail">
             {e.type === 'trip' && e.price > 0 && <div style={{ display: 'flex', gap: 8 }}>
                 <div className="k-item" style={{ flex: 1, flexDirection: 'column', gap: 2 }}><span className="k-sub">{L(lang, 'اتحصّل', 'Collected')}</span><Txt as="b" s={18}>{money(got, lang)}</Txt></div>
@@ -445,7 +449,7 @@ export const EventsPage: React.FC<{
                         const ks = all.filter(k => hit(k, c)).slice(0, Math.max(0, budget)); budget -= ks.length;
                         return <div key={c} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                             <Txt className="k-sub" w={800}>{clsName(c)}</Txt>
-                            {ks.map(k => <KidRow key={k.id} e={e} k={k} lang={lang} onPay={pay} canPay={canPay(e)} sub={sub} cls={f0} fam={clsName(c)} />)}
+                            {ks.map(k => <KidRow key={k.id} e={e} k={k} lang={lang} onPay={pay} canPay={canPay(e)} canChurch={canChurch(e)} sub={sub} cls={f0} fam={clsName(c)} />)}
                             {!all.length && <div className="k-sub">{L(lang, 'مفيش أطفال في الأسرة دي', 'No kids in this family')}</div>}
                         </div>; })}
                 </div>)}
@@ -625,10 +629,15 @@ const PhotoStrip: React.FC<{ call: Call; ids: string[]; lang: Lang; empty?: stri
     </div>;
 };
 
-const KidRow: React.FC<{ e: Ev; k: any; lang: Lang; canPay?: boolean; sub?: string; cls?: any; fam?: string; onPay: (e: Ev, kid: string, p: { paid?: number; going?: boolean }) => Promise<void> }> = ({ e, k, lang, canPay, sub, cls, fam, onPay }) => {
+const KidRow: React.FC<{ e: Ev; k: any; lang: Lang; canPay?: boolean; canChurch?: boolean; sub?: string; cls?: any; fam?: string; onPay: (e: Ev, kid: string, p: { paid?: number; going?: boolean; church?: { a: number; why: string } }) => Promise<void> }> = ({ e, k, lang, canPay, canChurch, sub, cls, fam, onPay }) => {
     const [ed, setEd] = useState(false); const [v, setV] = useState('');
+    const [chEd, setChEd] = useState(false); const [chV, setChV] = useState(''); const [chWhy, setChWhy] = useState('');
     const off = !!e.off[k.id]; const paid = e.pay[k.id] || 0; const price = e.price || 0; const trip = e.type === 'trip' && price > 0;
-    const st = off ? 'off' : !trip ? '' : paid >= price ? 'full' : paid > 0 ? 'part' : 'none';
+    // What the church covered for this child, and the reason — admins only (his 9 Dec ask).
+    const chRec = (e.ch || {})[k.id]; const covered = chRec ? (chRec.a || 0) : 0;
+    const coveredTotal = Math.min(paid + covered, price);
+    const rest = Math.max(0, price - paid - covered);
+    const st = off ? 'off' : !trip ? '' : coveredTotal >= price ? 'full' : coveredTotal > 0 ? 'part' : 'none';
     const label = st === 'full' ? L(lang, 'مدفوع كامل', 'Paid in full') : st === 'part' ? L(lang, 'جزئي', 'Partial') : st === 'none' ? L(lang, 'لسه ما دفعش', 'Not paid') : st === 'off' ? L(lang, 'مش رايح', 'Not going') : '';
     // The shape he picked on 9 Dec: a small card with the avatar and the name/stage on top, a rule,
     // then the amount and the state pill on their own line, and the actions under them.
@@ -640,13 +649,15 @@ const KidRow: React.FC<{ e: Ev; k: any; lang: Lang; canPay?: boolean; sub?: stri
         {trip && <div className="ev3-kid-pay">
             {off
                 ? <span className="ev3-amt-off">{L(lang, 'مش داخل الحساب', 'Not counted')}</span>
-                : <span className="ev3-amt">{nd(paid, lang)}<small>{L(lang, ' من ', ' of ')}{nd(price, lang)}{paid < price ? ' · ' + L(lang, 'باقي ', 'left ') + nd(price - paid, lang) : ''}</small></span>}
+                : <span className="ev3-amt">{nd(paid + covered, lang)}<small>{L(lang, ' من ', ' of ')}{nd(price, lang)}{rest > 0 ? ' · ' + L(lang, 'باقي ', 'left ') + nd(rest, lang) : ''}</small></span>}
             {label ? <span className={'ev3-pill ' + st}>{label}</span> : null}
         </div>}
         {canPay && <div className="ev3-kid-acts">
             <button type="button" className="att-mini" onClick={() => onPay(e, k.id, { going: off })}>{off ? L(lang, 'رايح', 'Mark going') : L(lang, 'مش رايح', 'Not going')}</button>
             {trip && !off && <button type="button" className="att-mini" onClick={() => { setEd(!ed); setV(''); }}>{L(lang, 'سجّل دفعة', 'Record payment')}</button>}
-            {trip && !off && paid < price && <button type="button" className="att-mini ev3-cta" onClick={() => onPay(e, k.id, { paid: price })}>{L(lang, 'دفع كامل', 'Paid in full')}</button>}
+            {trip && !off && rest > 0 && <button type="button" className="att-mini ev3-cta" onClick={() => onPay(e, k.id, { paid: price })}>{L(lang, 'دفع كامل', 'Paid in full')}</button>}
+            {trip && !off && canChurch && rest > 0 && <button type="button" className="att-mini" data-testid="ev-church-btn" onClick={() => { setChEd(!chEd); setChV(String(rest)); setChWhy(''); }}>{L(lang, 'الكنيسة تغطي الباقي', 'Church covers the rest')}</button>}
+            {trip && !off && canChurch && covered > 0 && <button type="button" className="att-mini" onClick={() => { setChEd(!chEd); setChV('0'); setChWhy(''); }}>{L(lang, 'تعديل تغطية الكنيسة', 'Change the church cover')}</button>}
         </div>}
         {ed && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -654,6 +665,22 @@ const KidRow: React.FC<{ e: Ev; k: any; lang: Lang; canPay?: boolean; sub?: stri
                 <button type="button" className="att-mini ev3-cta" disabled={v === ''} onClick={async () => { await onPay(e, k.id, { paid: Number(v) }); setEd(false); }}>{L(lang, 'حفظ', 'Save')}</button>
             </div>
             <div className="k-sub" data-testid="ev-pay-max">{L(lang, 'أقصى مبلغ تقدر تسجله: ', 'Most you can record: ')}{money(price, lang)}</div>
+        </div>}
+        {covered > 0 && <div className="ev3-church" data-testid="ev-church-note">
+            <b>{L(lang, 'الكنيسة غطّت ', 'Church covered ')}{money(covered, lang)}</b>
+            {chRec && chRec.why ? <span> · {chRec.why}</span> : null}
+            {chRec && chRec.by ? <span className="ev3-church-by"> · {chRec.by}{chRec.at ? ' · ' + chRec.at : ''}</span> : null}
+        </div>}
+        {chEd && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }} data-testid="ev-church-form">
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <input className="k-in" inputMode="numeric" style={{ flex: 1, minWidth: 0, boxSizing: 'border-box' }} value={chV} placeholder={L(lang, 'المبلغ اللي الكنيسة تغطيه', 'Amount the church covers')} onChange={x => { const d = x.target.value.replace(/\D/g, ''); setChV(d === '' ? '' : String(Math.min(Number(d), price - paid))); }} />
+            </div>
+            <input className="k-in" value={chWhy} placeholder={L(lang, 'السبب (يبان للأدمن بس)', 'Reason (admins only)')} onChange={x => setChWhy(x.target.value.slice(0, 120))} />
+            <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="att-mini ev3-cta" disabled={chV === ''} onClick={async () => { await onPay(e, k.id, { church: { a: Number(chV), why: chWhy.trim() } }); setChEd(false); }}>{L(lang, 'حفظ التغطية', 'Save cover')}</button>
+                <button type="button" className="att-mini" onClick={() => setChEd(false)}>{L(lang, 'رجوع', 'Back')}</button>
+            </div>
+            <div className="k-sub">{L(lang, 'أقصى مبلغ تقدر تغطيه: ', 'Most the church can cover: ')}{money(Math.max(0, price - paid), lang)}</div>
         </div>}
     </div>;
 };

@@ -9,7 +9,7 @@ export type PKey =
     | 'export' | 'reports' | 'follow' | 'dcheck' | 'msgs'
     | 'team' | 'users' | 'compaccess' | 'grant' | 'admins'
     | 'comps' | 'famtimes' | 'events' | 'famevents' | 'ownkid'
-    | 'kidscls' | 'svcs' | 'bcast' | 'names';
+    | 'kidscls' | 'svcs' | 'bcast' | 'names' | 'churchpay';
 export type Row = { key: PKey; ar: string; en: string; s: Record<Role4, PState> };
 const R = (admin: PState, leader: PState, teacher: PState, parent: PState, priest: PState = 'never'): Record<Role4, PState> => ({ admin, leader, teacher, parent, priest });
 
@@ -45,6 +45,7 @@ export const GROUPS: { ar: string; en: string; rows: Row[] }[] = [
         { key: 'comps', ar: 'المسابقات', en: 'Contests', s: R('lock', 'lock', 'lock', 'never') },
         { key: 'famtimes', ar: 'تغيير مواعيد الأسر وإلغاء الخدمة', en: 'Change family times and cancel services', s: R('lock', 'lock', 'never', 'never') },
         { key: 'events', ar: 'إضافة وإلغاء الرحلات', en: 'Add and cancel trips', s: R('lock', 'lock', 'lock', 'never', 'opt') },
+        { key: 'churchpay', ar: 'تغطية الكنيسة لباقي دفع الرحلة', en: 'Church covers the rest of a trip payment', s: R('lock', 'opt', 'opt', 'never', 'lock') },
         { key: 'famevents', ar: 'عرض فعاليات أسرته (قراءة فقط)', en: 'See his families events (read only)', s: R('lock', 'lock', 'lock', 'never', 'lock') },
         { key: 'ownkid', ar: 'مشاهدة بيانات ابنه وملفاته', en: 'See own child and files', s: R('never', 'never', 'never', 'lock') },
     ] },
@@ -66,7 +67,7 @@ export const STORE: Partial<Record<PKey, string>> = {
     viewAtt: 'viewAtt', recAtt: 'recAtt', guardian: 'guardian', notes: 'notes', coins: 'coins',
     kids: 'kids', siblings: 'siblings', fams: 'nurseryFam', assign: 'assign',
     export: 'export', reports: 'reports', follow: 'follow', dcheck: 'dcheck', msgs: 'msgs',
-    users: 'users', compaccess: 'comp', prep: 'prep', othersLessons: 'othersLessons', events: 'events',
+    users: 'users', compaccess: 'comp', prep: 'prep', othersLessons: 'othersLessons', events: 'events', churchpay: 'churchPay',
 };
 
 export const role4Of = (u: { role?: string; leader?: boolean; priest?: boolean } | null | undefined): Role4 => {
