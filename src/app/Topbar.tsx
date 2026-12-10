@@ -126,7 +126,7 @@ export function Topbar(s: TopbarProps) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'sticky', top: -18, zIndex: 3, background: 'var(--bg)', padding: '14px 0 8px', margin: '-14px 0 -8px' }}>
                     <button type="button" data-testid="notif-close" aria-label={lang === 'ar' ? 'إغلاق' : 'Close'} onClick={() => setNotifOpen(false)} style={{ flex: '0 0 auto', width: 44, height: 44, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 24, lineHeight: 1, fontFamily: 'inherit' }}>×</button>
                     <Txt className="att-title"  s={18} style={{ flex: 1 }}>{t('notifTitle', lang)}</Txt>
-                    {(shownUnread > 0 || updNote || notifs.items.some(n => !n.read)) && <button type="button" data-testid="notif-mark-all" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => { if (Date.now() - notifOpenedAt.current < 600) return; readUpd(); markNotifs('all'); }}>{t('notifMarkAll', lang)}</button>}
+                    {(shownUnread > 0 || updNote || notifs.more || notifs.items.some(n => !n.read)) && <button type="button" data-testid="notif-mark-all" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => { if (Date.now() - notifOpenedAt.current < 600) return; readUpd(); markNotifs('all'); }}>{t('notifMarkAll', lang)}</button>}
                 </div>
                 {PUSH_APP_ID !== '' && pushState !== 'na' && <div className="att-card" data-testid="push-box" style={{ margin: '10px 0' }}>
                     {pushState === 'on' ? <div className="att-sub">{t('pushOn', lang)}</div>
