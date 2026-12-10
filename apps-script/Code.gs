@@ -4705,3 +4705,13 @@ function ensureHymnGroup(cid) {
   try { delete _memo['hymnGroupsList']; } catch (e) {}
   return true;
 }
+
+// Ported from production Version 148 (2026-12-10 pull): parses a notification
+// ref of the form «kind:id» into its parts.
+function notifRefOf(v) {
+  const s = String(v || '').trim();
+  if (!s) return null;
+  const p = s.split(':');
+  if (p.length < 2 || !p[0] || !p[1]) return null;
+  return { kind: String(p[0]), id: String(p[1]) };
+}

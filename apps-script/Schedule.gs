@@ -809,3 +809,13 @@ function authorizeAll() {
   ScriptApp.getProjectTriggers();
   return 'ok';
 }
+
+// Ported from production Version 148 (2026-12-10 pull). Production queues the
+// family-event notification as a job row here; the repo's evNotify_ writes the
+// same row inline, so this stays available for the queued path.
+function notifJobQueue_(e, kind, ids, reason, by) {
+  if (!ids || !ids.length) return 0;
+  const job = { id: String((e && e.id) || ""), kind: String(kind || ""), ids: (ids || []).map(String), reason: String(reason || ""), by: String(by || "") };
+  _QROWS_.push([cairoNow(), "", "evfan", "trip", JSON.stringify(job), "evfan:" + job.id + ":" + job.kind, 0]);
+  return 1;
+}

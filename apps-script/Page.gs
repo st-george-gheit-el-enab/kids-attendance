@@ -197,3 +197,15 @@ function usersListFor_(sess) {
     avatar: avatarCell_(r, avCol),
   }));
 }
+
+// Ported from production Version 148 (2026-12-10 pull): reads the avatar pool
+// name out of a cell written as «pool:rest». avatarOf_ stays the repo's own
+// resolver; this one only extracts the pool key.
+function avatarPoolCell_(r, col) {
+  if (!col || col < 1) return null;
+  const v = String(r[col - 1] === undefined || r[col - 1] === null ? '' : r[col - 1]).trim();
+  const i = v.indexOf(':');
+  if (i < 1) return null;
+  const pool = v.slice(0, i);
+  return /^[a-z][a-z-]{1,24}$/.test(pool) ? pool : null;
+}
