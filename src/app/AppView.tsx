@@ -416,7 +416,9 @@ export function AppView(s: AppViewProps) {
                     {bulkRun && <div className="att-sub" style={{ textAlign: 'center' }}>{ar ? `جاري الحذف ${num(bulkProg.done, lang)} من ${num(bulkProg.total, lang)}...` : `Deleting ${bulkProg.done} of ${bulkProg.total}...`}</div>}
                     {bulkProg.failed && <div className="att-sub" style={{ textAlign: 'center', color: 'var(--red)' }}>{ar ? `وقف بعد ${num(bulkProg.done, lang)} بسبب خطأ. الباقي ما اتحذفش.` : `Stopped after ${bulkProg.done} because of an error. The rest was not deleted.`}</div>}
                     <div style={{ display: 'flex', gap: 8 }}>
-                        <button type="button" className="att-btn" style={{ background: 'var(--red)', color: '#fff', opacity: okTxt ? 1 : .45 }} disabled={bulkRun || !okTxt} onClick={runBdel}>{I.trash}{ar ? 'احذف نهائيًا' : 'Delete permanently'}</button>
+                        {/* Same busy state as every other confirm (ConfirmCenter): the button itself says it is deleting and
+                            spins, so a 6-second delete never looks like a dead button. */}
+                        <button type="button" className="att-btn" style={{ background: 'var(--red)', color: '#fff', opacity: okTxt ? 1 : .45 }} disabled={bulkRun || !okTxt} onClick={runBdel}>{bulkRun ? <><span className="att-spinner" />{ar ? 'بيتمسح…' : 'Deleting…'}</> : <>{I.trash}{ar ? 'احذف نهائيًا' : 'Delete permanently'}</>}</button>
                         <button type="button" className="att-btn att-btn-navy" disabled={bulkRun} onClick={() => setBdel(null)}>{t('cancel', lang)}</button>
                     </div>
                 </Sheet>;
