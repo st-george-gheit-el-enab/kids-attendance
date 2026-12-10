@@ -44,7 +44,7 @@ export function StatusToast({ msg, kind = 'ok', lang = 'ar', onRetry, onClose, t
             {noIcon ? null : <span className="att-toast-ic" aria-hidden="true">{err ? I.warn : I.check}</span>}
             <div className="att-toast-tx">{text}</div>
             {err ? <button type="button" className="att-banner-retry" data-testid="toast-retry" onClick={retry}>{lang === 'ar' ? 'حاول تاني' : 'Retry'}</button> : null}
-            {err ? <button type="button" className="att-toast-cancel" data-testid="toast-cancel" onClick={close}>{lang === 'ar' ? 'إلغاء' : 'Cancel'}</button> : null}
+            {err ? <button type="button" className="att-toast-cancel" data-testid="toast-cancel" onClick={close}>{lang === 'ar' ? 'رجوع' : 'Back'}</button> : null}
         </div>
     </div>;
 }
