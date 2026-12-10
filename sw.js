@@ -2,7 +2,7 @@
 // Shell files are cached so the app opens offline; everything is network-first
 // when online so updates arrive without a version dance. Cross-origin calls
 // (the Apps Script API) are never intercepted; the app itself queues offline.
-const CACHE = 'att-shell-v449';
+const CACHE = 'att-shell-v452';
 const ASSETS = [
   './',
   'index.html',
@@ -54,7 +54,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // API and fonts go straight to network
-  // Versioned bundle files (bundle.js?v=rNN) never change under the same URL:
+  // Versioned bundle files (bundle.js?v=r452NN) never change under the same URL:
   // serve them from the cache instantly, fetch only the first time.
   if (/^\?v=/.test(url.search) && /\.(js|css)$/.test(url.pathname)) {
     e.respondWith(
