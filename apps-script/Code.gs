@@ -3279,7 +3279,6 @@ function handleCore(b) {
   }
 
   if (a === 'famTeacherSet') {
-    const __t0 = Date.now(); const __T = []; const __m = (l) => { __T.push(l + ':' + (Date.now() - __t0)); };
     // A family can have SEVERAL ostaz per meeting type (school/hymns), each
     // with his own powers the admin or an أمين خدمة defines: 'all' or a
     // selected subset. Rows are keyed by (family, type, ostaz): setting an
@@ -3295,9 +3294,7 @@ function handleCore(b) {
     // family outside it, not even by the admin.
     // One users read for the whole request: this action used to read the users tab
     // three times (twice here, once in findUserRow) and each read costs ~1.5s.
-    __m('entry');
     const usersSnap = table(TAB.users);
-    __m('usersRead');
     const tuOne = teacher ? usersSnap.data.filter(r => String(r[0]) === teacher)[0] : null;
     if (teacher && b.remove !== true) {
       if (tuOne) { const ge = assignError(tuOne[15], cls); if (ge) return { ok: false, error: ge === 'person_sex_required' ? 'staff_sex_required' : ge }; }
@@ -3307,9 +3304,7 @@ function handleCore(b) {
       if (tu0 && String(tu0[11] || '') === 'نعم' && String(tu0[12] || '') && String(tu0[13] || '') && !(clsStage(cls) === String(tu0[12]) && clsSex(cls) === String(tu0[13]))) return { ok: false, error: 'leader_scope' };
     }
     const sh = ensureTab('تكليف الأسر', ['الأسرة', 'النوع', 'الاستاذ', 'الصلاحيات']);
-    __m('ensureTab');
     const t = table('تكليف الأسر');
-    __m('assignRead');
     const matchRow = (i) => String(t.data[i][0]) === cls && String(t.data[i][1] || 'school') === kind;
     if (teacher && b.remove === true) {
       { const tu = findUserRow(teacher); if (tu) { const su = sessOf({ v: tu.v }); if (su.role === 'servant' && !su.leader) { const set = teacherFamSet_(su); delete set[cls]; const still = famTeachersList().some(x => x.teacher === teacher && x.cls !== cls) || (su.cls && su.cls !== cls); if (!still) return { ok: false, error: 'last_family' }; } } }
@@ -3344,10 +3339,8 @@ function handleCore(b) {
     for (let i = 0; i < t.data.length; i++) {
       if (matchRow(i) && String(t.data[i][2]) === teacher) {
         sh.getRange(i + 2, 4).setValue(perms);
-        __m('write');
         auditLog(sess.username, 'تكليف أسرة', cls + ' ' + kind + ' → ' + teacher + ' (' + permAr + ')');
-        __m('audit');
-        return { ok: true, _t: __T };
+        return { ok: true };
       }
     }
     sh.appendRow([cls, kind, teacher, perms]);
