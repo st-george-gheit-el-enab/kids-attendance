@@ -41,7 +41,10 @@ export interface ConfirmOpts {
 
 type Req = ConfirmOpts & { resolve: (v: boolean) => void };
 
-let setter: ((r: Req | null) => void) | null = null;
+// Every mounted host registers itself here. A remount mounts the new host before cleaning up the old one,
+// so a single module-level setter could end up pointing at the dead instance and every confirm vanished.
+const hosts: ((r: Req | null) => void)[] = [];
+const setter = { get current(): ((r: Req | null) => void) | null { return hosts.length ? hosts[hosts.length - 1] : null; } };
 // Captured before any module shadows it, so the plain browser ask still works if the host is not mounted.
 const nativeConfirm: ((m: string) => boolean) | null = typeof window !== 'undefined' && typeof window.confirm === 'function' ? window.confirm.bind(window) : null;
 
@@ -52,7 +55,7 @@ const pending: Req[] = [];
 export function confirm(opts: ConfirmOpts): Promise<boolean> {
     return new Promise<boolean>(resolve => {
         const req: Req = { ...opts, resolve };
-        if (setter) { setter(req); return; }
+        const h = setter.current; if (h) { h(req); return; }
         pending.push(req);
         // If no host ever appears (a screen rendered outside the app shell), still answer the caller.
         setTimeout(() => {
@@ -89,12 +92,9 @@ export function ConfirmPromptHost({ lang }: { lang: Lang }) {
     const [r, setR] = React.useState<Req | null>(null);
     const [run, setRun] = React.useState(false);
     React.useEffect(() => {
-        setter = setR;
+        hosts.push(setR);
         if (pending.length) { const p = pending.shift()!; setR(p); }
-        // Only clear it if this instance is still the registered one: when the shell remounts the host,
-        // React mounts the new one before cleaning up the old, and the old cleanup used to leave the app
-        // with no host at all (every confirm then looked like a dead button).
-        return () => { if (setter === setR) setter = null; };
+        return () => { const i = hosts.indexOf(setR); if (i !== -1) hosts.splice(i, 1); };
     }, []);
     if (!r) return <span data-confirm-host="idle" style={{ display: 'none' }} />;
     const lg = r.lang || lang;
