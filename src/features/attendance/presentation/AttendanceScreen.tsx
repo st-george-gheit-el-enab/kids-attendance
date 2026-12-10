@@ -129,7 +129,7 @@ export function AttendanceScreen(s: AttendanceScreenProps) {
         </div>}
         </div>}
         {session && role !== 'admin' && visibleClasses.length === 0 && <Txt className="att-card"  s={13} style={{ textAlign: 'center', color: 'var(--muted)' }}>{t('noClassesForYou', lang)}</Txt>}
-        {<div className="att-search">{I.search}<input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('searchPh', lang)} /></div>}
+        {currentCls !== '' && <div className="att-search">{I.search}<input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('searchPh', lang)} /></div>}
         <Txt s={14} style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--muted)', padding: '0 4px', flexWrap: 'wrap' }}>
             <Txt as="span"  w={700}>{t('histLegend', lang)}:</Txt>
             <span style={{ width: 16, height: 16, borderRadius: 5, background: 'var(--green)', display: 'inline-block' }} />
