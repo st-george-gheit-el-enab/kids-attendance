@@ -238,7 +238,9 @@ export function AppView(s: AppViewProps) {
                     <NavLink to="/comp" className="att-tab">{T.tabs.comp[lang]}</NavLink>
                     <NavLink to="/daylog" className="att-tab">{T.tabs.daylog[lang]}</NavLink>
                     <NavLink to="/stats" className="att-tab">{T.tabs.stats[lang]}</NavLink>
-                    {<NavLink to="/admin" className="att-tab">{T.tabs.admin[lang]}</NavLink>}
+                    {/* Tapping «الإعدادات» must always land on the dashboard, even from inside a
+                        settings screen: the route alone left the last sub-screen open (10 Dec). */}
+                    {<NavLink to="/admin" className="att-tab" onClick={() => setAdminView('home')}>{T.tabs.admin[lang]}</NavLink>}
                 </nav>
                 <Routes>
                     <Route path="/" element={attendance} />
