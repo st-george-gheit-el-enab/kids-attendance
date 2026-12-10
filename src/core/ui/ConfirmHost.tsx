@@ -3,5 +3,5 @@
  * Every screen that imports askConfirm / ROUNDS_SERVER from here keeps working unchanged, and the
  * shell mounts only ConfirmPromptHost, so there is exactly one dialog in the app.
  */
-export { askConfirm, ROUNDS_SERVER, ConfirmPromptHost } from './Confirm';
+export { askConfirm, confirm, ROUNDS_SERVER, ConfirmPromptHost } from './Confirm';
 export type { AskKind, ConfirmOpts } from './Confirm';

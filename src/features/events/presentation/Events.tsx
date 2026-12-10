@@ -287,6 +287,9 @@ export const EventsPage: React.FC<{
             if (r && r.error === 'changed') load(true);
             return;
         }
+        // His rule: every save shows a success message, and the tiles must match the server at once.
+        if (r && r.ok) Snack.showSuccess(L(lang, 'اتسجلت الدفعة', 'Payment saved'), { noIcon: true });
+        if (r && r.ok) load(true);
         if (r && r.ok) setEvs(list => (list || []).map(x => x.id !== e.id ? x : {
             ...x,
             pay: p.paid !== undefined ? (() => { const o = { ...x.pay }; if (r.pay) o[kid] = r.pay; else delete o[kid]; return o; })() : x.pay,

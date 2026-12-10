@@ -1,6 +1,6 @@
 import { authData } from '../features/auth/data/authData';
 import type { DAlert } from '../features/followup/domain/followup';
-import { askConfirm } from '../core/ui/ConfirmHost';
+import { askConfirm, confirm } from '../core/ui/ConfirmHost';
 import { Txt } from '../core/ui/Txt';
 import { Snack } from '../core/ui/Snack';
 import { OWNER_USERNAME } from '../features/auth/domain/session';
@@ -305,11 +305,8 @@ export function Topbar(s: TopbarProps) {
                 </div>
             </Sheet>}
             {session && <button type="button" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => setLogoutAsk(true)}>{t('logout', lang)}</button>}
-            {session && logoutAsk && <Sheet onClose={() => setLogoutAsk(false)}>
-                <Txt className="att-title"  s={18} style={{ textAlign: 'center' }}>{t('logoutAsk', lang)}</Txt>
-                <button type="button" className="att-btn att-btn-orange" onClick={async () => { const tok = session.token; setLsSession(null); authData.logout({ token: tok }).catch(() => {}); try { ['att.cache.v1', 'att.offcred.v1', 'att.queue.v1', 'att.conflicts.v1'].forEach(k => localStorage.removeItem(k)); } catch {} await pushUnlink(); window.location.reload(); }}>{t('logoutYes', lang)}</button>
-                <button type="button" className="att-btn att-btn-ghost" onClick={() => setLogoutAsk(false)}>{t('logoutNo', lang)}</button>
-            </Sheet>}
+            {/* The one shared confirm (2026-12-10): logout used to draw its own sheet with its own look. */}
+            {session && <button type="button" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => { setLogoutAsk(true); void confirm({ msg: t('logoutAsk', lang), lang, confirmLabel: t('logoutYes', lang), cancelLabel: t('logoutNo', lang), noIcon: true, busyLabel: lang === 'ar' ? 'بيخرج...' : 'Signing out...', fn: async () => { const tok = session.token; setLsSession(null); authData.logout({ token: tok }).catch(() => {}); try { ['att.cache.v1', 'att.offcred.v1', 'att.queue.v1', 'att.conflicts.v1'].forEach(k => localStorage.removeItem(k)); } catch {} await pushUnlink(); window.location.reload(); } }).finally(() => setLogoutAsk(false)); }}>{t('logout', lang)}</button>}
             <ModeButtons dark={dark} setDark={setDark} lang={lang} setLang={setLang} />
         </div>
     </div></>;
