@@ -93,7 +93,7 @@ export function InstallCard({ lang, panel }: { lang: Lang; panel?: boolean }) {
     const showSteps = ios && steps;
     const style: React.CSSProperties = panel
         ? { margin: '10px 0' }
-        : { position: 'relative', width: '100%', margin: '0', touchAction: 'pan-x',
+        : { position: 'relative', width: '100%', boxSizing: 'border-box', margin: '0', touchAction: 'pan-x',
             transform: out ? 'translateY(-130%)' : `translateY(${dy}px)`, opacity: out ? 0 : 1,
             transition: y0.current === null ? 'transform .35s cubic-bezier(.2,.9,.3,1), opacity .35s' : 'none',
             animation: 'att-slide-down .5s cubic-bezier(.2,.9,.3,1)' };
