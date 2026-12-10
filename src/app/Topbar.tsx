@@ -17,7 +17,7 @@ import { SrvUser } from '../features/staff/domain/permissions';
 import { cairoTodayIso, cleanName, fmtDmy } from '../features/kids/domain/people';
 import { apiCall } from '../core/api/client';
 import { Sheet } from '../core/ui/Sheet';
-import { InstallCard } from '../core/pwa/install';
+
 import { NoteRow, NoteSkel } from '../features/notifications/presentation/NoteRow';
 import { Empty } from '../core/ui/Empty';
 import { DateInput } from '../core/ui/DateInput';
@@ -128,7 +128,6 @@ export function Topbar(s: TopbarProps) {
                     <Txt className="att-title"  s={18} style={{ flex: 1 }}>{t('notifTitle', lang)}</Txt>
                     {(shownUnread > 0 || updNote || notifs.items.some(n => !n.read)) && <button type="button" data-testid="notif-mark-all" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => { if (Date.now() - notifOpenedAt.current < 600) return; readUpd(); markNotifs('all'); }}>{t('notifMarkAll', lang)}</button>}
                 </div>
-                <InstallCard key={iosGuideN} lang={lang} panel />
                 {PUSH_APP_ID !== '' && pushState !== 'na' && <div className="att-card" data-testid="push-box" style={{ margin: '10px 0' }}>
                     {pushState === 'on' ? <div className="att-sub">{t('pushOn', lang)}</div>
                         : pushState === 'blocked' ? <div className="att-sub">{t('pushBlocked', lang)}</div>
