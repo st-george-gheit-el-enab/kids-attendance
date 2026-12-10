@@ -1,5 +1,6 @@
 import React from 'react';
 import { PAGE_SIZE, PageBar, num } from '../../../core/ui/pager';
+import { Empty } from '../../../core/ui/Empty';
 import { t } from '../../../core/i18n/strings';
 import { yearOk, yearSec } from '../domain/attendance';
 import { facetMap, pruneSel } from '../../../core/ui/facets';
@@ -124,7 +125,7 @@ export function ServantAttendanceScreen(s: ServantAttendanceScreenProps) {
             <button type="button" className={srvMarks[u.id] === 'a' ? 'att-mark att-a-on' : 'att-mark att-a-off'} onClick={() => { setSrvMarks(m => ({ ...m, [u.id]: m[u.id] === 'a' ? null : 'a' })); setSrvSaved(false); }}>{t('absent', lang)}</button>
         </div>)}
         <PageBar lang={lang} testid="srv-pager" page={srvPgC} pages={srvPages} total={srvShown.length} onPage={setSrvPg} />
-        {srvShown.length === 0 && <div className="att-card att-sub" style={{ textAlign: 'center' }}>{lang === 'ar' ? 'مفيش حد بالفلاتر دي' : 'Nobody matches these filters'}</div>}
+        {srvShown.length === 0 && <Empty ic={I.search} text={lang === 'ar' ? 'مفيش حد بالفلاتر دي' : 'Nobody matches these filters'} />}
         <StatusToast msg={srvSaved ? t('savedOk', lang) : null} kind="ok" lang={lang} />
         {srvInfo && <div className="att-sub" data-testid="srv-saved-info" style={{ textAlign: 'center' }}>{lang === 'ar' ? `آخر حفظ: ${srvInfo.at}` : `Last saved: ${srvInfo.at}`}</div>}
         <button type="button" data-testid="srv-save" className="att-btn att-btn-orange" disabled={srvBusy || !srvLoaded} style={srvBusy || !srvLoaded ? { opacity: 0.6 } : {}} onClick={() => askConfirm('save', async () => {

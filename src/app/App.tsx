@@ -1,4 +1,5 @@
 import { EB } from '../core/ui/ErrorBoundary';
+import { Empty as EmptyState } from '../core/ui/Empty';
 import { LoadingState } from '../core/ui/LoadingState';
 import { AppView } from './AppView';
 import { LessonsScreen } from '../features/lessons/presentation/LessonsScreen';
@@ -1171,7 +1172,7 @@ export function App() {
     const reportBody = <>
         <div className="att-section-t">{ar ? 'تقرير الحضور' : 'Attendance report'}</div>
         {week.length === 0
-            ? <div className="att-sub">{ar ? 'لسه مفيش حضور متسجل. التقرير هيظهر بعد أول تسجيل.' : 'No attendance recorded yet. The report appears after the first recording.'}</div>
+            ? <EmptyState ic={I.chart} text={ar ? 'لسه مفيش حضور متسجل. التقرير هيظهر بعد أول تسجيل.' : 'No attendance recorded yet. The report appears after the first recording.'} />
             : <>
                 <div className="att-sub">{ar ? `آخر ${num(week.length, lang)} أيام اتسجل فيها حضور (كل الخدمات مع بعض)` : `Last ${week.length} days attendance was recorded (all services together)`}</div>
                 <div className="att-rep-boxes">
@@ -1542,7 +1543,7 @@ export function App() {
             <button type="button" data-testid="alerts-close" aria-label={AL('إغلاق', 'Close')} onClick={() => setAlertSheet(false)} style={{ flex: '0 0 auto', width: 44, height: 44, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 24, lineHeight: 1, fontFamily: 'inherit' }}>×</button>
         </div>
         <Txt className="att-sub"  s={12} style={{ marginBottom: 10, lineHeight: 1.7 }}>{AL('تنبيهات بتتولد لوحدها من البيانات — مفيش حاجة بتتعدل من غير قرارك.', 'Alerts come from the data itself — nothing changes without your decision.')}</Txt>
-        {dataAlerts.length === 0 && <div className="att-sub" data-testid="alerts-empty">{AL('مفيش تنبيهات مفتوحة.', 'No open alerts.')}</div>}
+        {dataAlerts.length === 0 && <EmptyState compact testid="alerts-empty" ic={I.warn} text={AL('مفيش تنبيهات مفتوحة.', 'No open alerts.')} />}
         {dataAlerts.map(a => alertCard(a))}
     </Sheet>;
     const openAlert = dataAlerts.find(a => a.key === alertOpenKey) || null;
@@ -1558,7 +1559,7 @@ export function App() {
     const alertsCard = <div className="att-card" data-testid="data-alerts" style={{ display: 'flex', flexDirection: 'column', gap: 8, borderColor: 'var(--orange)' }}>
         <div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{I.warn}{lang === 'ar' ? `تنبيهات البيانات (${num(dataAlerts.length, lang)})` : `Data alerts (${dataAlerts.length})`}</div>
         <Txt className="att-sub"  s={12}>{AL('كل تنبيه بيقول سببه. دوس عليه تشوف السجل وتقرر مرة واحدة: سيبه، أو بلّغ المسؤول، أو امسحه (لو عندك صلاحية).', 'Each alert says why. Tap it to see the record and decide once: keep it, report it, or delete it (if you have the right).')}</Txt>
-        {dataAlerts.length === 0 && <div className="att-sub" data-testid="alerts-empty">{AL('مفيش تنبيهات مفتوحة.', 'No open alerts.')}</div>}
+        {dataAlerts.length === 0 && <EmptyState compact testid="alerts-empty" ic={I.warn} text={AL('مفيش تنبيهات مفتوحة.', 'No open alerts.')} />}
         {dataAlerts.map(a => <button key={a.key} type="button" data-testid={'alert-' + a.key} onClick={() => { setAlertFromBell(false); setAlertOpenKey(a.key); }}
             style={{ width: '100%', background: 'none', border: 'none', borderTop: '1px solid var(--line)', padding: '8px 0 0', textAlign: 'start', cursor: 'pointer', fontFamily: 'inherit', color: 'inherit', display: 'flex', alignItems: 'center', gap: 8 }}>
             <div style={{ flex: 1, minWidth: 0 }}>

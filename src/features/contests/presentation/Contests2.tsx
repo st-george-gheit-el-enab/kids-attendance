@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '../../../core/avatars/Avatar';
+import { I } from '../../../core/i18n/icons';
+import { TI } from '../../../core/i18n/icons';
 import { StatusToast } from '../../../core/ui/StatusToast';
+import { Empty } from '../../../core/ui/Empty';
 import { Txt } from '../../../core/ui/Txt';
 
 type Lang = 'ar' | 'en';
@@ -116,7 +119,7 @@ export function Contests2(props: Ct2Props) {
         </div>
         <StatusToast msg={err} kind="err" lang={lang} />
         {list === null && !err && <C2Skel lang={lang} n={3} ic={icons.trophy} />}
-        {list && list.length === 0 && <div className="att-empty" data-testid="att-empty"><span className="att-empty-ic">{icons.trophy}</span><div>{T(lang, 'مفيش مسابقات لسه.', 'No contests yet.')}</div></div>}
+        {list && list.length === 0 && <Empty ic={icons.trophy} text={T(lang, 'مفيش مسابقات لسه.', 'No contests yet.')} />}
         {(list || []).map(c => <div className="c2-card" key={c.id} data-testid="ct2-card" onClick={() => setOpen(c.id)}>
             <span className="c2-card-ic">{icons.trophy}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -233,7 +236,7 @@ function Contest(p: Ct2Props & { sexOf: (ref: string) => string; id: string; lab
         <Podium rows={rows} sexOf={p.sexOf} lang={lang} num={num} color={colorOf(c.mode)} title={<div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--orange)' }}>{icons.trophy}{T(lang, 'المنصة', 'The podium')}</div>} />
         <div className="att-card">
             <div className="att-section-t">{T(lang, 'الترتيب', 'Standings')} · {num(d.asked, lang)} {T(lang, 'سؤال اتسأل', 'questions asked')}</div>
-            {rows.length === 0 && <div className="att-sub">{T(lang, 'لسه مفيش مشتركين. دوس تعديل وضيفهم.', 'No participants yet. Tap Edit and add them.')}</div>}
+            {rows.length === 0 && <Empty compact ic={TI.kids} text={T(lang, 'لسه مفيش مشتركين. دوس تعديل وضيفهم.', 'No participants yet. Tap Edit and add them.')} />}
             {rows.map((x, i) => { const rk = 1 + rows.filter(o => o.pts > x.pts).length; return <div key={x.ref} data-testid="ct2-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: i ? '1px solid var(--line)' : 'none' }}>
                 <Txt  w={800} style={{ width: 26, textAlign: 'center', color: rk <= 3 && x.pts > 0 ? 'var(--orange)' : 'var(--muted)' }}>{num(rk, lang)}</Txt>
                 <Avatar name={x.name || '?'} role="kid" sex={p.sexOf(x.ref)} seed={x.ref} px={34} color={colorOf(c.mode)(x)} />
@@ -252,7 +255,7 @@ function Contest(p: Ct2Props & { sexOf: (ref: string) => string; id: string; lab
         {can.play && !finished && <>
             <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, borderColor: 'var(--orange)' }}>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>{(lang === 'ar' ? ['الفئة', 'المستوى', 'السؤال', 'مين جاوب'] : ['Category', 'Level', 'Question', 'Who answered']).map((lb, n0) => <div key={n0} style={{ flex: 1, textAlign: 'center' }}><div style={{ height: 6, borderRadius: 4, background: n0 + 1 <= stepNo ? 'var(--orange)' : 'var(--line)' }} /><div style={{ fontSize: 11, fontWeight: n0 + 1 === stepNo ? 800 : 600, color: n0 + 1 === stepNo ? 'var(--title)' : 'var(--muted)', marginTop: 4 }}>{num(n0 + 1, lang)} {lb}</div></div>)}</div>
-                {playCats.length === 0 ? <Txt  s={14.5} w={800} style={{ lineHeight: 1.7 }}>{T(lang, 'لسه مفيش أسئلة.', 'No questions yet.')}</Txt>
+                {playCats.length === 0 ? <Empty compact ic={I.pencil} text={T(lang, 'لسه مفيش أسئلة.', 'No questions yet.')} />
                     : rows.length === 0 ? <Txt  s={14.5} w={800} style={{ lineHeight: 1.7 }}>{T(lang, 'ضيف المشتركين الأول (تعديل).', 'Add the participants first (Edit).')}</Txt>
                         : <><Txt  s={12} w={700} style={{ color: 'var(--muted)' }}>{T(lang, `الخطوة ${num(stepNo, lang)} من 4`, `Step ${stepNo} of 4`)}</Txt><Txt  s={15} w={800} style={{ lineHeight: 1.7 }}>{guide}</Txt></>}
             </div>
@@ -398,7 +401,7 @@ function QBank(p: { lang: Lang; token: string; api: Ct2Props['api']; num: Ct2Pro
             <button type="button" className="att-mini" data-testid="qb-addq" style={{ background: "var(--orange)", color: "#fff", borderColor: "var(--orange)" }} onClick={newQ}>+ {T(lang, 'سؤال', 'Question')}</button></div>}
         {msg && <div className="att-banner">{icons.warn}<div style={{ flex: 1 }}>{msg}</div></div>}
         {qf && !qf.id && formEl}
-        {cur && list.length === 0 && !qf && <div className="att-empty" data-testid="att-empty"><span className="att-empty-ic">{icons.pencil}</span><div>{T(lang, 'مفيش أسئلة في الفئة دي لسه.', 'No questions in this category yet.')}</div></div>}
+        {cur && list.length === 0 && !qf && <Empty ic={icons.pencil} text={T(lang, 'مفيش أسئلة في الفئة دي لسه.', 'No questions in this category yet.')} />}
         {list.map(q => <div key={q.id} className={gone.includes(q.id) ? 'qb-q gone' : 'qb-q'} data-testid="qb-q">
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Txt as="span" className="att-perm"  w={800} style={{ background: 'var(--cream)', color: LVC[q.lvl - 1] }}>{lvName(q.lvl)}</Txt>

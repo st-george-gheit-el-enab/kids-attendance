@@ -1,5 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Txt } from '../../../core/ui/Txt';
+import { I } from '../../../core/i18n/icons';
+import { Empty } from '../../../core/ui/Empty';
+import { ConfirmCenter } from '../../../core/ui/ConfirmCenter';
+import { Snack } from '../../../core/ui/Snack';
+import { TI } from '../../../core/i18n/icons';
 
 // Family service times, today's service (view only), cancelled days, not-recorded report.
 // Optional: with no schedule saved, attendance works exactly as before and every piece here stays quiet.
@@ -85,7 +90,7 @@ const TodayTab: React.FC<{ lang: Lang; d: SD; classes: Cls[]; svcTypes: SvcT[]; 
         <div>
             {mode === 0 ? stageRows.map((r, i) => <Row key={i} name={r.nm} sub={r.sub} dim={!r.on} chip={r.on ? chipOn : chipOff(r.canc)} />)
                 : info.map(x => <Row key={x.c.id} dot={x.c.color} name={x.c.name[lang]} dim={!x.on} sub={x.on ? rng(x.it as SItem, lang) + ' · ' + sexTxt(x.c.sex, lang) : x.ex ? L(lang, 'اتلغت', 'Cancelled') + (x.ex.reason ? ' · ' + x.ex.reason : '') : days(x.it)} chip={x.on ? chipOn : chipOff(!!x.ex)} />)}
-            {!info.length && <Txt s={13} style={{ color: 'var(--muted)' }}>{L(lang, 'مفيش أسر', 'No families')}</Txt>}
+            {!info.length && <Empty compact ic={TI.families} text={L(lang, 'مفيش أسر', 'No families')} />}
         </div>
         <Txt s={11.5} style={{ color: 'var(--muted)', lineHeight: 1.7 }}>{L(lang, 'بتتحسب لوحدها من مواعيد كل أسرة. للتعديل، عدّل ميعاد الأسرة من تبويب «مواعيد الأسر».', 'Worked out from each family\'s saved times. To change it, edit the family times tab.')}</Txt>
     </div>;
@@ -117,7 +122,7 @@ export const FamTimes: React.FC<{ lang: Lang; cls: Cls; items: SItem[]; svcTypes
                 <Txt as="label" s={12} style={{ flex: '1 1 0', minWidth: 0 }}>{L(lang, 'إلى', 'To')}<input className="sch-in" type="time" disabled={!canEdit} value={it.to} onChange={e => upd(i, { to: e.target.value })} style={{ width: '100%' }} /></Txt>
             </div>
         </div>)}
-        {!list.length && <Txt s={12.5} style={{ color: 'var(--muted)' }}>{L(lang, 'مفيش ميعاد. الأسرة بتاخد حضور في أي وقت زي الأول.', 'No time set. This family takes attendance any time, as before.')}</Txt>}
+        {!list.length && <Empty compact ic={TI.sched} text={L(lang, 'مفيش ميعاد. الأسرة بتاخد حضور في أي وقت زي الأول.', 'No time set. This family takes attendance any time, as before.')} />}
         {err && <div style={{ ...chipS('#dc2626', false), whiteSpace: 'normal', borderRadius: 12, padding: '8px 10px', lineHeight: 1.6 }} className="nsv">{err}</div>}
         {canEdit && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {free.length > 0 && <button type="button" className="att-mini" onClick={() => setList([...list, { svc: free[0].id, day: 5, from: '17:00', to: '19:00' }])}>+ {L(lang, 'أضف خدمة', 'Add a service')}</button>}
@@ -139,7 +144,7 @@ const TimesTab: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; classes: Cl
                 <span className="att-mini att-mini-ghost">{open === c.id ? '▲' : '✎'}</span></button>
             {open === c.id && <div style={{ marginTop: 10 }}><FamTimes key={c.id + JSON.stringify(its)} lang={lang} cls={c} items={its} svcTypes={svcTypes} call={call} canEdit onSaved={fam => setD({ ...d, fam })} /></div>}
         </div>; })}
-        {!cl.length && <Txt s={13} style={{ color: 'var(--muted)' }}>{L(lang, 'مفيش أسر ليك.', 'No families for you.')}</Txt>}
+        {!cl.length && <Empty ic={TI.families} text={L(lang, 'مفيش أسر ليك.', 'No families for you.')} />}
     </div>;
 };
 
@@ -154,7 +159,10 @@ const CancelTab: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; classes: C
     const svc = (svcs[si] || svcs[0] || { id: 'school' }).id;
     const canSave = date >= d.today && (all ? role === 'admin' : pick.length > 0) && !busy;
     const save = async () => { if (!canSave) return; setBusy(true); setMsg(''); try { const r = await call('excAdd', { date, svc, all, cls: all ? [] : pick, reason }); if (r && r.ok) { setD({ ...d, exc: r.exc }); setReason(''); setMsg(L(lang, 'اتسجل: مفيش خدمة اليوم ده', 'Saved: no service that day')); setTab(1); } else setMsg(r && r.error === 'no_permission' ? L(lang, 'مفيش صلاحية', 'No permission') : L(lang, 'مااتحفظش', 'Not saved')); } catch { setMsg(L(lang, 'مفيش اتصال', 'No connection')); } setBusy(false); };
-    const del = async (id: string) => { try { const r = await call('excDel', { id }); if (r && r.ok) setD({ ...d, exc: r.exc }); } catch {} };
+    const [delId, setDelId] = useState(''); const [delBusy, setDelBusy] = useState(false);
+    const excDay = (iso: string) => dayN(dowOf(iso), lang) + ' ' + nd(iso.slice(8), lang) + '/' + nd(iso.slice(5, 7), lang);
+    const delMsg = (id: string) => { const x = d.exc.filter(e => e.id === id)[0]; if (!x) return ''; const sv = (svcs.find(s2 => s2.id === x.svc) || { name: x.svc }).name; return L(lang, 'هتحذف إلغاء خدمة ' + excDay(x.date) + ' (' + sv + ')؟ الخدمة هترجع عادية واليوم ده هيرجع يتحسب عليه الحضور.', 'Remove the cancellation for ' + excDay(x.date) + ' (' + sv + ')? The service comes back and that day counts for attendance again.'); };
+    const del = async (id: string) => { setDelBusy(true); try { const r = await call('excDel', { id }); if (r && r.ok) { setD({ ...d, exc: r.exc }); Snack.showSuccess(L(lang, 'اتمسح الإلغاء', 'Cancellation removed'), { noIcon: true }); } else Snack.showError(L(lang, 'ماحصلش، حاول تاني', 'That did not work, try again'), { onRetry: () => del(id) }); } catch { Snack.showError(L(lang, 'مفيش اتصال، حاول تاني', 'No connection, try again'), { onRetry: () => del(id) }); } setDelBusy(false); setDelId(''); };
     const nameOf = (x: Exc) => x.all ? L(lang, 'كل الأسر', 'All families') : x.cls.map(id => (classes.find(c => c.id === id) || { name: { ar: id, en: id } }).name[lang]).join('، ');
     const allExc = d.exc.slice().sort((a, b) => { const ap = a.date < d.today, bp = b.date < d.today; if (ap !== bp) return ap ? 1 : -1; return ap ? (a.date < b.date ? 1 : -1) : (a.date < b.date ? -1 : 1); });
     const canDel = (x: Exc) => role === 'admin' || (!x.all && x.cls.every(c => d.mine.indexOf(c) !== -1));
@@ -181,18 +189,20 @@ const CancelTab: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; classes: C
         <button type="button" className="att-btn att-btn-orange" disabled={!canSave} style={{ opacity: canSave ? 1 : 0.5 }} onClick={save}>{L(lang, 'احفظ: مفيش خدمة', 'Save: no service')}</button>
         {msg && <Txt s={12.5} style={{ color: 'var(--muted)' }}>{msg}</Txt>}
         </>}
-        {tab === 1 && <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="exc-list"><Txt s={15} w={800} style={{ color: 'var(--title)' }}>{L(lang, 'خدمات ملغية', 'Cancelled services')} <Txt as="span" s={12.5} w={700} style={{ color: 'var(--muted)' }}>({nd(String(allExc.length), lang)})</Txt></Txt>
-            {!allExc.length && <div className="att-empty" data-testid="exc-empty"><Txt s={14} w={800} style={{ color: 'var(--title)' }}>{L(lang, 'مفيش خدمات ملغية', 'No cancelled services')}</Txt><Txt s={12.5} style={{ color: 'var(--muted)', lineHeight: 1.7 }}>{L(lang, 'أي خدمة تلغيها هتظهر هنا في قسم لوحدها، وتقدر تحذفها من هنا.', 'Any service you cancel shows here in its own section, and you can delete it from here.')}</Txt></div>}
+        {tab === 1 && <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="exc-list">
+            {allExc.length > 0 && <Txt s={15} w={800} style={{ color: 'var(--title)' }}>{L(lang, 'خدمات ملغية', 'Cancelled services')} <Txt as="span" s={12.5} w={700} style={{ color: 'var(--muted)' }}>({nd(String(allExc.length), lang)})</Txt></Txt>}
+            {!allExc.length && <div data-testid="exc-empty" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '46vh' }}><Empty ic={TI.svcs} text={<>{L(lang, 'مفيش خدمات ملغية', 'No cancelled services')}<br /><span style={{ fontSize: 12.5, fontWeight: 600, lineHeight: 1.7 }}>{L(lang, 'أي خدمة تلغيها هتظهر هنا، وتقدر تحذفها من هنا.', 'Any service you cancel shows here, and you can delete it from here.')}</span></>} /></div>}
             {allExc.map(x => { const byEv = String(x.id).indexOf('ev:') === 0 || (x as any).by === 'event' || !!(x as any).evId; return <div key={x.id} className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 6, border: '1.5px solid var(--line)', boxShadow: 'none' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}><Txt as="b" s={15} style={{ color: 'var(--title)' }}>{dayN(dowOf(x.date), lang) + ' ' + nd(x.date.slice(8), lang) + '/' + nd(x.date.slice(5, 7), lang)}</Txt><Txt as="span" s={12} style={{ ...chipS('var(--orange)', true), padding: '3px 10px' }}>{(svcs.find(s => s.id === x.svc) || { name: x.svc }).name}</Txt></div>
-                    {canDel(x) && !byEv && <button type="button" className="att-mini att-mini-red" onClick={() => del(x.id)}>{L(lang, 'حذف', 'Delete')}</button>}
+                    {canDel(x) && !byEv && <button type="button" className="att-mini att-mini-red" onClick={() => setDelId(x.id)}>{L(lang, 'حذف', 'Delete')}</button>}
                 </div>
                 <Txt s={12.5} style={{ color: 'var(--muted)', lineHeight: 1.6 }}>{nameOf(x)}</Txt>
                 {x.reason ? <Txt s={12.5} style={{ color: 'var(--muted)' }}>{L(lang, 'السبب: ', 'Reason: ')}<b style={{ color: 'var(--ink)' }}>{x.reason}</b></Txt> : null}
                 <Txt s={12.5} style={{ color: 'var(--muted)' }}>{byEv ? L(lang, 'فعالية: ', 'Event: ') + (x.reason || '') : L(lang, 'اتلغت بواسطة: ', 'Cancelled by: ') + String((x as any).byName || (x as any).by || '')}</Txt>
             </div>; })}
-</div>}
+        </div>}
+        {delId && <ConfirmCenter lang={lang} msg={delMsg(delId)} confirmLabel={L(lang, 'احذف الإلغاء', 'Remove cancellation')} cancelLabel={L(lang, 'رجوع', 'Back')} busy={delBusy} onConfirm={() => del(delId)} onCancel={() => { if (!delBusy) setDelId(''); }} />}
     </div>;
 };
 
@@ -237,7 +247,7 @@ const ReportTab: React.FC<{ lang: Lang; d: SD; classes: Cls[]; kids: any[]; attR
         </div>
         {!isDef && <button type="button" className="att-chip" style={{ alignSelf: 'flex-start', fontSize: 12 }} onClick={() => { setFrom(def); setTo(d.today); }}>{L(lang, 'رجّع آخر 3 شهور', 'Back to last 3 months')}</button>}
         {!okR && <Txt s={12.5} w={700} style={{ color: '#dc2626' }}>{L(lang, 'اختار تاريخ "من" قبل تاريخ "إلى"', 'Pick a "From" date before the "To" date')}</Txt>}
-        {okR && !dates.length && <Txt s={13} style={{ color: 'var(--muted)' }}>{L(lang, 'مفيش أيام فيها أسرة ماتسجلتش.', 'No day with a family not recorded.')}</Txt>}
+        {okR && !dates.length && <Empty compact ic={I.search} text={L(lang, 'مفيش أيام فيها أسرة ماتسجلتش.', 'No day with a family not recorded.')} />}
         {dates.length > 0 && <>
             <Txt s={11.5} style={{ color: 'var(--muted)' }}>{L(lang, 'الأيام اللي فيها أسر ماتسجلتش بس:', 'Only days with families not recorded:')}</Txt>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{dates.slice(0, 24).map(x => <button key={x} type="button" className={cur === x ? 'att-chip on' : 'att-chip'} style={{ fontSize: 12 }} onClick={() => setSel(x)}>{dayN(dowOf(x), lang)} {nd(x.slice(8), lang)}/{nd(x.slice(5, 7), lang)}</button>)}</div>
@@ -255,7 +265,7 @@ const TeacherEvents: React.FC<{ lang: Lang; call: Call; classes: Cls[] }> = ({ l
     return <div className="att-card" style={card} data-testid="teacher-events">
         <Txt s={12.5} w={700} style={{ color: 'var(--muted)' }}>{L(lang, 'فعاليات أسرتك (للقراءة بس)', 'Your families\' events (read only)')}</Txt>
         {evs === null && <Txt s={13} style={{ color: 'var(--muted)' }}>{L(lang, 'بنحمّل...', 'Loading...')}</Txt>}
-        {evs !== null && !list.length && <Txt s={13} style={{ color: 'var(--muted)' }}>{L(lang, 'مفيش فعاليات لأسرتك.', 'No events for your families.')}</Txt>}
+        {evs !== null && !list.length && <Empty compact ic={TI.sched} text={L(lang, 'مفيش فعاليات لأسرتك.', 'No events for your families.')} />}
         {list.map(e => <div key={e.id} style={{ border: '1px solid var(--line)', borderRadius: 14, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 4, opacity: e.cancelled ? 0.6 : 1 }}>
             <Txt s={14} w={800}>{e.name}{e.cancelled ? L(lang, ' (ملغية)', ' (cancelled)') : ''}</Txt>
             <Txt s={12.5} style={{ color: 'var(--muted)' }}>{fmtD(e.date, lang)} · {fmtT(e.from, lang)} - {fmtT(e.to, lang)}</Txt>

@@ -1,6 +1,8 @@
 import { competitionsData } from '../data/competitionsData';
 import React from 'react';
 import { nm, pn } from '../../../core/i18n/names';
+import { TI } from '../../../core/i18n/icons';
+import { Empty } from '../../../core/ui/Empty';
 import { t } from '../../../core/i18n/strings';
 import { I } from '../../../core/i18n/icons';
 import { ROUNDS_SERVER, askConfirm } from '../../../core/ui/ConfirmHost';
@@ -219,7 +221,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                     return <div className="att-card" data-testid="winner-card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                         <div className="att-sub">{lang === 'ar' ? 'نظام المسابقة' : 'Mode'}: <b>{c.type === 'family' ? (lang === 'ar' ? 'أسر' : 'Families') : (lang === 'ar' ? 'أفراد' : 'Individuals')}</b> · {lang === 'ar' ? 'المشاركين' : 'Participants'}: <b>{num(n, lang)}</b> · {lang === 'ar' ? 'تايمر 20 ثانية' : '20 s timer'}</div>
                         {role === 'admin' && n < 2 && !(c.type !== 'family' && c.subs.length === 0) && <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{lang === 'ar' ? 'لازم اتنين مشاركين على الأقل عشان المسابقة تبدأ.' : 'At least 2 participants are needed.'}</div></div>}
-                        {wins.length === 0 ? <div className="att-sub">{lang === 'ar' ? 'لسه مفيش فائز (مفيش نقاط).' : 'No winner yet (no points).'}</div>
+                        {wins.length === 0 ? <Empty compact ic={I.trophy} text={lang === 'ar' ? 'لسه مفيش فائز (مفيش نقاط).' : 'No winner yet (no points).'} />
                             : wins.length === 1 ? <Txt w={800} style={{ color: 'var(--orange)' }}>{lang === 'ar' ? `الفائز (${mode}): ` : `Winner (${mode}): `}{wins[0].name[lang]}{c.type !== 'family' ? ' (' + wins[0].id + ')' : ''} · {num(best, lang)} {t('ptsUnit', lang)}</Txt>
                             : <Txt w={800} style={{ color: 'var(--orange)' }}>{lang === 'ar' ? `تعادل بين: ` : `Tie between: `}{wins.map(k => k.name[lang] + (c.type !== 'family' ? ' (' + k.id + ')' : '')).join(lang === 'ar' ? '، ' : ', ')} · {num(best, lang)} {t('ptsUnit', lang)}</Txt>}
                     </div>;
@@ -591,7 +593,7 @@ export function CompDetailScreen(s: CompDetailScreenProps) {
                                 const msgSave = lang === 'ar' ? `هتتسجل الإجابة الصح لـ ${num(pendIds.length, lang)} (+${num(qPts, lang)} نقطة لكل واحد) وتروح للسؤال اللي بعده. متأكد؟` : `Save the right answer for ${pendIds.length} (+${qPts} pts each) and go to the next question. Sure?`;
                                 const msgSkip = lang === 'ar' ? 'محدش جاوب السؤال ده؟ هيتقفل ومش هيرجع تاني. متأكد؟' : 'Nobody answered? This question will be closed and will not come back. Sure?';
                                 return <>
-                                    {compKids(c).length === 0 && <Txt className="att-sub"  w={700}>{lang === 'ar' ? 'مفيش مشتركين من أسرتك هنا.' : 'No participants from your family here.'}</Txt>}
+                                    {compKids(c).length === 0 && <Empty compact ic={TI.kids} text={lang === 'ar' ? 'مفيش مشتركين من أسرتك هنا.' : 'No participants from your family here.'} />}
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                                         {compKids(c).map(k => { const aKey = qKey + '|' + k.id; const won = !!quizAwards[aKey]; const sel = !!quizPend[aKey]; return <button key={k.id} type="button" disabled={won || quizBusy} className={won ? 'att-pick saved' : sel ? 'att-pick on' : 'att-pick'} onClick={() => { setQuizSaveErr(''); setQuizPend(m => { const n = { ...m }; if (n[aKey]) delete n[aKey]; else n[aKey] = k.id; return n; }); }}>
                                             <span className="att-pick-box">{won || sel ? '✓' : ''}</span>

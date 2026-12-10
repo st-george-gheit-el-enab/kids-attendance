@@ -457,7 +457,7 @@ export const EventsPage: React.FC<{
                         return <div key={c} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                             <Txt className="k-sub" w={800}>{clsName(c)}</Txt>
                             {ks.map(k => <KidRow key={k.id} e={e} k={k} lang={lang} onPay={pay} canPay={canPay(e)} canChurch={canChurch(e)} whyReq={churchWhyReq} showWhy={isAdmin} sub={sub} cls={f0} fam={clsName(c)} />)}
-                            {!all.length && <div className="k-sub">{L(lang, 'مفيش أطفال في الأسرة دي', 'No kids in this family')}</div>}
+                            {!all.length && <Empty compact ic={I.kid} text={L(lang, 'مفيش أطفال في الأسرة دي', 'No kids in this family')} />}
                         </div>; })}
                 </div>)}
                 {hits > payN && <button type="button" className="att-mini" data-testid="ev-pay-more" style={{ alignSelf: 'center' }} onClick={() => setPayN(n => n + 20)}>{L(lang, 'حمّل 20 كمان', 'Load 20 more')}</button>}</>;

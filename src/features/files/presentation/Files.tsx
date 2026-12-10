@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { confirm } from '../../../core/ui/Confirm';
+import { Empty } from '../../../core/ui/Empty';
 import { Btn } from '../../../core/ui/Btn';
 import { Snack } from '../../../core/ui/Snack';
 import { Txt } from '../../../core/ui/Txt';
@@ -89,7 +90,7 @@ export const FilesStaff: React.FC<{ lang: Lang; call: Call; date: string; kids: 
         <Txt className="att-title"  s={16}>{L(lang, 'اللي اتحفظ اليوم ده (ملفات)', 'Saved today (files)')}</Txt>
         <div style={{ borderTop: '1px solid var(--line, #E3E8F0)', paddingTop: 10 }}>
             
-            {rows == null ? <div style={sub}>…</div> : rows.length === 0 ? <div className="att-empty" data-testid="att-empty"><span className="att-empty-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M3 9h18M3 15h18M9 3v18M15 3v18" /></svg></span><div>{L(lang, 'مفيش ملفات في اليوم ده', 'No files on this day')}</div></div> : rows.map(x => <div key={x.id} style={{ padding: '10px 0', borderTop: '1px solid var(--line, #E3E8F0)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {rows == null ? <div style={sub}>…</div> : rows.length === 0 ? <Empty ic={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M3 9h18M3 15h18M9 3v18M15 3v18" /></svg>} text={L(lang, 'مفيش ملفات في اليوم ده', 'No files on this day')} /> : rows.map(x => <div key={x.id} style={{ padding: '10px 0', borderTop: '1px solid var(--line, #E3E8F0)', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <Ico m={x.mime} />
                     <div style={{ flex: 1, minWidth: 0 }}><Txt  s={13.5} w={800} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', unicodeBidi: 'plaintext' }}>{x.name}</Txt><div style={sub}>{nameOf(x)} · {sizeTxt(x.size, lang)} · {x.by}</div></div>

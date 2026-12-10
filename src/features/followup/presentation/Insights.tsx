@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Txt } from '../../../core/ui/Txt';
+import { I } from '../../../core/i18n/icons';
+import { TI } from '../../../core/i18n/icons';
+import { Empty } from '../../../core/ui/Empty';
 
 // Self-learning follow-up (client side). Everything is computed in the browser
 // from attendance rows the app already holds. Nothing is sent anywhere.
@@ -162,7 +165,7 @@ export function FollowUpSection(p: Common) {
             </div></div>;
     };
     const fu = <div className="k-card" data-testid="ins-follow"><div className="k-h"><div className="k-ic">{IC.flag}</div><div>{L(lang, 'يحتاج افتقاد الجمعة دي', 'Needs a follow-up this Friday')}<div className="k-sub">{M.state === 'ok' ? L(lang, 'مرتبين من الأكتر احتمال للغياب للأقل. كلمهم قبل الجمعة.', 'Sorted from most to least likely to be absent. Reach out before Friday.') : L(lang, 'أطفال غابوا مرتين ورا بعض أو أكتر.', 'Kids who missed 2 Fridays in a row or more.')}</div></div></div>
-        {list.length ? list.map(kidCard) : <div className="k-sub">{L(lang, 'مفيش حد محتاج افتقاد دلوقتي', 'Nobody needs a follow-up right now')}</div>}</div>;
+        {list.length ? list.map(kidCard) : <Empty compact ic={TI.follow} text={L(lang, 'مفيش حد محتاج افتقاد دلوقتي', 'Nobody needs a follow-up right now')} />}</div>;
     const ex = M.state === 'ok' && M.expected
         ? <div className="k-card"><div className="k-h"><div className="k-ic">{IC.users}</div>{L(lang, 'المتوقع الجمعة الجاية', 'Expected next Friday')}</div>
             <div className="k-big">{L(lang, `${num(M.expected.n)} طفل`, `${M.expected.n} kids`)}</div>
@@ -171,7 +174,7 @@ export function FollowUpSection(p: Common) {
             <Txt className="k-sub"  w={800}>{L(lang, 'آخر 6 جمعات', 'Last 6 Fridays')}</Txt>
             <Txt className="k-sub"  s={11.5}>{L(lang, 'محسوب من متوسط آخر الجمعات واتجاه الحضور.', 'Based on the average of recent Fridays and the attendance trend.')}</Txt></div>
         : <div className="k-card"><div className="k-h"><div className="k-ic">{IC.users}</div>{L(lang, 'المتوقع الجمعة الجاية', 'Expected next Friday')}</div>
-            <Txt className="k-big"  s={20}>{L(lang, 'مفيش توقع لسه', 'No forecast yet')}</Txt>
+            <Empty compact ic={I.chart} text={L(lang, 'مفيش توقع لسه', 'No forecast yet')} />
             <div className="k-sub">{L(lang, `محتاجين 8 جمعات حضور على الأقل. عندنا ${num(M.weeks)}. آخر جمعة: ${num(M.counts[M.counts.length - 1] || 0)} طفل.`, `We need at least 8 Fridays of attendance. We have ${M.weeks}. Last Friday: ${M.counts[M.counts.length - 1] || 0} kids.`)}</div>
             <div className="k-bar"><i className="o" style={{ width: Math.min(100, M.weeks / 8 * 100) + '%' }} /></div></div>;
     // honor: steadiest attendance over the last 12 Fridays
@@ -206,7 +209,7 @@ export function DataCheckPanel(p: Common & { onOpenKids: () => void; onOpenDay: 
         {open.length ? open.map(f => <div className="k-item" key={f.id}><div className="k-ic">{IK[f.kind]}</div><div><b>{f.title}</b><p>{f.text}</p><div className="k-btns">
             <button type="button" className="k-b n" onClick={() => (f.kind === 'dup' ? p.onOpenKids() : p.onOpenDay(f.date!))}>{f.kind === 'dup' ? L(lang, 'راجع الاسمين', 'Review both') : L(lang, 'افتح', 'Open')}</button>
             <button type="button" className="k-b" onClick={() => setKeep([...keep, f.id])}>{L(lang, 'سيبه زي ما هو', 'Keep as is')}</button></div></div></div>)
-            : <div className="k-sub" style={{ textAlign: 'center', padding: 8 }}>{L(lang, 'مفيش حاجة غريبة لقيناها', 'Nothing odd found')}</div>}</div>;
+            : <Empty compact ic={I.check} text={L(lang, 'مفيش حاجة غريبة لقيناها', 'Nothing odd found')} />}</div>;
     // events
     const [nm, setNm] = useState(''); const [dt, setDt] = useState(new Date().toISOString().slice(0, 10)); const [ty, setTy] = useState('trip');
     const types: [string, string, string][] = [['trip', 'رحلة', 'Trip'], ['contest', 'مسابقة', 'Contest'], ['holiday', 'إجازة', 'Holiday'], ['other', 'أخرى', 'Other']];

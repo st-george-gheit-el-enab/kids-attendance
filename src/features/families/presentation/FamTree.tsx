@@ -4,6 +4,9 @@ import { PICK_STAGES, UNASSIGNED, gradeText } from '../domain/families';
 import type { TreeFam } from '../domain/families';
 import { genderKey } from '../../kids/domain/people';
 import { num } from '../../../core/ui/pager';
+import { I } from '../../../core/i18n/icons';
+import { TI } from '../../../core/i18n/icons';
+import { Empty } from '../../../core/ui/Empty';
 
 export function FamTree({ lang, value, onChange, fams, allLabel, countOf, scope, sex, noAll, noneCount, testid }: { lang: Lang; value: string; onChange: (v: string) => void; fams: TreeFam[]; allLabel: string; countOf?: (id: string) => number; scope?: boolean; sex?: string; noAll?: boolean; noneCount?: number; testid?: string }) {
     const ar = lang === 'ar';
@@ -39,7 +42,7 @@ export function FamTree({ lang, value, onChange, fams, allLabel, countOf, scope,
             {years.map(n => chip('y' + n, year === n, yLbl(n), () => pickYear(n), cnt(inStage.filter(c => (Number(c.year) || 0) === n))))}
         </div></div>}
         {showFams && <div>{lbl('الأسرة', 'Family')}<div className="att-chips" style={{ flexWrap: 'wrap', overflowX: 'visible' }}>
-            {famList.length === 0 && <span className="att-sub">{ar ? 'مفيش أسر هنا لسه' : 'No families here yet'}</span>}
+            {famList.length === 0 && <Empty compact ic={TI.families} text={ar ? 'مفيش أسر هنا لسه' : 'No families here yet'} />}
             {famList.map(c => chip(c.id, value === c.id, <><span className="att-dot" style={{ background: c.color }} />{c.name[lang]}</>, () => onChange(c.id), countOf ? countOf(c.id) : undefined))}
         </div></div>}
     </div>;

@@ -1,5 +1,6 @@
 import React from 'react';
 import { I } from '../../../core/i18n/icons';
+import { Empty } from '../../../core/ui/Empty';
 import { T, t } from '../../../core/i18n/strings';
 import { clsOf } from '../../families/domain/families';
 import { fmtFull } from '../../../core/format/dates';
@@ -73,7 +74,7 @@ export function DayLogScreen(s: DayLogScreenProps) {
         <DayCompose lang={lang} call={filesCall} date={dayLogDate} scope={dlScope as any} stageOpts={dlStageOpts} filter={dlFilter} setFilter={setDlFilter} kids={kids as any}
             canNote={(cid, k) => effCan(cid, k, 'notes')} addNote={async (cid, k, txt) => { const r = await runMut('addDayNote', { date: dayLogDate, cls: cid, kind: k, vis: true, txt }, false); return !!r; }}
             confirm={(m, run) => askConfirm('add', async () => { run(); }, m)} onSaved={() => { reloadDayLog(); setDlFilesTick(x => x + 1); }} />
-        {dlShown.length === 0 && <Txt className="att-card" data-testid="dl-empty"  s={13} style={{ textAlign: 'center', color: 'var(--muted)' }}>{session && role !== 'admin' && dlScope.length === 0 ? t('noClassesForYou', lang) : (lang === 'ar' ? 'مفيش أسر بالاختيار ده. غيّر المرحلة أو السنة أو النوع.' : 'No families match this selection. Change the stage, year or gender.')}</Txt>}
+        {dlShown.length === 0 && <Empty testid="dl-empty" ic={I.search} text={session && role !== 'admin' && dlScope.length === 0 ? t('noClassesForYou', lang) : (lang === 'ar' ? 'مفيش أسر بالاختيار ده. غيّر المرحلة أو السنة أو النوع.' : 'No families match this selection. Change the stage, year or gender.')} />}
         {dlShown.map(c => {
             const dayMarks: [string, string, string][] = (session && dlData)
                 ? ((dlData.att || []).filter((a: any) => a.cls === c.id).map((a: any) => [a.code, a.status, a.by] as [string, string, string]))

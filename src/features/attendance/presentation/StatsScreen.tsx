@@ -1,5 +1,6 @@
 import React from 'react';
 import { t } from '../../../core/i18n/strings';
+import { Empty } from '../../../core/ui/Empty';
 import { I } from '../../../core/i18n/icons';
 import { clsOf, matchQ } from '../../families/domain/families';
 import { num } from '../../../core/ui/pager';
@@ -123,7 +124,7 @@ export function StatsScreen(s: StatsScreenProps) {
         <div className="att-card">
             <div className="att-section-t">{ar ? 'الحاضرين في آخر مرات' : 'Present, last few days'}</div>
             <div className="att-sub" style={{ marginBottom: 6 }}>{ar ? 'كل عمود يوم اتسجل فيه حضور. الرقم فوقه عدد الأطفال الحاضرين، والتاريخ تحته.' : 'Each bar is a day attendance was recorded. The number on top is how many kids were present, the date is below.'}</div>
-            {week.length === 0 && <div className="att-sub" style={{ padding: '14px 0', textAlign: 'center' }}>{ar ? 'لسه مفيش حضور متسجل' : 'No attendance recorded yet'}</div>}
+            {week.length === 0 && <Empty compact ic={I.chart} text={ar ? 'لسه مفيش حضور متسجل' : 'No attendance recorded yet'} />}
             <div className="att-bars" style={week.length === 0 ? { display: 'none' } : undefined}>
                 {week.map((v, i) => <div className="att-bar" key={i}>
                     <div className="att-bar-n">{num(v, lang)}</div>

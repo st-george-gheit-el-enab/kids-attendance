@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { I } from '../../../core/i18n/icons';
+import { Empty } from '../../../core/ui/Empty';
 import { PdfView } from './PdfView';
 import { LessonsFilter } from './LessonsFilter';
 import { UsersFilters } from '../../staff/presentation/UsersFilters';
@@ -395,7 +396,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
         return <div className="att-shell">
             <Bar lang={lang} title={ar ? 'تنبيهات الدروس' : 'Lesson reminders'} onBack={() => setShowBell(false)} />
             <div className="att-sub" style={{ margin: '0 0 10px' }}>{ar ? 'دي التنبيهات اللي هتوصل في الجرس: واحد قبل الخدمة بأسبوع، واتنين يوم الخدمة.' : 'These land in the bell: one a week before, two on the service day.'}</div>
-            {groups.length === 0 && <div className="att-card">{ar ? 'مفيش تنبيهات دلوقتي.' : 'No reminders right now.'}</div>}
+            {groups.length === 0 && <Empty ic={I.chat} text={ar ? 'مفيش تنبيهات دلوقتي.' : 'No reminders right now.'} />}
             {groups.map((g, gi) => <div key={gi} className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 10 }}>
                 <div>
                     <Txt s={14.5} w={800}>{g.l.title}</Txt>
@@ -567,8 +568,8 @@ export function LessonsScreen(p: LessonsScreenProps) {
                 quick={[{ id: 'behind', label: ar ? 'ناقص تحضير' : 'Behind' }]} />
             <div className="att-field" style={{ margin: '0 0 8px' }}>{searchEl()}</div>
             {ovRows === null && shown.length > 0 && <div className="att-sub" style={{ margin: '0 0 8px' }}>{ar ? 'بيجيب الأسابيع…' : 'Loading the weeks…'}</div>}
-            {ovRows !== null && scoped.length === 0 && <div className="att-card">{ar ? 'مفيش حد في نطاقك.' : 'Nobody in your scope.'}</div>}
-            {scoped.length > 0 && shown.length === 0 && <div className="att-card">{ar ? 'مفيش حد مطابق للفلتر.' : 'Nobody matches this filter.'}</div>}
+            {ovRows !== null && scoped.length === 0 && <Empty ic={I.search} text={ar ? 'مفيش حد في نطاقك.' : 'Nobody in your scope.'} />}
+            {scoped.length > 0 && shown.length === 0 && <Empty ic={I.search} text={ar ? 'مفيش حد مطابق للفلتر.' : 'Nobody matches this filter.'} />}
             {shown.map(t => {
                 const c = cover(t).n;
                 return <div key={t.id} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, ...(c >= 4 ? { borderColor: 'var(--green)' } : {}) }}>
@@ -607,7 +608,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
             <LessonsFilter lang={lang} gnds={gndItems} stages={stageItems} fams={famItems}
                 gnd={fGnd} stage={fStage} fam={fFam}
                 setGnd={v => { setFGnd(v); setFFam(''); }} setStage={v => { setFStage(v); setFFam(''); }} setFam={setFFam} />
-            {shown.length === 0 && <div className="att-card">{all.length === 0 ? (ar ? 'مفيش دروس محضّرة في الفترة دي.' : 'No lessons in this window yet.') : (ar ? 'مفيش دروس في الفلتر ده.' : 'Nothing in this filter.')}</div>}
+            {shown.length === 0 && <Empty ic={I.book} text={all.length === 0 ? (ar ? 'مفيش دروس محضّرة في الفترة دي.' : 'No lessons in this window yet.') : (ar ? 'مفيش دروس في الفلتر ده.' : 'Nothing in this filter.')} />}
             {shown.map(l => <div key={l.id} className="att-card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <Txt s={14} w={800}>{l.title}</Txt>
@@ -692,7 +693,7 @@ export function LessonsScreen(p: LessonsScreenProps) {
                     <Txt s={14} style={{ flex: 1, minWidth: 0 }}>{l.title}<div className="att-sub" style={{ margin: 0 }}>{l.byName} · {dayLabel(l.date, lang)}</div></Txt>
                     <button type="button" className="att-mini" onClick={() => setOpen(l.id)}>{ar ? 'افتح' : 'Open'}</button>
                 </div>)}
-                {visibleOthers.length === 0 && <div className="att-sub" style={{ margin: 0 }}>{ar ? 'مفيش دروس تانية.' : 'No other lessons.'}</div>}
+                {visibleOthers.length === 0 && <Empty compact ic={I.book} text={ar ? 'مفيش دروس تانية.' : 'No other lessons.'} />}
             </div>}
         </div>}
     </div>;

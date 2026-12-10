@@ -3,6 +3,9 @@ import type { Kid } from '../../kids/domain/kid';
 import type { Lang } from '../../auth/domain/session';
 import { fuWhen, isoAdd, mapsUrl } from '../domain/followup';
 import { confirm } from '../../../core/ui/Confirm';
+import { I } from '../../../core/i18n/icons';
+import { TI } from '../../../core/i18n/icons';
+import { Empty } from '../../../core/ui/Empty';
 import type { AddrRow, FuRow } from '../domain/followup';
 import { cairoTodayIso } from '../../kids/domain/people';
 import { Sheet } from '../../../core/ui/Sheet';
@@ -78,7 +81,7 @@ export function FollowLogSheet({ kid, lang, rows, addr, canEdit, initKind, initT
         </div>}
         {tab === 'hist' && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div className="att-section-t">{ar ? 'السجل' : 'History'}</div>
-            {mine.length === 0 && <div className="att-sub">{ar ? 'مفيش زيارات أو اتصالات متسجلة' : 'No visits or calls recorded'}</div>}
+            {mine.length === 0 && <Empty compact ic={TI.follow} text={ar ? 'مفيش زيارات أو اتصالات متسجلة' : 'No visits or calls recorded'} />}
             {mine.map(r => <div key={r.id} className="att-rowline" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><b style={{ fontSize: 13 }}>{lbl(r)}</b><span className="att-sub">{fuWhen(r, lang)}</span>{r.byName && <span className="att-sub">· {r.byName}</span>}</div>
                 {r.note && <div className="att-sub" style={{ overflowWrap: 'anywhere' }}>{r.note}</div>}

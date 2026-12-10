@@ -10,6 +10,7 @@ import { genderKey } from '../../kids/domain/people';
 import { t } from '../../../core/i18n/strings';
 import { fuWhen, isoAdd } from '../domain/followup';
 import { I } from '../../../core/i18n/icons';
+import { TI } from '../../../core/i18n/icons';
 import { clsOf } from '../../families/domain/families';
 import { AdminScreen } from '../../../core/ui/AdminScreen';
 import { MonthCal } from './MonthCal';
@@ -103,7 +104,7 @@ export function FollowScreen(s: FollowScreenProps) {
                 onNav={d => { const [y, mo] = fuYm.split('-').map(Number); const dt = new Date(y, mo - 1 + d, 1); setFuYm(dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0')); setFuDay(''); }}
                 onPick={iso => setFuDay(fuDay === iso ? '' : iso)} />
             {fuDay && <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {fuRows.filter(r => r.date === fuDay).length === 0 && <div className="att-sub">{ar ? 'مفيش في اليوم ده' : 'Nothing on this day'}</div>}
+                {fuRows.filter(r => r.date === fuDay).length === 0 && <Empty compact ic={I.search} text={ar ? 'مفيش في اليوم ده' : 'Nothing on this day'} />}
                 {fuRows.filter(r => r.date === fuDay).map(r => { const k = kids.find(x => x.id === r.kid); return <div key={r.id} className="att-rowline" style={{ gap: 8, flexWrap: 'wrap' }}><Txt as="b"  s={13}>{k ? k.name[lang] : r.kid}</Txt><span className="att-sub">{(r.kind === 'visit' ? (ar ? 'زيارة' : 'Visit') : (ar ? 'اتصال' : 'Call')) + (r.status === 'planned' ? (ar ? ' (مخططة)' : ' (planned)') : '')}{r.time ? ' ' + num(r.time, lang) : ''}</span></div>; })}
             </div>}
         </div>}
@@ -145,7 +146,7 @@ export function FollowScreen(s: FollowScreenProps) {
         })()}
         <div className="att-sub" style={{ margin: 0 }} data-testid="fu-count">{ar ? `${num(fuList.length, lang)} من ${num(fuBase.length, lang)}` : `${fuList.length} of ${fuBase.length}`}</div>
         {aqBox}
-        {fuList.length === 0 && <div className="att-sub">{fuTabV === 'need' ? (ar ? 'مفيش أطفال محتاجين افتقاد دلوقتي 👍' : 'No kids need a follow-up right now') : t('noAlerts', lang)}</div>}
+        {fuList.length === 0 && <Empty ic={TI.follow} text={fuTabV === 'need' ? (ar ? 'مفيش أطفال محتاجين افتقاد دلوقتي 👍' : 'No kids need a follow-up right now') : t('noAlerts', lang)} />}
         {(() => { const ar = lang === 'ar'; const vis = fuList.filter(k => aqm(k.name[lang], k.id)).map(k => k.id);
             if (fuSel === null) return vis.length > 0 && <div className="att-chips"><button type="button" className="att-chip" onClick={() => { setFuSel([]); if (!fuBD) setFuBD(isoAdd(todayLocalIso(), 1)); }}>{ar ? 'تحديد أكتر من طفل' : 'Select several'}</button></div>;
             const date = fuBD || isoAdd(todayLocalIso(), 1);

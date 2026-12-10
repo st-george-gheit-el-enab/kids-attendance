@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { Sheet } from '../../../core/ui/Sheet';
+import { Empty } from '../../../core/ui/Empty';
 import { LoadingState } from '../../../core/ui/LoadingState';
 import { Txt } from '../../../core/ui/Txt';
 
@@ -193,10 +194,7 @@ export function ActivityLogScreen({ lang, session, call, onBack }: ActivityLogPr
         {busy ? <LoadingState lang={lang} testid="audit-loading" /> : err ? <div className="att-card att-empty">
             <div className="att-sub" style={{ margin: 0 }}>{err}</div>
             <button type="button" className="att-btn att-btn-navy" style={{ width: 'auto', padding: '8px 16px', marginTop: 8 }} onClick={() => void load(0, false)}>{ar ? 'جرّب تاني' : 'Retry'}</button>
-        </div> : rows.length === 0 ? <div className="att-card att-empty">
-            <div className="att-empty-ic" aria-hidden="true">📋</div>
-            <div className="att-sub" style={{ margin: 0 }}>{ar ? 'مفيش حركة في الفترة دي.' : 'No activity in this range.'}</div>
-        </div> : <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        </div> : rows.length === 0 ? <Empty ic={<span aria-hidden="true">📋</span>} text={ar ? 'مفيش حركة في الفترة دي.' : 'No activity in this range.'} /> : <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {groups.map(g => <div key={g.day}>
                 <Txt className="att-section-t"  s={13} style={{ margin: '4px 0 6px' }}>{dayLabel(g.day, lang)}</Txt>
                 <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 0, padding: 0 }}>
