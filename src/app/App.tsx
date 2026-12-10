@@ -1775,10 +1775,7 @@ export function App() {
     const noFamsForMe = !!session && role !== 'admin' && visibleClasses.length === 0;
     const attendance = noFamsForMe ? <div className="att-shell" data-testid="att-nofams">
         <Txt className="att-title"  s={20}>{t('today', lang)}</Txt>
-        <div className="att-card" style={{ textAlign: 'center', padding: 22, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <Txt className="att-title"  s={17}>{lang === 'ar' ? 'لسه مفيش أسرة متكلّف بيها' : 'No family assigned to you yet'}</Txt>
-            <div className="att-sub">{t('noClassesForYou', lang)}</div>
-        </div>
+        <EmptyState testid="nofams-empty" ic={I.person} text={<>{lang === 'ar' ? 'لسه مفيش أسرة متكلّف بيها' : 'No family assigned to you yet'}<br /><span style={{ fontSize: 12.5, fontWeight: 600, lineHeight: 1.7 }}>{t('noClassesForYou', lang)}</span></>} />
     </div> : attendanceFull;
     // ---- Parent view (read-only, own child only) ----
     const pv: any = role === 'parent' ? (session ? (parentKid ? {

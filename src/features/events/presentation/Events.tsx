@@ -629,7 +629,7 @@ const PhotoStrip: React.FC<{ call: Call; ids: string[]; lang: Lang; empty?: stri
         <div className="ev3-gal-h">{L(lang, 'صور الرحلة', 'Trip photos')}{ids.length ? <span> · {nd(ids.length, lang)}</span> : null}</div>
         {ids.length
             ? <div className="ev3-gal">{ids.map(id => <PhotoBox key={id} call={call} id={id} lang={lang} w={0} h={0} onClick={() => setBig(id)} />)}</div>
-            : <div className="ev3-gal-empty">{empty || L(lang, 'مفيش صور للرحلة دي لسه', 'No photos for this trip yet')}</div>}
+            : <Empty compact testid="ev-photos-empty" ic={I.eye} text={empty || L(lang, 'مفيش صور للرحلة دي لسه', 'No photos for this trip yet')} />}
         {big && <div onClick={() => setBig('')} style={{ position: 'fixed', inset: 0, background: 'rgba(16,26,43,.82)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 60, cursor: 'zoom-out' }}>
             <img src={PHOTO_CACHE[big] || ''} alt="" style={{ maxWidth: '100%', maxHeight: '100%', borderRadius: 16, background: '#1B3253' }} />
         </div>}

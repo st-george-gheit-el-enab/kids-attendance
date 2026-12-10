@@ -2,8 +2,9 @@ import React from 'react';
 
 /**
  * The one empty state (his ask, 2026-12-10): every screen that has nothing to show uses this,
- * the same dashed card with an icon, and it sits in the middle of the space instead of at the top.
- * `compact` keeps the same card but drops the centring height, for an empty spot inside a card.
+ * the same dashed card with an icon, and it sits at the top of its space, right under the header
+ * (his 10 Dec change of mind: top, not centred). `compact` is the same card with less padding, for an
+ * empty spot inside a card.
  */
 export function Empty({ ic, text, testid = 'att-empty', compact }: { ic: React.ReactNode; text: React.ReactNode; testid?: string; compact?: boolean }) {
     return <div className={'att-empty-wrap' + (compact ? ' compact' : '')} data-testid={testid}>

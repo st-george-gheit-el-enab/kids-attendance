@@ -464,7 +464,7 @@ function Editor(p: Ct2Props & { edit: { id: string; name: string; mode: 'individ
                 <Txt  s={14} w={800} style={{ flex: 1, minWidth: 0 }}>{i.name}</Txt>
                 <Txt as="span"  s={14} style={{ width: 22, height: 22, borderRadius: 6, border: '2px solid ' + (sel.includes(i.ref) ? 'var(--orange)' : 'var(--line)'), background: sel.includes(i.ref) ? 'var(--orange)' : 'transparent', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{sel.includes(i.ref) ? '✓' : ''}</Txt>
             </button>)}
-            {items.length === 0 && <div className="att-sub">{T(lang, 'مفيش نتايج.', 'No results.')}</div>}
+            {items.length === 0 && <Empty compact ic={I.search} text={T(lang, 'مفيش نتايج.', 'No results.')} />}
         </div>
         {session && ['admin', 'servant'].includes((session as any).role) && p.setQcats && <QBank lang={lang} token={session.token} api={api} num={num} ask={p.askDel || p.ask} icons={icons} qcats={p.qcats || []} setQcats={p.setQcats} />}
         <StatusToast msg={err} kind="err" lang={lang} />

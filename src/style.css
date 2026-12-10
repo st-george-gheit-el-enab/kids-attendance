@@ -513,7 +513,7 @@ body{margin:0;background:#FFF8EC;}
 .att-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 14px;border-radius:18px;background:var(--surface);border:1.5px dashed var(--line);text-align:center;color:var(--muted);font-weight:700;font-size:14px;}
 .att-empty-ic{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#1e3a5f,#0b1a3a);color:#F28C28;display:flex;align-items:center;justify-content:center;}
 .att-empty-ic svg{width:22px;height:22px;}
-.att-empty-wrap{display:flex;align-items:center;justify-content:center;min-height:38vh;padding:10px 0;}
+.att-empty-wrap{display:flex;align-items:flex-start;justify-content:center;min-height:0;padding:10px 0;}
 .att-empty-wrap>.att-empty{width:100%;max-width:420px;}
 .att-empty-wrap.compact{min-height:0;padding:6px 0;}
 

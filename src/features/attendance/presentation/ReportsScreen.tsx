@@ -7,6 +7,8 @@ import { DateInput } from '../../../core/ui/DateInput';
 import { BarDate } from './DayCalendar';
 import type { Kid } from '../../kids/domain/kid';
 import { Txt } from '../../../core/ui/Txt';
+import { Empty } from '../../../core/ui/Empty';
+import { I } from '../../../core/i18n/icons';
 
 /** Screen markup for "reportsScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface ReportsScreenProps {
@@ -57,7 +59,7 @@ export function ReportsScreen(s: ReportsScreenProps) {
                 <div className="att-stat"><div className="att-stat-v" style={{ color: 'var(--green)' }}>{num(repP, lang)}</div><div className="att-stat-l">{t('repPresentTotal', lang)}</div></div>
                 <div className="att-stat"><div className="att-stat-v" style={{ color: 'var(--red)' }}>{num(repA, lang)}</div><div className="att-stat-l">{t('repAbsentTotal', lang)}</div></div>
             </div>
-            {repDates.length === 0 && <div className="att-sub">{t('repNoData', lang)}</div>}
+            {repDates.length === 0 && <Empty compact ic={I.chart} text={t('repNoData', lang)} />}
             {repDates.length > 0 && <div className="att-bars" style={{ height: 'auto', minHeight: 150 }}>
                 {repDates.slice(-8).map(d => <div className="att-bar" key={d}>
                     <div className="att-bar-n">{num(repByDate[d].p, lang)}</div>
