@@ -45,10 +45,22 @@ let setter: ((r: Req | null) => void) | null = null;
 // Captured before any module shadows it, so the plain browser ask still works if the host is not mounted.
 const nativeConfirm: ((m: string) => boolean) | null = typeof window !== 'undefined' && typeof window.confirm === 'function' ? window.confirm.bind(window) : null;
 
+// 10 Dec 2026: a confirm asked for before the host has mounted (or while it is remounting) used to fall
+// through to the browser's own dialog, which looks like a dead button. Requests now wait for the host.
+const pending: Req[] = [];
+
 export function confirm(opts: ConfirmOpts): Promise<boolean> {
     return new Promise<boolean>(resolve => {
-        if (!setter) { resolve(nativeConfirm ? nativeConfirm(opts.msg) : false); return; }
-        setter({ ...opts, resolve });
+        const req: Req = { ...opts, resolve };
+        if (setter) { setter(req); return; }
+        pending.push(req);
+        // If no host ever appears (a screen rendered outside the app shell), still answer the caller.
+        setTimeout(() => {
+            const i = pending.indexOf(req);
+            if (i === -1) return;
+            pending.splice(i, 1);
+            resolve(nativeConfirm ? nativeConfirm(opts.msg) : false);
+        }, 400);
     });
 }
 
@@ -76,8 +88,12 @@ export const ROUNDS_SERVER = false;
 export function ConfirmPromptHost({ lang }: { lang: Lang }) {
     const [r, setR] = React.useState<Req | null>(null);
     const [run, setRun] = React.useState(false);
-    React.useEffect(() => { setter = setR; return () => { setter = null; }; }, []);
-    if (!r) return null;
+    React.useEffect(() => {
+        setter = setR;
+        if (pending.length) { const p = pending.shift()!; setR(p); }
+        return () => { setter = null; };
+    }, []);
+    if (!r) return <span data-confirm-host="idle" style={{ display: 'none' }} />;
     const lg = r.lang || lang;
     const busy = run;
     const done = (v: boolean) => {
