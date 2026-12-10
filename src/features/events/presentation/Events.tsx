@@ -34,7 +34,7 @@ export type Ev = {
 };
 type Photo = { id?: string; name: string; mime: string; data: string };
 
-const L = (lang: Lang, a: string, e: string) => (lang === 'ar' ? a : e);
+import { L } from '../../../core/i18n/pick';
 const nd = (n: number | string, lang: Lang) => String(n); // Latin digits everywhere (his call, 2026-12-05)
 // Age from the stored birthday, so the payment row carries name / stage / age / family (his 9 Dec ask).
 const ageTxt = (k: any, lang: Lang) => {

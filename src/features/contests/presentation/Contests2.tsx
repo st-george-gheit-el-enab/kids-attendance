@@ -34,7 +34,7 @@ export interface Ct2Props {
     icons: { trophy: React.ReactNode; warn: React.ReactNode; trash: React.ReactNode; pencil: React.ReactNode };
     questions?: BankQ[]; qcats?: string[]; setQuestions?: (f: (x: BankQ[]) => BankQ[]) => void; setQcats?: (f: (x: string[]) => string[]) => void;
 }
-const T = (lang: Lang, ar: string, en: string) => (lang === 'ar' ? ar : en);
+import { L as T } from '../../../core/i18n/pick';
 const ERR: Record<string, [string, string]> = {
     forbidden: ['مش مسموحلك بالعملية دي', 'You are not allowed to do this'], no_name: ['اكتب اسم المسابقة', 'Enter a contest name'],
     few_families: ['اختار أسرتين على الأقل', 'Pick at least two families'], few_players: ['اختار لاعب واحد على الأقل', 'Pick at least one player'],

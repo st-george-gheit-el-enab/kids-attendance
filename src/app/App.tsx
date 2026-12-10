@@ -1,5 +1,6 @@
 import { EB } from '../core/ui/ErrorBoundary';
 import { Empty as EmptyState } from '../core/ui/Empty';
+import { L } from '../core/i18n/pick';
 import { LoadingState } from '../core/ui/LoadingState';
 import { AppView } from './AppView';
 import { LessonsScreen } from '../features/lessons/presentation/LessonsScreen';
@@ -45,7 +46,6 @@ import { makeChipStyle } from '../features/followup/domain/actions/chipStyle';
 import { makeKidRec } from '../features/followup/domain/actions/kidRec';
 import { makeDobTxt } from '../features/followup/domain/actions/dobTxt';
 import { makeFamNameOf } from '../features/families/domain/actions/famNameOf';
-import { makeAL } from '../features/followup/domain/actions/AL';
 import { makeInAlertScope } from '../features/followup/domain/actions/inAlertScope';
 import { makeDobOk } from '../features/followup/domain/actions/dobOk';
 import { makeFuNextPlan } from '../features/followup/domain/actions/fuNextPlan';
@@ -223,7 +223,7 @@ import { I, TI } from '../core/i18n/icons';
 import { FamilyPicker, IdTag } from '../features/families/presentation/FamilyPicker';
 import { BarDate, DayCalendar } from '../features/attendance/presentation/DayCalendar';
 import { Empty } from '../core/ui/Empty';
-import { ConfirmHost, ROUNDS_SERVER, askConfirm } from '../core/ui/ConfirmHost';
+import { ROUNDS_SERVER, askConfirm } from '../core/ui/ConfirmHost';
 import { DataCheckPanel, FollowUpSection } from '../features/followup/presentation/Insights';
 import { DateInput, DayInput } from '../core/ui/DateInput';
 import { FamTree } from '../features/families/presentation/FamTree';
@@ -1528,7 +1528,7 @@ export function App() {
     // itself instead of the age.
     const inAlertScope = makeInAlertScope({ clsList, myScope });
     const canRemoveRec = !!session && (session.role === 'admin' || !!session.perms.users);
-    const AL = makeAL({ lang });
+    const AL = (a: string, b: string) => L(lang, a, b);
     const famNameOf = makeFamNameOf({ lang });
     const dobTxt = makeDobTxt({ AL });
     const kidRec = makeKidRec({ AL, dobTxt, famNameOf, lang });

@@ -14,7 +14,7 @@ export type FRow = { id: string; d: string; kind: 'kid' | 'family'; ref: string;
 type KidL = { id: string; name: { ar: string; en: string }; cls: string };
 type ClsL = { id: string; name: { ar: string; en: string }; color?: string };
 
-const L = (lang: Lang, a: string, e: string) => (lang === 'ar' ? a : e);
+import { L } from '../../../core/i18n/pick';
 const nd = (n: number | string, lang: Lang) => String(n); // Latin digits everywhere (his call, 2026-12-05)
 const MAX_FILES = 8;
 const MAX_BYTES = 8 * 1024 * 1024;

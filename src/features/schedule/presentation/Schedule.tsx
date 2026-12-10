@@ -18,7 +18,7 @@ type SvcT = { id: string; name: string; archived?: boolean };
 
 const AD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const ED = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const L = (lang: Lang, a: string, e: string) => (lang === 'ar' ? a : e);
+import { L } from '../../../core/i18n/pick';
 const nd = (n: number | string, lang: Lang) => String(n); // Latin digits everywhere (his call, 2026-12-05)
 const hmN = (s: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : -1; };
 export function fmtT(hm: string, lang: Lang) {

@@ -17,7 +17,6 @@ import { displayEmail } from '../features/auth/domain/validation';
 import { API_URL, apiCall } from '../core/api/client';
 import { FileCard } from '../core/ui/FileCard';
 import { NetBar } from '../core/ui/NetBar';
-import { ConfirmHost } from '../core/ui/ConfirmHost';
 import { ConfirmPromptHost } from '../core/ui/Confirm';
 import { UpdateBanner } from '../core/ui/UpdateBanner';
 import { InstallCard } from '../core/pwa/install';
@@ -199,7 +198,6 @@ export function AppView(s: AppViewProps) {
         <EB>
         <div className={dark ? 'att-app att-dark' : 'att-app'}>
             <NetBar />
-            <ConfirmHost lang={lang} />
             <ConfirmPromptHost lang={lang} />
             <StatusToast msg={syncMsg} kind={syncKind} lang={lang} onRetry={() => { const f = syncRetry; setSyncMsg(null); setSyncRetry(null); if (f) f(); else refresh(true); }} onClose={() => { setSyncMsg(null); setSyncRetry(null); }} />
             <UpdateBanner lang={lang} />
