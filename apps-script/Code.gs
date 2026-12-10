@@ -3292,12 +3292,15 @@ function handleCore(b) {
     // The strict-scope rule also binds WHO may be assigned: an أمين/أمينة
     // appointed to a stage+branch can never be placed as ordinary ostaz on a
     // family outside it, not even by the admin.
+    // One users read for the whole request: this action used to read the users tab
+    // three times (twice here, once in findUserRow) and each read costs ~1.5s.
+    const usersSnap = table(TAB.users);
+    const tuOne = teacher ? usersSnap.data.filter(r => String(r[0]) === teacher)[0] : null;
     if (teacher && b.remove !== true) {
-      const tuG = table(TAB.users).data.filter(r => String(r[0]) === teacher)[0];
-      if (tuG) { const ge = assignError(tuG[15], cls); if (ge) return { ok: false, error: ge === 'person_sex_required' ? 'staff_sex_required' : ge }; }
+      if (tuOne) { const ge = assignError(tuOne[15], cls); if (ge) return { ok: false, error: ge === 'person_sex_required' ? 'staff_sex_required' : ge }; }
     }
     if (teacher) {
-      const tu0 = table(TAB.users).data.filter(r => String(r[0]) === teacher)[0];
+      const tu0 = tuOne;
       if (tu0 && String(tu0[11] || '') === 'نعم' && String(tu0[12] || '') && String(tu0[13] || '') && !(clsStage(cls) === String(tu0[12]) && clsSex(cls) === String(tu0[13]))) return { ok: false, error: 'leader_scope' };
     }
     const sh = ensureTab('تكليف الأسر', ['الأسرة', 'النوع', 'الاستاذ', 'الصلاحيات']);
@@ -3330,7 +3333,7 @@ function handleCore(b) {
     // admin or his أمين خدمة adds them — the old one-family-per-ostaz limit
     // is gone. The caller is always an admin or أمين here (gated above), and
     // an أمين stays inside his stage+branch (fullAccess check above).
-    const trow = findUserRow(teacher);
+    const trow = tuOne ? { v: tuOne } : findUserRow(teacher);
     if (!trow) return { ok: false, error: 'no_user' };
     const permAr = perms === 'all' ? 'الكل' : perms.split(',').map(p => PERM_AR[p]).join('، ');
     for (let i = 0; i < t.data.length; i++) {
