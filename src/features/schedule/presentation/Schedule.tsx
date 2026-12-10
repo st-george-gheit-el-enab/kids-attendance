@@ -150,14 +150,17 @@ const CancelTab: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; classes: C
     const [si, setSi] = useState(0); const [date, setDate] = useState(d.today); const [all, setAll] = useState(role === 'admin');
     const [pick, setPick] = useState<string[]>([]); const [reason, setReason] = useState(''); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
     const [cStage, setCStage] = useState(''); const [cYear, setCYear] = useState<number | null>(null);
+    const [tab, setTab] = useState(0);
     const svc = (svcs[si] || svcs[0] || { id: 'school' }).id;
     const canSave = date >= d.today && (all ? role === 'admin' : pick.length > 0) && !busy;
-    const save = async () => { if (!canSave) return; setBusy(true); setMsg(''); try { const r = await call('excAdd', { date, svc, all, cls: all ? [] : pick, reason }); if (r && r.ok) { setD({ ...d, exc: r.exc }); setReason(''); setMsg(L(lang, 'اتسجل: مفيش خدمة اليوم ده', 'Saved: no service that day')); } else setMsg(r && r.error === 'no_permission' ? L(lang, 'مفيش صلاحية', 'No permission') : L(lang, 'مااتحفظش', 'Not saved')); } catch { setMsg(L(lang, 'مفيش اتصال', 'No connection')); } setBusy(false); };
+    const save = async () => { if (!canSave) return; setBusy(true); setMsg(''); try { const r = await call('excAdd', { date, svc, all, cls: all ? [] : pick, reason }); if (r && r.ok) { setD({ ...d, exc: r.exc }); setReason(''); setMsg(L(lang, 'اتسجل: مفيش خدمة اليوم ده', 'Saved: no service that day')); setTab(1); } else setMsg(r && r.error === 'no_permission' ? L(lang, 'مفيش صلاحية', 'No permission') : L(lang, 'مااتحفظش', 'Not saved')); } catch { setMsg(L(lang, 'مفيش اتصال', 'No connection')); } setBusy(false); };
     const del = async (id: string) => { try { const r = await call('excDel', { id }); if (r && r.ok) setD({ ...d, exc: r.exc }); } catch {} };
     const nameOf = (x: Exc) => x.all ? L(lang, 'كل الأسر', 'All families') : x.cls.map(id => (classes.find(c => c.id === id) || { name: { ar: id, en: id } }).name[lang]).join('، ');
     const upcoming = d.exc.filter(x => x.date >= d.today).sort((a, b) => a.date < b.date ? -1 : 1);
     const canDel = (x: Exc) => role === 'admin' || (!x.all && x.cls.every(c => d.mine.indexOf(c) !== -1));
     return <div className="att-card" style={card}>
+        <Seg items={[L(lang, 'إلغاء خدمة', 'Cancel a service'), L(lang, 'اتلغت جاية', 'Cancelled') + ' (' + nd(String(upcoming.length), lang) + ')']} on={tab} set={setTab} />
+        {tab === 0 && <>
         <span style={{ ...chipS('var(--orange)', false), alignSelf: 'flex-start', whiteSpace: 'normal' }}>{role === 'admin' ? L(lang, 'أنت أدمن: تلغي لأي مرحلة أو أسرة', 'You are admin: you can cancel any stage or family') : L(lang, 'تلغي لأسرتك أو مراحلك بس', 'You can cancel for your own families only')}</span>
         {svcs.length > 1 && <div><Txt s={12} w={800} style={{ marginBottom: 6 }}>{L(lang, 'الخدمة', 'Service')}</Txt><Seg items={svcs.map(s => s.name)} on={si} set={setSi} /></div>}
         <div><Txt s={12} w={800} style={{ marginBottom: 6 }}>{L(lang, 'اليوم', 'Day')}</Txt>{renderDate ? renderDate(date, setDate, d.today) : <input className="sch-in" type="date" min={d.today} value={date} onChange={e => setDate(e.target.value)} style={{ width: '100%' }} />}</div>
@@ -177,7 +180,9 @@ const CancelTab: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; classes: C
         <Txt s={12.5} style={{ lineHeight: 1.8, padding: 12, borderRadius: 12, background: 'rgba(22,163,74,.12)' }}><b>{L(lang, 'اللي هيحصل:', 'What happens:')}</b><br />{L(lang, '· مفيش تذكيرات اليوم ده', '· No reminders that day')}<br />{L(lang, '· الأسر مش بتتحسب «لسه متسجلتش»', '· Families are not counted as "Not recorded"')}<br />{L(lang, '· الحضور لسه ينفع يتسجل لو حد عايز', '· Attendance can still be taken if someone wants')}</Txt>
         <button type="button" className="att-btn att-btn-orange" disabled={!canSave} style={{ opacity: canSave ? 1 : 0.5 }} onClick={save}>{L(lang, 'احفظ: مفيش خدمة', 'Save: no service')}</button>
         {msg && <Txt s={12.5} style={{ color: 'var(--muted)' }}>{msg}</Txt>}
-        {upcoming.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="exc-list"><Txt s={15} w={800} style={{ color: 'var(--title)' }}>{L(lang, 'خدمات اتلغت جاية', 'Upcoming cancelled services')} <Txt as="span" s={12.5} w={700} style={{ color: 'var(--muted)' }}>({nd(String(upcoming.length), lang)})</Txt></Txt>
+        </>}
+        {tab === 1 && <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="exc-list"><Txt s={15} w={800} style={{ color: 'var(--title)' }}>{L(lang, 'خدمات اتلغت جاية', 'Upcoming cancelled services')} <Txt as="span" s={12.5} w={700} style={{ color: 'var(--muted)' }}>({nd(String(upcoming.length), lang)})</Txt></Txt>
+            {!upcoming.length && <div className="att-empty" data-testid="exc-empty"><Txt s={14} w={800} style={{ color: 'var(--title)' }}>{L(lang, 'مفيش خدمات ملغية', 'No cancelled services')}</Txt><Txt s={12.5} style={{ color: 'var(--muted)', lineHeight: 1.7 }}>{L(lang, 'أي خدمة تلغيها هتظهر هنا في قسم لوحدها، وتقدر تحذفها من هنا.', 'Any service you cancel shows here in its own section, and you can delete it from here.')}</Txt></div>}
             {upcoming.map(x => { const byEv = String(x.id).indexOf('ev:') === 0 || (x as any).by === 'event' || !!(x as any).evId; return <div key={x.id} className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 6, border: '1.5px solid var(--line)', boxShadow: 'none' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}><Txt as="b" s={15} style={{ color: 'var(--title)' }}>{dayN(dowOf(x.date), lang) + ' ' + nd(x.date.slice(8), lang) + '/' + nd(x.date.slice(5, 7), lang)}</Txt><Txt as="span" s={12} style={{ ...chipS('var(--orange)', true), padding: '3px 10px' }}>{(svcs.find(s => s.id === x.svc) || { name: x.svc }).name}</Txt></div>
@@ -187,7 +192,7 @@ const CancelTab: React.FC<{ lang: Lang; d: SD; setD: (d: SD) => void; classes: C
                 {x.reason ? <Txt s={12.5} style={{ color: 'var(--muted)' }}>{L(lang, 'السبب: ', 'Reason: ')}<b style={{ color: 'var(--ink)' }}>{x.reason}</b></Txt> : null}
                 <Txt s={12.5} style={{ color: 'var(--muted)' }}>{byEv ? L(lang, 'فعالية: ', 'Event: ') + (x.reason || '') : L(lang, 'اتلغت بواسطة: ', 'Cancelled by: ') + String((x as any).byName || (x as any).by || '')}</Txt>
             </div>; })}
-            <Txt s={12} style={{ color: 'var(--muted)' }}>{L(lang, 'اللي تاريخها عدّى بتختفي من القايمة تاني يوم.', 'Past ones leave this list the next day.')}</Txt></div>}
+            {upcoming.length > 0 && <Txt s={12} style={{ color: 'var(--muted)' }}>{L(lang, 'اللي تاريخها عدّى بتختفي من القايمة تاني يوم.', 'Past ones leave this list the next day.')}</Txt>}</div>}
     </div>;
 };
 
