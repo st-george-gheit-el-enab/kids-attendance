@@ -384,6 +384,9 @@ function prepDue_(when) {
 /** The tick. Call it with dry=true (or from prepPlan) to see what it would send and write nothing. */
 function prepRemindTick(dry) {
     const dryRun = dry === true;
+    // The same hourly tick also moves yesterday's lessons to المحذوفات, so the archive needs no
+    // trigger of its own and the two rules can never drift apart.
+    if (!dryRun) { try { lessonsSweep(); } catch (e) {} }
     const list = prepDue_(new Date());
     let sent = 0, skipped = 0;
     list.forEach(x => {
