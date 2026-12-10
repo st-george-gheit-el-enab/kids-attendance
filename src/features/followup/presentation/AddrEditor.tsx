@@ -68,7 +68,7 @@ export function ParentAddress({ lang, addr, onSet }: { lang: Lang; addr: AddrRow
         {st === 'ok' && <div className="att-sub" style={{ color: 'var(--green)' }}>{ar ? 'أكدت إن العنوان صح' : 'You confirmed the address'}</div>}
         {st === 'wrong' && <div className="att-sub" style={{ color: 'var(--red)' }}>{ar ? 'بلّغت إن العنوان غلط' : 'You reported the address as wrong'}{addr && addr.note ? ': ' + addr.note : ''}</div>}
         {wrong && <><textarea className="att-textarea" rows={2} maxLength={300} placeholder={ar ? 'اكتب العنوان الصح أو ملاحظة (اختياري)' : 'Write the right address or a note (optional)'} value={note} onChange={e => setNote(e.target.value)} />
-            <div style={{ display: 'flex', gap: 8 }}><button type="button" className="att-btn att-btn-orange" disabled={busy} onClick={() => go('wrong', note.trim())}>{ar ? 'إرسال' : 'Send'}</button><button type="button" className="att-btn att-btn-ghost" onClick={() => setWrong(false)}>{ar ? 'إلغاء' : 'Cancel'}</button></div></>}
+            <div style={{ display: 'flex', gap: 8 }}><button type="button" className="att-btn att-btn-orange" disabled={busy} onClick={() => go('wrong', note.trim())}>{ar ? 'إرسال' : 'Send'}</button><button type="button" className="att-btn att-btn-ghost" onClick={() => setWrong(false)}>{ar ? 'رجوع' : 'Back'}</button></div></>}
         {!wrong && <div className="att-chips">
             <button type="button" className={st === 'ok' ? 'att-chip on' : 'att-chip'} disabled={busy} onClick={() => go('ok', '')}>{ar ? 'العنوان صح' : 'Address is right'}</button>
             <button type="button" className={st === 'wrong' ? 'att-chip on' : 'att-chip'} disabled={busy} onClick={() => setWrong(true)}>{ar ? 'العنوان غلط' : 'Address is wrong'}</button>

@@ -30,8 +30,8 @@ export function AdminHome(s: AdminHomeProps) {
     const nav = useNavigate();
     return <div className="att-shell">
         <div>
-            <Txt className="att-title"  s={20}>{role4Of(session) === 'leader' ? (lang === 'ar' ? 'إدارة مرحلتي' : 'My stage') : role4Of(session) === 'teacher' ? t('tileSettings', lang) : t('adminPanel', lang)}</Txt>
-            <div className="att-sub">{role4Of(session) === 'leader' ? (lang === 'ar' ? 'أساتذة وأسر مرحلتك من مكان واحد' : 'Your stage teachers and families in one place') : role4Of(session) === 'teacher' ? (lang === 'ar' ? 'بياناتك وحسابك' : 'Your details and your account') : t('adminSub', lang)}</div>
+            <Txt className="att-title"  s={20}>{role4Of(session) === 'leader' ? (lang === 'ar' ? 'إدارة مرحلتي' : 'My stage') : role4Of(session) === 'teacher' ? t('tileSettings', lang) : role4Of(session) === 'priest' ? (lang === 'ar' ? 'لوحة أب الكاهن' : 'Priest dashboard') : t('adminPanel', lang)}</Txt>
+            <div className="att-sub">{role4Of(session) === 'leader' ? (lang === 'ar' ? 'أساتذة وأسر مرحلتك من مكان واحد' : 'Your stage teachers and families in one place') : role4Of(session) === 'teacher' ? (lang === 'ar' ? 'بياناتك وحسابك' : 'Your details and your account') : role4Of(session) === 'priest' ? (lang === 'ar' ? 'متابعة الخدمة من مكان واحد' : 'Follow the service in one place') : t('adminSub', lang)}</div>
             <div className="att-tiles att-tiles-9 adm-grid adm-grid-3" style={{ marginTop: 12 }}>
                 <button type="button" data-testid="admin-about" className="att-tile att-tile-btn adm-big" onClick={() => nav('/about')}>
                     <div className="att-tile-ic">{I.book}</div>

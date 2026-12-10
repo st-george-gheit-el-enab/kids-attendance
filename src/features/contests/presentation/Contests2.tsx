@@ -381,7 +381,7 @@ function QBank(p: { lang: Lang; token: string; api: Ct2Props['api']; num: Ct2Pro
             <Txt className="att-sub"  s={12}>{T(lang, 'علّم الإجابة الصح بالدايرة', 'Tap the circle to mark the right answer')}</Txt>
             <div className="att-chips">{[1, 2, 3].map(n => <button key={n} type="button" className={qf.lvl === n ? 'att-chip on' : 'att-chip'} onClick={() => setQf({ ...qf, lvl: n, pts: Math.max(LV_RANGE[n - 1][0], Math.min(LV_RANGE[n - 1][1], qf.pts)) })}>{lvName(n)}</button>)}</div>
             <div className="att-chips" style={{ flexWrap: 'wrap' }}>{Array.from({ length: LV_RANGE[qf.lvl - 1][1] - LV_RANGE[qf.lvl - 1][0] + 1 }, (_, i) => LV_RANGE[qf.lvl - 1][0] + i).map(n => <button key={n} type="button" className={qf.pts === n ? 'att-chip on' : 'att-chip'} onClick={() => setQf({ ...qf, pts: n })}>{num(n, lang)}</button>)}</div>
-            <div className="qb-actions"><button type="button" className="att-btn att-btn-orange" style={{ flex: 1 }} data-testid="qb-saveq" disabled={busy} onClick={saveQ}>{T(lang, 'حفظ السؤال', 'Save question')}</button><button type="button" className="att-mini att-mini-ghost" onClick={() => setQf(null)}>{T(lang, 'إلغاء', 'Cancel')}</button></div>
+            <div className="qb-actions"><button type="button" className="att-btn att-btn-orange" style={{ flex: 1 }} data-testid="qb-saveq" disabled={busy} onClick={saveQ}>{T(lang, 'حفظ السؤال', 'Save question')}</button><button type="button" className="att-mini att-mini-ghost" onClick={() => setQf(null)}>{T(lang, 'رجوع', 'Back')}</button></div>
         </div>
     ) : null;
     return <div className="att-card qb" data-testid="qb">
@@ -394,7 +394,7 @@ function QBank(p: { lang: Lang; token: string; api: Ct2Props['api']; num: Ct2Pro
             <button type="button" className="att-chip qb-add" data-testid="qb-addcat" onClick={() => { setMsg(''); setCatForm({ old: '', name: '' }); }}>+ {T(lang, 'فئة', 'Category')}</button>
         </div>
         {catForm && <div className="qb-form"><input className="att-field" autoFocus value={catForm.name} maxLength={40} placeholder={T(lang, 'اسم الفئة', 'Category name')} onChange={e => setCatForm({ ...catForm, name: e.target.value })} />
-            <div style={{ display: 'flex', gap: 6 }}><button type="button" className="att-btn att-btn-orange" style={{ flex: 1 }} disabled={busy} onClick={saveCat}>{T(lang, 'حفظ', 'Save')}</button><button type="button" className="att-mini att-mini-ghost" onClick={() => setCatForm(null)}>{T(lang, 'إلغاء', 'Cancel')}</button></div></div>}
+            <div style={{ display: 'flex', gap: 6 }}><button type="button" className="att-btn att-btn-orange" style={{ flex: 1 }} disabled={busy} onClick={saveCat}>{T(lang, 'حفظ', 'Save')}</button><button type="button" className="att-mini att-mini-ghost" onClick={() => setCatForm(null)}>{T(lang, 'رجوع', 'Back')}</button></div></div>}
         {cur && !catForm && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <button type="button" className="att-mini att-mini-ghost" onClick={() => { setMsg(''); setCatForm({ old: cur, name: cur }); }}>{icons.pencil} {T(lang, 'تعديل اسم الفئة', 'Rename category')}</button>
             <button type="button" className="att-mini att-mini-red" data-testid="qb-delcat" onClick={() => delCat(cur)}>{icons.trash} {T(lang, 'حذف الفئة', 'Delete category')}</button>

@@ -51,7 +51,7 @@ export function AvatarEdit(props: {
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                     <button type="button" data-testid="avatar-save" className="att-btn att-btn-primary" style={{ flex: 1 }} disabled={!!busy} onClick={() => { onPick(sel, pool as string); setOpen(false); }}>{ar ? 'حفظ' : 'Save'}</button>
-                    <button type="button" className="att-btn att-btn-ghost" style={{ flex: 1 }} onClick={() => setOpen(false)}>{ar ? 'إلغاء' : 'Cancel'}</button>
+                    <button type="button" className="att-btn att-btn-ghost" style={{ flex: 1 }} onClick={() => setOpen(false)}>{ar ? 'رجوع' : 'Back'}</button>
                 </div>
             </div>
         </Sheet>}

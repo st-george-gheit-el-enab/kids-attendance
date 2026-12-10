@@ -40,7 +40,7 @@ export function ConfirmCenter({ lang, msg, confirmLabel, cancelLabel, onConfirm,
                 <button type="button" data-testid="confirm-center-yes" className={'att-btn att-confirm-yes' + (plain ? ' att-confirm-yes-plain' : '')} disabled={busy} onClick={onConfirm}>
                     {busy ? <span className="att-spinner" /> : (plain || noIcon ? null : I.trash)}{busy ? (plain ? (ar ? 'بيتحفظ...' : 'Saving...') : (ar ? 'بيتمسح...' : 'Deleting...')) : (confirmLabel || (plain ? (ar ? 'أيوه' : 'Yes') : (ar ? 'احذف نهائيًا' : 'Delete forever')))}
                 </button>
-                <button ref={noRef} type="button" data-testid="confirm-center-no" className="att-btn att-btn-navy att-confirm-no" disabled={busy} onClick={onCancel}>{cancelLabel || (ar ? 'إلغاء' : 'Cancel')}</button>
+                <button ref={noRef} type="button" data-testid="confirm-center-no" className="att-btn att-btn-navy att-confirm-no" disabled={busy} onClick={onCancel}>{cancelLabel || (ar ? 'رجوع' : 'Back')}</button>
             </div>
         </div>
     </dialog>;

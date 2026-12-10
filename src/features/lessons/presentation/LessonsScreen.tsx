@@ -111,7 +111,7 @@ function PrepSheet(p: {
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'nowrap' }}>
             <button type="button" className="att-btn att-btn-orange" style={{ flex: 2, width: 'auto', minWidth: 0, whiteSpace: 'nowrap', fontSize: 14, padding: '12px 6px' }} disabled={busy} onClick={onSave}>{busy ? (ar ? 'بيحفظ...' : 'Saving...') : (ar ? 'احفظ الدرس' : 'Save lesson')}</button>
-            <button type="button" className="att-btn att-btn-ghost" style={{ flex: 1, width: 'auto', minWidth: 0, whiteSpace: 'nowrap', fontSize: 14, padding: '12px 6px' }} onClick={onClose}>{ar ? 'إلغاء' : 'Cancel'}</button>
+            <button type="button" className="att-btn att-btn-ghost" style={{ flex: 1, width: 'auto', minWidth: 0, whiteSpace: 'nowrap', fontSize: 14, padding: '12px 6px' }} onClick={onClose}>{ar ? 'رجوع' : 'Back'}</button>
         </div>
     </div></Sheet>;
 }
