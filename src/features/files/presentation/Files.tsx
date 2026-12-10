@@ -15,12 +15,13 @@ type KidL = { id: string; name: { ar: string; en: string }; cls: string };
 type ClsL = { id: string; name: { ar: string; en: string }; color?: string };
 
 import { L } from '../../../core/i18n/pick';
+import { fmtWdDayMonth } from '../../../core/format/cairo';
 const nd = (n: number | string, lang: Lang) => String(n); // Latin digits everywhere (his call, 2026-12-05)
 const MAX_FILES = 8;
 const MAX_BYTES = 8 * 1024 * 1024;
 const ACCEPT = 'image/*,application/pdf,.doc,.docx,.xlsx,.pptx,.txt,audio/*';
 const sizeTxt = (b: number, lang: Lang) => b >= 1048576 ? nd((b / 1048576).toFixed(1), lang) + L(lang, ' م.ب', ' MB') : nd(Math.max(1, Math.round(b / 1024)), lang) + L(lang, ' ك.ب', ' KB');
-const dTxt = (iso: string, lang: Lang) => { try { return new Date(iso + 'T12:00:00').toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); } catch { return iso; } };
+const dTxt = (iso: string, lang: Lang) => fmtWdDayMonth(iso, lang);
 const isImg = (m: string) => /^image\//.test(m);
 const err = (e: string, lang: Lang) => e === 'too_big' ? L(lang, 'الملف أكبر من 8 ميجا', 'File is over 8 MB') : e === 'bad_type' ? L(lang, 'نوع الملف مش مسموح', 'File type not allowed') : e === 'no_permission' ? L(lang, 'مش مسموحلك', 'Not allowed') : L(lang, 'حصلت مشكلة، جرب تاني', 'Something went wrong, try again');
 

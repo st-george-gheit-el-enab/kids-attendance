@@ -35,6 +35,7 @@ export type Ev = {
 type Photo = { id?: string; name: string; mime: string; data: string };
 
 import { L } from '../../../core/i18n/pick';
+import { fmtDayMonth, fmtWdDayMonth } from '../../../core/format/cairo';
 const nd = (n: number | string, lang: Lang) => String(n); // Latin digits everywhere (his call, 2026-12-05)
 // Age from the stored birthday, so the payment row carries name / stage / age / family (his 9 Dec ask).
 const ageTxt = (k: any, lang: Lang) => {
@@ -52,8 +53,8 @@ const hmN = (s: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); retu
 const dowOf = (iso: string) => new Date(iso + 'T12:00:00Z').getUTCDay();
 const TYPES: [string, string, string][] = [['trip', 'رحلة', 'Trip'], ['contest', 'مسابقة', 'Contest'], ['holiday', 'إجازة', 'Holiday'], ['other', 'أخرى', 'Other']];
 const tName = (t: string, lang: Lang) => { const x = TYPES.find(y => y[0] === t) || TYPES[3]; return lang === 'ar' ? x[1] : x[2]; };
-const dTxt = (iso: string, lang: Lang) => new Date(iso + 'T12:00:00').toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-const dShort = (iso: string, lang: Lang) => new Date(iso + 'T12:00:00').toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long' });
+const dTxt = (iso: string, lang: Lang) => fmtWdDayMonth(iso, lang);
+const dShort = (iso: string, lang: Lang) => fmtDayMonth(iso, lang);
 const money = (n: number, lang: Lang) => nd(n, lang) + ' ' + L(lang, 'جنيه', 'EGP');
 const endOf = (e: Ev) => e.endDate || e.date;
 const spanDays = (e: Ev) => Math.max(1, Math.round((Date.parse(endOf(e) + 'T12:00:00Z') - Date.parse(e.date + 'T12:00:00Z')) / 86400000) + 1);

@@ -1,6 +1,7 @@
 import { T } from '../../../core/i18n/strings';
 import type { Lang } from '../../auth/domain/session';
 import { cairoWallNow } from '../../../core/format/dates';
+import { cairoStampNow } from '../../../core/format/cairo';
 
 // One notification row: coloured type icon, title, text, friendly time, unread accent.
 export const NOTE_STYLE: Record<string, { c: string; d: string }> = {
@@ -24,7 +25,7 @@ export function noteKey(at: string): number {
     let m = a.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
     if (!m) {
         const d = new Date(a); if (isNaN(d.getTime())) return NaN;
-        const p = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
+        const p = cairoStampNow(d);
         m = p.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
         if (!m) return NaN;
     }

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import type { Lang } from '../../auth/domain/session';
 import { todayLocalIso } from '../../../core/format/dates';
 import { num } from '../../../core/ui/pager';
+import { fmtMonthYear } from '../../../core/format/cairo';
 
 // Month-grid calendar where only days with recorded attendance can be picked.
 export const DayCalendar: React.FC<{ dates: string[]; selected: string; onPick: (d: string) => void; lang: Lang }> = ({ dates, selected, onPick, lang }) => {
@@ -25,7 +26,7 @@ export const DayCalendar: React.FC<{ dates: string[]; selected: string; onPick: 
     const years: number[] = [...new Set(months.map(m => +m.slice(0, 4)))].sort((a, b) => b - a);
     const prevM = [...months].reverse().find(m => m < thisYm); const nextM = months.find(m => m > thisYm);
     const goM = (m?: string) => { if (m) setYm({ y: +m.slice(0, 4), m: +m.slice(5, 7) }); };
-    const monthName = first.toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { month: 'long', year: 'numeric' });
+    const monthName = fmtMonthYear(first, lang);
     return <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
             <button type="button" className="att-iconbtn" aria-label="prev month" onClick={() => goM(prevM)} disabled={!prevM} style={lang === 'ar' ? { transform: 'scaleX(-1)', opacity: prevM ? 1 : 0.4 } : { opacity: prevM ? 1 : 0.4 }}>&#8249;</button>

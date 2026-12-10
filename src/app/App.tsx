@@ -1079,7 +1079,7 @@ export function App() {
     React.useEffect(() => {
         if (!session) return;
         const check = () => {
-            const nowCairo = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+            const nowCairo = cairoTodayIso();
             if (todayIso && nowCairo !== todayIso) refresh(true);
         };
         const iv = setInterval(check, 60000);

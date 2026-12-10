@@ -6,11 +6,9 @@ export function genderKey(v: unknown): G {
     if (x === 'بنت' || x === 'أنثى' || x === 'بنات') return 'f';
     return '';
 }
-/** Today's calendar date in Egypt (Africa/Cairo), not the device or UTC date. */
-export function cairoTodayIso(now: Date = new Date()): string {
-    const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
-    return p; // en-CA gives yyyy-mm-dd
-}
+// Cairo "today" lives in core now so no screen re-implements it. Re-exported
+// here because this module's callers have imported it from here for months.
+export { cairoTodayIso } from '../../../core/format/cairo';
 /** Whole years on todayIso. null when the DOB is missing, not a real calendar date, or in the future. */
 export function ageOn(dobIso: string | undefined | null, todayIso: string): number | null {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dobIso || '').trim());

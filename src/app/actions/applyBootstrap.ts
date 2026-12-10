@@ -8,6 +8,7 @@ import { sortNotes } from '../../features/notifications/domain/notes';
 import type { Comp, Question } from '../../features/competitions/domain/competitions';
 import type { t } from '../../core/i18n/strings';
 import type { SrvUser } from '../../features/staff/domain/permissions';
+import { fmtWeekday } from '../../core/format/cairo';
 
 /** Handler "applyBootstrap". It uses the feature's data calls; everything else it needs is passed in by the shell (app/App.tsx). */
 export interface makeApplyBootstrapDeps {
@@ -124,7 +125,7 @@ export function makeApplyBootstrap(s: makeApplyBootstrapDeps) {
         const byAll: Record<string, number> = {};
         (r.attendance || []).forEach((row: [string, string, string, string?]) => { if (row[2] === 'p' && (!row[3] || row[3] === 'school')) byAll[row[0]] = (byAll[row[0]] || 0) + 1; });
         const be = Object.keys(byAll).sort((a, b2) => byAll[b2] - byAll[a])[0];
-        if (be) { const wd = (l: string) => { try { return new Date(be + 'T12:00:00').toLocaleDateString(l, { weekday: 'long' }); } catch { return ''; } }; setBestEver({ label: { ar: (wd('ar-EG-u-nu-latn') + ' ' + fmtNumDate(be)).trim(), en: (wd('en-GB') + ' ' + fmtNumDate(be)).trim() }, count: byAll[be] }); }
+        if (be) { const wd = (l: string) => fmtWeekday(be, l); setBestEver({ label: { ar: (wd('ar-EG-u-nu-latn') + ' ' + fmtNumDate(be)).trim(), en: (wd('en-GB') + ' ' + fmtNumDate(be)).trim() }, count: byAll[be] }); }
         setAttRows((r.attendance || []) as [string, string, string, string?][]);
         if (r.serviceTypes && r.serviceTypes.length) setSvcTypes(r.serviceTypes);
         const todayMarks: Record<string, Mark> = {};

@@ -16,6 +16,7 @@ interface ClsInfo { name: { ar: string; en: string }; color: string }
 interface Common { kids: KidLite[]; attRows: Row[]; lang: Lang; clsInfo: (id: string) => ClsInfo; num: (n: number | string) => string; who: string }
 
 import { L } from '../../../core/i18n/pick';
+import { fmtDayMonth, fmtWdDayMonth } from '../../../core/format/cairo';
 const SVG = (p: string, s = 18, w = 2) => <svg viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: p }} />;
 const IC = {
     phone: SVG('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>'),
@@ -127,7 +128,7 @@ export function FollowUpSection(p: Common) {
     const lvl = (x: number) => (x >= 0.6 ? 'hi' : x >= 0.35 ? 'mid' : 'lo');
     const lvlT = { hi: L(lang, 'عالي', 'High'), mid: L(lang, 'متوسط', 'Medium'), lo: L(lang, 'قليل', 'Low') };
     const lastKey = D.dates[D.dates.length - 1];
-    const dateTxt = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long' });
+    const dateTxt = (d: string) => fmtDayMonth(d, lang);
     const learnCard = M.state === 'ok'
         ? <div className="k-card k-learn" data-testid="ins-learn">
             <div className="k-h"><div className="k-ic">{IC.brain}</div><div>{L(lang, 'التطبيق بيتعلم من حضوركم', 'The app learns from your attendance')}<div className="k-sub">{L(lang, 'بيتعلم لوحده كل جمعة بعد ما تسجل الحضور.', 'It learns by itself every Friday after you record attendance.')}</div></div></div>
@@ -188,7 +189,7 @@ export function FollowUpSection(p: Common) {
 interface Flag { id: string; kind: 'dup' | 'all' | 'nosvc' | 'drop'; title: string; text: string; date?: string }
 export function DataCheckPanel(p: Common & { onOpenKids: () => void; onOpenDay: (d: string) => void; part?: 'checks' | 'events'; renderDate?: (v: string, on: (x: string) => void) => React.ReactNode }) {
     const { kids, attRows, lang, clsInfo, num } = p; const [keep, setKeep] = useKeep(); const [events, setEvents] = useEvents();
-    const D = dataOf(attRows, false); const flags: Flag[] = []; const dtx = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    const D = dataOf(attRows, false); const flags: Flag[] = []; const dtx = (d: string) => fmtWdDayMonth(d, lang);
     // duplicates: same normalized name, or same parent phone WITH the same first name
     // (his rule 2026-12-02: brothers share the guardian phone — phone alone is not a duplicate).
     const norm = (s: string) => s.replace(/[\u064B-\u065F]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
