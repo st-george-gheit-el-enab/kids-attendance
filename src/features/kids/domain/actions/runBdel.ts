@@ -59,7 +59,14 @@ export function makeRunBdel(s: makeRunBdelDeps) {
         } else {
             for (const id of ids) { dropLocal(id); done++; setBulkProg({ done, total: ids.length, failed: false }); }
         }
-        bdelRef.current = false; setBulkRun(false); setBdel(null); setBdelTxt(''); selStop();
+        bdelRef.current = false; setBulkRun(false); setBdel(null); setBdelTxt('');
+        if (!done && ids.length) {
+            // Nothing was deleted: say so plainly instead of a green «deleted 0».
+            setBulkProg({ done: 0, total: ids.length, failed: true });
+            flashErr('connErr');
+            return;
+        }
+        selStop();
         s.flashMsg(lang === 'ar' ? `اتحذف ${num(done, lang)}` : `${done} deleted`);
     };
 }

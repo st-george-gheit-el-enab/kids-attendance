@@ -571,9 +571,21 @@ function siblingStageClash_(email, exceptCodes, clsId) {
 }
 function findUserRow(username) {
   const t = table(TAB.users);
+  const want = String(username).trim().toLowerCase().replace(/\s+/g, ' ');
   for (let i = 0; i < t.data.length; i++) {
-    if (String(t.data[i][0]).trim().toLowerCase().replace(/\s+/g, ' ') === String(username).trim().toLowerCase().replace(/\s+/g, ' ')) {
+    if (String(t.data[i][0]).trim().toLowerCase().replace(/\s+/g, ' ') === want) {
       return { row: i + 2, v: t.data[i] };
+    }
+  }
+  // The screen sends the staff id (S0xx, column O) for bulk deletes and for a few
+  // per-user actions, not the login. Match it too, otherwise every id-based action
+  // answers «no_user» while the row stays in the sheet (the fake-delete bug, 10 Dec).
+  const idWant = String(username).trim().toUpperCase();
+  if (/^S\d+$/.test(idWant)) {
+    for (let i = 0; i < t.data.length; i++) {
+      if (String(t.data[i][14] || '').trim().toUpperCase() === idWant) {
+        return { row: i + 2, v: t.data[i] };
+      }
     }
   }
   return null;
