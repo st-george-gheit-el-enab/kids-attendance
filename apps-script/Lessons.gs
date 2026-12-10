@@ -226,7 +226,7 @@ function lessonsHandle(b) {
     }
 
     const lock = LockService.getScriptLock();
-    lock.waitLock(20000);
+    try { lock.waitLock(800); } catch (eBusy) { return { ok: false, error: 'busy' }; }
     try {
         if (a === 'lessonAdd') {
             const svc = String(b.svc || '');

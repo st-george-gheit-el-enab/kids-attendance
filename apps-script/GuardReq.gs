@@ -100,7 +100,7 @@ function guardReqHandle(b) {
   if (!sess) return { ok: false, error: 'not_logged_in' };
   if (sess.mustChange) return { ok: false, error: 'must_change' };
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  try { lock.waitLock(800); } catch (eBusy) { return { ok: false, error: 'busy' }; }
   try { return guardReqRun_(a, b, sess); } finally { try { lock.releaseLock(); } catch (e) {} }
 }
 function guardReqRun_(a, b, sess) {

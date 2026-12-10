@@ -86,7 +86,7 @@ function srvAttSave_(sess, date, marks, scope) {
   table(TAB.users).data.forEach(r => { if (r[0]) nameBy[String(r[0])] = String(r[1] || ''); });
   const now = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd HH:mm');
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };
+  if (!lock.tryLock(800)) return { ok: false, error: 'busy' };
   let dropped = 0, saved = 0;
   try {
     const sh = srvAttSheet_();
@@ -133,7 +133,7 @@ function srvAttAuto_(username, kind) {
   table(TAB.users).data.forEach(r => { if (r[0]) nameBy[String(r[0])] = String(r[1] || ''); });
   if (!(username in nameBy)) return false;
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return false;
+  if (!lock.tryLock(800)) return false;
   try {
     const sh = srvAttSheet_();
     const v = sh.getDataRange().getValues();
@@ -202,7 +202,7 @@ function srvAttAutoBatch_(names, kind) {
   const want = names.filter(function (u) { return u in nameBy; });
   if (!want.length) return 0;
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return 0;
+  if (!lock.tryLock(800)) return 0;
   try {
     const sh = srvAttSheet_();
     const v = sh.getDataRange().getValues();

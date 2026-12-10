@@ -113,7 +113,7 @@ function ct2Handle_(b, a) {
   const mgr = can.play || can.create || can.finish || can.reset;
   const writes = a !== 'ct2List' && a !== 'ct2Board' && a !== 'ct2QList';
     let lock = null;
-  if (writes) { lock = LockService.getScriptLock(); lock.waitLock(15000); }
+  if (writes) { lock = LockService.getScriptLock(); lock.waitLock(800); }
   try {
     let _kc = null; const kcf = () => (_kc || (_kc = ct2KidCls_()));
     const crow = id => ct2Rows_('c').filter(r => String(r[0]) === id)[0];
