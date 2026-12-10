@@ -91,7 +91,10 @@ export function ConfirmPromptHost({ lang }: { lang: Lang }) {
     React.useEffect(() => {
         setter = setR;
         if (pending.length) { const p = pending.shift()!; setR(p); }
-        return () => { setter = null; };
+        // Only clear it if this instance is still the registered one: when the shell remounts the host,
+        // React mounts the new one before cleaning up the old, and the old cleanup used to leave the app
+        // with no host at all (every confirm then looked like a dead button).
+        return () => { if (setter === setR) setter = null; };
     }, []);
     if (!r) return <span data-confirm-host="idle" style={{ display: 'none' }} />;
     const lg = r.lang || lang;
