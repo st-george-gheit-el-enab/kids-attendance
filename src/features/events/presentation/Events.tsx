@@ -173,13 +173,15 @@ export const EventsPage: React.FC<{
         if (!f) return f; const on = f.stages.indexOf(st) !== -1;
         const ids = allowed.filter(c => stageOf(c) === st).map(c => c.id);
         if (on) setYOpen(y => y.filter(k => k.indexOf(st + '|') !== 0));
-        const cls = on ? f.cls.filter(c => ids.indexOf(c) === -1) : Array.from(new Set([...f.cls, ...(st === 'حضانة' ? ids : [])]));
+        // his 10 Dec 2026 ask: picking a stage selects nothing, so a save can never notify a whole stage by
+        // accident. The families stay one press away through the "pick all" chip under the family list.
+        const cls = on ? f.cls.filter(c => ids.indexOf(c) === -1) : f.cls;
         return { ...f, stages: on ? f.stages.filter(x => x !== st) : [...f.stages, st], cls };
     });
     const toggleYear = (st: string, n: number) => setForm(f => {
         if (!f) return f; const key = st + '|' + n; const ids = allowed.filter(c => stageOf(c) === st && (Number(c.year) || 0) === n).map(c => c.id);
         const on = yOpen.indexOf(key) !== -1; setYOpen(on ? yOpen.filter(x => x !== key) : [...yOpen, key]);
-        const cls = on ? f.cls.filter(c => ids.indexOf(c) === -1) : Array.from(new Set([...f.cls, ...ids]));
+        const cls = on ? f.cls.filter(c => ids.indexOf(c) === -1) : f.cls;
         const times = { ...f.times }; if (on) ids.forEach(i => { delete times[i]; });
         return { ...f, cls, times };
     });
@@ -193,8 +195,7 @@ export const EventsPage: React.FC<{
             const st = leaderStage;
             const yrs = Array.from(new Set(allowed.filter(c => stageOf(c) === st).map(c => Number(c.year) || 0)));
             setYOpen(yrs.map(n => st + '|' + n));
-            const ids = st === 'حضانة' ? allowed.filter(c => stageOf(c) === st).map(c => c.id) : [];
-            return { ...base, stages: [st], cls: ids };
+            return { ...base, stages: [st], cls: [] };
         }
         return base;
     };
@@ -388,10 +389,19 @@ export const EventsPage: React.FC<{
                 <div className="k-sub" style={{ margin: '4px 0 0' }}>{L(lang, 'مرحلتك بس — مش بتنقل رحلة لمرحلة تانية.', 'Your stage only. You cannot move a trip to another stage.')}</div></div>
             : <>{field(L(lang, 'المراحل', 'Stages'), <div className="att-chips">{stages.map(s => <button type="button" key={s.ar} className={form.stages.indexOf(s.ar) !== -1 ? 'att-chip on' : 'att-chip'} onClick={() => toggleStage(s.ar)}>{s[lang]}</button>)}</div>)}
                 {form.stages.filter(st => st !== 'حضانة' && yearsOf(st).length > 0).map(st => <div key={'y' + st}>{field(L(lang, 'السنة: ' + st, 'Year: ' + st), <div className="att-chips">{yearsOf(st).map(n => <button type="button" key={n} className={yOpen.indexOf(st + '|' + n) !== -1 ? 'att-chip on' : 'att-chip'} onClick={() => toggleYear(st, n)}>{yName(st, n)}</button>)}</div>)}</div>)}</>)}
-        {field(L(lang, 'الأسر', 'Families'), <div className="att-chips">
-            {allowed.filter(c => isTeacher || (form.stages.indexOf(stageOf(c)) !== -1 && (stageOf(c) === 'حضانة' || yOpen.indexOf(stageOf(c) + '|' + (Number(c.year) || 0)) !== -1 || form.cls.indexOf(c.id) !== -1))).map(c => <button type="button" key={c.id} className={form.cls.indexOf(c.id) !== -1 ? 'att-chip on' : 'att-chip'} onClick={() => { if (onlyMine) return; toggleCls(c.id); }}>{c.name[lang]}</button>)}
-            {!isTeacher && form.stages.length === 0 && <span className="att-sub">{L(lang, 'اختار المرحلة الأول', 'Pick a stage first')}</span>}
-        </div>)}
+        {(() => {
+            const vis = allowed.filter(c => isTeacher || (form.stages.indexOf(stageOf(c)) !== -1 && (stageOf(c) === 'حضانة' || yOpen.indexOf(stageOf(c) + '|' + (Number(c.year) || 0)) !== -1 || form.cls.indexOf(c.id) !== -1)));
+            const allOn = vis.length > 0 && vis.every(c => form.cls.indexOf(c.id) !== -1);
+            const toggleAll = () => setForm(f => {
+                if (!f) return f; const ids = vis.map(c => c.id);
+                return { ...f, cls: allOn ? f.cls.filter(i => ids.indexOf(i) === -1) : Array.from(new Set([...f.cls, ...ids])) };
+            });
+            return field(L(lang, 'الأسر', 'Families'), <div className="att-chips">
+                {vis.map(c => <button type="button" key={c.id} className={form.cls.indexOf(c.id) !== -1 ? 'att-chip on' : 'att-chip'} onClick={() => { if (onlyMine) return; toggleCls(c.id); }}>{c.name[lang]}</button>)}
+                {!isTeacher && !onlyMine && vis.length > 0 && <button type="button" data-testid="ev-pick-all" className={allOn ? 'att-chip on' : 'att-chip'} style={{ fontWeight: 800 }} onClick={toggleAll}>{allOn ? L(lang, 'شيل الكل', 'Clear all') : L(lang, 'اختر الكل (' + nd(vis.length, lang) + ')', 'Pick all (' + vis.length + ')')}</button>}
+                {!isTeacher && form.stages.length === 0 && <span className="att-sub">{L(lang, 'اختار المرحلة الأول', 'Pick a stage first')}</span>}
+            </div>);
+        })()}
         {form.cls.length > 0 && <div className="ev3-drop" data-testid="ev-times">
             <button type="button" className="ev3-drop-h" data-testid="ev-times-toggle" onClick={() => setFamOpen(o => !o)}>
                 <span>{L(lang, 'أوقات الأسر', 'Family times')}</span>
