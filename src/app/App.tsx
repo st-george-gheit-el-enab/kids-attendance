@@ -1923,28 +1923,8 @@ export function App() {
         : adminView === 'dcheck' ? dcheckScreen
         : adminView === 'archive' ? archiveScreen
         : adminView === 'events' ? eventsScreen
-        : adminView === 'lessons' ? <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileLessons">
-                {aqBox}
-                {lessons.filter(l => aqm(l.title[lang], l.cls ? clsOf(l.cls).name[lang] : '')).map(l => <div className="att-card" key={l.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <Txt  s={14.5} w={800} style={{ flex: 1, color: 'var(--title)' }}>{l.title[lang]}</Txt>
-                        <span className={l.done ? 'att-perm full' : 'att-perm'}>{l.done ? t('prepared', lang) : t('notYet', lang)}</span>
-                    </div>
-                    <div className="att-sub" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                        {l.cls ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span className="att-dot" style={{ background: clsOf(l.cls).color, width: 8, height: 8 }} />{clsOf(l.cls).name[lang]}</span> : t('allClasses', lang)}
-                        <span>·</span><span>{l.date[lang]}</span>
-                    </div>
-                    <div className="att-note" style={{ padding: '9px 11px' }}><span className="att-note-title">{t('prep', lang)}:</span> <Txt as="span"  s={13}>{l.prep[lang]}</Txt></div>
-                    <button type="button" className={l.done ? 'att-btn att-btn-ghost' : 'att-btn att-btn-navy'} style={{ padding: 10, fontSize: 13 }}
-                        onClick={() => { setLessons(ls => ls.map(x => x.id === l.id ? { ...x, done: !x.done } : x)); setAudit(a => [{ ar: `${l.title.ar}: ${l.done ? 'اتفتح التحضير تاني' : 'اتحضّر'}`, en: `${l.title.en}: marked ${l.done ? 'pending' : 'prepared'}`, when: nowLine }, ...a]); }}>
-                        {l.done ? t('notYet', lang) : t('prepared', lang)}
-                    </button>
-                </div>)}
-                <button type="button" className="att-btn att-btn-orange" onClick={() => setDemoMsg(t('demoNote', lang))}>{I.plus}{t('addLesson', lang)}</button>
-                {demoMsg && <div className="att-sub" style={{ textAlign: 'center' }}>{demoMsg}</div>}
-            </AdminScreen>
         : adminView === 'actlog' ? <ActivityLogScreen lang={lang} session={session as any} call={(a: string, pl?: any) => apiCall(a, { token: session ? session.token : '', ...(pl || {}) })} onBack={() => setAdminView('home')} />
-        : adminView === 'prep' ? <LessonsScreen lang={lang} stageLbl={stageLbl} yearLbl={yearLbl} session={session as any} clsList={(clsList as any).filter((c: any) => !!c.stage)} svcTypes={svcTypes.filter(s2 => !s2.archived)} teachers={(users as any[]).filter((u: any) => !u.blocked && (role4Of(u) === 'teacher' || role4Of(u) === 'leader')).map((u: any) => {
+        : (adminView === 'prep' || adminView === 'lessons') ? <LessonsScreen lang={lang} stageLbl={stageLbl} yearLbl={yearLbl} session={session as any} clsList={(clsList as any).filter((c: any) => !!c.stage)} svcTypes={svcTypes.filter(s2 => !s2.archived)} teachers={(users as any[]).filter((u: any) => !u.blocked && (role4Of(u) === 'teacher' || role4Of(u) === 'leader')).map((u: any) => {
             // A خادم's family is on his user row when it was set there, and otherwise in the
             // family→teacher table the families screen writes. The first one wins.
             const keys = [u.email, u.id, u.name && u.name.ar, u.name && u.name.en].map((v: any) => String(v || '').trim().toLowerCase()).filter(Boolean);
