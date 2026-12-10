@@ -37,6 +37,8 @@ export interface ConfirmOpts {
     fn?: () => unknown;
     /** Busy wording while `fn` runs. */
     busyLabel?: string;
+    /** The line above the message, when the screen wants its own. */
+    title?: string;
 }
 
 type Req = ConfirmOpts & { resolve: (v: boolean) => void };
@@ -121,11 +123,17 @@ export function ConfirmPromptHost({ lang }: { lang: Lang }) {
         onConfirm={() => done(true)}
         onCancel={() => done(false)}
     />;
-    return <Sheet onClose={() => done(false)}>
-        <div className="att-banner" style={{ color: 'var(--title)' }}>{I.warn}<div style={{ flex: 1 }}>{r.msg}</div></div>
-        <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="att-btn att-btn-orange" style={{ flex: 1, minWidth: 0 }} disabled={busy} data-testid="confirm-yes" onClick={() => done(true)}>{busy ? <span className="att-spinner" /> : I.check}{busy ? (r.busyLabel || t('sending', lg)) : (r.confirmLabel || t('yesSave', lg))}</button>
-            <button type="button" className="att-btn att-btn-navy att-cancel" data-testid="confirm-no" disabled={busy} style={{ flex: '0 0 auto', width: 'auto', whiteSpace: 'nowrap', padding: '10px 18px' }} onClick={() => done(false)}>{r.cancelLabel || t('cancel', lg)}</button>
-        </div>
-    </Sheet>;
+    // 10 Dec 2026 (his ask): one centred card serves both kinds — orange confirm for a save, logout or
+    // cancel, red confirm for a delete. No more second bottom sheet with a red warning banner.
+    return <ConfirmCenter
+        lang={lg}
+        tone="plain"
+        title={r.title}
+        msg={r.msg}
+        confirmLabel={r.confirmLabel || t('yesSave', lg)}
+        cancelLabel={r.cancelLabel || t('cancel', lg)}
+        busy={busy}
+        onConfirm={() => done(true)}
+        onCancel={() => done(false)}
+    />;
 }
