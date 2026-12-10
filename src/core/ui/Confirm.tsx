@@ -131,7 +131,7 @@ export function ConfirmPromptHost({ lang }: { lang: Lang }) {
         title={r.title}
         msg={r.msg}
         confirmLabel={r.confirmLabel || t('yesSave', lg)}
-        cancelLabel={r.cancelLabel || t('cancel', lg)}
+        cancelLabel={r.cancelLabel}
         busy={busy}
         onConfirm={() => done(true)}
         onCancel={() => done(false)}

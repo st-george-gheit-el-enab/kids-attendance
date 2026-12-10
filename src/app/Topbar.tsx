@@ -126,7 +126,7 @@ export function Topbar(s: TopbarProps) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'sticky', top: -18, zIndex: 3, background: 'var(--bg)', padding: '14px 0 8px', margin: '-14px 0 -8px' }}>
                     <button type="button" data-testid="notif-close" aria-label={lang === 'ar' ? 'إغلاق' : 'Close'} onClick={() => setNotifOpen(false)} style={{ flex: '0 0 auto', width: 44, height: 44, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--navy)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 24, lineHeight: 1, fontFamily: 'inherit' }}>×</button>
                     <Txt className="att-title"  s={18} style={{ flex: 1 }}>{t('notifTitle', lang)}</Txt>
-                    {(shownUnread > 0 || updNote) && <button type="button" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => { if (Date.now() - notifOpenedAt.current < 600) return; readUpd(); markNotifs('all'); }}>{t('notifMarkAll', lang)}</button>}
+                    {(shownUnread > 0 || updNote || notifs.items.some(n => !n.read)) && <button type="button" data-testid="notif-mark-all" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => { if (Date.now() - notifOpenedAt.current < 600) return; readUpd(); markNotifs('all'); }}>{t('notifMarkAll', lang)}</button>}
                 </div>
                 <InstallCard key={iosGuideN} lang={lang} panel />
                 {PUSH_APP_ID !== '' && pushState !== 'na' && <div className="att-card" data-testid="push-box" style={{ margin: '10px 0' }}>
@@ -306,7 +306,7 @@ export function Topbar(s: TopbarProps) {
                 </div>
             </Sheet>}
             {/* 10 Dec 2026: logout asks through the shared centred confirm instead of drawing its own sheet. */}
-            {session && <button type="button" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => { void confirm({ msg: t('logoutAsk', lang), lang, confirmLabel: t('logoutYes', lang), cancelLabel: t('logoutNo', lang), noIcon: true, busyLabel: lang === 'ar' ? 'بيخرج...' : 'Signing out...', fn: async () => { const tok = session.token; setLsSession(null); authData.logout({ token: tok }).catch(() => {}); try { ['att.cache.v1', 'att.offcred.v1', 'att.queue.v1', 'att.conflicts.v1'].forEach(k => localStorage.removeItem(k)); } catch {} await pushUnlink(); window.location.reload(); } }); }}>{t('logout', lang)}</button>}
+            {session && <button type="button" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => { void confirm({ msg: t('logoutAsk', lang), lang, confirmLabel: t('logoutYes', lang), noIcon: true, busyLabel: lang === 'ar' ? 'بيخرج...' : 'Signing out...', fn: async () => { const tok = session.token; setLsSession(null); authData.logout({ token: tok }).catch(() => {}); try { ['att.cache.v1', 'att.offcred.v1', 'att.queue.v1', 'att.conflicts.v1'].forEach(k => localStorage.removeItem(k)); } catch {} await pushUnlink(); window.location.reload(); } }); }}>{t('logout', lang)}</button>}
             <ModeButtons dark={dark} setDark={setDark} lang={lang} setLang={setLang} />
         </div>
     </div></>;
