@@ -1,6 +1,7 @@
 import { authData } from '../features/auth/data/authData';
 import type { DAlert } from '../features/followup/domain/followup';
 import { askConfirm, confirm } from '../core/ui/ConfirmHost';
+import { ConfirmCenter } from '../core/ui/ConfirmCenter';
 import { Txt } from '../core/ui/Txt';
 import { Snack } from '../core/ui/Snack';
 import { OWNER_USERNAME } from '../features/auth/domain/session';
@@ -304,9 +305,9 @@ export function Topbar(s: TopbarProps) {
                     <button type="button" className="att-btn att-btn-ghost" onClick={() => setProfOpen(false)}>{lang === 'ar' ? 'إغلاق' : 'Close'}</button>
                 </div>
             </Sheet>}
+            {/* 10 Dec 2026: logout asks through the shared centred confirm instead of drawing its own sheet. */}
             {session && <button type="button" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => setLogoutAsk(true)}>{t('logout', lang)}</button>}
-            {/* The one shared confirm (2026-12-10): logout used to draw its own sheet with its own look. */}
-            {session && <button type="button" className="att-chip" style={{ cursor: 'pointer', border: 'none' }} onClick={() => { void confirm({ msg: t('logoutAsk', lang), lang, confirmLabel: t('logoutYes', lang), cancelLabel: t('logoutNo', lang), noIcon: true, busyLabel: lang === 'ar' ? 'بيخرج...' : 'Signing out...', fn: async () => { const tok = session.token; setLsSession(null); authData.logout({ token: tok }).catch(() => {}); try { ['att.cache.v1', 'att.offcred.v1', 'att.queue.v1', 'att.conflicts.v1'].forEach(k => localStorage.removeItem(k)); } catch {} await pushUnlink(); window.location.reload(); } }); }}>{t('logout', lang)}</button>}
+            {session && logoutAsk && <ConfirmCenter lang={lang} msg={t('logoutAsk', lang)} noIcon confirmLabel={t('logoutYes', lang)} cancelLabel={t('logoutNo', lang)} onCancel={() => setLogoutAsk(false)} onConfirm={() => { const go = async () => { const tok = session.token; setLsSession(null); authData.logout({ token: tok }).catch(() => {}); try { ['att.cache.v1', 'att.offcred.v1', 'att.queue.v1', 'att.conflicts.v1'].forEach(k => localStorage.removeItem(k)); } catch {} await pushUnlink(); window.location.reload(); }; void go(); }} />}
             <ModeButtons dark={dark} setDark={setDark} lang={lang} setLang={setLang} />
         </div>
     </div></>;
