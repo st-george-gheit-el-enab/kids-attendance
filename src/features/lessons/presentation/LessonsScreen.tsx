@@ -88,6 +88,34 @@ function Bar({ lang, title, sub, onBack, right }: { lang: Lang; title: string; s
     </div>;
 }
 
+/** The prepare form, shared by the teacher's own «جهّز الدرس» and the admin's «تم التحضير» on a
+ *  teacher's empty week, so the two paths cannot drift apart. Presentation only: the state stays
+ *  with whoever opened it. */
+function PrepSheet(p: {
+    ar: boolean; head: string; title: string; text: string; files: LessonFile[]; busy: boolean;
+    onTitle: (v: string) => void; onText: (v: string) => void; onFiles: (l: FileList | null) => void;
+    onSave: () => void; onClose: () => void;
+}) {
+    const { ar, head, title, text, files, busy, onTitle, onText, onFiles, onSave, onClose } = p;
+    return <Sheet onClose={onClose}><div data-testid="lesson-form" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="att-section-t">{ar ? 'درس جديد' : 'New lesson'}{head ? ' · ' + head : ''}</div>
+        <div className="att-field" style={{ margin: 0 }}><label>{ar ? 'عنوان الدرس' : 'Title'}</label><input value={title} onChange={e => onTitle(e.target.value)} /></div>
+        <div className="att-field" style={{ margin: 0 }}><label>{ar ? 'الدرس' : 'The lesson'}</label><textarea rows={7} value={text} onChange={e => onText(e.target.value)} style={{ width: '100%', fontFamily: 'inherit', fontSize: 14, padding: 10, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--ink)' }} /></div>
+        <div className="att-field" style={{ margin: 0 }}>
+            <label>{ar ? 'مرفقات (صورة أو PDF، لحد ٥ ميجا)' : 'Files (image or PDF, up to 5MB)'}</label>
+            <div style={{ position: 'relative', display: 'inline-flex' }}>
+                <button type="button" className="att-btn att-btn-ghost" style={{ width: 'auto', padding: '10px 16px', fontSize: 13.5 }}>📎 {ar ? 'اختار ملف' : 'Choose a file'}</button>
+                <input type="file" accept="image/*,application/pdf" multiple onChange={e => onFiles(e.target.files)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }} />
+            </div>
+            {files.map((f, i) => <div key={i} className="att-sub" style={{ margin: 0 }}>📎 {f.name} · {fileSize(f.size)}</div>)}
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'nowrap' }}>
+            <button type="button" className="att-btn att-btn-orange" style={{ flex: 2, width: 'auto', minWidth: 0, whiteSpace: 'nowrap', fontSize: 14, padding: '12px 6px' }} disabled={busy} onClick={onSave}>{busy ? (ar ? 'بيحفظ...' : 'Saving...') : (ar ? 'احفظ الدرس' : 'Save lesson')}</button>
+            <button type="button" className="att-btn att-btn-ghost" style={{ flex: 1, width: 'auto', minWidth: 0, whiteSpace: 'nowrap', fontSize: 14, padding: '12px 6px' }} onClick={onClose}>{ar ? 'إلغاء' : 'Cancel'}</button>
+        </div>
+    </div></Sheet>;
+}
+
 export interface LessonsScreenProps {
     lang: Lang;
     session: { username: string; name?: string; role?: string; perms?: Record<string, boolean>; leader?: boolean; leaderStage?: string; leaderSex?: string } | null;
@@ -168,6 +196,10 @@ export function LessonsScreen(p: LessonsScreenProps) {
     // prepare lessons themselves, so «جهّز درس» is not their tab at all.
     const [tSel, setTSel] = React.useState('');
     const [ovRows, setOvRows] = React.useState<Lesson[] | null>(null);
+    // «تم التحضير» from the oversight screen: an admin prepares a week on a teacher's behalf through
+    // the same form the teacher uses, saved against that teacher's family and that week.
+    const [tForm, setTForm] = React.useState<{ date: string; title: string; text: string; files: LessonFile[] } | null>(null);
+    const [tBusy, setTBusy] = React.useState(false);
     const dayAhead = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 
     React.useEffect(() => {
@@ -305,6 +337,16 @@ export function LessonsScreen(p: LessonsScreenProps) {
         } else {
             flashMsg(errText(r && r.error), 'err');
         }
+    };
+
+    const addForTeacher = async (fam: string, svcId: string, teacherId: string) => {
+        if (tBusy || !tForm) return;
+        if (!tForm.title.trim()) { flashMsg(errText('bad_title'), 'err'); return; }
+        setTBusy(true);
+        const r = await safeCall('lessonAdd', { svc: svcId, cls: fam, date: tForm.date, title: tForm.title.trim(), text: tForm.text, files: tForm.files, byUser: teacherId });
+        setTBusy(false);
+        if (r && r.ok) { flashMsg(ar ? 'الدرس اتحفظ' : 'Lesson saved', 'ok'); setTForm(null); void ovLoad(); }
+        else flashMsg(errText(r && r.error), 'err');
     };
 
     const restore = async (id: string) => {
@@ -471,9 +513,13 @@ export function LessonsScreen(p: LessonsScreenProps) {
                             <Txt s={14} w={800}>{dayLabel(d, lang)}</Txt>
                             <div className="att-sub" style={{ margin: 0 }}>{l ? (ar ? 'جاهز · ' : 'Ready · ') + l.title : (ar ? 'لسه فاضي' : 'Still empty')}</div>
                         </div>
-                        {l ? <button type="button" className="att-mini" onClick={() => setOpen(l.id)}>{ar ? 'افتح' : 'Open'}</button> : null}
+                        {l ? <button type="button" className="att-mini" onClick={() => setOpen(l.id)}>{ar ? 'افتح' : 'Open'}</button>
+                            : (canPrep && !isPriest ? <button type="button" data-testid={'lesson-mark-' + d} className="att-btn att-btn-orange" style={{ width: 'auto', padding: '8px 14px', fontSize: 13 }} onClick={() => setTForm({ date: d, title: '', text: '', files: [] })}>{ar ? 'تم التحضير' : 'Mark prepared'}</button> : null)}
                     </div>;
                 })}
+                {tForm && <PrepSheet ar={ar} head={dayLabel(tForm.date, lang)} title={tForm.title} text={tForm.text} files={tForm.files} busy={tBusy}
+                    onTitle={v => setTForm({ ...tForm, title: v })} onText={v => setTForm({ ...tForm, text: v })}
+                    onFiles={l => { void pickFiles(l); }} onSave={() => { void addForTeacher(t.fam, (slots[0] && slots[0].svc) || svc, t.id); }} onClose={() => setTForm(null)} />}
             </div>;
             }
         }
@@ -660,23 +706,9 @@ export function LessonsScreen(p: LessonsScreenProps) {
             </div>;
         })}
 
-        {write && <Sheet onClose={() => setWrite(false)}><div data-testid="lesson-form" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div className="att-section-t">{ar ? 'درس جديد' : 'New lesson'} · {form.date ? dayHead(form.date) : ''}</div>
-            <div className="att-field" style={{ margin: 0 }}><label>{ar ? 'عنوان الدرس' : 'Title'}</label><input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} /></div>
-            <div className="att-field" style={{ margin: 0 }}><label>{ar ? 'الدرس' : 'The lesson'}</label><textarea rows={7} value={form.text} onChange={e => setForm({ ...form, text: e.target.value })} style={{ width: '100%', fontFamily: 'inherit', fontSize: 14, padding: 10, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--ink)' }} /></div>
-            <div className="att-field" style={{ margin: 0 }}>
-                <label>{ar ? 'مرفقات (صورة أو PDF، لحد ٥ ميجا)' : 'Files (image or PDF, up to 5MB)'}</label>
-                <div style={{ position: 'relative', display: 'inline-flex' }}>
-                    <button type="button" className="att-btn att-btn-ghost" style={{ width: 'auto', padding: '10px 16px', fontSize: 13.5 }}>📎 {ar ? 'اختار ملف' : 'Choose a file'}</button>
-                    <input type="file" accept="image/*,application/pdf" multiple onChange={e => { void pickFiles(e.target.files); }} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }} />
-                </div>
-                {form.files.map((f, i) => <div key={i} className="att-sub" style={{ margin: 0 }}>📎 {f.name} · {fileSize(f.size)}</div>)}
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'nowrap' }}>
-                <button type="button" className="att-btn att-btn-orange" style={{ flex: 2, width: 'auto', minWidth: 0, whiteSpace: 'nowrap', fontSize: 14, padding: '12px 6px' }} disabled={busy} onClick={() => { void addLesson(); }}>{busy ? (ar ? 'بيحفظ...' : 'Saving...') : (ar ? 'احفظ الدرس' : 'Save lesson')}</button>
-                <button type="button" className="att-btn att-btn-ghost" style={{ flex: 1, width: 'auto', minWidth: 0, whiteSpace: 'nowrap', fontSize: 14, padding: '12px 6px' }} onClick={() => setWrite(false)}>{ar ? 'إلغاء' : 'Cancel'}</button>
-            </div>
-        </div></Sheet>}
+        {write && <PrepSheet ar={ar} head={form.date ? dayHead(form.date) : ''} title={form.title} text={form.text} files={form.files} busy={busy}
+            onTitle={v => setForm({ ...form, title: v })} onText={v => setForm({ ...form, text: v })}
+            onFiles={l => { void pickFiles(l); }} onSave={() => { void addLesson(); }} onClose={() => setWrite(false)} />}
 
         {deleted.length > 0 && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
             <div className="att-section-t">{ar ? 'المحذوفات' : 'Archive'}</div>

@@ -237,17 +237,32 @@ function lessonsHandle(b) {
             if (!lessonsCanPrepare_(sess, cls)) return { ok: false, error: 'no_permission' };
             const files = (b.files || []).slice(0, LESSONS_MAX_FILES);
             if ((b.files || []).length > LESSONS_MAX_FILES) return { ok: false, error: 'too_many_files' };
+            // An admin may prepare a week on a teacher's behalf: the row is written under that teacher,
+            // so it counts as his preparation and he sees it in his own list. Nobody else may do this.
+            let byUser = sess.username;
+            let byName = sess.name || sess.username;
+            if (b.byUser && String(b.byUser) !== sess.username) {
+                if (sess.role !== 'admin') return { ok: false, error: 'no_permission' };
+                const tu = table(TAB.users).data.filter(r => String(r[0]) === String(b.byUser))[0];
+                if (!tu) return { ok: false, error: 'no_user' };
+                byUser = String(tu[0]);
+                byName = String(tu[1] || tu[0]);
+            }
+            const forOther = byUser !== sess.username;
             // One lesson per service + family + date: the second save is an edit, not a duplicate.
             const dup = lessonsRows_().filter(x => !x.deleted && x.svc === svc && x.cls === cls && x.date === date)[0];
             if (dup && dup.by !== sess.username && sess.role !== 'admin') return { ok: false, error: 'taken' };
             const id = Utilities.getUuid();
             if (dup) {
-                lessonsSheet_().getRange(dup.row, 5, 1, 6).setValues([[title, text, lessonsFilesStr_(files), sess.username, sess.name || sess.username, cairoNow('yyyy-MM-dd HH:mm')]]);
-                try { auditLog(sess.username, 'تعديل تحضير درس', title + ' · ' + date); } catch (e) {}
+                // An edit keeps the lesson's owner unless the admin is explicitly attributing it.
+                const keepBy = forOther ? byUser : dup.by;
+                const keepName = forOther ? byName : dup.byName;
+                lessonsSheet_().getRange(dup.row, 5, 1, 6).setValues([[title, text, lessonsFilesStr_(files), keepBy, keepName, cairoNow('yyyy-MM-dd HH:mm')]]);
+                try { auditLog(sess.username, 'تعديل تحضير درس', title + ' · ' + date + (forOther ? ' · باسم ' + byName : '')); } catch (e) {}
                 return { ok: true, id: dup.id, edited: true };
             }
-            lessonsSheet_().appendRow([id, svc, cls, date, title, text, lessonsFilesStr_(files), sess.username, sess.name || sess.username, cairoNow('yyyy-MM-dd HH:mm'), '']);
-            try { auditLog(sess.username, 'تحضير درس', title + ' · ' + date); } catch (e) {}
+            lessonsSheet_().appendRow([id, svc, cls, date, title, text, lessonsFilesStr_(files), byUser, byName, cairoNow('yyyy-MM-dd HH:mm'), '']);
+            try { auditLog(sess.username, 'تحضير درس', title + ' · ' + date + (forOther ? ' · باسم ' + byName : '')); } catch (e) {}
             return { ok: true, id: id };
         }
 
