@@ -118,7 +118,11 @@ function tbPrime_() {
     });
   } catch (e) { /* best effort */ }
 }
+// A/B switch: the script-cache layer is off in this build (it measured slower than a plain
+// per-request read on TEST). Flip to true to bring the cross-request table cache back.
+const TB_CACHE_ON = false;
 function tbCacheGet_(name) {
+  if (!TB_CACHE_ON) return null;
   if (_tbPre === null) tbPrime_();
   if (_tbPre[name]) return _tbPre[name];
   try {
@@ -137,6 +141,7 @@ function tbCacheGet_(name) {
   } catch (e) { return null; }
 }
 function tbCachePut_(name, ver, v) {
+  if (!TB_CACHE_ON) return;
   try {
     const c = CacheService.getScriptCache();
     const s = JSON.stringify(v.map(r => r.map(x => (x instanceof Date) ? { __d: x.getTime() } : x)));
