@@ -1260,6 +1260,11 @@ function familyRecipients(cls, exclude) {
   delete out[exclude || ''];
   return Object.keys(out);
 }
+function parentsOfFamily_(cls) {
+  const ids = new Set(table(TAB.kids).data.filter(r => r[0] && (clsIdFromName(r[2]) || String(r[2])) === String(cls)).map(r => String(r[0])));
+  if (!ids.size) return [];
+  return usersActive().filter(u => u.role === 'parent' && (u.kids || [u.kid]).map(String).some(k => ids.has(k))).map(u => u.username);
+}
 function parentsOfKid(code, pre) {
   return ((pre && pre.ua) || usersActive()).filter(u => u.role === 'parent' && (u.kids || [u.kid]).map(String).indexOf(String(code)) !== -1).map(u => u.username);
 }
@@ -1579,7 +1584,10 @@ function notifyAfter(b, res, sess) {
       : aud === 'all' ? parentsBC.concat(teachersBC, adminsBC) : parentsBC;
     notify(Array.from(new Set(listBC.map(u => u.username))), 'broadcast', 'رسالة من الخدمة', txt, '');
   } else if (a === 'compSubscribe' || a === 'compUnsubscribe') {
-    notify(familyRecipients(String(b.code), me), 'comp', 'المسابقة', 'أسرة ' + famName(b.code) + (a === 'compSubscribe' ? ' اتضافت للمسابقة' : ' اتشالت من المسابقة'), '');
+    // His 10 Dec decision: the family's parents must hear that their family
+    // joined or left a contest. The assigned ostaz still does not.
+    const compTo = familyRecipients(String(b.code), me).concat(parentsOfFamily_(String(b.code)));
+    notify(Array.from(new Set(compTo)), 'comp', 'المسابقة', 'أسرة ' + famName(b.code) + (a === 'compSubscribe' ? ' اتضافت للمسابقة' : ' اتشالت من المسابقة'), '');
   }
 }
 function handle(b) {
