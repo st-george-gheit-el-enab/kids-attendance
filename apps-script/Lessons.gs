@@ -165,6 +165,10 @@ function lessonsHandle(b) {
         if (!mayAll && !sess.leader) return { ok: true, teachers: [] };
         const out = [];
         try {
+            // One class read for the whole roster: lessonsCls_ reads the classes table on every call,
+            // and doing that per teacher turned a 60-row list into 60 full sheet reads.
+            const clsMap = {};
+            classesList().forEach(c => { clsMap[String(c.id)] = { id: String(c.id), name: String(c.name || ''), stage: String(c.stage || ''), sex: String(c.sex || '') }; });
             table(TAB.users).data.forEach(r => {
                 if (!r[0]) return;
                 const roleAr = String(r[2] || '');
@@ -172,7 +176,7 @@ function lessonsHandle(b) {
                 if (roleAr !== 'خادم' && !lead) return;
                 if (String(r[5] || '') !== 'نشط') return;
                 const fam = clsIdFromName(String(r[3] || '')) || '';
-                const c = fam ? lessonsCls_(fam) : null;
+                const c = fam ? (clsMap[fam] || null) : null;
                 const stage = String((c && c.stage) || r[12] || '');
                 const sex = String((c && c.sex) || r[13] || '');
                 if (!mayAll && sess.leader) {
