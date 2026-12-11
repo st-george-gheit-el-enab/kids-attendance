@@ -50,6 +50,8 @@ export interface AttendanceScreenProps {
     marksDirtyRef: React.RefObject<boolean>;
     marksInitRef: React.RefObject<Record<string, Mark>>;
     mixedActive: boolean;
+    /** Switch to the teachers' roll (same two-section screen, his 12 Dec request). */
+    onOpenSrvAtt?: () => void;
     pastDates: string[];
     pickerShown: boolean;
     presentCount: number;
@@ -87,8 +89,12 @@ export interface AttendanceScreenProps {
 }
 
 export function AttendanceScreen(s: AttendanceScreenProps) {
-    const { activeCls, alertThreshold, allInClass, attClasses, attKind, attRows, calDates, calOpen, canRecHere, classKids, clsList, currentCls, effCan, effKind, flashErr, histOf, hymnAtt, isPast, kids, kindOfRow, lang, mark, marks, marksDirtyRef, marksInitRef, mixedActive, pastDates, pickerShown, presentCount, query, queued, refresh, role, saveBusy, saved, schedD, session, setActiveCls, setAttKind, setCalOpen, setLsQueue, setMarks, setOffline, setQrOpen, setQuery, setQueued, setSaveBusy, setSaved, setSchedOpen, setSelectedKid, setViewDate, stepDay, svcTypes, todayIso, todayStr, viewDate, viewMarks, visibleClasses, youthMixedOk, youthRecFams } = s;
+    const { activeCls, alertThreshold, allInClass, attClasses, attKind, attRows, calDates, calOpen, canRecHere, classKids, clsList, currentCls, effCan, effKind, flashErr, histOf, hymnAtt, isPast, kids, kindOfRow, lang, mark, marks, marksDirtyRef, marksInitRef, mixedActive, onOpenSrvAtt, pastDates, pickerShown, presentCount, query, queued, refresh, role, saveBusy, saved, schedD, session, setActiveCls, setAttKind, setCalOpen, setLsQueue, setMarks, setOffline, setQrOpen, setQuery, setQueued, setSaveBusy, setSaved, setSchedOpen, setSelectedKid, setViewDate, stepDay, svcTypes, todayIso, todayStr, viewDate, viewMarks, visibleClasses, youthMixedOk, youthRecFams } = s;
     return <div className="att-shell">
+        {onOpenSrvAtt && <div className="att-chips" data-testid="att-sections" style={{ marginBottom: 2 }}>
+            <button type="button" className="att-chip on">{lang === 'ar' ? 'حضور الأطفال' : 'Kids attendance'}</button>
+            <button type="button" className="att-chip" onClick={onOpenSrvAtt}>{lang === 'ar' ? 'حضور الأساتذة' : 'Teacher attendance'}</button>
+        </div>}
         <div className="att-topbar">
             <div>
                 <Txt className="att-title"  s={20}>{isPast ? t('pastTitle', lang) : t('today', lang)}</Txt>

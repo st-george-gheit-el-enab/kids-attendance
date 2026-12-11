@@ -567,6 +567,10 @@ export function App() {
     const [ackConfirmId, setAckConfirmId] = useState<string | null>(null);
     const [waDraft, setWaDraft] = useState<{ phone: string; who: string; text: string } | null>(null);
     const [repFrom, setRepFrom] = useState(() => todayLocalIso().slice(0, 7) + '-01');
+    // Per-service report (his 12 Dec request): one service on one day, family by family,
+    // splitting the kids into attended / marked absent / never recorded.
+    const [svcRepDate, setSvcRepDate] = useState('');
+    const [svcRepKind, setSvcRepKind] = useState('school');
     const [repTo, setRepTo] = useState(() => { const y = Number(todayLocalIso().slice(0, 4)), m = Number(todayLocalIso().slice(5, 7)); return `${y}-${String(m).padStart(2, '0')}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`; });
     const [saveAskId, setSaveAskId] = useState<string | null>(null);
     const [ackBusy, setAckBusy] = useState(false);
@@ -1193,7 +1197,7 @@ export function App() {
 
     const mark = makeMark({ isPast, marksDirtyRef, setMarks, setQueued, setSaved });
 
-    const attendanceFull = AttendanceScreen({ activeCls, alertThreshold, allInClass, attClasses, attKind, attRows, calDates, calOpen, canRecHere, classKids, clsList, currentCls, effCan, effKind, flashErr, histOf, hymnAtt, isPast, kids, kindOfRow, lang, mark, marks, marksDirtyRef, marksInitRef, mixedActive, pastDates, pickerShown, presentCount, query, queued, refresh, role, saveBusy, saved, schedD, session, setActiveCls, setAttKind, setCalOpen, setLsQueue, setMarks, setOffline, setQrOpen, setQuery, setQueued, setSaveBusy, setSaved, setSchedOpen, setSelectedKid, setViewDate, stepDay, svcTypes, todayIso, todayStr, viewDate, viewMarks, visibleClasses, youthMixedOk, youthRecFams });
+    const attendanceFull = AttendanceScreen({ onOpenSrvAtt: role === 'admin' ? () => { setAdminView('srvatt'); navigate('/admin'); } : undefined, activeCls, alertThreshold, allInClass, attClasses, attKind, attRows, calDates, calOpen, canRecHere, classKids, clsList, currentCls, effCan, effKind, flashErr, histOf, hymnAtt, isPast, kids, kindOfRow, lang, mark, marks, marksDirtyRef, marksInitRef, mixedActive, pastDates, pickerShown, presentCount, query, queued, refresh, role, saveBusy, saved, schedD, session, setActiveCls, setAttKind, setCalOpen, setLsQueue, setMarks, setOffline, setQrOpen, setQuery, setQueued, setSaveBusy, setSaved, setSchedOpen, setSelectedKid, setViewDate, stepDay, svcTypes, todayIso, todayStr, viewDate, viewMarks, visibleClasses, youthMixedOk, youthRecFams });
 
     const stats = StatsScreen({ absFrom, absFromEff, absTo, absToEff, alertThreshold, aq, ar, attCountOf, attRows, attTopCls, bestShown, birthdays, clsList, kids, lang, monthBdays, mostAbsent, periodCut, periodEnd, reportBody, reportOpen, role, schedD, session, setAbsFrom, setAbsTo, setAckConfirmId, setAq, setAttTopCls, setReportOpen, setSelectedKid, setStFrom, setStTo, setStatsPeriod, setWaDraft, stFrom, stTo, statsPeriod, streakKids, todayStr, visibleClasses, week, weekLabels });
 
@@ -1368,7 +1372,7 @@ export function App() {
             setBdStages([myScope.myStage]); setFuStages([myScope.myStage]); setSvStages([myScope.myStage]);
         }
     }, [session && session.username, myScope.isTeacher, myScope.isLeader, myScope.myStage]);
-    const srvAttScreen = ServantAttendanceScreen({ aqBox, clsList, lang, runMut, scopeSecs, session, setAdminView, setSelectedUser, setSrvBusy, setSrvInfo, setSrvMarks, setSrvPg, setSrvSaved, setSvFams, setSvGnd, setSvRoles, setSvStages, setSvYears, srvBusy, srvInfo, srvLoaded, srvMarks, srvPages, srvPgC, srvSaved, srvShown, svFams, svGnd, svRoles, svStages, svYears, users });
+    const srvAttScreen = ServantAttendanceScreen({ onOpenKids: () => { setAdminView('home'); navigate('/'); }, aqBox, clsList, lang, runMut, scopeSecs, session, setAdminView, setSelectedUser, setSrvBusy, setSrvInfo, setSrvMarks, setSrvPg, setSrvSaved, setSvFams, setSvGnd, setSvRoles, setSvStages, setSvYears, srvBusy, srvInfo, srvLoaded, srvMarks, srvPages, srvPgC, srvSaved, srvShown, svFams, svGnd, svRoles, svStages, svYears, users });
 
     const followKids = kids.filter(k => k.streak >= alertThreshold);
     const followStatusOf = makeFollowStatusOf({ followSt, runStartOf });
@@ -1619,7 +1623,23 @@ export function App() {
     const repP = repRows.filter(x => x.st === 'p').length;
     const repA = repRows.length - repP;
     const repMax = Math.max(1, ...repDates.map(d => repByDate[d].p));
-    const reportsScreen = ReportsScreen({ CLASS_ATT, clsList, doExport, lang, points, repA, repByDate, repDates, repFrom, repMax, repMonthEnd, repMonthStart, repP, repPrev, repTo, reportPanel, setAdminView, setRepFrom, setRepTo, topByPoints });
+    const svcRepDay = svcRepDate || todayStr;
+    const svcRep = (() => {
+        const byCls: Record<string, { p: Kid[]; a: Kid[]; n: Kid[] }> = {};
+        const markOf: Record<string, string> = {};
+        attRows.forEach((r: any) => { if (r[0] === svcRepDay && kindOfRow(r) === svcRepKind) markOf[r[1]] = r[2]; });
+        kids.forEach(k => {
+            if (!k.cls) return;
+            const g = (byCls[k.cls] = byCls[k.cls] || { p: [], a: [], n: [] });
+            const m = markOf[k.id];
+            if (m === 'p') g.p.push(k); else if (m === 'a') g.a.push(k); else g.n.push(k);
+        });
+        const groups = (clsList as any[]).filter(c => byCls[c.id]).map(c => ({ cls: c, ...byCls[c.id] }));
+        let tp = 0, ta = 0, tn = 0;
+        groups.forEach(g => { tp += g.p.length; ta += g.a.length; tn += g.n.length; });
+        return { groups, tp, ta, tn };
+    })();
+    const reportsScreen = ReportsScreen({ CLASS_ATT, clsList, doExport, lang, points, repA, repByDate, repDates, repFrom, repMax, repMonthEnd, repMonthStart, repP, repPrev, repTo, reportPanel, setAdminView, setRepFrom, setRepTo, topByPoints, svcCalDates: calDates, svcKind: svcRepKind, svcDay: svcRepDay, svcGroups: svcRep.groups, svcSetDate: setSvcRepDate, svcSetKind: setSvcRepKind, svcTa: svcRep.ta, svcTn: svcRep.tn, svcTp: svcRep.tp, svcTypes: svcTypes.filter(s2 => !s2.archived) });
 
     const toggleHymn = makeToggleHymn({ hymnProg, runMut, session, setHymnProg });
     const doSaveKid = makeDoSaveKid({ chainMut, famOf, flashErr, kidDraft, kidEmailAsk, nameKey, probKey, refresh, session, setEditKidId, setKidEmailAsk, setKids, setSaveAskId, setSibAskEdit, sibSkipEditRef, srvErrKey });
