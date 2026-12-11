@@ -57,14 +57,17 @@ export interface ServantAttendanceScreenProps {
 
 export function ServantAttendanceScreen(s: ServantAttendanceScreenProps) {
     const { aqBox, clsList, lang, runMut, scopeSecs, session, setAdminView, setSelectedUser, setSrvBusy, setSrvInfo, setSrvMarks, setSrvPg, setSrvSaved, setSvFams, setSvGnd, setSvRoles, setSvStages, setSvYears, srvBusy, srvInfo, srvLoaded, srvMarks, srvPages, srvPgC, srvSaved, srvShown, svFams, svGnd, svRoles, svStages, svYears, users } = s;
+    // r500: the admin accounts are auto-present and never listed here (his 12 Dec request):
+    // the list is the teachers/leaders roll only, so the name and the counter both skip them.
+    const staff = users.filter(u => u.role !== 'admin');
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileSrvAtt" subKey="srvAttSub">
-        <div className="att-summary"><Txt s={15} w={800}>{num(users.filter(u => srvMarks[u.id] === 'p').length, lang)} {t('presentOf', lang)} {num(users.length, lang)}</Txt></div>
+        <div className="att-summary"><Txt s={15} w={800}>{num(staff.filter(u => srvMarks[u.id] === 'p').length, lang)} {t('presentOf', lang)} {num(staff.length, lang)}</Txt></div>
         {(() => {
             // r194: المرحلة → النوع → السنة → الأسرة (then الدور), each list driven by the choice before it.
             const roleOf = (u: any) => u.role === 'admin' ? 'admin' : (u.leader ? 'leader' : 'teacher');
             const stOf = (u: any) => { if (u.leader) return String(u.leaderStage || ''); const c = (clsList as any[]).find(x => x.id === u.cls); return (c && c.stage) || ''; };
             const yrOf = (u: any) => { if (u.leader) return ''; const c = (clsList as any[]).find(x => x.id === u.cls); if (!c || !c.stage || c.stage === 'حضانة') return ''; return String(c.stage) + '|' + (Number(c.year) || 0); };
-            const rows = (users as any[]).map(u => ({ stage: stOf(u), gnd: genderKey(u.sex) || '', year: yrOf(u), fam: u.cls || '', kind: roleOf(u) }));
+            const rows = (staff as any[]).map(u => ({ stage: stOf(u), gnd: genderKey(u.sex) || '', year: yrOf(u), fam: u.cls || '', kind: roleOf(u) }));
             const sel = { stage: svStages, gnd: svGnd === 'all' ? [] : [svGnd as string], year: svYears, fam: svFams, kind: svRoles };
             const fStage = facetMap(rows, sel, 'stage'), fGnd = facetMap(rows, sel, 'gnd'), fYear = facetMap(rows, sel, 'year'), fFam = facetMap(rows, sel, 'fam'), fKind = facetMap(rows, sel, 'kind');
             const yBase = yearSec(lang, clsList as any[], svStages, svYears, setSvYears, v => { setSvFams(v); setSrvSaved(false); });
@@ -105,10 +108,10 @@ export function ServantAttendanceScreen(s: ServantAttendanceScreenProps) {
                 { key: 'gnd', label: lang === 'ar' ? 'النوع' : 'Gender', allLabel: lang === 'ar' ? 'الكل' : 'All', allOn: svGnd === 'all', onAll: () => setSvGnd('all'), opts: [{ id: 'm', label: lang === 'ar' ? 'ذكر' : 'Male' }, { id: 'f', label: lang === 'ar' ? 'أنثى' : 'Female' }].filter(o => fGnd.has(o.id)).map(o => ({ ...o, count: fGnd.get(o.id) })), sel: svGnd === 'all' ? [] : [svGnd], onToggle: tGnd },
                 ...(noYearStage ? [] : [ySec]),
                 { key: 'fam', label: lang === 'ar' ? 'الأسرة' : 'Family', allLabel: lang === 'ar' ? 'كل الأسر' : 'All families', allOn: svFams.length === 0, onAll: () => { setSvFams([]); setSrvSaved(false); }, opts: (clsList as any[]).filter(c => yearOk(c, svStages, svYears) && fFam.has(c.id)).map((c: any) => ({ id: c.id, label: c.name[lang], color: c.color, count: fFam.get(c.id) })), sel: svFams, onToggle: id => { setSvFams(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id]); setSrvSaved(false); } },
-                { key: 'role', label: lang === 'ar' ? 'الدور' : 'Role', allLabel: lang === 'ar' ? 'الكل' : 'All', allOn: svRoles.length === 0, onAll: () => { setSvRoles([]); setSrvSaved(false); }, opts: [{ id: 'admin', label: lang === 'ar' ? 'مسؤول' : 'Admin' }, { id: 'leader', label: lang === 'ar' ? 'أمين خدمة' : 'Leader' }, { id: 'teacher', label: lang === 'ar' ? 'أستاذ' : 'Teacher' }].filter(o => fKind.has(o.id)).map(o => ({ ...o, count: fKind.get(o.id) })), sel: svRoles, onToggle: tRole },
+                { key: 'role', label: lang === 'ar' ? 'الدور' : 'Role', allLabel: lang === 'ar' ? 'الكل' : 'All', allOn: svRoles.length === 0, onAll: () => { setSvRoles([]); setSrvSaved(false); }, opts: [{ id: 'leader', label: lang === 'ar' ? 'أمين خدمة' : 'Leader' }, { id: 'teacher', label: lang === 'ar' ? 'أستاذ' : 'Teacher' }].filter(o => fKind.has(o.id)).map(o => ({ ...o, count: fKind.get(o.id) })), sel: svRoles, onToggle: tRole },
             ], ['stage', 'gnd', 'year', 'fam', 'role'])} />;
         })()}
-        <div className="att-sub" style={{ margin: 0 }} data-testid="srv-count">{lang === 'ar' ? `${num(srvShown.length, lang)} من ${num(users.length, lang)}` : `${srvShown.length} of ${users.length}`}</div>
+        <div className="att-sub" style={{ margin: 0 }} data-testid="srv-count">{lang === 'ar' ? `${num(srvShown.length, lang)} من ${num(staff.length, lang)}` : `${srvShown.length} of ${staff.length}`}</div>
         {aqBox}
         {(() => { const vis = srvShown; const setAll = (v: 'p' | 'a' | null) => { setSrvMarks(m => { const n = { ...m }; vis.forEach(u => { n[u.id] = v; }); return n; }); setSrvSaved(false); }; return vis.length > 0 && <div className="att-chips" style={{ gap: 8 }}>
             <button type="button" className="att-chip att-markall" onClick={() => setAll('p')}>{lang === 'ar' ? 'حضّر الكل' : 'All present'}</button>
@@ -136,6 +139,6 @@ export function ServantAttendanceScreen(s: ServantAttendanceScreenProps) {
                 const r = await runMut('srvAttSave', { date: cairoTodayIso(), marks }, false);
                 if (r && r.ok) { setSrvSaved(true); setSrvInfo({ by: String(r.savedBy || ''), at: String(r.savedAt || '') }); }
             } finally { setSrvBusy(false); }
-        }, lang === 'ar' ? `هتحفظ حضور الأساتذة النهارده (${num(users.filter(u => srvMarks[u.id] === 'p').length, lang)} حاضر، ${num(users.filter(u => srvMarks[u.id] === 'a').length, lang)} غايب). متأكد؟` : `Save today's teacher attendance (${users.filter(u => srvMarks[u.id] === 'p').length} present, ${users.filter(u => srvMarks[u.id] === 'a').length} absent)?`)}>{srvBusy ? <span className="att-spinner" /> : null}{t('saveSrv', lang)}</button>
+        }, lang === 'ar' ? `هتحفظ حضور الأساتذة النهارده (${num(staff.filter(u => srvMarks[u.id] === 'p').length, lang)} حاضر، ${num(staff.filter(u => srvMarks[u.id] === 'a').length, lang)} غايب). متأكد؟` : `Save today's teacher attendance (${staff.filter(u => srvMarks[u.id] === 'p').length} present, ${staff.filter(u => srvMarks[u.id] === 'a').length} absent)?`)}>{srvBusy ? <span className="att-spinner" /> : null}{t('saveSrv', lang)}</button>
     </AdminScreen>;
 }
