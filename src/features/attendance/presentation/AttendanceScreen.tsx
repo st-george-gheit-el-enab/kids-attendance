@@ -29,6 +29,11 @@ export interface AttendanceScreenProps {
     allInClass: Kid[];
     attClasses: { id: string; color: string; name: { ar: string; en: string; }; stage: string; year: number; sex: string; }[];
     attKind: string;
+    /** Stage filter: when set, the kids list is every child of that stage, across all families. */
+    attStage?: string;
+    canRecStage?: boolean;
+    onSetAttStage?: (v: string) => void;
+    stageOpts?: string[];
     attRows: [string, string, string, (string | undefined)?][];
     calDates: string[];
     calOpen: boolean;
@@ -89,7 +94,7 @@ export interface AttendanceScreenProps {
 }
 
 export function AttendanceScreen(s: AttendanceScreenProps) {
-    const { activeCls, alertThreshold, allInClass, attClasses, attKind, attRows, calDates, calOpen, canRecHere, classKids, clsList, currentCls, effCan, effKind, flashErr, histOf, hymnAtt, isPast, kids, kindOfRow, lang, mark, marks, marksDirtyRef, marksInitRef, mixedActive, onOpenSrvAtt, pastDates, pickerShown, presentCount, query, queued, refresh, role, saveBusy, saved, schedD, session, setActiveCls, setAttKind, setCalOpen, setLsQueue, setMarks, setOffline, setQrOpen, setQuery, setQueued, setSaveBusy, setSaved, setSchedOpen, setSelectedKid, setViewDate, stepDay, svcTypes, todayIso, todayStr, viewDate, viewMarks, visibleClasses, youthMixedOk, youthRecFams } = s;
+    const { activeCls, alertThreshold, allInClass, attStage, canRecStage, onSetAttStage, stageOpts, attClasses, attKind, attRows, calDates, calOpen, canRecHere, classKids, clsList, currentCls, effCan, effKind, flashErr, histOf, hymnAtt, isPast, kids, kindOfRow, lang, mark, marks, marksDirtyRef, marksInitRef, mixedActive, onOpenSrvAtt, pastDates, pickerShown, presentCount, query, queued, refresh, role, saveBusy, saved, schedD, session, setActiveCls, setAttKind, setCalOpen, setLsQueue, setMarks, setOffline, setQrOpen, setQuery, setQueued, setSaveBusy, setSaved, setSchedOpen, setSelectedKid, setViewDate, stepDay, svcTypes, todayIso, todayStr, viewDate, viewMarks, visibleClasses, youthMixedOk, youthRecFams } = s;
     return <div className="att-shell">
         {onOpenSrvAtt && <div className="att-chips" data-testid="att-sections" style={{ marginBottom: 2 }}>
             <button type="button" className="att-chip on">{lang === 'ar' ? 'حضور الأطفال' : 'Kids attendance'}</button>
@@ -113,6 +118,13 @@ export function AttendanceScreen(s: AttendanceScreenProps) {
             {svcTypes.filter(s2 => !s2.archived).map(s2 => <button key={s2.id} type="button" className={effKind === s2.id ? 'att-chip on' : 'att-chip'} onClick={() => { setAttKind(s2.id); setViewDate(''); if (s2.id !== 'school' && activeCls === YOUTH_MIXED && youthRecFams.length) setActiveCls(youthRecFams[0].id); { const tm: Record<string, Mark> = {}; kids.forEach(k => { tm[k.id] = null; }); if (s2.id === 'hymn') kids.forEach(k => { const hx = (hymnAtt[k.id] || []).find(x => x.d === todayStr); if (hx) tm[k.id] = hx.status === 'غائب' ? 'a' : 'p'; }); else attRows.forEach(rw => { if (rw[0] === todayStr && kindOfRow(rw) === s2.id) tm[rw[1]] = rw[2] as Mark; }); setMarks(tm); setSaved(false); setQueued(false); } }}>{nm('svc', s2.id, s2.name, lang)}</button>)}
             </div>
         </div>
+        {onSetAttStage && (stageOpts || []).length > 0 && <div>
+            <Txt className="att-sub" w={700} style={{ marginBottom: 2 }}>{lang === 'ar' ? 'فلتر المرحلة (كل الأسر)' : 'Stage filter (all families)'}</Txt>
+            <div className="att-chips" data-testid="att-stage-filter">
+                <button type="button" className={!attStage ? 'att-chip on' : 'att-chip'} onClick={() => onSetAttStage('')}>{lang === 'ar' ? 'كل المراحل' : 'All stages'}</button>
+                {(stageOpts || []).map(st => <button key={st} type="button" className={attStage === st ? 'att-chip on' : 'att-chip'} onClick={() => onSetAttStage(attStage === st ? '' : st)}>{st}</button>)}
+            </div>
+        </div>}
         {pickerShown && <FamilyPicker classes={attClasses} current={currentCls} onPick={setActiveCls} lang={lang} allStages={role === 'admin'} mixedOn={currentCls === YOUTH_MIXED} extraFor="شباب" extra={effKind === 'school' && youthMixedOk ? <button type="button" className={currentCls === YOUTH_MIXED ? 'att-chip on' : 'att-chip'} onClick={() => setActiveCls(currentCls === YOUTH_MIXED ? (youthRecFams[0]?.id || 'sky') : YOUTH_MIXED)}>{t('allYouth', lang)}</button> : null} />}
         {visibleClasses.length > 0 && visibleClasses.some((c: any) => !c.stage) && (role === 'admin' || attClasses.length === 0) && <div className="att-banner" style={{ color: 'var(--title)' }}>{I.warn}<div style={{ flex: 1 }}>{role === 'admin' ? t('unclassHintAdmin', lang) : t('unclassHintUser', lang)}</div></div>}
         {(pastDates.length > 0 || calDates.length > 0) && <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -128,7 +140,7 @@ export function AttendanceScreen(s: AttendanceScreenProps) {
             <Txt s={15} w={800} style={{ whiteSpace: 'nowrap' }}>{num(presentCount, lang)} {t('presentOf', lang)} {num(allInClass.length, lang)}</Txt>
             <Txt s={12} style={{ opacity: .85 }}>{isPast ? fmtFull(viewDate, lang) : `${t('savingFor', lang)} ${fmtFull(todayStr, lang)}`}</Txt>
             </div>
-        {!isPast && (currentCls === YOUTH_MIXED ? mixedActive : canRecHere) && allInClass.length > 0 && <div className="att-chips" style={{ gap: 8 }}>
+        {!isPast && (attStage ? !!canRecStage : currentCls === YOUTH_MIXED ? mixedActive : canRecHere) && allInClass.length > 0 && <div className="att-chips" style={{ gap: 8 }}>
             <button type="button" className="att-chip att-markall" data-testid="mark-all" onClick={() => { marksDirtyRef.current = true; setMarks(m => { const n = { ...m }; classKids.forEach(k => { n[k.id] = 'p'; }); return n; }); setSaved(false); setQueued(false); }}>{lang === 'ar' ? 'حضّر الكل' : 'All present'}</button>
             <button type="button" className="att-chip" data-testid="mark-all-absent" onClick={() => { marksDirtyRef.current = true; setMarks(m => { const n = { ...m }; classKids.forEach(k => { n[k.id] = 'a'; }); return n; }); setSaved(false); setQueued(false); }}>{lang === 'ar' ? 'غيّب الكل' : 'All absent'}</button>
             <button type="button" className="att-chip" data-testid="mark-all-clear" onClick={() => { marksDirtyRef.current = true; setMarks(m => { const n = { ...m }; classKids.forEach(k => { n[k.id] = null; }); return n; }); setSaved(false); setQueued(false); }}>{lang === 'ar' ? 'مسح الكل' : 'Clear all'}</button>
@@ -146,7 +158,7 @@ export function AttendanceScreen(s: AttendanceScreenProps) {
         </Txt>
         {classKids.map(k => {
             const c = clsOf(k.cls);
-            const kidRec = currentCls === YOUTH_MIXED ? (mixedActive && effCan(k.cls, 'school', 'recAtt')) : canRecHere;
+            const kidRec = attStage ? !!canRecStage : currentCls === YOUTH_MIXED ? (mixedActive && effCan(k.cls, 'school', 'recAtt')) : canRecHere;
             return <div className="att-kid" key={k.id}>
                 <button type="button" className="att-avatar" style={{ background: c.color, padding: 0, overflow: 'hidden' }} onClick={() => setSelectedKid(k)}><Avatar name={k.name[lang]} role="kid" stage={String(((clsOf(k.cls) as any) || {}).stage || '')} sex={k.sex || String(((clsOf(k.cls) as any) || {}).sex || '')} seed={k.id} chosen={(k as any).avatar} px={44} color={c.color} /></button>
                 <div className="att-kidname">
@@ -161,7 +173,7 @@ export function AttendanceScreen(s: AttendanceScreenProps) {
         {classKids.length === 0 && allInClass.length > 0 && <Empty ic={I.search || I.warn} text={t('noSearchResults', lang)} />}
         <StatusToast msg={saved && currentCls !== '' ? `${t('savedOk', lang)} · ${num(presentCount, lang)}/${num(allInClass.length, lang)}` : null} kind="ok" lang={lang} />
         <StatusToast msg={queued && currentCls !== '' ? t('queuedMsg', lang) : null} kind="ok" lang={lang} />
-        {!isPast && currentCls !== '' && (currentCls === YOUTH_MIXED ? mixedActive : canRecHere) && <button type="button" className="att-btn att-btn-orange att-attsave" disabled={saveBusy} style={saveBusy ? { opacity: 0.6 } : {}} onClick={() => askConfirm('save', async () => {
+        {!isPast && (currentCls !== '' || !!attStage) && (attStage ? !!canRecStage : currentCls === YOUTH_MIXED ? mixedActive : canRecHere) && <button type="button" className="att-btn att-btn-orange att-attsave" disabled={saveBusy} style={saveBusy ? { opacity: 0.6 } : {}} onClick={() => askConfirm('save', async () => {
             if (session) {
                 if (saveBusy) return;
                 const m: Record<string, string | null> = {};

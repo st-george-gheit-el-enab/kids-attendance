@@ -791,6 +791,9 @@ export function App() {
     const famNewTimes = React.useRef<{ l: any[]; err: string | null }>({ l: [], err: null });
     const [famTimesKey, setFamTimesKey] = useState(0);
     const [svcAddOpen, setSvcAddOpen] = useState(false);
+    // Stage filter for the kids' attendance (his 12 Dec decision): the chips filter the kids
+    // list itself, across every family, and the family picker stays optional.
+    const [attStage, setAttStage] = useState('');
     const [marks, setMarks] = useState<Record<string, Mark>>(() => {
         const m: Record<string, Mark> = {};
         KIDS.forEach((k, i) => { m[k.id] = i % 6 === 4 ? null : (i % 7 === 2 ? 'a' : 'p'); });
@@ -1009,8 +1012,11 @@ export function App() {
     const hymnGroupOf = makeHymnGroupOf({ hymnGroups });
     const addHymn = makeAddHymn({ newHymn, runMut, session, setHymns, setNewHymn });
     const inCls = makeInCls({ currentCls, youthRecFams });
-    const classKids = kids.filter(k => inCls(k) && matchQ(k.name[lang], k.id, query));
-    const allInClass = kids.filter(inCls);
+    const stageIds = attStage ? (attClasses as any[]).filter(c => String(c.stage) === attStage).map(c => c.id) : [];
+    const stageMode = attStage !== '' && stageIds.length > 0;
+    const inStage = (k: Kid) => stageIds.indexOf(k.cls) !== -1;
+    const classKids = stageMode ? kids.filter(k => inStage(k) && matchQ(k.name[lang], k.id, query)) : kids.filter(k => inCls(k) && matchQ(k.name[lang], k.id, query));
+    const allInClass = stageMode ? kids.filter(inStage) : kids.filter(inCls);
     const hasUnassigned = kids.some(k => !k.cls);
     // Historical day viewing: past service days (live: from attendance rows; demo: last 6 Fridays).
     const todayStr = session && todayIso ? todayIso : todayLocalIso();
@@ -1018,6 +1024,7 @@ export function App() {
     const effKind = svcTypes.some(s2 => s2.id === attKind && !s2.archived) ? attKind : 'school';
     const curAttKind = effKind === 'hymn' ? 'school' : effKind;
     const canRecHere = currentCls === YOUTH_MIXED ? (youthMixedOk && effKind === 'school') : effCan(currentCls, effKind === 'hymn' ? 'hymn' : effKind === 'school' ? 'school' : null, 'recAtt');
+    const canRecStage = stageMode ? role === 'admin' : false;
     const mixedActive = currentCls === YOUTH_MIXED && effKind === 'school';
     const kindOfRow = makeKindOfRow({  });
     const schoolDates = attRows.length
@@ -1197,7 +1204,7 @@ export function App() {
 
     const mark = makeMark({ isPast, marksDirtyRef, setMarks, setQueued, setSaved });
 
-    const attendanceFull = AttendanceScreen({ onOpenSrvAtt: role === 'admin' ? () => { setAdminView('srvatt'); navigate('/admin'); } : undefined, activeCls, alertThreshold, allInClass, attClasses, attKind, attRows, calDates, calOpen, canRecHere, classKids, clsList, currentCls, effCan, effKind, flashErr, histOf, hymnAtt, isPast, kids, kindOfRow, lang, mark, marks, marksDirtyRef, marksInitRef, mixedActive, pastDates, pickerShown, presentCount, query, queued, refresh, role, saveBusy, saved, schedD, session, setActiveCls, setAttKind, setCalOpen, setLsQueue, setMarks, setOffline, setQrOpen, setQuery, setQueued, setSaveBusy, setSaved, setSchedOpen, setSelectedKid, setViewDate, stepDay, svcTypes, todayIso, todayStr, viewDate, viewMarks, visibleClasses, youthMixedOk, youthRecFams });
+    const attendanceFull = AttendanceScreen({ attStage, canRecStage, onSetAttStage: setAttStage, stageOpts: [...new Set((attClasses as any[]).map(c => String(c.stage || '')).filter(Boolean))] as string[], onOpenSrvAtt: role === 'admin' ? () => { setAdminView('srvatt'); navigate('/admin'); } : undefined, activeCls, alertThreshold, allInClass, attClasses, attKind, attRows, calDates, calOpen, canRecHere, classKids, clsList, currentCls, effCan, effKind, flashErr, histOf, hymnAtt, isPast, kids, kindOfRow, lang, mark, marks, marksDirtyRef, marksInitRef, mixedActive, pastDates, pickerShown, presentCount, query, queued, refresh, role, saveBusy, saved, schedD, session, setActiveCls, setAttKind, setCalOpen, setLsQueue, setMarks, setOffline, setQrOpen, setQuery, setQueued, setSaveBusy, setSaved, setSchedOpen, setSelectedKid, setViewDate, stepDay, svcTypes, todayIso, todayStr, viewDate, viewMarks, visibleClasses, youthMixedOk, youthRecFams });
 
     const stats = StatsScreen({ absFrom, absFromEff, absTo, absToEff, alertThreshold, aq, ar, attCountOf, attRows, attTopCls, bestShown, birthdays, clsList, kids, lang, monthBdays, mostAbsent, periodCut, periodEnd, reportBody, reportOpen, role, schedD, session, setAbsFrom, setAbsTo, setAckConfirmId, setAq, setAttTopCls, setReportOpen, setSelectedKid, setStFrom, setStTo, setStatsPeriod, setWaDraft, stFrom, stTo, statsPeriod, streakKids, todayStr, visibleClasses, week, weekLabels });
 
