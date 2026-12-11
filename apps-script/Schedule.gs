@@ -819,3 +819,9 @@ function notifJobQueue_(e, kind, ids, reason, by) {
   _QROWS_.push([cairoNow(), "", "evfan", "trip", JSON.stringify(job), "evfan:" + job.id + ":" + job.kind, 0]);
   return 1;
 }
+
+// The hourly trigger is created as 'noattTick' (see ensureReminderTrigger_), but the work lives in
+// noattTick_. Without a plain-named entry point the hourly run dies in under two seconds with
+// «Script function not found: noattTick», which is why the background pass only ever ran from the
+// day-log path. This wrapper is the name the trigger calls.
+function noattTick() { return noattTick_(); }
