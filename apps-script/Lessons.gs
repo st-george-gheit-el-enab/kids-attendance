@@ -402,6 +402,9 @@ function prepRemindTick(dry) {
             Logger.log('SENT ' + n + ' · ' + x.date + ' · ' + x.fam + ' · ' + x.kind);
         } catch (e) { Logger.log('ERR ' + x.date + ' · ' + x.fam + ' · ' + String(e)); }
     });
+    // A time trigger never goes through handle(), so nothing flushed the in-memory queue: every lesson
+    // reminder this tick queued was dropped when the execution ended. Write it out here.
+    if (!dryRun) { try { notifQFlushMem_(); } catch (e) {} }
     Logger.log('prepRemindTick dry=' + dryRun + ' due=' + list.length + ' sent=' + sent + ' skipped=' + skipped);
     return {
         ok: true, dry: dryRun, due: list.length, sent: sent, skipped: skipped,
