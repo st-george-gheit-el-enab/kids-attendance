@@ -1014,7 +1014,7 @@ export function App() {
     const inCls = makeInCls({ currentCls, youthRecFams });
     const stageIds = attStage ? (attClasses as any[]).filter(c => String(c.stage) === attStage).map(c => c.id) : [];
     const stageMode = attStage !== '' && stageIds.length > 0;
-    const inStage = (k: Kid) => stageIds.indexOf(k.cls) !== -1;
+    const inStage = (k: Kid) => stageIds.indexOf(String(k.cls)) !== -1 || stageIds.indexOf(String((clsOf(k.cls) || {}).id || '')) !== -1;
     const classKids = stageMode ? kids.filter(k => inStage(k) && matchQ(k.name[lang], k.id, query)) : kids.filter(k => inCls(k) && matchQ(k.name[lang], k.id, query));
     const allInClass = stageMode ? kids.filter(inStage) : kids.filter(inCls);
     const hasUnassigned = kids.some(k => !k.cls);
