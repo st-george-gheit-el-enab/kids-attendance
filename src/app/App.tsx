@@ -1628,10 +1628,14 @@ export function App() {
         const byCls: Record<string, { p: Kid[]; a: Kid[]; n: Kid[] }> = {};
         const markOf: Record<string, string> = {};
         attRows.forEach((r: any) => { if (r[0] === svcRepDay && kindOfRow(r) === svcRepKind) markOf[r[1]] = r[2]; });
+        // Same fallback the attendance screen uses: with no live rows the demo history answers,
+        // so the report is meaningful on the test copy too.
+        const dIdx = allDates.indexOf(svcRepDay);
+        const demoMark = (k: Kid) => (attRows.length === 0 && dIdx >= 0 ? (k.hist[dIdx - (allDates.length - k.hist.length)] || null) : null);
         kids.forEach(k => {
             if (!k.cls) return;
             const g = (byCls[k.cls] = byCls[k.cls] || { p: [], a: [], n: [] });
-            const m = markOf[k.id];
+            const m = markOf[k.id] || demoMark(k);
             if (m === 'p') g.p.push(k); else if (m === 'a') g.a.push(k); else g.n.push(k);
         });
         const groups = (clsList as any[]).filter(c => byCls[c.id]).map(c => ({ cls: c, ...byCls[c.id] }));
