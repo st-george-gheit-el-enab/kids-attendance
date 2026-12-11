@@ -59,7 +59,7 @@ export const DayCalendar: React.FC<{ dates: string[]; selected: string; onPick: 
                 return <button key={d} type="button" disabled={future} onClick={() => !future && onPick(d)} data-testid={'cal-d' + d} style={{
                     minHeight: 40, borderRadius: 10, fontSize: 13.5, fontWeight: sel || has ? 900 : 700, fontFamily: 'inherit',
                     border: sel ? '2px solid var(--orange)' : has ? '1.5px solid var(--green)' : '1px solid var(--line)',
-                    background: sel ? 'var(--orange)' : has ? 'var(--cream)' : '#fff',
+                    background: sel ? 'var(--orange)' : has ? 'var(--cream)' : 'var(--surface)',
                     color: sel ? '#fff' : future ? 'var(--muted)' : 'var(--title)',
                     opacity: future ? 0.35 : 1, cursor: future ? 'default' : 'pointer', position: 'relative',
                     boxShadow: isToday && !sel ? 'inset 0 0 0 2px var(--navy)' : 'none',
