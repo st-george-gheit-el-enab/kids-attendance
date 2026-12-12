@@ -93,9 +93,20 @@ function ct2KidCls_() {
   table(TAB.kids).data.forEach(r => { m[String(r[0])] = clsIdFromName(r[2]) || String(r[2]); });
   return m;
 }
+// «صلاحيات المسابقة» wired in (12 Dec): the admin grants extra families per ostaz,
+// and those grants now actually open the contest — the same widening the rest of the
+// contest screen already shows. Still visibility only: every mutating path keeps its own check.
+function ct2GrantSet_(sess) {
+  const out = {};
+  if (!sess || sess.role === 'admin') return out;
+  try { compAccessList().forEach(x => { if (String(x.teacher) === String(sess.username)) out[String(x.cls)] = true; }); } catch (e) {}
+  return out;
+}
 function ct2RefOk_(sess, mode, ref, kc) {
   if (sess.role === 'admin') return true;
-  return mode === 'family' ? kidScopeOk(sess, ref) : kidScopeOk(sess, kc[ref] || '');
+  const cls = mode === 'family' ? String(ref || '') : String(kc[ref] || '');
+  if (kidScopeOk(sess, cls)) return true;
+  return !!cls && !!ct2GrantSet_(sess)[cls];
 }
 function ct2Access_(sess, c, parts, kc) {
   if (sess.role === 'admin') return true;
