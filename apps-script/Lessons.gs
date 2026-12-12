@@ -87,7 +87,7 @@ function lessonsCanPrepare_(sess, cls) {
 function lessonsSeesOther_(sess, x) {
     if (sess.role === 'admin') return true;
     if (sess.role === 'parent') return false;
-    if (sess.priest) return need(sess, 'othersLessons');
+    if (sess.priest) return need(sess, 'prep') || need(sess, 'othersLessons');
     const c = lessonsCls_(x.cls);
     if (!c) return false;
     if (sess.leader) {
@@ -161,7 +161,7 @@ function lessonsHandle(b) {
         // The oversight roster: every خادم this account may watch, with his family, the family's
         // stage and branch, and his own gender. Read only. A priest's bootstrap carries no user
         // list, so this is how his oversight screen gets names at all.
-        const mayAll = sess.role === 'admin' || (!!sess.priest && need(sess, 'othersLessons'));
+        const mayAll = sess.role === 'admin' || (!!sess.priest && (need(sess, 'prep') || need(sess, 'othersLessons')));
         if (!mayAll && !sess.leader) return { ok: true, teachers: [] };
         const out = [];
         try {

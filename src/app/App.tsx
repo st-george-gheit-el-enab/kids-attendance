@@ -1227,7 +1227,6 @@ export function App() {
         { id: 'archive', key: 'tileArchive', icon: I.trash, bg: 'var(--red-bg2)' },
         { id: 'events' as typeof adminView, key: 'tileEvents' as keyof typeof T, icon: TI.sched, bg: '#FFF3E2' },
         { id: 'lessons' as typeof adminView, key: 'tileLessons' as keyof typeof T, icon: TI.names, bg: '#FFF3E2' },
-        { id: 'prep' as typeof adminView, key: 'tilePrep' as keyof typeof T, icon: TI.book, bg: '#E8F5EE' },
         { id: 'actlog' as typeof adminView, key: 'tileActLog' as keyof typeof T, icon: TI.follow, bg: '#F6EBDD' },
         { id: 'bdays', key: 'tileBdays', icon: TI.bdays, bg: '#F1ECFA' },
         { id: 'broadcast', key: 'tileBroadcast', icon: TI.broadcast, bg: '#F6EBDD' },

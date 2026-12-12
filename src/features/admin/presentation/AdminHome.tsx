@@ -70,9 +70,9 @@ export function AdminHome(s: AdminHomeProps) {
                 // والصلاحيتين أوبشن للأستاذ وأمين الخدمة وأب الكاهن (12 ديسمبر).
                 events: may('tripView') || may('tripAdd') || may('events') || r4 === 'priest' || r4 === 'admin',
                 // الدروس والأنشطة: كل خادم بيفتحها.
-                lessons: r4 === 'admin' || r4 === 'leader' || r4 === 'teacher',
+                // 12 Dec: one item «الدروس والأنشطة» — الأدمن والأمين والأستاذ دايمًا، وأب الكاهن لو اتفتحت له.
+                lessons: may('prep'),
                 // تحضير الدروس: صفحته المستقلة، مربوطة بصلاحية «تحضير الدروس» (الأدمن والأمين عندهم دايمًا).
-                prep: may('prep') || may('othersLessons'),
                 bdays: may('bdays'),
                 broadcast: may('bcast') || may('msgs'),
                 points: may('bcast') || may('coins'),
