@@ -1218,6 +1218,7 @@ export function App() {
     const adminTiles: { id: typeof adminView; key: keyof typeof T; icon: React.ReactNode; bg: string }[] = [
         { id: 'users', key: 'tileUsers', icon: TI.users, bg: '#F6EBDD' },
         { id: 'kids', key: 'tileKidsFams', icon: TI.kidsFams, bg: '#FFF3E2' },
+        { id: 'families', key: 'tileFamilies', icon: TI.families, bg: '#F6EBDD' },
         { id: 'svcs', key: 'tileSvcTypes', icon: TI.svcs, bg: '#E8F5EE' },
         { id: 'names', key: 'tileNamesEn', icon: TI.names, bg: '#F6EBDD' },
         { id: 'srvatt', key: 'tileSrvAtt', icon: TI.srvatt, bg: '#E7F3EC' },

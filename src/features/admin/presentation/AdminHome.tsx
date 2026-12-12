@@ -54,10 +54,10 @@ export function AdminHome(s: AdminHomeProps) {
             const may = (k: any) => canDo(r4, pm, k);
             const tileOk: Record<string, boolean> = {
                 users: may('team') || may('users'),
-                kids: may('kidscls'),
+                kids: may('kids'),
                 families: may('fams'),
                 compaccess: may('compaccess'),
-                svcs: may('svcs'),
+                svcs: may('svctypes'),
                 names: may('names'),
                 // r510: أب كاهن sees the teachers-attendance tile only when he is granted the optional permission.
                 srvatt: r4 === 'priest' ? may('srvatt') : (may('svcs') || may('reports')),
@@ -73,7 +73,7 @@ export function AdminHome(s: AdminHomeProps) {
                 lessons: r4 === 'admin' || r4 === 'leader' || r4 === 'teacher',
                 // تحضير الدروس: صفحته المستقلة، مربوطة بصلاحية «تحضير الدروس» (الأدمن والأمين عندهم دايمًا).
                 prep: may('prep') || may('othersLessons'),
-                bdays: may('kidscls'),
+                bdays: may('bdays'),
                 broadcast: may('bcast') || may('msgs'),
                 points: may('bcast') || may('coins'),
                 reports: may('reports'),

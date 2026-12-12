@@ -9,7 +9,7 @@ export type PKey =
     | 'export' | 'reports' | 'follow' | 'dcheck' | 'msgs'
     | 'team' | 'users' | 'compaccess' | 'grant'
     | 'famtimes' | 'events' | 'tripAdd' | 'tripView'
-    | 'kidscls' | 'svcs' | 'bcast' | 'names' | 'churchpay' | 'srvatt';
+    | 'kidscls' | 'svcs' | 'bcast' | 'names' | 'churchpay' | 'srvatt' | 'svctypes' | 'bdays';
 export type Row = { key: PKey; ar: string; en: string; s: Record<Role4, PState> };
 const R = (admin: PState, leader: PState, teacher: PState, parent: PState, priest: PState = 'never'): Record<Role4, PState> => ({ admin, leader, teacher, parent, priest });
 
@@ -23,9 +23,9 @@ export const GROUPS: { ar: string; en: string; rows: Row[] }[] = [
         { key: 'guardian', ar: 'بيانات الأهالي', en: 'Guardian contacts', s: R('lock', 'lock', 'opt', 'never', 'lock') },
         { key: 'notes', ar: 'الملاحظات الخاصة', en: 'Private notes', s: R('lock', 'lock', 'opt', 'never') },
         { key: 'coins', ar: 'إضافة الكوينز', en: 'Give coins', s: R('lock', 'lock', 'opt', 'never') },
-        { key: 'kids', ar: 'إضافة وحذف الأطفال', en: 'Add and delete kids', s: R('lock', 'lock', 'opt', 'never') },
+        { key: 'kids', ar: 'إضافة وحذف الأطفال', en: 'Add and delete kids', s: R('lock', 'lock', 'lock', 'never') },
         { key: 'siblings', ar: 'ربط الإخوة بولي الأمر', en: 'Link siblings to the guardian', s: R('lock', 'lock', 'never', 'never') },
-        { key: 'fams', ar: 'إضافة وتعديل وحذف الأسر', en: 'Add, edit and delete families', s: R('lock', 'lock', 'never', 'never') },
+        { key: 'fams', ar: 'إضافة وتعديل وحذف الأسر', en: 'Add, edit and delete families', s: R('lock', 'never', 'never', 'never', 'lock') },
         { key: 'assign', ar: 'تكليف الأسر', en: 'Assign families', s: R('lock', 'lock', 'opt', 'never') },
     ] },
     { ar: 'التقارير والرسائل', en: 'Reports and messages', rows: [
@@ -41,13 +41,13 @@ export const GROUPS: { ar: string; en: string; rows: Row[] }[] = [
         { key: 'grant', ar: 'منح الصلاحيات', en: 'Grant permissions', s: R('lock', 'never', 'never', 'never') },,
     ] },
     { ar: 'الخدمة', en: 'Service', rows: [,
-        { key: 'famtimes', ar: 'تغيير مواعيد الأسر وإلغاء الخدمة', en: 'Change family times and cancel services', s: R('lock', 'lock', 'never', 'never') },
+        { key: 'famtimes', ar: 'تغيير مواعيد الأسر وإلغاء الخدمة', en: 'Change family times and cancel services', s: R('lock', 'lock', 'never', 'never', 'lock') },
         { key: 'tripAdd', ar: 'يعمل رحلات (إضافة وتعديل وإلغاء)', en: 'Create trips', s: R('lock', 'opt', 'opt', 'never', 'opt') },
         { key: 'tripView', ar: 'يشوف الرحلات', en: 'See trips', s: R('lock', 'opt', 'opt', 'never', 'opt') },
         { key: 'churchpay', ar: 'تغطية الكنيسة لباقي دفع الرحلة', en: 'Church covers the rest of a trip payment', s: R('lock', 'opt', 'opt', 'never', 'lock') },,,
     ] },
     { ar: 'الدروس', en: 'Lessons', rows: [
-        { key: 'prep', ar: 'تحضير الدروس', en: 'Prepare lessons', s: R('lock', 'lock', 'opt', 'never') },
+        { key: 'prep', ar: 'تحضير الدروس', en: 'Prepare lessons', s: R('lock', 'lock', 'lock', 'never') },
         { key: 'othersLessons', ar: 'دروس الآخرين', en: "Other teachers' lessons", s: R('lock', 'lock', 'never', 'never', 'opt') },
     ] },
     { ar: 'النظام (للأدمن فقط)', en: 'System (admin only)', rows: [
@@ -55,6 +55,8 @@ export const GROUPS: { ar: string; en: string; rows: Row[] }[] = [
         { key: 'svcs', ar: 'أنواع الخدمات والإعدادات', en: 'Service types and settings', s: R('lock', 'never', 'never', 'never') },
         { key: 'bcast', ar: 'الرسائل الجماعية والنقاط', en: 'Broadcast and points', s: R('lock', 'never', 'never', 'never') },
         { key: 'names', ar: 'الأسماء والتقارير العامة', en: 'Names and overall reports', s: R('lock', 'never', 'never', 'never') },
+        { key: 'svctypes', ar: 'أنواع الخدمة', en: 'Service types', s: R('lock', 'never', 'never', 'never', 'lock') },
+        { key: 'bdays', ar: 'أعياد الميلاد', en: 'Birthdays', s: R('lock', 'lock', 'lock', 'never', 'lock') },
     ] },
 ];
 export const ROWS: Row[] = GROUPS.flatMap(g => g.rows);

@@ -73,7 +73,8 @@ function schedHandle(b) {
   // His 2026-11-30 answer stays for family times and cancelled services: admin or أمين خدمة only.
   // Events (الرحلات) changed on 8 Dec 2026: an ostaz may add and cancel his own family's trips,
   // so event actions pass to evHandle_, which enforces the family scope itself.
-  const canManage = sess.role === 'admin' || !!sess.leader;
+  // 12 Dec: إعدادات الخدمة — الأدمن، أمين الخدمة (مرحلته) وأب الكاهن.
+  const canManage = sess.role === 'admin' || !!sess.leader || !!sess.priest;
   if (!canManage && (a === 'schedSet' || a === 'excAdd' || a === 'excDel')) return { ok: false, error: 'no_permission' };
   // Speed (2026-12-03): evGet only reads, so it does not take the script lock.
   if (a === 'evGet') return evHandle_(a, b, sess, mine, today);

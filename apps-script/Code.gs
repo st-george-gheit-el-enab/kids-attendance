@@ -3651,7 +3651,9 @@ function handleCore(b) {
   }
 
   if (a === 'addKid') {
-    if (!need(sess, 'users')) return { ok: false, error: 'no_permission' };
+    // 12 Dec: his kids rule — an ostaz handles his own families' kids, an أمين his stage,
+    // the admin everyone. kidScopeOk right below keeps every write inside that scope.
+    if (!(sess.role === 'admin' || (sess.role === 'servant' && (sess.leader || need(sess, 'kids'))))) return { ok: false, error: 'no_permission' };
     if (!b.cls) return { ok: false, error: 'no_class' };
     if (!kidScopeOk(sess, b.cls)) return { ok: false, error: 'no_permission' };
     { const ge = assignError(b.sex, b.cls); if (ge) return { ok: false, error: ge === 'person_sex_required' ? 'kid_sex_required' : ge }; }
@@ -3747,7 +3749,9 @@ function handleCore(b) {
   }
 
   if (a === 'editKid') {
-    if (!need(sess, 'users')) return { ok: false, error: 'no_permission' };
+    // 12 Dec: his kids rule — an ostaz handles his own families' kids, an أمين his stage,
+    // the admin everyone. kidScopeOk right below keeps every write inside that scope.
+    if (!(sess.role === 'admin' || (sess.role === 'servant' && (sess.leader || need(sess, 'kids'))))) return { ok: false, error: 'no_permission' };
     const kt = table(TAB.kids);
     for (let i = 0; i < kt.data.length; i++) {
       if (String(kt.data[i][0]) === String(b.code)) {
@@ -3876,7 +3880,9 @@ function handleCore(b) {
   }
 
   if (a === 'deleteKid') {
-    if (!need(sess, 'users')) return { ok: false, error: 'no_permission' };
+    // 12 Dec: his kids rule — an ostaz handles his own families' kids, an أمين his stage,
+    // the admin everyone. kidScopeOk right below keeps every write inside that scope.
+    if (!(sess.role === 'admin' || (sess.role === 'servant' && (sess.leader || need(sess, 'kids'))))) return { ok: false, error: 'no_permission' };
     const kt = table(TAB.kids);
     for (let i = 0; i < kt.data.length; i++) {
       if (String(kt.data[i][0]) === String(b.code)) {
@@ -4464,8 +4470,9 @@ function handleCore(b) {
   }
 
   if (a === 'addClass') {
-    // nurseryFam (2026-11-28): may add NURSERY families only; every other stage still needs 'users'.
-    if (!need(sess, 'users') && !(need(sess, 'nurseryFam') && String(b.stage || '').trim() === 'حضانة')) return { ok: false, error: 'no_permission' };
+    // 12 Dec: families are الأدمن and الأب كاهن only (an ostaz/أمين never). The old
+    // nurseryFam path stays for an account that already holds it, restricted to حضانة.
+    if (!(sess.role === 'admin' || sess.priest) && !(need(sess, 'nurseryFam') && String(b.stage || '').trim() === 'حضانة')) return { ok: false, error: 'no_permission' };
     const nm = String(b.name || '').trim();
     if (!nm) return { ok: false, error: 'no_name' };
     // His no-duplicate-names rule (2026-11-26): a family name is unique across
@@ -4489,7 +4496,8 @@ function handleCore(b) {
   }
 
   if (a === 'editClass') {
-    if (!need(sess, 'users')) return { ok: false, error: 'no_permission' };
+    // 12 Dec: families are الأدمن and الأب كاهن only (an ostaz/أمين never).
+    if (!(sess.role === 'admin' || sess.priest)) return { ok: false, error: 'no_permission' };
     if (!String(b.stage || '').trim() || !String(b.sex || '').trim() || (String(b.stage).trim() !== 'شباب' && !Number(b.year))) return { ok: false, error: 'stage_required' }; // every family needs stage, year and boys/girls
     const t = table(TAB.classes);
     for (let i = 0; i < t.data.length; i++) {
@@ -4540,7 +4548,8 @@ function handleCore(b) {
   }
 
   if (a === 'deleteClass') {
-    if (!need(sess, 'users')) return { ok: false, error: 'no_permission' };
+    // 12 Dec: families are الأدمن and الأب كاهن only (an ostaz/أمين never).
+    if (!(sess.role === 'admin' || sess.priest)) return { ok: false, error: 'no_permission' };
     const t = table(TAB.classes);
     if (!b.withKids) return { ok: false, error: 'kids_required' }; // a kid may never be left without a family
     const dcLock = LockService.getScriptLock();
@@ -4632,7 +4641,8 @@ function handleCore(b) {
   }
 
   if (a === 'addServiceType') {
-    if (!need(sess, 'users')) return { ok: false, error: 'no_permission' };
+    // 12 Dec: أنواع الخدمة — الأدمن والأب كاهن.
+    if (!(sess.role === 'admin' || sess.priest)) return { ok: false, error: 'no_permission' };
     const nm = String(b.name || '').trim();
     if (!nm) return { ok: false, error: 'no_name' };
     const sh = ensureTab('أنواع الخدمة', ['id', 'الاسم', 'الحالة']);
@@ -4649,7 +4659,8 @@ function handleCore(b) {
   }
 
   if (a === 'editServiceType') {
-    if (!need(sess, 'users')) return { ok: false, error: 'no_permission' };
+    // 12 Dec: أنواع الخدمة — الأدمن والأب كاهن.
+    if (!(sess.role === 'admin' || sess.priest)) return { ok: false, error: 'no_permission' };
     const t = table('أنواع الخدمة');
     for (let i = 0; i < t.data.length; i++) {
       if (String(t.data[i][0]) === String(b.id)) {
@@ -4666,7 +4677,8 @@ function handleCore(b) {
   }
 
   if (a === 'deleteServiceType') {
-    if (!need(sess, 'users')) return { ok: false, error: 'no_permission' };
+    // 12 Dec: أنواع الخدمة — الأدمن والأب كاهن.
+    if (!(sess.role === 'admin' || sess.priest)) return { ok: false, error: 'no_permission' };
     const id = String(b.id || '');
     const t = table('أنواع الخدمة');
     const row = t.data.filter(r => String(r[0]) === id)[0];
