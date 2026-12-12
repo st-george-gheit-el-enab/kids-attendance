@@ -12,6 +12,16 @@ export const num = (n: number | string, lang: Lang) => {
     return String(n); // Latin digits everywhere: the Arabic-Indic five reads as a zero at chip size (his call, 2026-12-05)
 };
 
+// Arabic day-count agreement (his 12 Dec note): 1 → «يوم», 2 → «يومين», 3–10 → «N أيام», 11+ → «N يوم».
+// Shared because three screens print a day count: the attendance report, trips, and birthdays.
+export const arDays = (n: number, lang: Lang = 'ar') => {
+    const k = Math.max(0, Math.floor(Number(n) || 0));
+    if (lang !== 'ar') return k === 1 ? '1 day' : k + ' days';
+    if (k === 1) return 'يوم';
+    if (k === 2) return 'يومين';
+    return num(k, 'ar') + (k >= 3 && k <= 10 ? ' أيام' : ' يوم');
+};
+
 export const PAGE_SIZE = 15;
 export const PageBar = ({ lang, page, pages, total, onPage, testid }: { lang: Lang; page: number; pages: number; total: number; onPage: (p: number) => void; testid?: string }) => {
     if (total <= PAGE_SIZE) return null;

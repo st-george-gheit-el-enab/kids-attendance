@@ -207,7 +207,7 @@ import { ALL_PERMS, INIT_LESSONS, INIT_USERS, NO_PERMS } from '../features/staff
 import type { Lesson, Perms, SrvUser } from '../features/staff/domain/permissions';
 import { FAKE_HYMNS, FAKE_PROG, INIT_AUDIT } from '../core/demoData';
 import { APP_VER, InstallCard } from '../core/pwa/install';
-import { PAGE_SIZE, PageBar, num } from '../core/ui/pager';
+import { PAGE_SIZE, PageBar, arDays, num } from '../core/ui/pager';
 import { ageFrom, daysToBirthday, fmtDay, fmtDayW, fmtDayY, fmtFull, fmtNumDate, todayLocalIso } from '../core/format/dates';
 import { QUEUEABLE, addConflict, checkVerifier, enqueue, initQueue, readConflicts, readQueue, removeOps, saveVerifier, touchVerifier, writeConflicts } from '../core/offline/offline';
 import { DEMO_COMPS, DEMO_COMP_PTS, DEMO_QUESTIONS, QCATS, QUIZ_SECS, qCatLbl } from '../features/competitions/domain/competitions';
@@ -1191,7 +1191,7 @@ export function App() {
         {week.length === 0
             ? <EmptyState ic={I.chart} text={ar ? 'لسه مفيش حضور متسجل. التقرير هيظهر بعد أول تسجيل.' : 'No attendance recorded yet. The report appears after the first recording.'} />
             : <>
-                <div className="att-sub">{ar ? `آخر ${num(week.length, lang)} أيام اتسجل فيها حضور (كل الخدمات مع بعض)` : `Last ${week.length} days attendance was recorded (all services together)`}</div>
+                <div className="att-sub">{ar ? (week.length === 1 ? 'آخر يوم اتسجل فيه حضور (كل الخدمات مع بعض)' : week.length === 2 ? 'آخر يومين اتسجل فيهم حضور (كل الخدمات مع بعض)' : `آخر ${arDays(week.length)} اتسجل فيها حضور (كل الخدمات مع بعض)`) : (week.length === 1 ? 'The last day attendance was recorded (all services together)' : `Last ${week.length} days attendance was recorded (all services together)`)}</div>
                 <div className="att-rep-boxes">
                     <div className="att-rep-box"><div className="att-rep-bl">{ar ? 'متوسط الحاضرين في اليوم' : 'Average present per day'}</div><div className="att-rep-v">{num(avg, lang)} <small>{ar ? 'طفل' : 'kids'}</small></div><div className="att-rep-s">{ar ? `من ${num(kids.length, lang)} طفل مسجل` : `of ${kids.length} registered`}</div></div>
                     <div className="att-rep-box"><div className="att-rep-bl">{ar ? 'أكتر يوم حضور' : 'Best day'}</div><div className="att-rep-v">{num(best, lang)} <small>{ar ? 'طفل' : 'kids'}</small></div><div className="att-rep-s"><span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{num(bestLabel, lang)}</span></div></div>

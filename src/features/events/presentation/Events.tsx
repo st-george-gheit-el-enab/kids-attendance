@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { SItem, fmtT } from '../../schedule/presentation/Schedule';
 import { askConfirm, confirm } from '../../../core/ui/Confirm';
 import { Txt } from '../../../core/ui/Txt';
+import { arDays } from '../../../core/ui/pager';
 import { FilterBlock } from '../../../core/ui/FilterBlock';
 import { LoadingState } from '../../../core/ui/LoadingState';
 import { Empty } from '../../../core/ui/Empty';
@@ -70,7 +71,7 @@ const lenTxt = (mins: number, days: number, lang: Lang) => {
         return L(lang, nd(h, lang) + (h === 1 ? ' ساعة' : ' ساعات') + (m ? ' و' + nd(m, lang) + ' دقيقة' : ''),
             h + (h === 1 ? ' hour' : ' hours') + (m ? ' ' + m + ' min' : ''));
     }
-    return days === 1 ? L(lang, 'يوم', '1 day') : days === 2 ? L(lang, 'يوم وليلة', '2 days') : nd(days, lang) + L(lang, ' أيام', ' days');
+    return days === 1 ? L(lang, 'يوم', '1 day') : days === 2 ? L(lang, 'يوم وليلة', '2 days') : arDays(days, lang);
 };
 const dayCnt = (d: string, lang: Lang) => { const p = d.split('-'); const mn = lang === 'ar' ? ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'] : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return String(Number(p[2])) + ' ' + mn[Number(p[1]) - 1]; };
 const monthId = (iso: string) => String(iso || '').slice(0, 7);

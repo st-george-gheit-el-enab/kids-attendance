@@ -3,7 +3,7 @@ import { SrvUser } from '../../staff/domain/permissions';
 import { yearOk, yearSec } from '../../attendance/domain/attendance';
 import { facetMap, pruneSel } from '../../../core/ui/facets';
 import { ageOn, cairoTodayIso, fmtDmy, genderKey } from '../../kids/domain/people';
-import { PAGE_SIZE, PageBar, num } from '../../../core/ui/pager';
+import { PAGE_SIZE, PageBar, arDays, num } from '../../../core/ui/pager';
 import { isoAdd } from '../domain/followup';
 import { I } from '../../../core/i18n/icons';
 import { t } from '../../../core/i18n/strings';
@@ -183,7 +183,7 @@ export function BirthdaysScreen(s: BirthdaysScreenProps) {
                         <Txt s={14} w={700} style={{ overflowWrap: 'anywhere' }}>{p.name}</Txt>
                         <div className="att-kidclass"><span className="att-dot" style={{ background: colOf(p.cls), width: 7, height: 7 }} />{p.sub}{p.stage ? ' · ' + p.stage : ''} · {ar ? (past || isToday ? 'كمّل ' : 'هيكمل ') : (past || isToday ? 'turned ' : 'turns ')}{num(ageOn(p.dob, d.iso) ?? '', lang)}</div>
                     </div>
-                    <span className={isToday ? 'att-perm full' : 'att-perm'} style={isToday ? { background: 'var(--orange)', color: '#1b1204', fontWeight: 900 } : undefined}>{isToday ? (ar ? 'النهارده · هنّيه' : 'Today · greet') : past ? (ar ? `فات من ${num(-diff, lang)} ${-diff === 1 ? 'يوم' : 'أيام'}` : `${-diff}d ago`) : `${t('daysLeft', lang)} ${num(diff, lang)}`}</span>
+                    <span className={isToday ? 'att-perm full' : 'att-perm'} style={isToday ? { background: 'var(--orange)', color: '#1b1204', fontWeight: 900 } : undefined}>{isToday ? (ar ? 'النهارده · هنّيه' : 'Today · greet') : past ? (ar ? `فات من ${arDays(-diff, lang)}` : `${-diff}d ago`) : `${t('daysLeft', lang)} ${num(diff, lang)}`}</span>
                 </div>; })}
             </div>)}
             <PageBar lang={lang} testid="bd-pager" page={bdPgC} pages={bdGroups.length} total={people.length} onPage={setBdPg} />
