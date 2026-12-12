@@ -326,14 +326,14 @@ function evConflicts_(c) {
   return out;
 }
 // Cancel the chosen conflicting services for the event day (same record and notice as the cancel-day feature).
-function evCancelSvcs_(ev, keys, sess) {
+function evCancelSvcs_(ev, keys, sess, quiet) {
   const bySvc = {};
   keys.forEach(k => { const p = String(k).split(':'); if (p.length === 2) (bySvc[p[1]] = bySvc[p[1]] || []).push(p[0]); });
   const list = excLoad_(); const added = [];
   Object.keys(bySvc).forEach(svc => { const x = { id: Utilities.getUuid().slice(0, 8), date: ev.date, svc: svc, all: false, cls: bySvc[svc], reason: ev.name, by: sess.username, byName: sess.name, evId: ev.id }; list.push(x); added.push(x); });
   if (!added.length) return;
   settingSet(EXC_KEY, JSON.stringify(list));
-  added.forEach(x => { try { auditLog(sess.username, 'إلغاء خدمة', x.date + ' ' + x.svc + ' (' + x.reason + ')'); } catch (e) {} try { excNotify_(x); } catch (e) {} });
+  added.forEach(x => { try { auditLog(sess.username, 'إلغاء خدمة', x.date + ' ' + x.svc + ' (' + x.reason + ')'); } catch (e) {} if (!quiet) { try { excNotify_(x); } catch (e) {} } });
 }
 function evRestoreSvcs_(evId) {
   if (!EV_RESTORE) return;
@@ -490,9 +490,10 @@ function evHandle_(a, b, sess, mine, today) {
       if (cid) ev.cid = cid;
       list.push(ev);
       settingSet(EV_KEY, JSON.stringify(list.slice(-300))); }
-    if (conf.length) { try { evCancelSvcs_(ev, conf, sess); } catch (x) {} }
+    if (conf.length) { try { evCancelSvcs_(ev, conf, sess, !!b.noNotify); } catch (x) {} }
     try { auditLog(sess.username, old ? 'تعديل فعالية' : 'فعالية جديدة', ev.name + ' ' + ev.date); } catch (x) {}
-    try { if (kind) evNotify_(ev, kind, ev.cls, '', sess.name); if (removed.length) evNotify_(ev, 'removed', removed, '', sess.name); } catch (x) {}
+    // «حفظ بدون إشعارات» (his 12 Dec 12:01 brief): the same save, with every notice skipped.
+    if (!b.noNotify) { try { if (kind) evNotify_(ev, kind, ev.cls, '', sess.name); if (removed.length) evNotify_(ev, 'removed', removed, '', sess.name); } catch (x) {} }
     return { ok: true, id: ev.id, rev: Number(ev.rev) || 0 };
   }
   if (a === 'evPhotoAdd' || a === 'evPhotoDel') {

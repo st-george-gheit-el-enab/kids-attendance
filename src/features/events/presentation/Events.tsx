@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { SItem, fmtT } from '../../schedule/presentation/Schedule';
-import { confirm } from '../../../core/ui/Confirm';
+import { askConfirm, confirm } from '../../../core/ui/Confirm';
 import { Txt } from '../../../core/ui/Txt';
 import { FilterBlock } from '../../../core/ui/FilterBlock';
 import { LoadingState } from '../../../core/ui/LoadingState';
@@ -231,7 +231,7 @@ export const EventsPage: React.FC<{
             try { await call('evPhotoAdd', { id, name: p.name, mime: p.mime, data: String(p.data).split(',')[1] || '' }); } catch { /* one photo failing must not lose the trip */ }
         }
     };
-    const save = async () => {
+    const save = async (noNotify?: boolean) => {
         if (!form) return;
         setTried(true);
         if (bad || conf.length || busy) return; setBusy(true); setMsg(''); setSlowSave(false);
@@ -248,6 +248,9 @@ export const EventsPage: React.FC<{
                 // The revision the form was opened on. A newer one means someone else saved in between.
                 exp: form.id ? Number(form.rev || 0) : undefined,
                 cancelSvc: confAll.filter(x => cxl.indexOf(x.key) !== -1).map(x => x.key),
+                // «حفظ بدون إشعارات» (his 12 Dec 12:01 brief): the trip is saved exactly the same way,
+                // only no notice goes out. Everyone sees it the moment they open the page.
+                noNotify: !!noNotify,
             });
             if (r && r.ok) {
                 // Speed: the list takes the saved trip at once and the fresh copy loads behind it,
@@ -433,7 +436,8 @@ export const EventsPage: React.FC<{
         <div className="k-sub">{L(lang, 'هيتبعت إشعار لأولياء الأمور والأساتذة وأمناء الخدمة للأسر المشاركة. من غير أسماء أطفال.', 'A notice goes to the parents, teachers and service leaders of the families taking part. No child names.')}</div>
         {((bad && tried) || msg) && <Txt className="nsv" s={12.5} w={700} style={{ color: '#C0392B' }}>{bad && tried ? bad : msg}</Txt>}
         <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="k-b o" data-testid="ev-save" style={{ justifyContent: 'center', padding: 12, flex: 2, opacity: bad || conf.length ? .5 : 1 }} disabled={!!busy} onClick={save}>{busy ? (slowSave ? L(lang, 'السيرفر بياخد وقت… استنى شوية', 'The server is slow… still saving') : L(lang, 'بيتحفظ…', 'Saving…')) : form.id ? L(lang, 'حفظ التعديلات', 'Save changes') : L(lang, 'حفظ وإرسال الإشعار', 'Save and notify')}</button>
+            <button type="button" className="k-b o" data-testid="ev-save" style={{ justifyContent: 'center', padding: 12, flex: 2, opacity: bad || conf.length ? .5 : 1 }} disabled={!!busy} onClick={() => save(false)}>{busy ? (slowSave ? L(lang, 'السيرفر بياخد وقت… استنى شوية', 'The server is slow… still saving') : L(lang, 'بيتحفظ…', 'Saving…')) : form.id ? L(lang, 'حفظ التعديلات', 'Save changes') : L(lang, 'حفظ وإرسال الإشعار', 'Save and notify')}</button>
+            {!form.id && <button type="button" className="k-b" data-testid="ev-save-quiet" title={L(lang, 'من غير ما يتبعت أي إشعار', 'No notifications are sent')} style={{ justifyContent: 'center', padding: 12, flex: 2, fontWeight: 800, border: '1.5px solid var(--orange)', color: 'var(--title)', background: 'transparent', opacity: bad || conf.length ? .5 : 1 }} disabled={!!busy} onClick={() => askConfirm('save', () => save(true), L(lang, 'هتتحفظ الرحلة من غير ما يتبعت أي إشعار لحد. الناس هتشوفها أول ما تفتح الصفحة. متأكد؟', 'The trip is saved with no notice to anyone. People see it when they open the page. Sure?'), lang)}>{busy ? L(lang, 'بيتحفظ…', 'Saving…') : L(lang, 'حفظ بدون إشعارات', 'Save without notices')}</button>}
             <button type="button" className="k-b" style={{ justifyContent: 'center', padding: 12, flex: 1 }} onClick={() => { setForm(null); setNewPhotos([]); setMsg(''); setEvTab('list'); }}>{L(lang, 'إلغاء', 'Close')}</button>
         </div>
     </div>;
