@@ -28,9 +28,7 @@ export function makeLiveLogin(s: makeLiveLoginDeps) {
     const { flashErr, cacheOwner, cacheSaved, lang, lsCache, marksDirtyRef, sessSaved, setLsCache, setLsSession, setMustChange, setOffline, setRole, setSession } = s;
     return async (username: string, password: string, remember: boolean): Promise<string | null> => {
         try {
-            // 12 Dec (speed): the session comes back first and the app paints the shell at once;
-            // the bootstrap payload follows in the background instead of blocking the login screen.
-            const r = await authData.login({ username, password, remember, withBoot: false });
+            const r = await authData.login({ username, password, remember, withBoot: true });
             if (!r.ok) return r.error === 'blocked' ? t('blockedMsg', lang) : (r.error ? t('wrongCreds', lang) : t('connErrOld', lang));
             setOwnerUsername((r as any).owner);
             const sess: Session = { token: r.token, username: r.user.username, name: r.user.name, nameEn: r.user.nameEn || undefined, role: r.user.role, cls: r.user.cls, perms: Object.fromEntries((r.user.perms || []).map((p: string) => [p, true])), mustChange: r.mustChange, priest: !!r.user.priest, leader: !!r.user.leader, leaderStage: r.user.leaderStage || '', leaderSex: r.user.leaderSex || '' };
@@ -39,11 +37,9 @@ export function makeLiveLogin(s: makeLiveLoginDeps) {
             if (r.mustChange) { setMustChange(true); return null; }
             if (sessSaved.ready) setLsSession(sess);
             marksDirtyRef.current = false;
-            setRole(sess.role);
-            // Progressive render: the shell is on screen now; the data arrives right after.
-            // A failed background load says so on screen (flashErr) instead of a skeleton forever.
             if (r.boot && r.boot.ok) { s.applyBootstrap(r.boot); touchVerifier(sess.username); if (cacheSaved.ready) setLsCache({ at: Date.now(), user: sess.username, data: r.boot }); setOffline(false); }
-            else s.bootstrap(sess, true).catch(() => flashErr(t('connErr', lang)));
+            else await s.bootstrap(sess);
+            setRole(sess.role);
             // Land on the role's home screen: a leftover #/admin from a previous session used to
             // drop every fresh login into the settings hub.
             { const h = String((window as any).location.hash || ''); if (h.indexOf('#/admin') === 0) { (window as any).location.hash = '#/'; } }
