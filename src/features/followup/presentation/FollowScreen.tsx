@@ -88,15 +88,24 @@ export function FollowScreen(s: FollowScreenProps) {
         const nMonth = fuRows.filter(r => r.status === 'done' && r.date >= mStart && r.date <= tdy).length;
         const nPlan = fuRows.filter(r => r.status === 'planned' && r.date >= tdy).length;
         return <AdminScreen lang={lang} onBack={() => { if (loc.pathname === '/follow') navigate('/'); else setAdminView('home'); }} titleKey="tileFollow" subKey="followSub">
-        <div className="att-stats3">
-            <div className="att-stat"><div className="att-stat-v" style={{ color: 'var(--red)' }}>{num(followKids.length, lang)}</div><div className="att-stat-l">{ar ? 'محتاجين افتقاد' : 'Need follow-up'}</div></div>
-            <div className="att-stat"><div className="att-stat-v" style={{ color: 'var(--green)' }}>{num(nMonth, lang)}</div><div className="att-stat-l">{ar ? 'تمت الشهر ده' : 'Done this month'}</div></div>
-            <div className="att-stat"><div className="att-stat-v" style={{ color: 'var(--title)' }}>{num(nPlan, lang)}</div><div className="att-stat-l">{ar ? 'مخططة جاية' : 'Planned'}</div></div>
+        {/* r516: one compact summary line instead of three big cards, so the list starts higher on the page. */}
+        <div className="att-card" data-testid="fu-summary" style={{ display: 'flex', alignItems: 'center', gap: 18, padding: '8px 12px', flexWrap: 'wrap' }}>
+            <button type="button" data-testid="fu-sum-need" className="att-chip" style={{ display: 'flex', alignItems: 'baseline', gap: 6, padding: '3px 8px', background: 'transparent', border: fuTabV === 'need' ? '1.5px solid var(--orange)' : '1.5px solid transparent' }} onClick={() => setFuTab(fuTabV === 'need' ? 'all' : 'need')}>
+                <b style={{ fontSize: 16, fontWeight: 800, color: 'var(--red)' }}>{num(followKids.length, lang)}</b>
+                <span className="att-sub" style={{ margin: 0, fontSize: 12 }}>{ar ? 'محتاجين افتقاد' : 'Need follow-up'}</span>
+            </button>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                <b style={{ fontSize: 16, fontWeight: 800, color: 'var(--green)' }}>{num(nMonth, lang)}</b>
+                <span className="att-sub" style={{ margin: 0, fontSize: 12 }}>{ar ? 'تمت الشهر ده' : 'Done this month'}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                <b style={{ fontSize: 16, fontWeight: 800, color: 'var(--title)' }}>{num(nPlan, lang)}</b>
+                <span className="att-sub" style={{ margin: 0, fontSize: 12 }}>{ar ? 'مخططة جاية' : 'Planned'}</span>
+            </div>
         </div>
         <div className="att-chips" style={{ gap: 8 }}>
-            <button type="button" className={fuTabV === 'need' ? 'att-chip on' : 'att-chip'} onClick={() => setFuTab('need')}>{ar ? 'محتاجين افتقاد' : 'Need follow-up'}</button>
-            <button type="button" className={fuTabV === 'all' ? 'att-chip on' : 'att-chip'} onClick={() => setFuTab('all')}>{ar ? 'كل الأطفال' : 'All kids'}</button>
-            <button type="button" className={fuTabV === 'cal' ? 'att-chip on' : 'att-chip'} onClick={() => setFuTab('cal')}>{ar ? 'التقويم' : 'Calendar'}</button>
+            <button type="button" data-testid="fu-tab-kids" className={fuTabV !== 'cal' ? 'att-chip on' : 'att-chip'} onClick={() => setFuTab(fuTabV === 'need' ? 'need' : 'all')}>{ar ? 'الأطفال' : 'Kids'}</button>
+            <button type="button" data-testid="fu-tab-cal" className={fuTabV === 'cal' ? 'att-chip on' : 'att-chip'} onClick={() => setFuTab('cal')}>{ar ? 'التقويم' : 'Calendar'}</button>
         </div>
         {fuTabV === 'cal' && <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div className="att-sub" style={{ margin: 0 }}>{ar ? 'الأيام اللي فيها زيارة أو اتصال متعلّمة. دوس على يوم تشوف مين.' : 'Days with a visit or call are marked. Tap a day to see who.'}</div>
@@ -109,7 +118,6 @@ export function FollowScreen(s: FollowScreenProps) {
             </div>}
         </div>}
         {fuTabV !== 'cal' && <>
-        <div className="att-sub" style={{ margin: 0 }}>{fuTabV === 'need' ? (ar ? `الأطفال اللي غابوا ${num(alertThreshold, lang)} مرات ورا بعض أو أكتر. دوس اتصال أو زيارة وسجّل اللي حصل.` : `Kids who missed ${alertThreshold} or more in a row. Tap Call or Visit and record what happened.`) : (ar ? 'كل الأطفال. دوس اتصال أو زيارة لأي طفل.' : 'All kids. Tap Call or Visit for any kid.')}</div>
         {(() => {
             // r194: المرحلة → النوع → السنة → الأسرة, each list driven by the choice before it.
             const stOf = (k: any) => { const c = (clsList as any[]).find(x => x.id === k.cls); return (c && c.stage) || ''; };
@@ -168,6 +176,7 @@ export function FollowScreen(s: FollowScreenProps) {
                     setFuBusy(false); setFuSel(null); if (bad) Snack.showError(ar ? `${num(bad, lang)} ماتحفظوش` : `${bad} not saved`);
                 }}>{ar ? 'خطّط للمحددين' : 'Plan for selected'}</button>
             </div>; })()}
+        <div className="att-sub" style={{ margin: 0 }} data-testid="fu-hint">{fuTabV === 'need' ? (ar ? `الأطفال اللي غابوا ${num(alertThreshold, lang)} مرات ورا بعض أو أكتر. دوس اتصال أو زيارة وسجّل اللي حصل.` : `Kids who missed ${alertThreshold} or more in a row. Tap Call or Visit and record what happened.`) : (ar ? 'كل الأطفال. دوس اتصال أو زيارة لأي طفل.' : 'All kids. Tap Call or Visit for any kid.')}</div>
         {aq.trim() && fuList.length > 0 && fuList.filter(k => aqm(k.name[lang], k.id)).length === 0 && <Empty ic={I.search} text={t('noSearchResults', lang)} />}
         {fuList.slice((fuPgC - 1) * PAGE_SIZE, fuPgC * PAGE_SIZE).map(k => {
             const last = fuLastDone(k.id); const nxt = fuNextPlan(k.id);
