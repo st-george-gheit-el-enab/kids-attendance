@@ -107,7 +107,8 @@ export function AttendanceScreen(s: AttendanceScreenProps) {
     // without scrolling.
     const svcSec: FSec = {
         key: 'svc', label: lang === 'ar' ? 'الخدمة' : 'Service', allLabel: lang === 'ar' ? 'الكل' : 'All', allOn: false, allHidden: true, onAll: () => setAttKind('school'),
-        opts: svcTypes.filter(s2 => !s2.archived).map(s2 => ({ id: s2.id, label: nm('svc', s2.id, s2.name, lang) })),
+        // r501: a role only sees the services it can actually record in (his 12 Dec 04:22 note).
+        opts: svcTypes.filter(s2 => !s2.archived).filter(s2 => role === 'admin' || (attClasses as any[]).some(c => effCan(c.id, s2.id === 'hymn' ? 'hymn' : s2.id === 'school' ? 'school' : null, 'recAtt'))).map(s2 => ({ id: s2.id, label: nm('svc', s2.id, s2.name, lang) })),
         sel: [effKind],
         onToggle: (id) => { setAttKind(id); setViewDate(''); if (id !== 'school' && activeCls === YOUTH_MIXED && youthRecFams.length) setActiveCls(youthRecFams[0].id); const tm: Record<string, Mark> = {}; kids.forEach(k => { tm[k.id] = null; }); if (id === 'hymn') kids.forEach(k => { const hx = (hymnAtt[k.id] || []).find(x => x.d === todayStr); if (hx) tm[k.id] = hx.status === 'غائب' ? 'a' : 'p'; }); else attRows.forEach(rw => { if (rw[0] === todayStr && kindOfRow(rw) === id) tm[rw[1]] = rw[2] as Mark; }); setMarks(tm); setSaved(false); setQueued(false); },
     };
