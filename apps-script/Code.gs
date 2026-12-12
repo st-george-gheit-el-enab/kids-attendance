@@ -3865,13 +3865,66 @@ function handleCore(b) {
     const failOut47 = (id, err) => { results47.push({ id: id, ok: false, error: err }); };
     try {
       if (kind47 === 'user') {
-        for (; n47 < ids47.length; n47++) {
-          if (Date.now() - t47 > 150000) break;
-          let r47;
-          try { r47 = handleCore({ token: b.token, action: 'deleteUser', target: ids47[n47] }); } catch (e47) { r47 = { ok: false, error: 'exception' }; }
-          results47.push({ id: ids47[n47], ok: !!(r47 && r47.ok), error: (r47 && !r47.ok) ? String(r47.error || 'failed') : '' });
-          if (!(r47 && r47.ok)) { n47++; break; }
+        // r507 (his 12 Dec speed order): the whole selection is one read, one archive write, one audit write and one
+        // row removal. The old loop called deleteUser per account, and every call re-read the users tab and wrote
+        // the archive and the log separately (~2s an item, so 36 accounts ran past a minute and risked the 6-min cap).
+        // Guards are the same as deleteUser, applied in memory before anything is written: no self-delete, the owner
+        // only for admin accounts, the manager rule, and never the last active admin.
+        const shU47 = sheet(TAB.users);
+        const vU47 = shU47.getDataRange().getValues();
+        const uRows47 = vU47.slice(1);
+        const key47 = x => nz47(x);
+        const idx47 = x => {
+          const k = key47(x); const staffId = /^S\d+$/i.test(String(x).trim()) ? String(x).trim().toUpperCase() : '';
+          for (let i = 0; i < uRows47.length; i++) {
+            if (key47(uRows47[i][0]) === k) return i;
+            if (staffId && String(uRows47[i][14] || '').trim().toUpperCase() === staffId) return i;
+          }
+          return -1;
+        };
+        let adminLeft47 = uRows47.filter(r => String(r[2]).trim() === 'مسؤول' && String(r[5]).trim() === 'نشط').length;
+        const taken47 = {};
+        const drop47 = []; const arch47 = []; const aud47 = []; const gone47 = {};
+        const stamp47 = new Date().toISOString();
+        const nowTxt47 = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd HH:mm');
+        ids47.forEach(id => {
+          const i = idx47(id);
+          if (i < 0) { failOut47(id, 'no_user'); return; }
+          if (taken47[i]) { failOut47(id, 'duplicate'); return; }
+          const row47 = { row: i + 2, v: uRows47[i] };
+          if (String(row47.v[2]).trim() === 'مسؤول' && !ownerOnly(sess)) { failOut47(id, 'owner_only'); return; }
+          if (key47(row47.v[0]) === key47(sess.username)) { failOut47(id, 'cannot_delete_self'); return; }
+          if (!canManageUser(row47)) { failOut47(id, 'no_permission'); return; }
+          if (String(row47.v[2]).trim() === 'مسؤول') { if (adminLeft47 <= 1) { failOut47(id, 'last_admin'); return; } adminLeft47--; }
+          taken47[i] = 1;
+          drop47.push(row47.row);
+          gone47[key47(row47.v[0])] = 1;
+          arch47.push([stamp47, 'حذف مستخدم', String(row47.v[0]) + ' @ ' + TAB.users, JSON.stringify(row47.v.map(isoDate))]);
+          aud47.push([nowTxt47, sess.username, 'حذف مستخدم', cellTxt_(String(row47.v[1]) + ' (' + String(row47.v[0]) + ')')]);
+        });
+        if (arch47.length) {
+          const ar47 = ensureTab('أرشيف الحذف', ['وقت', 'مصدر', 'هدف', 'الصف']);
+          ar47.getRange(ar47.getLastRow() + 1, 1, arch47.length, 4).setValues(arch47);
         }
+        if (aud47.length) {
+          const as47 = sheet(TAB.audit);
+          as47.getRange(as47.getLastRow() + 1, 1, aud47.length, 4).setValues(aud47);
+        }
+        if (drop47.length) {
+          removeRows47(shU47, vU47, drop47.sort((a, b) => a - b));
+          // تكليف الأسر rows of every deleted account: one read, one removal.
+          try {
+            const shFT47 = ensureTab('تكليف الأسر', ['الأسرة', 'النوع', 'الاستاذ', 'الصلاحيات']);
+            const vFT47 = shFT47.getDataRange().getValues();
+            const rowsFT47 = [];
+            for (let i = 1; i < vFT47.length; i++) if (gone47[key47(vFT47[i][2])]) rowsFT47.push(i + 1);
+            if (rowsFT47.length) removeRows47(shFT47, vFT47, rowsFT47);
+            try { delete _memo['famTeachersList']; } catch (eM47) {}
+          } catch (eFT47) {}
+          drop47.forEach((_, k) => {});
+          Object.keys(taken47).forEach(i => { const id = String(uRows47[Number(i)][0]); results47.push({ id: id, ok: true, error: '' }); });
+        }
+        n47 = ids47.length;
       } else {
         const nameToId47 = {};
         classesList().forEach(c => { nameToId47[String(c.name)] = String(c.id); });
@@ -3924,7 +3977,7 @@ function handleCore(b) {
     const done47 = results47.filter(x => x.ok).length;
     auditLog(sess.username, 'حذف جماعي', kind47 + ': ' + done47 + ' من ' + ids47.length + (parents47 ? ' و ' + parents47 + ' حساب ولي أمر' : ''));
     const failed47 = results47.filter(x => !x.ok)[0] || null;
-    return { ok: true, kind: kind47, done: done47, total: ids47.length, removedParents: parents47, results: results47, failed: failed47, remaining: failed47 ? [] : ids47.filter(x => !results47.some(r => r.id === x)), stoppedOnError: !!failed47 };
+    return { ok: true, kind: kind47, done: done47, total: ids47.length, removedParents: parents47, results: results47, failed: failed47, remaining: failed47 ? [] : ids47.filter(x => !results47.some(r => r.id === x)), stoppedOnError: !!failed47, ms: Date.now() - t47 };
   }
 
   // Live guardian-email lookup for the add/edit child forms (2026-11-30):
