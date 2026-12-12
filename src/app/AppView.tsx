@@ -227,6 +227,24 @@ export function AppView(s: AppViewProps) {
                     <div className="att-sub">{lang === 'ar' ? 'لو ابنك مش ظاهر، ابعت لنا بياناته وأمين الخدمة هيراجعها ويربطه بحسابك.' : 'If your child is not shown, send us the details and a service leader will review and link them.'}</div>
                     <button type="button" data-testid="parent-missing" className="att-btn att-btn-orange" style={{ width: 'auto' }} onClick={() => { setMissingOpen(true); setMissingName(''); setMissingAge(''); setMissingFam(''); setMissingSent(false); }}>{t('myKidMissing', lang)}</button>
                 </div> : null)}
+                {/* 12 Dec: ولي الأمر يشوف «عن التطبيق» و«المالك» و«تواصل معانا» زي باقي الأدوار. */}
+                <div className="att-tiles att-tiles-9 adm-grid adm-grid-3" data-testid="parent-about-row" style={{ marginTop: 12 }}>
+                    <button type="button" data-testid="parent-about" className="att-tile att-tile-btn adm-big" onClick={() => navigate('/about')}>
+                        <div className="att-tile-ic">{I.book}</div>
+                        <div className="att-tile-t">{lang === 'ar' ? 'عن التطبيق' : 'About the app'}</div>
+                    </button>
+                    <button type="button" data-testid="parent-owner" className="att-tile att-tile-btn adm-big" onClick={() => navigate('/owner')}>
+                        <div className="att-tile-ic">{I.person}</div>
+                        <div className="att-tile-t">{lang === 'ar' ? 'المالك' : 'Owner'}</div>
+                    </button>
+                    <button type="button" data-testid="parent-contact" className="att-tile att-tile-btn adm-big" onClick={() => navigate('/contact')}>
+                        <div className="att-tile-ic">{I.phone}</div>
+                        <div className="att-tile-t">{lang === 'ar' ? 'تواصل معانا' : 'Contact us'}</div>
+                    </button>
+                </div>
+                {loc.pathname === '/about' && <AboutScreen lang={lang} dark={dark} setDark={setDark} setLang={setLang} onBack={() => navigate('/')} />}
+                {loc.pathname === '/owner' && <OwnerScreen lang={lang} dark={dark} setDark={setDark} setLang={setLang} onBack={() => navigate('/')} />}
+                {loc.pathname === '/contact' && <ContactScreen lang={lang} dark={dark} setDark={setDark} setLang={setLang} onBack={() => navigate('/')} />}
             </div> : <div className="att-shell">
                 {topbar}
                 {!mustChange && !updToast && <InstallCard lang={lang} />}
