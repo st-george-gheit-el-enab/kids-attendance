@@ -2275,7 +2275,8 @@ function handleCore(b) {
   }
 
   if (a === 'setAlertThreshold') {
-    if (sess.role !== 'admin') return { ok: false, error: 'no_permission' };
+    // 12 Dec: «الإعدادات والنسخ» optional for أب كاهن.
+    if (sess.role !== 'admin' && !need(sess, 'settings')) return { ok: false, error: 'no_permission' };
     const v = parseInt(String(b.value), 10);
     if (!isFinite(v) || v < 2 || v > 10) return { ok: false, error: 'bad_value' };
     settingSet('alertThreshold', v);
@@ -2712,7 +2713,8 @@ function handleCore(b) {
   }
 
   if (a === 'addPoints') {
-    if (sess.role !== 'admin' && !(sess.role === 'servant' && sess.leader) && !need(sess, 'recAtt')) return { ok: false, error: 'no_permission' };
+    // 12 Dec: «النقط والجوائز» optional for أب كاهن.
+    if (sess.role !== 'admin' && !(sess.role === 'servant' && sess.leader) && !need(sess, 'recAtt') && !need(sess, 'points')) return { ok: false, error: 'no_permission' };
     const kt = table(TAB.kids);
     for (let i = 0; i < kt.data.length; i++) {
       if (String(kt.data[i][0]) === String(b.code)) {
