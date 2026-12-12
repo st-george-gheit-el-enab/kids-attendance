@@ -9,6 +9,7 @@ import { t } from '../../../core/i18n/strings';
 import { FilterBlock } from '../../../core/ui/FilterBlock';
 import { AdminScreen } from '../../../core/ui/AdminScreen';
 import { Empty } from '../../../core/ui/Empty';
+import { LoadingState } from '../../../core/ui/LoadingState';
 import type { Session } from '../../auth/domain/session';
 import { Txt } from '../../../core/ui/Txt';
 
@@ -69,7 +70,7 @@ export function ArchiveScreen(s: ArchiveScreenProps) {
                 }, lang === 'ar' ? `هيتم حذف ${num(ids.length, lang)} عنصر محدد نهائيًا، ومش هينفع يترجعوا.` : `${ids.length} selected item(s) will be deleted permanently and cannot be brought back.`);
             }}>{I.trash}{lang === 'ar' ? `حذف المحدد نهائيًا (${num(archSel.length, lang)})` : `Delete selected forever (${archSel.length})`}</button>
         </div>}
-        {archBusy && arch.items.length === 0 && <div className="att-sub" style={{ textAlign: 'center', padding: 14 }}>{lang === 'ar' ? 'بتحمّل…' : 'Loading…'}</div>}
+        {archBusy && arch.items.length === 0 && <LoadingState lang={lang} testid="arch-loading" />}
         {!archBusy && arch.items.length === 0 && <Empty ic={I.trash} text={lang === 'ar' ? 'الأرشيف فاضي' : 'Archive is empty'} />}
         {arch.items.slice((archPgC - 1) * PAGE_SIZE, archPgC * PAGE_SIZE).map(g => {
             const ic = g.type === 'family' ? TI.families : g.type === 'user' ? TI.users : TI.kids;
