@@ -236,7 +236,7 @@ export function Topbar(s: TopbarProps) {
                                 return;
                             } else if (k === 'sex') {
                                 if (v !== 'ذكر' && v !== 'أنثى') { setProfE({ ...profE, msg: ar ? 'اختار النوع' : 'Pick the gender' }); return; }
-                                payload = { ...payload, sex: v === 'ذكر' ? 'm' : 'f' };
+                                payload = { ...payload, sex: v }; // the server's genderKey reads the Arabic word, not m/f
                             } else if (k === 'addr') {
                                 const at = String(v).replace(/\s+/g, ' ').trim();
                                 if (at.length < 3) { setProfE({ ...profE, msg: ar ? 'اكتب العنوان' : 'Enter the address' }); return; }
