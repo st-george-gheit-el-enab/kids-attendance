@@ -369,6 +369,9 @@ export function App() {
     const [srvSaved, setSrvSaved] = useState(false);
     const [srvBusy, setSrvBusy] = useState(false);
     const [srvLoaded, setSrvLoaded] = useState(false);
+    // r511: the teachers roll got a calendar like the kids' roll, so the screen keeps its own day.
+    const [srvDay, setSrvDay] = useState(cairoTodayIso());
+    const [srvDays, setSrvDays] = useState<string[]>([]);
     const [srvInfo, setSrvInfo] = useState<{ by: string; at: string } | null>(null);
     const [svRoles, setSvRoles] = useState<string[]>([]);
     const [svStages, setSvStages] = useState<string[]>([]);
@@ -1320,12 +1323,12 @@ export function App() {
         if (adminView !== 'srvatt' || !session) return;
         let dead = false;
         setSrvLoaded(false);
-        attendanceData.srvAttList({ token: session.token, date: cairoTodayIso(), _bg: true }).then(r => {
+        attendanceData.srvAttList({ token: session.token, date: srvDay, _bg: true }).then(r => {
             if (dead) return;
-            if (r && r.ok) { setSrvMarks(r.marks || {}); setSrvSaved(!!r.savedAt); setSrvInfo(r.savedAt ? { by: String(r.savedBy || ''), at: String(r.savedAt || '') } : null); setSrvLoaded(true); }
+            if (r && r.ok) { setSrvMarks(r.marks || {}); setSrvDays(Array.isArray(r.days) ? r.days : []); setSrvSaved(!!r.savedAt); setSrvInfo(r.savedAt ? { by: String(r.savedBy || ''), at: String(r.savedAt || '') } : null); setSrvLoaded(true); }
         }).catch(() => { });
         return () => { dead = true; };
-    }, [adminView, session && session.token]);
+    }, [adminView, session && session.token, srvDay]);
     const [ptsPg, setPtsPg] = useState(1);
     const [ptsStages, setPtsStages] = useState<string[]>([]);
     const [ptsGnd, setPtsGnd] = useState<'all' | 'm' | 'f'>('all');
@@ -1381,7 +1384,7 @@ export function App() {
             setBdStages([myScope.myStage]); setFuStages([myScope.myStage]); setSvStages([myScope.myStage]);
         }
     }, [session && session.username, myScope.isTeacher, myScope.isLeader, myScope.myStage]);
-    const srvAttScreen = ServantAttendanceScreen({ onOpenKids: () => { setAdminView('home'); navigate('/'); }, aqBox, clsList, lang, runMut, scopeSecs, session, setAdminView, setSelectedUser, setSrvBusy, setSrvInfo, setSrvMarks, setSrvPg, setSrvSaved, setSvFams, setSvGnd, setSvRoles, setSvStages, setSvYears, srvBusy, srvInfo, srvLoaded, srvMarks, srvPages, srvPgC, srvSaved, srvShown, svFams, svGnd, svRoles, svStages, svYears, users });
+    const srvAttScreen = ServantAttendanceScreen({ onOpenKids: () => { setAdminView('home'); navigate('/'); }, aqBox, clsList, lang, runMut, scopeSecs, session, setAdminView, setSelectedUser, setSrvBusy, setSrvInfo, setSrvMarks, setSrvPg, setSrvSaved, setSvFams, setSvGnd, setSvRoles, setSvStages, setSvYears, srvBusy, srvInfo, srvLoaded, srvMarks, srvPages, srvPgC, srvSaved, srvShown, svFams, svGnd, svRoles, svStages, svYears, users, srvDay, srvDays, setSrvDay });
 
     const followKids = kids.filter(k => k.streak >= alertThreshold);
     const followStatusOf = makeFollowStatusOf({ followSt, runStartOf });

@@ -58,8 +58,9 @@ function srvAttHandle(b) {
   if (!(sess.role === 'admin' || sess.leader || srvPriest)) return { ok: false, error: 'no_permission' };
   if (srvPriest && a === 'srvAttSave') return { ok: false, error: 'no_permission' };
   const date = String(b.date || '').trim() || srvAttToday_();
-  // Today only, decided server-side: a client-supplied date other than today is rejected.
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date !== srvAttToday_()) return { ok: false, error: 'bad_date' };
+  // r511: the screen got a calendar like the kids' roll, so any PAST day is allowed too.
+  // Future days stay rejected server-side.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > srvAttToday_()) return { ok: false, error: 'bad_date' };
   const scope = srvPriest ? null : srvAttScope_(sess);
   if (a === 'srvAttList') return srvAttList_(date, scope);
   return srvAttSave_(sess, date, b.marks, scope);
@@ -79,7 +80,16 @@ function srvAttList_(date, scope) {
     savedBy = String(r[4] || '');
     savedAt = (r[5] instanceof Date) ? Utilities.formatDate(r[5], 'Africa/Cairo', 'yyyy-MM-dd HH:mm') : String(r[5] || '');
   }
-  return { ok: true, date: date, marks: marks, src: src, savedBy: savedBy, savedAt: savedAt };
+  // r511: the calendar needs every day that already has marks (within the caller's scope).
+  const days = [];
+  for (let i = 1; i < v.length; i++) {
+    const d = srvAttDate_(v[i][0]);
+    if (!d || !v[i][1]) continue;
+    if (scope && !scope[String(v[i][1])]) continue;
+    if (days.indexOf(d) < 0) days.push(d);
+  }
+  days.sort();
+  return { ok: true, date: date, marks: marks, src: src, days: days, savedBy: savedBy, savedAt: savedAt };
 }
 
 function srvAttSave_(sess, date, marks, scope) {

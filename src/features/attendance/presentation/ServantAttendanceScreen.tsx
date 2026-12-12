@@ -18,6 +18,8 @@ import { Avatar } from '../../../core/avatars/Avatar';
 import { staffRole, staffSex } from '../../../core/avatars';
 import { StatusToast } from '../../../core/ui/StatusToast';
 import { Txt } from '../../../core/ui/Txt';
+import { DayCalendar } from './DayCalendar';
+import { fmtFull } from '../../../core/format/dates';
 
 /** Screen markup for "srvAttScreen". All state and handlers come from the shell (app/App.tsx) through `s`. */
 export interface ServantAttendanceScreenProps {
@@ -48,6 +50,10 @@ export interface ServantAttendanceScreenProps {
     srvPages: number;
     srvPgC: number;
     srvSaved: boolean;
+    /** r511: the day being shown/saved, picked from the calendar like the kids' roll. */
+    srvDay: string;
+    srvDays: string[];
+    setSrvDay: (value: React.SetStateAction<string>) => void;
     srvShown: SrvUser[];
     svFams: string[];
     svGnd: "all" | "m" | "f";
@@ -58,15 +64,25 @@ export interface ServantAttendanceScreenProps {
 }
 
 export function ServantAttendanceScreen(s: ServantAttendanceScreenProps) {
-    const { aqBox, clsList, lang, onOpenKids, runMut, scopeSecs, session, setAdminView, setSelectedUser, setSrvBusy, setSrvInfo, setSrvMarks, setSrvPg, setSrvSaved, setSvFams, setSvGnd, setSvRoles, setSvStages, setSvYears, srvBusy, srvInfo, srvLoaded, srvMarks, srvPages, srvPgC, srvSaved, srvShown, svFams, svGnd, svRoles, svStages, svYears, users } = s;
+    const { aqBox, clsList, lang, onOpenKids, runMut, scopeSecs, session, setAdminView, setSelectedUser, setSrvBusy, setSrvInfo, setSrvMarks, setSrvPg, setSrvSaved, setSvFams, setSvGnd, setSvRoles, setSvStages, setSvYears, srvBusy, srvInfo, srvLoaded, srvMarks, srvPages, srvPgC, srvSaved, srvShown, srvDay, srvDays, setSrvDay, svFams, svGnd, svRoles, svStages, svYears, users } = s;
     // r500: the admin accounts are auto-present and never listed here (his 12 Dec request):
     // the list is the teachers/leaders roll only, so the name and the counter both skip them.
     // r502 (his 12 Dec 04:28 note): guardians are never in this list - it is
     // teachers and أمناء only. Admins are auto-present and skipped too.
     const staff = users.filter(u => u.role === 'teacher' || u.role === 'servant');
+    const [srvCal, setSrvCal] = React.useState(false);
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileSrvAtt" subKey="srvAttSub">
 
         <div className="att-summary"><Txt s={15} w={800}>{num(staff.filter(u => srvMarks[u.id] === 'p').length, lang)} {t('presentOf', lang)} {num(staff.length, lang)}</Txt></div>
+        {/* r511 (his 12 Dec request): same calendar as the kids' roll, so any past day can be opened and saved. */}
+        <div className="att-chips" style={{ gap: 8, marginBottom: 8 }}>
+            <button type="button" className={srvDay === cairoTodayIso() ? 'att-chip' : 'att-chip on'} data-testid="srv-day" onClick={() => setSrvCal(o => !o)}>
+                {srvDay === cairoTodayIso() ? (lang === 'ar' ? 'النهارده' : 'Today') : fmtFull(srvDay, lang)}
+            </button>
+        </div>
+        {srvCal && <div className="att-card" style={{ marginBottom: 10 }}>
+            <DayCalendar dates={srvDays} selected={srvDay} lang={lang} onPick={d => { setSrvDay(d); setSrvCal(false); setSrvSaved(false); }} />
+        </div>}
         {(() => {
             // r194: المرحلة → النوع → السنة → الأسرة (then الدور), each list driven by the choice before it.
             const roleOf = (u: any) => u.role === 'admin' ? 'admin' : (u.leader ? 'leader' : 'teacher');
@@ -140,9 +156,9 @@ export function ServantAttendanceScreen(s: ServantAttendanceScreenProps) {
             try {
                 const marks: Record<string, string | null> = {};
                 Object.keys(srvMarks).forEach(k => { if (srvMarks[k] === 'p' || srvMarks[k] === 'a') marks[k] = srvMarks[k] as string; else if (srvMarks[k] === null) marks[k] = null; });
-                const r = await runMut('srvAttSave', { date: cairoTodayIso(), marks }, false);
+                const r = await runMut('srvAttSave', { date: srvDay, marks }, false);
                 if (r && r.ok) { setSrvSaved(true); setSrvInfo({ by: String(r.savedBy || ''), at: String(r.savedAt || '') }); }
             } finally { setSrvBusy(false); }
-        }, lang === 'ar' ? `هتحفظ حضور الأساتذة النهارده (${num(staff.filter(u => srvMarks[u.id] === 'p').length, lang)} حاضر، ${num(staff.filter(u => srvMarks[u.id] === 'a').length, lang)} غايب). متأكد؟` : `Save today's teacher attendance (${staff.filter(u => srvMarks[u.id] === 'p').length} present, ${staff.filter(u => srvMarks[u.id] === 'a').length} absent)?`)}>{srvBusy ? <span className="att-spinner" /> : null}{t('saveSrv', lang)}</button>
+        }, lang === 'ar' ? `هتحفظ حضور الأساتذة ${srvDay === cairoTodayIso() ? 'النهارده' : 'ليوم ' + fmtFull(srvDay, lang)} (${num(staff.filter(u => srvMarks[u.id] === 'p').length, lang)} حاضر، ${num(staff.filter(u => srvMarks[u.id] === 'a').length, lang)} غايب). متأكد؟` : `Save today's teacher attendance (${staff.filter(u => srvMarks[u.id] === 'p').length} present, ${staff.filter(u => srvMarks[u.id] === 'a').length} absent)?`)}>{srvBusy ? <span className="att-spinner" /> : null}{t('saveSrv', lang)}</button>
     </AdminScreen>;
 }
