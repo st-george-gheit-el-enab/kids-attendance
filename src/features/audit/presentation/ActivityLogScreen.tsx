@@ -232,8 +232,10 @@ export function ActivityLogScreen({ lang, session, call, onBack, users }: Activi
                         const k = kindOf(r.act);
                         return <button type="button" key={i} onClick={() => setOpen(r)} className="act-row"
                             style={{ borderTop: i ? '1px solid var(--line)' : 0 }}>
-                            <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: KIND_BG[k], color: KIND_COLOR[k], fontWeight: 900, fontSize: 13, flex: '0 0 auto' }}>{KIND_ICON[k]}</span>
-                            <Txt as="span" s={12} style={{ margin: 0, flex: '0 0 auto', color: 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>{timeOf(r.t)}</Txt>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flex: '0 0 auto' }}>
+                                <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: KIND_BG[k], color: KIND_COLOR[k], fontWeight: 900, fontSize: 13, flex: '0 0 auto' }}>{KIND_ICON[k]}</span>
+                                <Txt as="span" s={12} style={{ margin: 0, flex: '0 0 auto', color: 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>{timeOf(r.t)}</Txt>
+                            </span>
                             <Txt as="span" s={13} w={800} style={{ margin: 0, flex: '0 0 auto', maxWidth: '34%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(r.who)}</Txt>
                             <Txt as="span" s={14} w={700} style={{ margin: 0, flex: '0 0 auto' }}>{r.act}</Txt>
                             <span className="att-sub act-det" style={{ margin: 0 }}>{r.det || '—'}</span>
