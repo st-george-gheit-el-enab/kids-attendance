@@ -41,7 +41,7 @@ export const GROUPS: { ar: string; en: string; rows: Row[] }[] = [
         { key: 'grant', ar: 'منح الصلاحيات', en: 'Grant permissions', s: R('lock', 'never', 'never', 'never') },,
     ] },
     { ar: 'الخدمة', en: 'Service', rows: [,
-        { key: 'famtimes', ar: 'تغيير مواعيد الأسر وإلغاء الخدمة', en: 'Change family times and cancel services', s: R('lock', 'lock', 'never', 'never', 'lock') },
+        { key: 'famtimes', ar: 'تغيير مواعيد الأسر وإلغاء الخدمة', en: 'Change family times and cancel services', s: R('lock', 'lock', 'never', 'never', 'opt') },
         { key: 'tripAdd', ar: 'يعمل رحلات (إضافة وتعديل وإلغاء)', en: 'Create trips', s: R('lock', 'opt', 'opt', 'never', 'opt') },
         { key: 'tripView', ar: 'يشوف الرحلات', en: 'See trips', s: R('lock', 'opt', 'opt', 'never', 'opt') },
         { key: 'churchpay', ar: 'تغطية الكنيسة لباقي دفع الرحلة', en: 'Church covers the rest of a trip payment', s: R('lock', 'opt', 'opt', 'never', 'lock') },,,
@@ -66,7 +66,7 @@ export const STORE: Partial<Record<PKey, string>> = {
     viewAtt: 'viewAtt', recAtt: 'recAtt', guardian: 'guardian', notes: 'notes', coins: 'coins',
     kids: 'kids', siblings: 'siblings', fams: 'nurseryFam', assign: 'assign',
     export: 'export', reports: 'reports', follow: 'follow', dcheck: 'dcheck', msgs: 'msgs',
-    users: 'users', compaccess: 'comp', prep: 'prep', othersLessons: 'othersLessons', tripAdd: 'tripAdd', tripView: 'tripView', events: 'events', churchpay: 'churchPay', srvatt: 'srvatt',
+    users: 'users', compaccess: 'comp', prep: 'prep', othersLessons: 'othersLessons', tripAdd: 'tripAdd', tripView: 'tripView', events: 'events', churchpay: 'churchPay', srvatt: 'srvatt', famtimes: 'famtimes',
 };
 
 export const role4Of = (u: { role?: string; leader?: boolean; priest?: boolean } | null | undefined): Role4 => {

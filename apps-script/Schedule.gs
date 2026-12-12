@@ -16,7 +16,8 @@ function hm_(s) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '')); if (!m)
 // Class ids this user may change times / cancel for.
 function schedMine_(sess) {
   const all = classesList().map(c => c.id);
-  if (sess.role === 'admin') return all;
+  // 12 Dec: an أب كاهن granted «إعدادات الخدمة» controls it app-wide, exactly like the admin.
+  if (sess.role === 'admin' || (sess.priest && need(sess, 'famtimes'))) return all;
   if (sess.role !== 'servant') return [];
   if (leaderScoped(sess)) return all.filter(id => leaderCovers(sess, id));
   const mine = famTeachersList().filter(x => x.teacher === sess.username).map(x => x.cls);
@@ -74,7 +75,7 @@ function schedHandle(b) {
   // Events (الرحلات) changed on 8 Dec 2026: an ostaz may add and cancel his own family's trips,
   // so event actions pass to evHandle_, which enforces the family scope itself.
   // 12 Dec: إعدادات الخدمة — الأدمن، أمين الخدمة (مرحلته) وأب الكاهن.
-  const canManage = sess.role === 'admin' || !!sess.leader || !!sess.priest;
+  const canManage = sess.role === 'admin' || !!sess.leader || (!!sess.priest && need(sess, 'famtimes'));
   if (!canManage && (a === 'schedSet' || a === 'excAdd' || a === 'excDel')) return { ok: false, error: 'no_permission' };
   // Speed (2026-12-03): evGet only reads, so it does not take the script lock.
   if (a === 'evGet') return evHandle_(a, b, sess, mine, today);
