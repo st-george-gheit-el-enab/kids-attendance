@@ -106,6 +106,13 @@ function ct2Access_(sess, c, parts, kc) {
   if (String(c[5]) === sess.username) return true;
   const mine = parts.filter(r => String(r[0]) === String(c[0]));
   if (!mine.length) return false;
+  // أمين الخدمة: contests of his stages (his 12:13 rule). Stage only — a leader's
+  // branch/sex filter is for attendance, not for who may see a contest.
+  if (sess.leader) {
+    const stg = cls => String(clsStage(cls) || '');
+    const inStage = cls => { const st = stg(cls); if (!st) return false; return sess.leaderStage === 'كل المراحل' ? true : st === sess.leaderStage; };
+    return mine.some(r => inStage(String(c[2]) === 'family' ? String(r[1]) : String(kc[r[1]] || '')));
+  }
   return mine.some(r => ct2RefOk_(sess, String(c[2]), String(r[1]), kc));
 }
 // Auto-archive (his 12:13 rule): a finished contest older than two weeks leaves the list
