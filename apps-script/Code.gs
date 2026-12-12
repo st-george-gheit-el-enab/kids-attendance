@@ -1853,11 +1853,14 @@ function ownerResetAction(b) {
 // clears that account's sessions, writes an audit line. Password and role stay as they are.
 function changeLoginEmailAction(b, sess) {
   const me = String(sess && sess.username || '').trim().toLowerCase();
-  if (me !== String(OWNER_USERNAME).toLowerCase()) {
+  const oldU = normEmail(b.target), newU = normEmail(b.newEmail);
+  // r523 (his 12 Dec 10:53 decision): every account changes its OWN login email from «حسابي»;
+  // changing somebody else's stays owner-only. The owner row itself is still protected.
+  const isSelf = !!me && oldU === me;
+  if (me !== String(OWNER_USERNAME).toLowerCase() && !isSelf) {
     try { auditLog(me, 'محاولة تغيير إيميل دخول', 'تم منعها: غير المالك'); } catch (e) {}
     return { ok: false, error: 'owner_only' };
   }
-  const oldU = normEmail(b.target), newU = normEmail(b.newEmail);
   if (!validEmailShape(newU)) return { ok: false, error: 'bad_email' };
   if (newU === String(OWNER_USERNAME).toLowerCase() || oldU === String(OWNER_USERNAME).toLowerCase()) return { ok: false, error: 'owner_protected' };
   const row = findUserRow(oldU);
@@ -1871,14 +1874,18 @@ function changeLoginEmailAction(b, sess) {
   try { fix(sheet(TAB.users), 10); } catch (e) {}
   try { fix(ensureTab(TAB_NOTIF, NOTIF_HEAD), 2); } catch (e) {}
   try { fix(ensureTab('تكليف الأسر', ['الأسرة', 'النوع', 'الاستاذ', 'الصلاحيات']), 3); } catch (e) {}
+  // Sessions: the owner renaming somebody else signs that person out everywhere. A person
+  // renaming himself keeps THIS device signed in (his own token is re-stamped with the new
+  // username) and is signed out of his other devices.
+  const keepTok = (isSelf && me !== String(OWNER_USERNAME).toLowerCase()) ? String(b.token || '') : '';
   try {
     const props = PropertiesService.getScriptProperties();
     props.deleteProperty('loginfail_' + oldU);
-    props.getKeys().forEach(x => { if (x.indexOf('sess_') !== 0) return; try { const r = JSON.parse(props.getProperty(x) || ''); if (r && r.sess && String(r.sess.username).trim().toLowerCase() === oldU) props.deleteProperty(x); } catch (e) {} });
+    props.getKeys().forEach(x => { if (x.indexOf('sess_') !== 0) return; try { const r = JSON.parse(props.getProperty(x) || ''); if (r && r.sess && String(r.sess.username).trim().toLowerCase() === oldU) { if (keepTok && x === 'sess_' + keepTok) { r.sess.username = newU; props.setProperty(x, JSON.stringify(r)); } else props.deleteProperty(x); } } catch (e) {} });
   } catch (e) {}
-  try { auditLog(sess.username, 'تغيير إيميل دخول', String(row.v[1]) + ': ' + oldStored + ' -> ' + newU + ' (' + moved + ' مرجع)'); } catch (e) {}
+  try { auditLog(sess.username, isSelf ? 'تغيير إيميل دخوله' : 'تغيير إيميل دخول', String(row.v[1]) + ': ' + oldStored + ' -> ' + newU + ' (' + moved + ' مرجع)'); } catch (e) {}
   try { delete _memo['users']; } catch (e) {}
-  return { ok: true, moved: moved };
+  return { ok: true, moved: moved, newEmail: newU, self: isSelf };
 }
 
 function handleCore(b) {

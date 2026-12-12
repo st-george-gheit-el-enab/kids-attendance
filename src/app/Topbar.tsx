@@ -5,6 +5,7 @@ import { ConfirmCenter } from '../core/ui/ConfirmCenter';
 import { Txt } from '../core/ui/Txt';
 import { Snack } from '../core/ui/Snack';
 import { OWNER_USERNAME } from '../features/auth/domain/session';
+import { EMAIL_RE } from '../features/auth/domain/validation';
 import React from 'react';
 import { CHURCH_IMG } from '../core/assets/churchImg';
 import { t } from '../core/i18n/strings';
@@ -204,6 +205,27 @@ export function Topbar(s: TopbarProps) {
                                 const digits = String(v).replace(/[^0-9]/g, '');
                                 if (digits.length < 8 || digits.length > 15) { setProfE({ ...profE, msg: ar ? 'رقم الموبايل مش مظبوط' : 'That mobile number is not valid' }); return; }
                                 payload = { ...payload, phone: digits };
+                            } else if (k === 'email') {
+                                // r523 (his 12 Dec 10:53 decision): the login email is editable here like the
+                                // name and the mobile. It IS the login, so the server renames the username and
+                                // keeps this device signed in; every other device is signed out.
+                                const nv = String(v).trim().toLowerCase();
+                                if (!nv || nv.length > 120 || !EMAIL_RE.test(nv)) { setProfE({ ...profE, msg: ar ? 'اكتب الإيميل بشكل صحيح، مثال: name@gmail.com' : 'Enter a valid email, for example name@gmail.com' }); return; }
+                                if (nv === String(session.username).trim().toLowerCase()) { setProfE({ ...profE, msg: ar ? 'ده نفس الإيميل الحالي' : 'That is already the current email' }); return; }
+                                if (nv === String(OWNER_USERNAME).toLowerCase()) { setProfE({ ...profE, msg: ar ? 'إيميل حساب المسؤول محمي ومش بيتغيّر' : 'The owner email is protected and cannot be set' }); return; }
+                                if ((users as SrvUser[]).some(x => String(x.id).trim().toLowerCase() === nv)) { setProfE({ ...profE, msg: ar ? 'الإيميل ده مستخدم في حساب تاني' : 'That email is already used by another account' }); return; }
+                                setProfE({ k: '', v: '', busy: false, msg: '' });
+                                const re = await chainMut(() => authData.changeLoginEmail({ token: session.token, target: session.username, newEmail: nv }));
+                                if (re && re.ok) {
+                                    setUsers(us => us.map(x => String(x.id).trim().toLowerCase() === String(session.username).trim().toLowerCase() ? ({ ...x, id: nv, email: nv } as any) : x));
+                                    setLsSession({ ...session, username: nv });
+                                    Snack.showSuccess(ar ? 'اتغير الإيميل. هتدخل بيه من المرة الجاية.' : 'Email changed. You sign in with it next time.');
+                                    refresh(true);
+                                    return;
+                                }
+                                const e2 = re && re.error;
+                                setProfE({ k: 'email', v: String(v), busy: false, msg: e2 === 'email_taken' ? (ar ? 'الإيميل ده مستخدم في حساب تاني' : 'That email is already used by another account') : e2 === 'same_email' ? (ar ? 'ده نفس الإيميل الحالي' : 'That is already the current email') : e2 === 'bad_email' ? (ar ? 'اكتب الإيميل بشكل صحيح، مثال: name@gmail.com' : 'Enter a valid email, for example name@gmail.com') : e2 === 'owner_protected' ? (ar ? 'إيميل حساب المسؤول محمي ومش بيتغيّر' : 'The owner email is protected and cannot be changed') : (ar ? 'ما اتحفظش. جرّب تاني.' : 'Not saved. Try again.') });
+                                return;
                             } else payload = { ...payload, dob: v };
                             setProfE({ k: '', v: '', busy: false, msg: '' });
                             setUsers(us => us.map(x => x.id === session.username ? (k === 'dob' ? { ...x, dob: v } : k === 'phone' ? ({ ...x, phone: String(v).replace(/[^0-9]/g, '') } as any) : { ...x, name: { ar: k === 'ar' ? cleanName(v) : x.name.ar, en: session.role !== 'parent' ? (k === 'en' ? cleanName(v) : x.name.en) : (k === 'ar' ? cleanName(v) : x.name.en) }, nameEnMissing: false }) : x));
@@ -232,7 +254,7 @@ export function Topbar(s: TopbarProps) {
                             ['scope', ar ? 'المسؤول عن' : 'Responsible for', scopeTxt, false],
                             ['age', ar ? 'العمر' : 'Age', ageTxt, false],
                             ['phone', ar ? 'الموبايل' : 'Mobile', phoneTxt, true],
-                            ['email', ar ? 'الإيميل' : 'Email', session.username, false],
+                            ['email', ar ? 'الإيميل' : 'Email', session.username, String(session.username).trim().toLowerCase() !== String(OWNER_USERNAME).toLowerCase()],
                             ['dob', ar ? 'تاريخ الميلاد' : 'Date of birth', dob ? fmtDmy(dob) : '', true],
                         ];
                         return <div className="att-card prof-card" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -249,10 +271,10 @@ export function Topbar(s: TopbarProps) {
                                     </div>
                                     {canEd && ed && (editing
                                         ? <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><button type="button" className="prof-edit prof-save" disabled={profE.busy} onClick={() => void save(k)}>{profE.busy ? (ar ? 'بيتحفظ…' : 'Saving…') : t('alertSave', lang)}</button><button type="button" className="prof-edit" onClick={() => setProfE({ k: '', v: '', busy: false, msg: '' })}>{t('cancel', lang)}</button></div>
-                                        : <button type="button" data-testid={'prof-edit-' + k} className="prof-edit" onClick={() => setProfE({ k, v: k === 'ar' ? nameAr : k === 'en' ? nameEn : k === 'phone' ? String(phoneTxt).replace(/^\+/, '') : dob, busy: false, msg: '' })}>{ar ? 'تعديل' : 'Edit'}</button>)}
+                                        : <button type="button" data-testid={'prof-edit-' + k} className="prof-edit" onClick={() => setProfE({ k, v: k === 'ar' ? nameAr : k === 'en' ? nameEn : k === 'phone' ? String(phoneTxt).replace(/^\+/, '') : k === 'email' ? String(session.username) : dob, busy: false, msg: '' })}>{ar ? 'تعديل' : 'Edit'}</button>)}
                                 </div>;
                             })}
-                            <Txt className="att-sub"  s={12} style={{ margin: '4px 0 0' }}>{ar ? 'الإيميل هو اسم الدخول ومش بيتغيّر من هنا.' : 'Your email is your login and cannot be changed here.'}</Txt>
+                            <Txt className="att-sub"  s={12} style={{ margin: '4px 0 0' }}>{ar ? (String(session.username).trim().toLowerCase() === String(OWNER_USERNAME).toLowerCase() ? 'الإيميل هو اسم الدخول. إيميل حساب المسؤول محمي ومش بيتغيّر من هنا.' : 'الإيميل هو اسم الدخول. لو غيّرته هتدخل بيه من المرة الجاية بنفس كلمة السر، وباقي الأجهزة هتتسجل خروج.') : (String(session.username).trim().toLowerCase() === String(OWNER_USERNAME).toLowerCase() ? 'Your email is your login. The owner email is protected and cannot be changed here.' : 'Your email is your login. Change it and you sign in with it next time, same password; your other devices are signed out.')}</Txt>
                         </div>;
                     })()}
                     <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
