@@ -1087,3 +1087,34 @@ body{margin:0;background:#FFF8EC;}
 .act-row:hover{background:var(--chip);}
 .act-row .act-det{flex:1 1 220px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 @media (max-width:560px){ .act-row{gap:6px;} .act-row .act-det{flex:1 1 100%; white-space:normal;} }
+
+/* ===== r520: light mode inside the trips card, forced to win over the dark defaults =====
+   Every element inside .ev3 .k-card gets an explicit light colour. */
+.att-app:not(.att-dark) .ev3 .k-card .k-h{color:#1F3A5F !important;}
+.att-app:not(.att-dark) .ev3 .k-card .k-lab{color:#6B7280 !important;}
+.att-app:not(.att-dark) .ev3 .k-card .k-sub,
+.att-app:not(.att-dark) .ev3 .k-card .att-sub{color:#6B7280 !important;}
+.att-app:not(.att-dark) .ev3 .k-card .k-in{background:#fff !important;border-color:#E6DAC4 !important;color:#2B2B2B !important;}
+.att-app:not(.att-dark) .ev3 .k-card .k-in::placeholder{color:#9AA3AE !important;}
+.att-app:not(.att-dark) .ev3 .k-card textarea,
+.att-app:not(.att-dark) .ev3 .k-card input[type="time"],
+.att-app:not(.att-dark) .ev3 .k-card input[type="date"]{background:#fff !important;border-color:#E6DAC4 !important;color:#2B2B2B !important;}
+.att-app:not(.att-dark) .ev3 .k-card input[type="time"]::-webkit-calendar-picker-indicator,
+.att-app:not(.att-dark) .ev3 .k-card input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(38%) sepia(12%) saturate(500%) hue-rotate(180deg);}
+.att-app:not(.att-dark) .ev3 .k-card .k-item{background:#FFF8EC !important;border-color:#EFE3CE !important;}
+.att-app:not(.att-dark) .ev3 .k-card .k-item b{color:#1F3A5F !important;}
+.att-app:not(.att-dark) .ev3 .k-card .att-stat{background:#FFF8EC !important;border-color:#EFE3CE !important;}
+.att-app:not(.att-dark) .ev3 .k-card .att-stat-v{color:#1F3A5F !important;}
+.att-app:not(.att-dark) .ev3 .k-card .att-stat-l{color:#6B7280 !important;}
+.att-app:not(.att-dark) .ev3 .k-card .k-b{background:#F3EBDD !important;color:#1F3A5F !important;}
+.att-app:not(.att-dark) .ev3 .k-card .k-b.o{background:var(--orange) !important;color:#231303 !important;}
+.att-app:not(.att-dark) .ev3 .k-card .att-mini{background:#F3EBDD !important;color:#1F3A5F !important;}
+.att-app:not(.att-dark) .ev3 .k-card .att-mini.ev3-cta{background:var(--orange) !important;color:#231303 !important;}
+.att-app:not(.att-dark) .ev3 .k-card .att-chip{background:#F3EBDD !important;border-color:transparent !important;color:#1F3A5F !important;}
+.att-app:not(.att-dark) .ev3 .k-card .att-chip.on{background:var(--orange) !important;border-color:var(--orange) !important;color:#231303 !important;}
+.att-app:not(.att-dark) .ev3 .k-card .att-search{background:#fff !important;border-color:#EFE3CE !important;color:#6B7280 !important;box-shadow:none !important;}
+.att-app:not(.att-dark) .ev3 .k-card .att-search input{color:#2B2B2B !important;}
+.att-app:not(.att-dark) .ev3 .k-card .att-search input::placeholder{color:#9AA3AE !important;}
+.att-app:not(.att-dark) .ev3 .k-card .ev3-name{color:#1F3A5F !important;}
+.att-app:not(.att-dark) .ev3 .k-card .ev3-fam{color:#6B7280 !important;opacity:1 !important;}
+.att-app:not(.att-dark) .ev3 .k-card .ev3-kid{background:#FFF8EC !important;border-color:#EFE3CE !important;box-shadow:none !important;}
