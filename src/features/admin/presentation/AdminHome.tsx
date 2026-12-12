@@ -53,7 +53,7 @@ export function AdminHome(s: AdminHomeProps) {
             const pm: Record<string, boolean | undefined> = session?.perms || {};
             const may = (k: any) => canDo(r4, pm, k);
             const tileOk: Record<string, boolean> = {
-                users: may('team') || may('users'),
+                users: may('team') || may('users') || may('gview'),
                 kids: may('kids'),
                 families: may('fams'),
                 compaccess: may('compaccess'),

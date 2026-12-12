@@ -23,6 +23,7 @@ const PERM_AR = {
   tripAdd: 'يعمل رحلات',
   tripView: 'يشوف الرحلات',
   famtimes: 'إعدادات الخدمة',
+  gview: 'أولياء أمور أسرته',
 };
 const ALL_PERMS = Object.keys(PERM_AR);
 // Permissions an أمين/أمينة may grant at creation: his own effective
@@ -33,7 +34,7 @@ const LEADER_GRANTABLE = ['viewAtt', 'recAtt', 'guardian', 'notes', 'coins'];
 const PRIEST_PERMS = ['viewAtt', 'guardian', 'reports', 'follow', 'dcheck', 'msgs'];
 // The permissions an أب كاهن may also be given on top of his fixed set (his 2026-12-07 rule:
 // «دروس الآخرين» stays optional, and the admin's tick at creation must actually be saved).
-const PRIEST_OPTIONAL = ['export', 'prep', 'events', 'srvatt', 'tripAdd', 'tripView', 'famtimes'];
+const PRIEST_OPTIONAL = ['export', 'prep', 'events', 'srvatt', 'tripAdd', 'tripView', 'famtimes', 'users'];
 // Sibling add/link/unlink: admin, or an account granted the dedicated siblings permission
 // (kidScopeOk still applies). NOT implied by users and NOT implied by the leader rank.
 function canSibling(sess) { return !!sess && (sess.role === 'admin' || need(sess, 'siblings')); }
@@ -2184,7 +2185,7 @@ function handleCore(b) {
       for (const key in resp.quizAnswers) { const p = key.split('|'); if (p.length === 4 && (vis0[p[3]] || visFam[p[3]])) qaV[key] = '1'; }
       resp.quizAnswers = qaV; }
     resp.serviceTypes = serviceTypesList();
-    if (need(sess, 'users') || (sess.role === 'servant' && sess.leader)) {
+    if (need(sess, 'users') || (sess.role === 'servant' && sess.leader) || (sess.role === 'servant' && need(sess, 'gview'))) {
       if (sess.role === 'admin') ensureStaffIds();
       resp.users = usersListFor_(sess);
       const at = table(TAB.audit);

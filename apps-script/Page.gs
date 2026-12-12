@@ -174,6 +174,8 @@ function usersListFor_(sess) {
   return ut.data.filter(r => {
     if (!r[0]) return false;
     if (sess.role === 'admin') return true;
+    // 12 Dec: an أب كاهن granted «المستخدمين» sees every account in the app.
+    if (sess.priest && need(sess, 'users')) return true;
     if (String(r[0]) === sess.username) return true;
     if (sess.role === 'servant' && leaderScoped(sess)) {
       if (String(r[2]).trim() !== 'خادم' || String(r[11] || '') === 'نعم') return false;
