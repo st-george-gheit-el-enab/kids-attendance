@@ -242,7 +242,7 @@ export const FilesParent: React.FC<{ lang: Lang; call: Call; kidName: string }> 
             {groups[d].map(x => <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: '1px solid var(--line, #E3E8F0)' }}>
                 <Ico m={x.mime} />
                 <div style={{ flex: 1, minWidth: 0 }}><Txt  s={13.5} w={800} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', unicodeBidi: 'plaintext' }}>{x.name}{x.at > seen ? <Txt as="span"  s={10.5} style={{ marginInlineStart: 6, color: 'var(--orange)' }}>{L(lang, 'جديد', 'NEW')}</Txt> : null}</Txt><div style={sub}>{x.kind === 'family' ? L(lang, 'لكل الأسرة', 'For the whole family') : L(lang, 'ليه لوحده', 'Just for your child')} · {sizeTxt(x.size, lang)}</div></div>
-                <Btn variant="pill" disabled={busy === x.id} onClick={() => dl(x)}>{busy === x.id ? '…' : L(lang, 'نزّل', 'Download')}</Btn>
+                <Btn variant="pill" disabled={busy === x.id} onClick={() => dl(x)}>{busy === x.id ? L(lang, 'بينزل…', 'Downloading…') : L(lang, 'نزّل', 'Download')}</Btn>
             </div>)}
         </div>)}
     </div>;

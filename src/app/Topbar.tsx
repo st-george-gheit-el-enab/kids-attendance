@@ -242,7 +242,7 @@ export function Topbar(s: TopbarProps) {
                                         {editing && profE.msg && <Txt  s={12} w={700} style={{ color: '#FF8A80', marginTop: 4 }}>{profE.msg}</Txt>}
                                     </div>
                                     {canEd && ed && (editing
-                                        ? <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><button type="button" className="prof-edit prof-save" disabled={profE.busy} onClick={() => void save(k)}>{profE.busy ? '…' : t('alertSave', lang)}</button><button type="button" className="prof-edit" onClick={() => setProfE({ k: '', v: '', busy: false, msg: '' })}>{t('cancel', lang)}</button></div>
+                                        ? <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><button type="button" className="prof-edit prof-save" disabled={profE.busy} onClick={() => void save(k)}>{profE.busy ? (ar ? 'بيتحفظ…' : 'Saving…') : t('alertSave', lang)}</button><button type="button" className="prof-edit" onClick={() => setProfE({ k: '', v: '', busy: false, msg: '' })}>{t('cancel', lang)}</button></div>
                                         : <button type="button" data-testid={'prof-edit-' + k} className="prof-edit" onClick={() => setProfE({ k, v: k === 'ar' ? nameAr : k === 'en' ? nameEn : dob, busy: false, msg: '' })}>{ar ? 'تعديل' : 'Edit'}</button>)}
                                 </div>;
                             })}
@@ -297,7 +297,7 @@ export function Topbar(s: TopbarProps) {
                                 {delReq.msg && <Txt data-testid="selfdel-msg"  s={12} w={700} style={{ color: '#FF8A80' }}>{delReq.msg}</Txt>}
                                 <button type="button" data-testid="selfdel-send" className="att-btn" style={{ background: 'var(--red)', color: '#fff' }} disabled={delReq.busy} onClick={() => askConfirm('del', () => void doSelfDelete(), isStaff
                                     ? (ar ? 'هيتحذف حسابك نهائي ومش هينفع يرجع. الأطفال والأسر والحضور بتفضل زي ما هي، وتكليف الأسر بتاعك هيتشال. متأكد؟' : 'Your account is deleted for good. Kids, families and attendance stay; your family assignments are removed. Sure?')
-                                    : (ar ? 'هيتحذف حسابك نهائي ومش هينفع يرجع. بيانات ابنك بتفضل زي ما هي، وأسرته والمسؤولين هيتبعتلهم تنبيه. متأكد؟' : 'Your account is deleted for good. Your child data stays, and his family and the admins get an alert. Sure?'))}>{delReq.busy ? '…' : (ar ? 'حذف حسابي نهائيًا' : 'Delete my account permanently')}</button>
+                                    : (ar ? 'هيتحذف حسابك نهائي ومش هينفع يرجع. بيانات ابنك بتفضل زي ما هي، وأسرته والمسؤولين هيتبعتلهم تنبيه. متأكد؟' : 'Your account is deleted for good. Your child data stays, and his family and the admins get an alert. Sure?'))}>{delReq.busy ? (ar ? 'بيتحذف…' : 'Deleting…') : (ar ? 'حذف حسابي نهائيًا' : 'Delete my account permanently')}</button>
                             </>}
                         </div>;
                     })()}
