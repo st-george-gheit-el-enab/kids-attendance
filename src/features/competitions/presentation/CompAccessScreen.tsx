@@ -59,6 +59,7 @@ export function CompAccessScreen(s: CompAccessScreenProps) {
         const toggleT = (id: string) => setCaSelT(a => a.includes(id) ? a.filter(x => x !== id) : [...a, id]);
         const stopSel = () => { setCaSel(false); setCaSelT([]); };
         return <AdminScreen lang={lang} onBack={async () => { if (caCount && !(await confirm({ msg: ar ? 'فيه تغييرات لسه ما اتحفظتش. تخرج من غير حفظ؟' : 'You have unsaved changes. Leave without saving?', confirmLabel: ar ? 'اخرج من غير حفظ' : 'Leave without saving' }))) return; setAdminView('home'); }} titleKey="tileCompAccess" subKey="compAccessSub">
+        <Txt className="att-sub"  s={12} style={{ marginBottom: 6, lineHeight: 1.9 }}>{ar ? 'الأستاذ بيشوف أسرته تلقائي. من هنا تضيف له أسر تانية تظهر له في المسابقة بس — الأسئلة والنقاط — من غير ما تبقى أسرته.' : 'A teacher sees his own families automatically. Here you add extra families that show up for him in the contest only.'}</Txt>
         {aqBox}
         {!caSel
             ? (rows.length > 1 ? <button type="button" className="att-mini att-mini-ghost" style={{ width: '100%', padding: '10px' }} onClick={() => { setCaSel(true); setCaSelT([]); }}>{ar ? 'تحديد عدة أساتذة' : 'Select several teachers'}</button> : null)
