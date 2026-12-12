@@ -38,7 +38,6 @@ export const GROUPS: { ar: string; en: string; rows: Row[] }[] = [
     { ar: 'الحسابات والصلاحيات', en: 'Accounts and permissions', rows: [
         { key: 'team', ar: 'إدارة أساتذة مرحلته', en: 'Manage his stage teachers', s: R('lock', 'lock', 'never', 'never') },
         { key: 'users', ar: 'إدارة المستخدمين', en: 'Manage users', s: R('lock', 'never', 'never', 'never') },
-        { key: 'compaccess', ar: 'صلاحيات المسابقة', en: 'Contest access', s: R('lock', 'lock', 'opt', 'never') },
         { key: 'grant', ar: 'منح الصلاحيات', en: 'Grant permissions', s: R('lock', 'never', 'never', 'never') },,
     ] },
     { ar: 'الخدمة', en: 'Service', rows: [,

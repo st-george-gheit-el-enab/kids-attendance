@@ -93,26 +93,55 @@ function ct2KidCls_() {
   table(TAB.kids).data.forEach(r => { m[String(r[0])] = clsIdFromName(r[2]) || String(r[2]); });
   return m;
 }
-// «صلاحيات المسابقة» wired in (12 Dec): the admin grants extra families per ostaz,
-// and those grants now actually open the contest — the same widening the rest of the
-// contest screen already shows. Still visibility only: every mutating path keeps its own check.
-function ct2GrantSet_(sess) {
-  const out = {};
-  if (!sess || sess.role === 'admin') return out;
-  try { compAccessList().forEach(x => { if (String(x.teacher) === String(sess.username)) out[String(x.cls)] = true; }); } catch (e) {}
-  return out;
-}
-function ct2RefOk_(sess, mode, ref, kc) {
-  if (sess.role === 'admin') return true;
-  const cls = mode === 'family' ? String(ref || '') : String(kc[ref] || '');
-  if (kidScopeOk(sess, cls)) return true;
-  return !!cls && !!ct2GrantSet_(sess)[cls];
-}
+// Who sees a contest (his 12:13 rule): an admin and an أب كاهن see every contest;
+// an أمين خدمة sees the contests of his stages; an ostaz sees ANY contest one of his
+// own families is in, whether he created it or not. No grants, no «صلاحيات المسابقة».
 function ct2Access_(sess, c, parts, kc) {
   if (sess.role === 'admin') return true;
+  if (sess.priest) return true;
   if (String(c[5]) === sess.username) return true;
   const mine = parts.filter(r => String(r[0]) === String(c[0]));
-  return mine.length > 0 && mine.every(r => ct2RefOk_(sess, String(c[2]), String(r[1]), kc));
+  if (!mine.length) return false;
+  return mine.some(r => ct2RefOk_(sess, String(c[2]), String(r[1]), kc));
+}
+// Auto-archive (his 12:13 rule): a finished contest older than two weeks leaves the list
+// on its own and waits in «أرشيف الحذف» where it can be restored. A contest listed in the
+// ct2Keep setting is never moved (the current «عيد ميلاد» is kept for now).
+function ct2AutoArchive_() {
+  const days = 14;
+  let keep = [];
+  try { keep = JSON.parse(settingGet('ct2Keep', '[]')) || []; } catch (e) {}
+  const cut = Date.now() - days * 86400000;
+  const cs = ct2Rows_('c').slice();
+  const olds = cs.filter(r => {
+    if (String(r[3]) !== 'finished') return false;
+    if (keep.indexOf(String(r[0])) !== -1) return false;
+    const t = Date.parse(String(r[4] || ''));
+    return t && t < cut;
+  });
+  if (!olds.length) return 0;
+  let moved = 0;
+  olds.forEach(c => {
+    const id = String(c[0]);
+    const st = new Date().toISOString();
+    const grp = st + '|أرشفة مسابقة';
+    const rows = [];
+    ['c', 'p', 's'].forEach(k => {
+      ct2Rows_(k).forEach(r => {
+        if (String(r[0]) !== id) return;
+        rows.push([st, 'أرشفة مسابقة', String(c[1]) + ' @ ' + CT2[k], JSON.stringify(r.map(isoDate)), grp, 'contest']);
+      });
+    });
+    try {
+      if (rows.length) { const sh = archSheet_(); sh.getRange(sh.getLastRow() + 1, 1, rows.length, 6).setValues(rows); }
+      ct2DelRows_('s', r => String(r[0]) === id);
+      ct2DelRows_('p', r => String(r[0]) === id);
+      ct2DelRows_('c', r => String(r[0]) === id);
+      moved++;
+      try { auditLog('system', 'أرشفة مسابقة', String(c[1]) + ' (عدّى عليها أكتر من أسبوعين)'); } catch (x) {}
+    } catch (e) {}
+  });
+  return moved;
 }
 function ct2Handle_(b, a) {
   if (['ct2List', 'ct2Board', 'ct2Save', 'ct2Delete', 'ct2Reset', 'ct2Draw', 'ct2Award', 'ct2Undo', 'ct2Finish', 'ct2QList', 'ct2QAdd', 'ct2QEdit', 'ct2QDel', 'ct2QCatRename', 'ct2QCatDel'].indexOf(a) === -1) return null;
@@ -129,6 +158,7 @@ function ct2Handle_(b, a) {
     let _kc = null; const kcf = () => (_kc || (_kc = ct2KidCls_()));
     const crow = id => ct2Rows_('c').filter(r => String(r[0]) === id)[0];
     if (a === 'ct2List') {
+      try { ct2AutoArchive_(); } catch (eAA) {}
       const parts0 = ct2Rows_('p');
       const cs = ct2Rows_('c').filter(r => String(r[3]) !== 'deleted' && ct2Access_(sess, r, parts0, (sess.role === 'admin' ? null : kcf())));
       const out = cs.map(r => {

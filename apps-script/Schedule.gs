@@ -264,6 +264,7 @@ function cleanupTick() {
     }
   } catch (e) {}
   try { retentionPruneArchive(); } catch (e) {}
+  try { if (typeof ct2AutoArchive_ === 'function') ct2AutoArchive_(); } catch (e) {}
   try { if (typeof filesPurgeTick === 'function') filesPurgeTick(); } catch (e) {}
 }
 

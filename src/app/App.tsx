@@ -1003,7 +1003,9 @@ export function App() {
     // «صلاحيات المسابقة». This widens ONLY competition views — attendance,
     // kids and every other screen keep the strict assignment scope, and the
     // server mirrors it when sending competition points.
-    const compVisibleClasses = (role === 'admin' || session?.leader) ? visibleClasses : clsList.filter(c => famTeachers.some(x => x.cls === c.id && x.teacher === myUsername) || compAccess.some(x => x.cls === c.id && x.teacher === myUsername));
+    // «صلاحيات المسابقة» was removed on his 12:13 brief: the server now decides who sees a
+    // contest (his family is in it), so the client list is just the normal visible families.
+    const compVisibleClasses = (role === 'admin' || session?.leader) ? visibleClasses : clsList.filter(c => famTeachers.some(x => x.cls === c.id && x.teacher === myUsername));
     const attClasses = visibleClasses.filter((c: any) => !!c.stage); // unclassified families are never offered for attendance; admin fixes them in Families
     // Mixed youth attendance unions ONLY the شباب families this user can record
     // for (effCan recAtt, school kind) — permissions preserved exactly, and
@@ -1216,7 +1218,6 @@ export function App() {
     const adminTiles: { id: typeof adminView; key: keyof typeof T; icon: React.ReactNode; bg: string }[] = [
         { id: 'users', key: 'tileUsers', icon: TI.users, bg: '#F6EBDD' },
         { id: 'kids', key: 'tileKidsFams', icon: TI.kidsFams, bg: '#FFF3E2' },
-        { id: 'compaccess', key: 'tileCompAccess', icon: TI.compaccess, bg: '#FFF3E2' },
         { id: 'svcs', key: 'tileSvcTypes', icon: TI.svcs, bg: '#E8F5EE' },
         { id: 'names', key: 'tileNamesEn', icon: TI.names, bg: '#F6EBDD' },
         { id: 'srvatt', key: 'tileSrvAtt', icon: TI.srvatt, bg: '#E7F3EC' },
@@ -1951,7 +1952,6 @@ export function App() {
         : adminView === 'users' ? usersScreen
         : adminView === 'kids' ? adminKidsScreen
         : adminView === 'families' ? familiesScreen
-        : adminView === 'compaccess' ? compAccessScreen
         : adminView === 'svcs' ? svcTypesScreen
         : adminView === 'names' ? namesScreen
         : adminView === 'srvatt' ? srvAttScreen
