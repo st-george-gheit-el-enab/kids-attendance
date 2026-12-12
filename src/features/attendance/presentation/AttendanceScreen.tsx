@@ -59,6 +59,9 @@ export interface AttendanceScreenProps {
     mixedActive: boolean;
     /** Switch to the teachers' roll (same two-section screen, his 12 Dec request). */
     onOpenSrvAtt?: () => void;
+    /** Admin filter: boys/girls (his 12 Dec 04:20 note). */
+    attSex?: string;
+    onSetAttSex?: (v: string) => void;
     pastDates: string[];
     pickerShown: boolean;
     presentCount: number;
@@ -96,7 +99,7 @@ export interface AttendanceScreenProps {
 }
 
 export function AttendanceScreen(s: AttendanceScreenProps) {
-    const { activeCls, alertThreshold, allInClass, attStage, canRecStage, onSetAttStage, stageOpts, attClasses, attKind, attRows, calDates, calOpen, canRecHere, classKids, clsList, currentCls, effCan, effKind, flashErr, histOf, hymnAtt, isPast, kids, kindOfRow, lang, mark, marks, marksDirtyRef, marksInitRef, mixedActive, onOpenSrvAtt, pastDates, pickerShown, presentCount, query, queued, refresh, role, saveBusy, saved, schedD, session, setActiveCls, setAttKind, setCalOpen, setLsQueue, setMarks, setOffline, setQrOpen, setQuery, setQueued, setSaveBusy, setSaved, setSchedOpen, setSelectedKid, setViewDate, stepDay, svcTypes, todayIso, todayStr, viewDate, viewMarks, visibleClasses, youthMixedOk, youthRecFams } = s;
+    const { activeCls, alertThreshold, allInClass, attStage, canRecStage, onSetAttStage, stageOpts, attClasses, attKind, attRows, calDates, calOpen, canRecHere, classKids, clsList, currentCls, effCan, effKind, flashErr, histOf, hymnAtt, isPast, kids, kindOfRow, lang, mark, marks, marksDirtyRef, marksInitRef, mixedActive, onOpenSrvAtt, attSex, onSetAttSex, pastDates, pickerShown, presentCount, query, queued, refresh, role, saveBusy, saved, schedD, session, setActiveCls, setAttKind, setCalOpen, setLsQueue, setMarks, setOffline, setQrOpen, setQuery, setQueued, setSaveBusy, setSaved, setSchedOpen, setSelectedKid, setViewDate, stepDay, svcTypes, todayIso, todayStr, viewDate, viewMarks, visibleClasses, youthMixedOk, youthRecFams } = s;
     // r498 (his 12 Dec 04:20 note): the admin filter uses the same compact
     // users-screen filter shape (core/ui/FilterBlock) instead of stacked chip rows:
     // one row of dropdowns - service, stage (full list), gender, family - and the
