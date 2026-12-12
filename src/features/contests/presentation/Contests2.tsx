@@ -126,6 +126,18 @@ export function Contests2(props: Ct2Props) {
                 <div className="c2-card-t">{c.name}</div>
                 <div className="c2-pills"><span className="c2-pill">{T(lang, 'النوع: ', 'Type: ')}{modeLbl(c.mode)}</span><span className="c2-pill" style={c.n ? undefined : { opacity: .7 }}>{c.n ? `${num(c.n, lang)} ${c.mode === 'family' ? T(lang, 'أسرة', 'families') : T(lang, 'لاعب', 'players')}` : (c.mode === 'family' ? T(lang, 'لا توجد أسر بعد', 'No families yet') : T(lang, 'لا يوجد لاعبين بعد', 'No players yet'))}</span>{c.finished ? <span className="c2-pill c2-pill-ok">{T(lang, 'الحالة: خلصت', 'Status: finished')}</span> : <span className="c2-pill c2-pill-ok">{T(lang, 'الحالة: جارية', 'Status: ongoing')}</span>}</div>
             </div>
+            {can.create && <span style={{ display: 'flex', gap: 6, flexShrink: 0, alignItems: 'center' }} onClick={e => e.stopPropagation()}>
+                <button type="button" className="att-mini att-mini-ghost" data-testid="ct2-card-edit" title={T(lang, 'تعديل', 'Edit')} onClick={async () => {
+                    const r = await api('ct2Board', { token: tok, id: c.id }).catch(() => null);
+                    const refs = (r && r.ok && r.board) ? r.board.map((x: any) => x.ref) : [];
+                    setEdit({ id: c.id, name: c.name, mode: c.mode, refs });
+                }}>{icons.pencil}</button>
+                <button type="button" className="att-mini att-mini-red" data-testid="ct2-card-del" title={T(lang, 'حذف', 'Delete')} onClick={() => ask(async () => {
+                    const r = await api('ct2Delete', { token: tok, id: c.id }).catch(() => null);
+                    if (!r || !r.ok) { setErr(errMsg(r, lang)); return; }
+                    await loadList();
+                }, T(lang, 'هتمسح مسابقة «' + c.name + '» بالكامل بنقاطها ومشتركينها. مش هترجع تاني. متأكد؟', 'This deletes the contest “' + c.name + '” completely with its points and players. It cannot be undone. Sure?'))}>{icons.trash}</button>
+            </span>}
             <span className="c2-chev">{lang === 'ar' ? '‹' : '›'}</span>
         </div>)}
     </div>;
@@ -253,7 +265,6 @@ function Contest(p: Ct2Props & { sexOf: (ref: string) => string; id: string; lab
             {!finished && can.finish && <button type="button" className="att-mini" data-testid="ct2-finish" onClick={() => doFinish(true)}>{T(lang, 'إنهاء المسابقة وإظهار الفائزين', 'Finish and show the winners')}</button>}
             {finished && can.finish && <button type="button" className="att-mini att-mini-ghost" onClick={() => doFinish(false)}>{T(lang, 'إعادة فتح المسابقة', 'Reopen the contest')}</button>}
             {can.reset && <button type="button" className="att-mini att-mini-ghost" data-testid="ct2-reset" onClick={doReset}>{T(lang, 'بدء من جديد', 'Start over')}</button>}
-            {can.create && <button type="button" className="att-mini att-mini-red" onClick={doDelete}>{icons.trash}</button>}
         </div>}
         {mgr && !finished && p.setQcats && <QBank lang={lang} token={tok} api={api} num={num} ask={p.askDel || ask} icons={icons} qcats={p.qcats || []} setQcats={p.setQcats} onPool={() => { load(); }} />}
         {can.play && !finished && <>
