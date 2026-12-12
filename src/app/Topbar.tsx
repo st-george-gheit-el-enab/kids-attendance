@@ -193,6 +193,10 @@ export function Topbar(s: TopbarProps) {
                             : (clsNm ? (ar ? 'أسرة ' : 'Family ') + clsNm + (clsStage ? ' · ' + clsStage : '') : (ar ? 'مفيش أسرة متسجلة' : 'No family on record'));
                         const ageTxt = dob ? (() => { const d0 = new Date(dob + 'T00:00:00'); if (isNaN(d0.getTime())) return ''; const now = new Date(); let a = now.getFullYear() - d0.getFullYear(); const m = now.getMonth() - d0.getMonth(); if (m < 0 || (m === 0 && now.getDate() < d0.getDate())) a--; return a >= 0 && a < 120 ? num(a, lang) + (ar ? ' سنة' : ' years') : ''; })() : '';
                         const phoneTxt = String((meU && (meU as any).phone) || '');
+                        // 12 Dec: the guardian profile carries his gender and his address too, same rows.
+                        const sexRaw = String((meU && (meU as any).sex) || '');
+                        const sexTxt = sexRaw === 'ذكر' ? (ar ? 'ذكر' : 'Male') : sexRaw === 'أنثى' ? (ar ? 'أنثى' : 'Female') : '';
+                        const addrTxt = String((meU && (meU as any).address) || '');
                         const save = async (k: string) => {
                             if (profE.busy) return;
                             const v = profE.v;
@@ -230,6 +234,13 @@ export function Topbar(s: TopbarProps) {
                                     setProfE({ k: 'email', v: String(v), busy: false, msg: e2 === 'email_taken' ? (ar ? 'الإيميل ده مستخدم في حساب تاني' : 'That email is already used by another account') : e2 === 'same_email' ? (ar ? 'ده نفس الإيميل الحالي' : 'That is already the current email') : e2 === 'bad_email' ? (ar ? 'اكتب الإيميل بشكل صحيح، مثال: name@gmail.com' : 'Enter a valid email, for example name@gmail.com') : e2 === 'owner_protected' ? (ar ? 'إيميل حساب المسؤول محمي ومش بيتغيّر' : 'The owner email is protected and cannot be changed') : (ar ? 'ما اتحفظش. جرّب تاني.' : 'Not saved. Try again.') });
                                 }, ar ? `هتغيّر إيميل الدخول لـ ${nv}. لو كتبت إيميل غلط مش هتقدر تدخل، والمسؤول هو اللي يصلّحه. باقي أجهزتك هتتسجل خروج.` : `The login email becomes ${nv}. If it is wrong you will not be able to sign in, and an admin has to fix it. Your other devices are signed out.`, lang);
                                 return;
+                            } else if (k === 'sex') {
+                                if (v !== 'ذكر' && v !== 'أنثى') { setProfE({ ...profE, msg: ar ? 'اختار النوع' : 'Pick the gender' }); return; }
+                                payload = { ...payload, sex: v === 'ذكر' ? 'm' : 'f' };
+                            } else if (k === 'addr') {
+                                const at = String(v).replace(/\s+/g, ' ').trim();
+                                if (at.length < 3) { setProfE({ ...profE, msg: ar ? 'اكتب العنوان' : 'Enter the address' }); return; }
+                                payload = { ...payload, address: at };
                             } else payload = { ...payload, dob: v };
                             setProfE({ k: '', v: '', busy: false, msg: '' });
                             setUsers(us => us.map(x => x.id === session.username ? (k === 'dob' ? { ...x, dob: v } : k === 'phone' ? ({ ...x, phone: String(v).replace(/[^0-9]/g, '') } as any) : { ...x, name: { ar: k === 'ar' ? cleanName(v) : x.name.ar, en: session.role !== 'parent' ? (k === 'en' ? cleanName(v) : x.name.en) : (k === 'ar' ? cleanName(v) : x.name.en) }, nameEnMissing: false }) : x));
@@ -258,6 +269,8 @@ export function Topbar(s: TopbarProps) {
                             ['scope', ar ? 'المسؤول عن' : 'Responsible for', scopeTxt, false],
                             ['age', ar ? 'العمر' : 'Age', ageTxt, false],
                             ['phone', ar ? 'الموبايل' : 'Mobile', phoneTxt, true],
+                            ['sex', ar ? 'النوع' : 'Gender', sexTxt, true],
+                            ['addr', ar ? 'العنوان' : 'Address', addrTxt, true],
                             ['email', ar ? 'الإيميل' : 'Email', session.username, !isOwnerUsername(session.username)],
                             ['dob', ar ? 'تاريخ الميلاد' : 'Date of birth', dob ? fmtDmy(dob) : '', true],
                         ];
@@ -269,13 +282,13 @@ export function Topbar(s: TopbarProps) {
                                 return <div key={k} className="prof-row">
                                     <div style={{ flex: 1, minWidth: 0 }}>
                                         <div className="prof-k">{lb}</div>
-                                        {editing ? (k === 'dob' ? <DateInput value={profE.v} max={cairoTodayIso()} onChange={e => setProfE({ ...profE, v: e.target.value })} /> : <input className="prof-box" autoFocus value={profE.v} onChange={e => setProfE({ ...profE, v: e.target.value })} />)
+                                        {editing ? (k === 'dob' ? <DateInput value={profE.v} max={cairoTodayIso()} onChange={e => setProfE({ ...profE, v: e.target.value })} /> : k === 'sex' ? <select className="prof-box" data-testid="prof-sex-select" value={profE.v} onChange={e => setProfE({ ...profE, v: e.target.value })}><option value="">{ar ? 'اختار' : 'Select'}</option><option value="ذكر">{ar ? 'ذكر' : 'Male'}</option><option value="أنثى">{ar ? 'أنثى' : 'Female'}</option></select> : <input className="prof-box" autoFocus value={profE.v} onChange={e => setProfE({ ...profE, v: e.target.value })} />)
                                             : <div data-testid={k === 'email' ? 'profile-email' : undefined} dir={k === 'email' ? 'ltr' : undefined} className={'prof-box' + (val ? '' : ' empty')} style={k === 'email' ? { textAlign: ar ? 'right' : 'left' } : undefined}>{val || (canEd && ed ? (ar ? 'اضغط تعديل لإضافة القيمة' : 'Tap Edit to add a value') : (ar ? 'فاضي' : 'Empty'))}</div>}
                                         {editing && profE.msg && <Txt  s={12} w={700} style={{ color: '#FF8A80', marginTop: 4 }}>{profE.msg}</Txt>}
                                     </div>
                                     {canEd && ed && (editing
                                         ? <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><button type="button" className="prof-edit prof-save" disabled={profE.busy} onClick={() => void save(k)}>{profE.busy ? (ar ? 'بيتحفظ…' : 'Saving…') : t('alertSave', lang)}</button><button type="button" className="prof-edit" onClick={() => setProfE({ k: '', v: '', busy: false, msg: '' })}>{t('cancel', lang)}</button></div>
-                                        : <button type="button" data-testid={'prof-edit-' + k} className="prof-edit" onClick={() => setProfE({ k, v: k === 'ar' ? nameAr : k === 'en' ? nameEn : k === 'phone' ? String(phoneTxt).replace(/^\+/, '') : k === 'email' ? String(session.username) : dob, busy: false, msg: '' })}>{ar ? 'تعديل' : 'Edit'}</button>)}
+                                        : <button type="button" data-testid={'prof-edit-' + k} className="prof-edit" onClick={() => setProfE({ k, v: k === 'ar' ? nameAr : k === 'en' ? nameEn : k === 'phone' ? String(phoneTxt).replace(/^\+/, '') : k === 'email' ? String(session.username) : k === 'sex' ? (sexRaw === 'ذكر' ? 'ذكر' : sexRaw === 'أنثى' ? 'أنثى' : '') : k === 'addr' ? addrTxt : dob, busy: false, msg: '' })}>{ar ? 'تعديل' : 'Edit'}</button>)}
                                 </div>;
                             })}
                             <Txt className="att-sub"  s={12} style={{ margin: '4px 0 0' }}>{ar ? (isOwnerUsername(session.username) ? 'الإيميل هو اسم الدخول. إيميل حساب المسؤول محمي ومش بيتغيّر من هنا.' : 'الإيميل هو اسم الدخول. لو غيّرته هتدخل بيه من المرة الجاية بنفس كلمة السر، وباقي الأجهزة هتتسجل خروج.' ) : (isOwnerUsername(session.username) ? 'Your email is your login. The owner email is protected and cannot be changed here.' : 'Your email is your login. Change it and you sign in with it next time, same password; your other devices are signed out.')}</Txt>

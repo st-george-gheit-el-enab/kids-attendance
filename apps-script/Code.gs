@@ -604,6 +604,13 @@ function ensureUserPhoneHeader() {
   const sh = sheet(TAB.users); if (!sh) return;
   if (!String(sh.getRange(1, 20).getValue() || '').trim()) sh.getRange(1, 20).setValue('الموبايل');
 }
+// 12 Dec 2026: the guardian profile carries an address (col 22, after the phone and the
+// original-leader note). Appended at the end so no existing column ever shifts.
+function isParentRow0(row) { return String((row && row.v && row.v[2]) || '').trim() === 'ولي أمر'; }
+function ensureUserAddrHeader() {
+  const sh = sheet(TAB.users); if (!sh) return;
+  if (!String(sh.getRange(1, 22).getValue() || '').trim()) sh.getRange(1, 22).setValue('العنوان');
+}
 function sessOf(row) {
   const v = row.v;
   const roleAr = String(v[2]).trim();
@@ -614,6 +621,7 @@ function sessOf(row) {
     name: String(v[1]),
     nameEn: String(v[18] || '').trim(),
     phone: String(v[19] || '').trim(),
+    address: String(v[21] || '').trim(),
     role: role,
     priest: priest,
     cls: (role === 'parent' || priest) ? null : clsIdFromName(v[3]),
@@ -4229,7 +4237,9 @@ function handleCore(b) {
     const selfEdit = String(row.v[0] || '').trim().toLowerCase() === String(sess.username || '').trim().toLowerCase();
     const managed = canManageUser(row);
     if (!managed && !selfEdit) return { ok: false, error: 'no_permission' };
-    if (selfEdit && !managed && b.sex !== undefined) return { ok: false, error: 'no_permission' };
+    // 12 Dec (his guardian-profile ask): a GUARDIAN edits his own gender from «حسابي». The staff rule
+    // stays: gender drives the family binding for an ostaz, so self-edit is refused for staff only.
+    if (selfEdit && !managed && b.sex !== undefined && !isParentRow0(row)) return { ok: false, error: 'no_permission' };
     const isParentRow = String(row.v[2]).trim() === 'ولي أمر';
     // Name fields are validated only when a name is being changed (a gender/DOB-only edit sends no name).
     const nameTouched = b.name !== undefined || b.nameEn !== undefined;
@@ -4246,6 +4256,12 @@ function handleCore(b) {
     }
     let dobNew;
     if (b.dob !== undefined) { dobNew = validIsoDob(b.dob); if (dobNew === null) return { ok: false, error: 'bad_dob' }; }
+    // Address (column V, «العنوان»): free text, the guardian fills it himself from «حسابي».
+    let addrNew;
+    if (b.address !== undefined) {
+      addrNew = String(b.address == null ? '' : b.address).replace(/\s+/g, ' ').trim().slice(0, 160);
+      if (!isParentRow && !managed) return { ok: false, error: 'no_permission' };
+    }
     // Mobile (column T). Required for staff accounts, optional for a parent.
     let phNew;
     if (b.phone !== undefined) {
@@ -4257,6 +4273,7 @@ function handleCore(b) {
     if (!isParentRow && b.nameEn !== undefined) sheet(TAB.users).getRange(row.row, 19).setValue(cleanNm(b.nameEn));
     if (b.sex !== undefined) sheet(TAB.users).getRange(row.row, 16).setValue(genderKey(b.sex) === 'm' ? 'ذكر' : 'أنثى');
     if (dobNew !== undefined) sheet(TAB.users).getRange(row.row, 17).setValue(dobNew);
+    if (addrNew !== undefined) { ensureUserAddrHeader(); sheet(TAB.users).getRange(row.row, 22).setValue(addrNew); }
     if (phNew !== undefined) {
       if (isParentRow) {
         // Same field the kid form edits (kids col J), and col F is kept equal so
