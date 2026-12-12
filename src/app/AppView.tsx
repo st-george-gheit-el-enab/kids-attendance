@@ -191,6 +191,12 @@ export interface AppViewProps {
 }
 
 export function AppView(s: AppViewProps) {
+    // 12 Dec (his ask): the guardian screen splits into two tabs under the top bar, using the
+    // same .att-tabs switcher the admin and teacher screens already use.
+    const [parTab, setParTab] = React.useState<'kid' | 'settings'>('kid');
+    const [parDelAsk, setParDelAsk] = React.useState(false);
+    const [parDelBusy, setParDelBusy] = React.useState(false);
+    const [parDelMsg, setParDelMsg] = React.useState('');
     const { syncRetry, setSyncRetry, kidAvatarCtl, LEADER_EFF, flashErr, ackBusy, ackConfirmId, ackContact, addrSave, addrs, admin, alertThreshold, allDates, allInClass, attKindRef, attRows, attendance, awardCoins, bdel, bdelTxt, bulkProg, bulkRun, canEvalKid, canManageCoins, changePw, clearCoins, clsList, coinBusy, compScreen, confirmDel, conflictN, dark, dayLogScreen, dir, doAddKid, doDelete, doSaveKid, evalBusy, famPlace, famTeachers, flashMsg, followScreen, greqCall, guardianAccts, hiddenKids, hymnKid, hymnProg, hymns, isAcked, kidDraft, kidForm, kids, lang, liveLogin, lsQueue, marks, missingName, missingOpen, missingSent, moveBusy, moveKidGuardian, mustChange, navigate, normDigits, notMineAsk, offline, parentMyKids, parentView, permKeys, phoneClash, pv, qcats, qrOpen, refresh, role, roleChipCls, roleChipLbl, roleChipStyle, rq, runBdel, saveAskId, saveEval, schedD, schedOpen, selectedKid, selectedUser, session, setAckConfirmId, setAdminView, setBdel, setBdelTxt, setConfirmDel, setConflictN, setDark, setEditKidId, setGuardReqs, setHiddenKids, setHymnKid, setKidAddOpen, setKidDraft, setKidForm, setKidGuardPick, setLang, setMarks, setMissingAge, setMissingFam, setMissingName, setMissingOpen, setMissingSent, setNotMineAsk, setNotifOpen, setPhoneClash, setQrOpen, setRole, setSaveAskId, setSaved, setSchedD, setSchedOpen, setSelectedKid, setSelectedUser, setSyncMsg, setUpdToast, setWaDraft, sexLbl, stageLbl, stats, svcTypes, syncKind, syncMsg, todayEvals, toggleHymn, topbar, unlinkKid, updToast, users, waDraft } = s;
     const [claimOpen, setClaimOpen] = React.useState(false);
     const loc = useLocation();
@@ -210,9 +216,10 @@ export function AppView(s: AppViewProps) {
                 {!mustChange && !updToast && <InstallCard lang={lang} />}
                 {conflictN > 0 && <div className="att-banner" data-testid="conflict-banner">{I.warn}<div style={{ flex: 1 }}>{t('conflictMsg', lang)}: {num(conflictN, lang)}{readConflicts().slice(-6).map((c: any, ix: number) => <div key={ix} className="att-sub" style={{ margin: '4px 0 0' }}>{(c.action === 'saveAttendance' || c.type === 'saveAttendance') ? (lang === 'ar' ? 'تسجيل حضور' : 'Attendance') : String(c.action || c.type || '')}{c.date ? ' ' + c.date : ''}: {c.error === 'no_permission' || String(c.error || '').indexOf('no_perm') === 0 ? (lang === 'ar' ? 'مفيش صلاحية' : 'no permission') : c.error === 'no_kid' || c.error === 'no_user' ? (lang === 'ar' ? 'السجل اتمسح' : 'record is gone') : (lang === 'ar' ? 'السيستم رفضه' : 'rejected')}</div>)}</div><button type="button" className="att-mini att-mini-ghost" onClick={() => { writeConflicts([]); setConflictN(0); }}>{t('conflictOk', lang)}</button></div>}
                 {offline && <div className="att-banner">{I.warn}<div style={{ flex: 1 }}>{t('offlineMsg', lang)}</div></div>}
-                {<div style={{ display: 'flex', justifyContent: 'center', margin: '0 0 10px' }}>
-                    <button type="button" data-testid="mykids-add" className="att-btn att-btn-ghost" style={{ width: 'auto' }} onClick={() => setClaimOpen(true)}>{t('myKidsAdd' as any, lang)}</button>
-                </div>}
+                <nav className="att-tabs" aria-label="app" data-testid="parent-tabs">
+                    <button type="button" data-testid="parent-tab-kid" className={parTab === 'kid' ? 'att-tab on' : 'att-tab'} aria-current={parTab === 'kid' ? 'page' : undefined} onClick={() => { setParTab('kid'); window.scrollTo({ top: 0 }); }}>{lang === 'ar' ? 'ابني' : 'My child'}</button>
+                    <button type="button" data-testid="parent-tab-settings" className={parTab === 'settings' ? 'att-tab on' : 'att-tab'} aria-current={parTab === 'settings' ? 'page' : undefined} onClick={() => { setParTab('settings'); window.scrollTo({ top: 0 }); }}>{lang === 'ar' ? 'الإعدادات' : 'Settings'}</button>
+                </nav>
                 {claimOpen && <Sheet onClose={() => setClaimOpen(false)}>{syncMsg && syncMsg.startsWith(t('sendFailedRetry' as any, lang)) && <div className="att-banner" role="alert" data-testid="send-failed">{I.warn}<div style={{ flex: 1 }}>{syncMsg}</div></div>}<KidClaimSheet lang={lang as any} onClose={() => setClaimOpen(false)} onAsk={async text => {
                     if (API_URL && session) {
                         const res = await greqCall('greqCreate', { kind: 'missing', text }).catch(() => null);
@@ -222,11 +229,29 @@ export function AppView(s: AppViewProps) {
                     flashMsg(t('myKidMissingDone' as any, lang));
                     return true;
                 }} /></Sheet>}
-                {parentView || (session ? <div className="att-card" data-testid="parent-nokid" style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', textAlign: 'center', padding: 22 }}>
+                {parTab === 'kid' && (parentView || (session ? <div className="att-card" data-testid="parent-nokid" style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', textAlign: 'center', padding: 22 }}>
                     <Txt className="att-title"  s={18}>{lang === 'ar' ? 'ابنك لسه مش مربوط بحسابك' : 'Your child is not linked to your account yet'}</Txt>
                     <div className="att-sub">{lang === 'ar' ? 'لو ابنك مش ظاهر، ابعت لنا بياناته وأمين الخدمة هيراجعها ويربطه بحسابك.' : 'If your child is not shown, send us the details and a service leader will review and link them.'}</div>
                     <button type="button" data-testid="parent-missing" className="att-btn att-btn-orange" style={{ width: 'auto' }} onClick={() => { setMissingOpen(true); setMissingName(''); setMissingAge(''); setMissingFam(''); setMissingSent(false); }}>{t('myKidMissing', lang)}</button>
-                </div> : null)}
+                </div> : null))}
+                {parTab === 'settings' && <>
+                    <div className="att-card" data-testid="parent-settings-card" style={{ padding: 0, overflow: 'hidden' }}>
+                        <button type="button" data-testid="mykids-add" className="att-btn" style={{ width: '100%', borderRadius: 0, background: 'transparent', color: 'var(--ink)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px' }} onClick={() => setClaimOpen(true)}>
+                            <span>{t('myKidsAdd' as any, lang)}</span><span style={{ color: 'var(--muted)', fontSize: 12 }}>‹</span>
+                        </button>
+                        <div style={{ height: 1, background: 'var(--line)' }} />
+                        <button type="button" data-testid="parent-delreq" className="att-btn" style={{ width: '100%', borderRadius: 0, background: 'transparent', color: 'var(--ink)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px' }} onClick={() => { setParDelAsk(true); setParDelMsg(''); }}>
+                            <span>{lang === 'ar' ? 'طلب حذف الحساب' : 'Request account deletion'}</span><span style={{ color: 'var(--muted)', fontSize: 12 }}>‹</span>
+                        </button>
+                    </div>
+                    {parDelAsk && <div className="att-card" data-testid="parent-delreq-ask" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        <Txt s={13.5} w={700}>{lang === 'ar' ? 'هيتبعت طلب حذف حسابك للمسؤول، وهو اللي هيقرر. حسابك مش هيتمسح لوحده، وبيانات ابنك والحضور بتفضل زي ما هي.' : 'A deletion request goes to the admin, who decides. Your account is not deleted on its own; your child\'s data and attendance stay as they are.'}</Txt>
+                        {parDelMsg && <Txt s={12.5} w={700} style={{ color: 'var(--muted)' }}>{parDelMsg}</Txt>}
+                        <div style={{ display: 'flex', gap: 8 }}>
+                            <button type="button" data-testid="parent-delreq-send" className="att-btn" style={{ flex: 1, width: 'auto', background: 'var(--red)', color: '#fff' }} disabled={parDelBusy} onClick={async () => { if (parDelBusy) return; setParDelBusy(true); setParDelMsg(''); const r = await greqCall('greqCreate', { kind: 'delreq' }).catch(() => null); setParDelBusy(false); if (r && r.ok) { setParDelMsg(lang === 'ar' ? 'اتبعت طلب حذف حسابك للمسؤول، وحسابك شغال لحد ما يقرر.' : 'Your deletion request reached the admin; your account stays until they decide.'); return; } setParDelMsg((r && r.dup) ? (lang === 'ar' ? 'عندك طلب حذف مفتوح بالفعل.' : 'You already have an open deletion request.') : (lang === 'ar' ? 'ما اتبعتش. جرّب تاني.' : 'Not sent. Try again.')); }}>{parDelBusy ? (lang === 'ar' ? 'بيتبعت…' : 'Sending…') : (lang === 'ar' ? 'إرسال طلب حذف الحساب' : 'Send account deletion request')}</button>
+                            <button type="button" className="att-btn att-btn-ghost" style={{ flex: 1, width: 'auto' }} onClick={() => { setParDelAsk(false); setParDelMsg(''); }}>{lang === 'ar' ? 'إلغاء' : 'Cancel'}</button>
+                        </div>
+                    </div>}
                 {/* 12 Dec: ولي الأمر يشوف «عن التطبيق» و«المالك» و«تواصل معانا» زي باقي الأدوار. */}
                 <div className="att-tiles att-tiles-9 adm-grid adm-grid-3" data-testid="parent-about-row" style={{ marginTop: 12 }}>
                     <button type="button" data-testid="parent-about" className="att-tile att-tile-btn adm-big" onClick={() => navigate('/about')}>
@@ -242,6 +267,7 @@ export function AppView(s: AppViewProps) {
                         <div className="att-tile-t">{lang === 'ar' ? 'تواصل معانا' : 'Contact us'}</div>
                     </button>
                 </div>
+                </>}
                 {loc.pathname === '/about' && <AboutScreen lang={lang} dark={dark} setDark={setDark} setLang={setLang} onBack={() => navigate('/')} />}
                 {loc.pathname === '/owner' && <OwnerScreen lang={lang} dark={dark} setDark={setDark} setLang={setLang} onBack={() => navigate('/')} />}
                 {loc.pathname === '/contact' && <ContactScreen lang={lang} dark={dark} setDark={setDark} setLang={setLang} onBack={() => navigate('/')} />}
