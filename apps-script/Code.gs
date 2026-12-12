@@ -4147,7 +4147,13 @@ function handleCore(b) {
     // setClass; perms/role/password stay on their own stricter gates.
     const row = findUserRow(b.target || b.username);
     if (!row) return { ok: false, error: 'no_user' };
-    if (!canManageUser(row)) return { ok: false, error: 'no_permission' };
+    // r513 (his 12 Dec 07:09 decision): every account edits its OWN name, dob and mobile from
+    // «حسابي». Gender stays out of self-edit (it drives the family binding), and an admin or a
+    // managing leader keeps the wider path.
+    const selfEdit = String(row.v[0] || '').trim().toLowerCase() === String(sess.username || '').trim().toLowerCase();
+    const managed = canManageUser(row);
+    if (!managed && !selfEdit) return { ok: false, error: 'no_permission' };
+    if (selfEdit && !managed && b.sex !== undefined) return { ok: false, error: 'no_permission' };
     const isParentRow = String(row.v[2]).trim() === 'ولي أمر';
     // Name fields are validated only when a name is being changed (a gender/DOB-only edit sends no name).
     const nameTouched = b.name !== undefined || b.nameEn !== undefined;

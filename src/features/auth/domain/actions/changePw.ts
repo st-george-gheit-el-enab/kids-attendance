@@ -18,10 +18,11 @@ export interface makeChangePwDeps {
 
 export function makeChangePw(s: makeChangePwDeps) {
     const { applyBootstrap, bootstrap, lang, navigate, sessSaved, session, setLsSession, setMustChange, setRole, setSession } = s;
-    return async (p1: string): Promise<string | null> => {
+    // r513: the current password comes from the field on the screen, never from a global.
+    return async (p0: string, p1: string): Promise<string | null> => {
         if (!session) return null;
         try {
-            const r = await authData.changePassword({ token: session.token, oldPassword: (window as any).__pw || '', newPassword: p1 });
+            const r = await authData.changePassword({ token: session.token, oldPassword: p0, newPassword: p1 });
             if (!r.ok) return r.error === 'weak_password' ? t('passWeak', lang) : r.error === 'default_password' ? t('errPassDefault', lang) : r.error === 'same_password' ? t('errPassSame', lang) : r.error === 'password_too_long' ? t('errPassLong', lang) : t('wrongCreds', lang);
             setMustChange(false);
             // The backend drops the old token when the password changes, so sign in again with the
@@ -29,7 +30,6 @@ export function makeChangePw(s: makeChangePwDeps) {
             const r2 = await authData.login({ username: session.username, password: p1, remember: true, withBoot: true });
             if (r2 && r2.ok) {
                 const sess: Session = { token: r2.token, username: r2.user.username, name: r2.user.name, nameEn: r2.user.nameEn || undefined, role: r2.user.role, cls: r2.user.cls, perms: Object.fromEntries((r2.user.perms || []).map((p: string) => [p, true])), mustChange: false, priest: !!r2.user.priest, leader: !!r2.user.leader, leaderStage: r2.user.leaderStage || '', leaderSex: r2.user.leaderSex || '' };
-                (window as any).__pw = p1;
                 setSession(sess);
                 if (sessSaved.ready) setLsSession(sess);
                 if (r2.boot && r2.boot.ok) applyBootstrap(r2.boot);

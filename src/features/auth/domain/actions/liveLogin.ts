@@ -29,7 +29,6 @@ export function makeLiveLogin(s: makeLiveLoginDeps) {
             const r = await authData.login({ username, password, remember, withBoot: true });
             if (!r.ok) return r.error === 'blocked' ? t('blockedMsg', lang) : (r.error ? t('wrongCreds', lang) : t('connErrOld', lang));
             const sess: Session = { token: r.token, username: r.user.username, name: r.user.name, nameEn: r.user.nameEn || undefined, role: r.user.role, cls: r.user.cls, perms: Object.fromEntries((r.user.perms || []).map((p: string) => [p, true])), mustChange: r.mustChange, priest: !!r.user.priest, leader: !!r.user.leader, leaderStage: r.user.leaderStage || '', leaderSex: r.user.leaderSex || '' };
-            (window as any).__pw = password;
             saveVerifier(username, password, { ...sess, token: '' }).catch(() => {});
             setSession(sess);
             if (r.mustChange) { setMustChange(true); return null; }

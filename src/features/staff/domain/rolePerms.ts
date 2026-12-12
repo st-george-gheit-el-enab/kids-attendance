@@ -7,8 +7,8 @@ export type PKey =
     | 'viewAtt' | 'recAtt' | 'prep' | 'othersLessons'
     | 'guardian' | 'notes' | 'coins' | 'kids' | 'siblings' | 'fams' | 'assign'
     | 'export' | 'reports' | 'follow' | 'dcheck' | 'msgs'
-    | 'team' | 'users' | 'compaccess' | 'grant' | 'admins'
-    | 'comps' | 'famtimes' | 'events' | 'famevents' | 'ownkid'
+    | 'team' | 'users' | 'compaccess' | 'grant'
+    | 'famtimes' | 'events'
     | 'kidscls' | 'svcs' | 'bcast' | 'names' | 'churchpay' | 'srvatt';
 export type Row = { key: PKey; ar: string; en: string; s: Record<Role4, PState> };
 const R = (admin: PState, leader: PState, teacher: PState, parent: PState, priest: PState = 'never'): Record<Role4, PState> => ({ admin, leader, teacher, parent, priest });
@@ -39,16 +39,12 @@ export const GROUPS: { ar: string; en: string; rows: Row[] }[] = [
         { key: 'team', ar: 'إدارة أساتذة مرحلته', en: 'Manage his stage teachers', s: R('lock', 'lock', 'never', 'never') },
         { key: 'users', ar: 'إدارة المستخدمين', en: 'Manage users', s: R('lock', 'never', 'never', 'never') },
         { key: 'compaccess', ar: 'صلاحيات المسابقة', en: 'Contest access', s: R('lock', 'lock', 'opt', 'never') },
-        { key: 'grant', ar: 'منح الصلاحيات', en: 'Grant permissions', s: R('lock', 'never', 'never', 'never') },
-        { key: 'admins', ar: 'إدارة المسؤولين', en: 'Manage admins', s: R('never', 'never', 'never', 'never') },
+        { key: 'grant', ar: 'منح الصلاحيات', en: 'Grant permissions', s: R('lock', 'never', 'never', 'never') },,
     ] },
-    { ar: 'الخدمة', en: 'Service', rows: [
-        { key: 'comps', ar: 'المسابقات', en: 'Contests', s: R('lock', 'lock', 'lock', 'never') },
+    { ar: 'الخدمة', en: 'Service', rows: [,
         { key: 'famtimes', ar: 'تغيير مواعيد الأسر وإلغاء الخدمة', en: 'Change family times and cancel services', s: R('lock', 'lock', 'never', 'never') },
         { key: 'events', ar: 'إضافة وإلغاء الرحلات', en: 'Add and cancel trips', s: R('lock', 'lock', 'lock', 'never', 'opt') },
-        { key: 'churchpay', ar: 'تغطية الكنيسة لباقي دفع الرحلة', en: 'Church covers the rest of a trip payment', s: R('lock', 'opt', 'opt', 'never', 'lock') },
-        { key: 'famevents', ar: 'عرض فعاليات أسرته (قراءة فقط)', en: 'See his families events (read only)', s: R('lock', 'lock', 'lock', 'never', 'lock') },
-        { key: 'ownkid', ar: 'مشاهدة بيانات ابنه وملفاته', en: 'See own child and files', s: R('never', 'never', 'never', 'lock') },
+        { key: 'churchpay', ar: 'تغطية الكنيسة لباقي دفع الرحلة', en: 'Church covers the rest of a trip payment', s: R('lock', 'opt', 'opt', 'never', 'lock') },,,
     ] },
     { ar: 'الدروس', en: 'Lessons', rows: [
         { key: 'prep', ar: 'تحضير الدروس', en: 'Prepare lessons', s: R('lock', 'lock', 'opt', 'never') },

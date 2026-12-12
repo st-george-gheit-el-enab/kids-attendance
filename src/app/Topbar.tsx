@@ -168,7 +168,9 @@ export function Topbar(s: TopbarProps) {
                     {(() => {
                         const ar = lang === 'ar';
                         const meU: any = (users as SrvUser[]).find(u => u.id === session.username) || myMe;
-                        const canEd = session.role === 'admin';
+                        // r513 (his 12 Dec 07:09 decision): every account edits its own name, dob and
+                        // mobile here; an admin still edits anyone from the users screen.
+                        const canEd = true;
                         const nameAr = (meU && meU.name && meU.name.ar) || session.name || '';
                         const nameEn = (meU && !meU.nameEnMissing && meU.name && meU.name.en) || session.nameEn || '';
                         const dob = (meU && meU.dob) || '';
@@ -198,9 +200,13 @@ export function Topbar(s: TopbarProps) {
                                 const nk = session.role !== 'parent' ? nameKey(a, b) : (!a ? 'errNameArMissing' : null);
                                 if (nk) { setProfE({ ...profE, msg: t(nk as any, lang) }); return; }
                                 payload = { ...payload, name: a, ...(session.role !== 'parent' ? { nameEn: b } : {}) };
+                            } else if (k === 'phone') {
+                                const digits = String(v).replace(/[^0-9]/g, '');
+                                if (digits.length < 8 || digits.length > 15) { setProfE({ ...profE, msg: ar ? 'رقم الموبايل مش مظبوط' : 'That mobile number is not valid' }); return; }
+                                payload = { ...payload, phone: digits };
                             } else payload = { ...payload, dob: v };
                             setProfE({ k: '', v: '', busy: false, msg: '' });
-                            setUsers(us => us.map(x => x.id === session.username ? (k === 'dob' ? { ...x, dob: v } : { ...x, name: { ar: k === 'ar' ? cleanName(v) : x.name.ar, en: session.role !== 'parent' ? (k === 'en' ? cleanName(v) : x.name.en) : (k === 'ar' ? cleanName(v) : x.name.en) }, nameEnMissing: false }) : x));
+                            setUsers(us => us.map(x => x.id === session.username ? (k === 'dob' ? { ...x, dob: v } : k === 'phone' ? ({ ...x, phone: String(v).replace(/[^0-9]/g, '') } as any) : { ...x, name: { ar: k === 'ar' ? cleanName(v) : x.name.ar, en: session.role !== 'parent' ? (k === 'en' ? cleanName(v) : x.name.en) : (k === 'ar' ? cleanName(v) : x.name.en) }, nameEnMissing: false }) : x));
                             const r = await chainMut(() => runMut('editUser', payload, false));
                             if (r) refresh(true); else { setProfE({ k: '', v: '', busy: false, msg: ar ? 'ما اتحفظش. جرّب تاني.' : 'Not saved. Try again.' }); refresh(true); }
                         };
@@ -225,7 +231,7 @@ export function Topbar(s: TopbarProps) {
                             ['role', ar ? 'الدور' : 'Role', roleTxt, false],
                             ['scope', ar ? 'المسؤول عن' : 'Responsible for', scopeTxt, false],
                             ['age', ar ? 'العمر' : 'Age', ageTxt, false],
-                            ['phone', ar ? 'الموبايل' : 'Mobile', phoneTxt, false],
+                            ['phone', ar ? 'الموبايل' : 'Mobile', phoneTxt, true],
                             ['email', ar ? 'الإيميل' : 'Email', session.username, false],
                             ['dob', ar ? 'تاريخ الميلاد' : 'Date of birth', dob ? fmtDmy(dob) : '', true],
                         ];
@@ -243,10 +249,10 @@ export function Topbar(s: TopbarProps) {
                                     </div>
                                     {canEd && ed && (editing
                                         ? <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><button type="button" className="prof-edit prof-save" disabled={profE.busy} onClick={() => void save(k)}>{profE.busy ? (ar ? 'بيتحفظ…' : 'Saving…') : t('alertSave', lang)}</button><button type="button" className="prof-edit" onClick={() => setProfE({ k: '', v: '', busy: false, msg: '' })}>{t('cancel', lang)}</button></div>
-                                        : <button type="button" data-testid={'prof-edit-' + k} className="prof-edit" onClick={() => setProfE({ k, v: k === 'ar' ? nameAr : k === 'en' ? nameEn : dob, busy: false, msg: '' })}>{ar ? 'تعديل' : 'Edit'}</button>)}
+                                        : <button type="button" data-testid={'prof-edit-' + k} className="prof-edit" onClick={() => setProfE({ k, v: k === 'ar' ? nameAr : k === 'en' ? nameEn : k === 'phone' ? String(phoneTxt).replace(/^\+/, '') : dob, busy: false, msg: '' })}>{ar ? 'تعديل' : 'Edit'}</button>)}
                                 </div>;
                             })}
-                            <Txt className="att-sub"  s={12} style={{ margin: '4px 0 0' }}>{ar ? (canEd ? 'الإيميل هو اسم الدخول ومش بيتغيّر من هنا.' : 'الإيميل هو اسم الدخول. لتعديل أي بيانات كلّم أمين الخدمة.') : (canEd ? 'Your email is your login and cannot be changed here.' : 'Your email is your login. Ask a service leader to change your details.')}</Txt>
+                            <Txt className="att-sub"  s={12} style={{ margin: '4px 0 0' }}>{ar ? 'الإيميل هو اسم الدخول ومش بيتغيّر من هنا.' : 'Your email is your login and cannot be changed here.'}</Txt>
                         </div>;
                     })()}
                     <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -261,7 +267,7 @@ export function Topbar(s: TopbarProps) {
                             setProfPw({ ...profPw, busy: true, msg: '' });
                             try {
                                 const r = await authData.changePassword({ token: session.token, oldPassword: profPw.o, newPassword: profPw.n });
-                                if (r && r.ok) { (window as any).__pw = profPw.n; setProfPw({ o: '', n: '', n2: '', busy: false, msg: lang === 'ar' ? 'تم تغيير كلمة السر' : 'Password changed', ok: true }); }
+                                if (r && r.ok) { setProfPw({ o: '', n: '', n2: '', busy: false, msg: lang === 'ar' ? 'تم تغيير كلمة السر' : 'Password changed', ok: true }); }
                                 else E2(r && r.error === 'wrong_credentials' ? (lang === 'ar' ? 'كلمة السر الحالية غلط' : 'Current password is wrong') : r && r.error === 'too_many_attempts' ? (lang === 'ar' ? 'محاولات كتير، استنى شوية' : 'Too many attempts, wait a bit') : r && r.error === 'default_password' ? t('errPassDefault', lang) : r && r.error === 'same_password' ? t('errPassSame', lang) : r && r.error === 'weak_password' ? t('passWeak', lang) : t('connErr', lang));
                             } catch { E2(t('connErr', lang)); }
                         }}>{profPw.busy ? (lang === 'ar' ? 'جاري الحفظ…' : 'Saving…') : (lang === 'ar' ? 'حفظ كلمة السر' : 'Save password')}</button>

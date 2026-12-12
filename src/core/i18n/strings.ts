@@ -43,6 +43,7 @@ export const T = {
     connErr: { ar: 'تعذّر الاتصال بالشيت. برجاء المحاولة مرة أخرى.', en: 'Could not reach the sheet. Please try again.' },
     connErrOld: { ar: 'الشيت يحتاج إلى تحديث بسيط من المسؤول.', en: 'The sheet needs a small update from the admin.' },
     newPass: { ar: 'كلمة السر الجديدة', en: 'New password' },
+    curPass: { ar: 'كلمة السر الحالية', en: 'Current password' },
     newPass2: { ar: 'تأكيد كلمة السر', en: 'Confirm password' },
     mustChange: { ar: 'لازم تغيّر كلمة السر الافتراضية أول مرة', en: 'You must change the default password on first login' },
     changePass: { ar: 'تغيير كلمة السر', en: 'Change password' },

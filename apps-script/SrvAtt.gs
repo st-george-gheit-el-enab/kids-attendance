@@ -107,21 +107,34 @@ function srvAttSave_(sess, date, marks, scope) {
     const v = sh.getDataRange().getValues();
     const rowOf = {};
     for (let i = 1; i < v.length; i++) if (srvAttDate_(v[i][0]) === date && v[i][1]) rowOf[String(v[i][1])] = i;
+    // r513 (his 12 Dec 07:09 decision): saving a PAST day MERGES. Only the rows whose mark
+    // actually changed are touched, and a system row ('k'/'e') is never deleted or overwritten
+    // by a manual save — the old behaviour replaced the whole day.
     const del = [];
     const add = [];
+    const upd = [];
     keys.forEach(u => {
       const m = marks[u];
       const st = m === 'a' ? 'a' : (m === 'p' ? 'p' : null);
       if (!(u in nameBy) || (scope && !scope[u])) { dropped++; return; }
       const ex = (u in rowOf) ? v[rowOf[u]] : null;
-      if (m === null) { if (ex) del.push(rowOf[u]); return; }          // explicit unmark only
-      if (!st) return;
       const exSrc = ex ? (String(ex[6] || '') || 'm') : '';
-      if (ex && String(ex[3]) === st && exSrc !== 'm') return;        // untouched system row stays system
-      if (ex && String(ex[3]) === st && exSrc === 'm') return;        // same manual mark, nothing to do
-      if (ex) del.push(rowOf[u]);
-      add.push([date, u, nameBy[u], st, sess.username, now, 'm']);
+      const isManual = !ex || exSrc === 'm';
+      if (m === null) { if (ex && isManual) del.push(rowOf[u]); return; }  // explicit unmark, manual rows only
+      if (!st) return;
+      if (!ex) { add.push([date, u, nameBy[u], st, sess.username, now, 'm']); saved++; return; }
+      if (!isManual) return;                                          // a system row stays exactly as it is
+      if (String(ex[3]) === st) return;                               // same manual mark, nothing to do
+      upd.push([rowOf[u], st]);                                        // changed: update that row in place
       saved++;
+    });
+    upd.forEach(x => {
+      const r = x[0] + 1;
+      sh.getRange(r, 4).setValue(x[1]);
+      sh.getRange(r, 5).setValue(sess.username);
+      sh.getRange(r, 6).setNumberFormat('@');
+      sh.getRange(r, 6).setValue(now);
+      sh.getRange(r, 7).setValue('m');
     });
     del.sort((a, b) => b - a).forEach(i => sh.deleteRow(i + 1));
     if (add.length) {
