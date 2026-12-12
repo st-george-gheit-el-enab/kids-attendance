@@ -104,7 +104,12 @@ export const EventsPage: React.FC<{
     const isPriest = !!priest;
     const isLeader = !!leader && !isAdmin && !isPriest;
     const isTeacher = !isAdmin && !isPriest && !isLeader;
-    const canAdd = isAdmin || isLeader || isTeacher || (isPriest && !!(perms && perms.events));
+    // Trip permissions (his 12 Dec 11:58 brief): «يعمل رحلات» and «يشوف الرحلات» are optional for
+    // أستاذ / أمين خدمة / أب كاهن; an admin always has both, and whoever creates a trip can see it.
+    // An old single 'events' grant keeps working and means both.
+    const tripAdd = isAdmin || !!(perms && (perms.tripAdd || perms.events));
+    const tripView = isAdmin || !!(perms && (perms.tripView || perms.tripAdd || perms.events));
+    const canAdd = tripAdd;
     const inMine = (c: string) => (mine || []).indexOf(c) !== -1;
     const stageName = (id: string) => { const s = stages.find(x => x.ar === id); return s ? s[lang] : id; };
 
@@ -302,9 +307,9 @@ export const EventsPage: React.FC<{
     const delPhoto = async (e: Ev, id: string) => { const r = await call('evPhotoDel', { id: e.id, photo: id }); if (r && r.ok) setEvs(list => (list || []).map(x => x.id === e.id ? { ...x, photos: r.photos } : x)); };
 
     // Who may edit / cancel this trip (the server checks the same scope).
-    const canEdit = (e: Ev) => !e.cancelled && (isAdmin ? true : isLeader || isTeacher ? e.cls.every(inMine) : false);
-    const canCancel = (e: Ev) => !e.cancelled && (isAdmin || isPriest || (e.cls.length > 0 && e.cls.every(inMine)));
-    const canPay = (e: Ev) => !e.cancelled && (isAdmin || isLeader || isTeacher) && e.cls.some(inMine);
+    const canEdit = (e: Ev) => !e.cancelled && tripAdd && (isAdmin ? true : e.cls.every(inMine));
+    const canCancel = (e: Ev) => !e.cancelled && tripAdd && (isAdmin || (e.cls.length > 0 && e.cls.every(inMine)));
+    const canPay = (e: Ev) => !e.cancelled && tripAdd && e.cls.some(inMine);
     // Church covers the rest: أب كاهن and أدمن always; أستاذ and أمين خدمة only when the permission is on.
     const canChurch = (e: Ev) => !e.cancelled && e.cls.some(inMine) && (isAdmin || isPriest || !!(perms && perms.churchPay));
     // The reason is required exactly where the church-cover permission is locked for the role
@@ -470,7 +475,7 @@ export const EventsPage: React.FC<{
                         const ks = all.filter(k => hit(k, c)).slice(0, Math.max(0, budget)); budget -= ks.length;
                         return <div key={c} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                             <Txt className="k-sub" w={800}>{clsName(c)}</Txt>
-                            {ks.map(k => <KidRow key={k.id} e={e} k={k} lang={lang} onPay={pay} canPay={canPay(e)} canChurch={canChurch(e)} whyReq={churchWhyReq} showWhy={isAdmin} sub={sub} cls={f0} fam={clsName(c)} />)}
+                            {ks.map(k => <KidRow key={k.id} e={e} k={k} lang={lang} onPay={pay} canPay={canPay(e)} canChurch={canChurch(e)} whyReq={churchWhyReq} showWhy={isAdmin || isPriest} sub={sub} cls={f0} fam={clsName(c)} />)}
                             {!all.length && <Empty compact ic={I.kid} text={L(lang, 'مفيش أطفال في الأسرة دي', 'No kids in this family')} />}
                         </div>; })}
                 </div>)}
@@ -509,6 +514,13 @@ export const EventsPage: React.FC<{
         if (k === 'form' && !form) { setForm(openNewForm()); setNewPhotos([]); setMsg(''); setDetail(null); }
         setEvTab(k);
     }} style={{ flex: 1, padding: '9px 10px', borderRadius: 11, border: 0, cursor: 'pointer', fontFamily: 'inherit', fontSize: 14, fontWeight: 800, background: evTab === k ? 'var(--card)' : 'transparent', color: evTab === k ? 'var(--title)' : 'var(--sub)', boxShadow: evTab === k ? '0 1px 4px rgba(0,0,0,.22)' : 'none' }}>{label}</button>;
+    // No «يشوف الرحلات»: the screen says so plainly instead of showing an empty trips list.
+    if (!tripView) return <div className="ev3" data-testid="ev-noperm" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <Empty ic={TI.sched} text={<>
+            <div>{L(lang, 'مش عندك صلاحية تشوف الرحلات', 'You cannot see trips')}</div>
+            <div className="k-sub" style={{ marginTop: 6 }}>{L(lang, 'المسؤول يقدر يفتحها لك من شاشة الصلاحيات.', 'An admin can open it for you from the permissions screen.')}</div>
+        </>} />
+    </div>;
     return <div className="ev3" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {canAdd && <div data-testid="ev-switch" data-skel-ignore style={{ display: 'flex', gap: 6, background: 'var(--chip)', border: '1px solid var(--line)', borderRadius: 14, padding: 4 }}>
             {evTabBtn('list', L(lang, 'الرحلات', 'Trips'))}

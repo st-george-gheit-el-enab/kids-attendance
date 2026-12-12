@@ -422,6 +422,15 @@ function evNotifyOrig_(e, kind, ids, reason, by) {
     notify([u], 'event', head + e.name, what + ' (' + evFmtT_(e.from) + ' - ' + evFmtT_(e.to) + '): ' + l.join('، ') + (reason ? '. السبب: ' + reason : '') + (by ? '. بواسطة: ' + by : '') + '.', 'evl' + kind + ':' + e.id + ':' + stamp + ':' + u);
   });
 }
+// Trip permissions (his 12 Dec 11:58 brief): «يعمل رحلات» and «يشوف الرحلات» are two optional
+// permissions for ostaz / أمين خدمة / أب كاهن; an admin always has both. A creator can always see
+// his own trips. The legacy single 'events' grant keeps working and means both.
+function evPerms_(sess) {
+  const admin = !!sess && sess.role === 'admin';
+  const has = k => !!sess && (sess.perms || []).indexOf(k) !== -1;
+  const legacy = has('events');
+  return { add: admin || legacy || has('tripAdd'), view: admin || legacy || has('tripView') || has('tripAdd') };
+}
 function evHandle_(a, b, sess, mine, today) {
   // Speed (2026-12-03): the events read for an admin needs neither the class list nor the kids sheet; skip those two reads there.
   // The priest follows everything, like an admin (his 8 Dec 2026 brief). Writes are still his own to make.
@@ -433,6 +442,8 @@ function evHandle_(a, b, sess, mine, today) {
   if (!(a === 'evGet' && broad)) table(TAB.kids).data.forEach(r => { if (r[0]) kidCls[String(r[0])] = clsIdFromName(r[2]) || String(r[2]); });
   const inMine = c => mine.indexOf(c) !== -1;
   if (a === 'evGet') {
+    const ep = evPerms_(sess);
+    if (sess.role !== 'admin' && !ep.view) return { ok: false, error: 'no_permission' };
     const out = list.filter(e => broad || (e.cls || []).some(inMine)).map(e => {
       if (broad) return e;
       const copy = JSON.parse(JSON.stringify(e)); const pay = {}, off = {};
@@ -443,8 +454,8 @@ function evHandle_(a, b, sess, mine, today) {
     return { ok: true, events: out, mine: mine };
   }
   if (a === 'evSave') {
-    // The priest adds a trip only when the admin has opened that permission for him (his 8 Dec rule).
-    if (sess.priest && !need(sess, 'events')) return { ok: false, error: 'no_permission' };
+    // Creating a trip needs «يعمل رحلات» (an admin always has it; an old 'events' grant counts).
+    if (!evPerms_(sess).add) return { ok: false, error: 'no_permission' };
     const c = evClean_(b.ev, allIds);
     if (typeof c === 'string') return { ok: false, error: c };
     if (!broad && c.cls.some(x => !inMine(x))) return { ok: false, error: 'no_permission' };
@@ -529,6 +540,7 @@ function evHandle_(a, b, sess, mine, today) {
   const e = list.filter(x => x.id === id)[0];
   if (!e) return { ok: false, error: 'not_found' };
   if (a === 'evCancel') {
+    if (!evPerms_(sess).add) return { ok: false, error: 'no_permission' };
     if (!broad && (e.cls || []).some(x => !inMine(x))) return { ok: false, error: 'no_permission' };
     if (e.cancelled) return { ok: true };
     e.cancelled = true; e.reason = String(b.reason || '').trim().slice(0, 80);

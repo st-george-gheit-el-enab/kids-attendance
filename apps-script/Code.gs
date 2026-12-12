@@ -20,6 +20,8 @@ const PERM_AR = {
   othersLessons: 'دروس الآخرين',
   events: 'إدارة الرحلات',
   srvatt: 'حضور الأساتذة',
+  tripAdd: 'يعمل رحلات',
+  tripView: 'يشوف الرحلات',
 };
 const ALL_PERMS = Object.keys(PERM_AR);
 // Permissions an أمين/أمينة may grant at creation: his own effective
@@ -30,7 +32,7 @@ const LEADER_GRANTABLE = ['viewAtt', 'recAtt', 'guardian', 'notes', 'coins'];
 const PRIEST_PERMS = ['viewAtt', 'guardian', 'reports', 'follow', 'dcheck', 'msgs'];
 // The permissions an أب كاهن may also be given on top of his fixed set (his 2026-12-07 rule:
 // «دروس الآخرين» stays optional, and the admin's tick at creation must actually be saved).
-const PRIEST_OPTIONAL = ['export', 'othersLessons', 'events', 'srvatt'];
+const PRIEST_OPTIONAL = ['export', 'othersLessons', 'events', 'srvatt', 'tripAdd', 'tripView'];
 // Sibling add/link/unlink: admin, or an account granted the dedicated siblings permission
 // (kidScopeOk still applies). NOT implied by users and NOT implied by the leader rank.
 function canSibling(sess) { return !!sess && (sess.role === 'admin' || need(sess, 'siblings')); }
@@ -955,7 +957,7 @@ function famAssignHas(sess) {
 // أمين خدمة شباب covers boys' and girls' youth families alike. Every other
 // stage keeps the strict stage+branch scope.
 function leaderScoped(sess) {
-  return !!(sess && sess.leader && sess.leaderStage && (sess.leaderStage === 'شباب' || sess.leaderSex));
+  return !!(sess && sess.leader && sess.leaderStage && (sess.leaderStage === 'شباب' || sess.leaderSex || sess.leaderStage === 'كل المراحل'));
 }
 // A scoped leader holding the legacy users permission must still stay inside his stage+branch for kid
 // add/edit/delete (his «لا مينفعش» rule). An ordinary ostaz is limited to his assigned families. Admins are never restricted.
@@ -1005,8 +1007,10 @@ function repairAssignmentsRun() { return repairAssignments_(false); }
 // 2026-11-26 targeted repair: the two real servants with a family binding and no row.
 function repairAssignmentsTargeted() { return repairAssignments_(false, ['Kamal', 'OWNER_EMAIL_2']); }
 function leaderCovers(sess, cls) {
-  return !!(sess && sess.leader && sess.leaderStage && cls && clsStage(cls) === sess.leaderStage &&
-    (sess.leaderStage === 'شباب' || (!!sess.leaderSex && clsSex(cls) === sess.leaderSex)));
+  if (!sess || !sess.leader || !sess.leaderStage || !cls) return false;
+  // «كل المراحل» (his 12 Dec 11:58 brief): a leader the admin gave every stage covers all of them.
+  if (sess.leaderStage === 'كل المراحل') return true;
+  return clsStage(cls) === sess.leaderStage && (sess.leaderStage === 'شباب' || (!!sess.leaderSex && clsSex(cls) === sess.leaderSex));
 }
 function alertDecisionsList() {
   const t = table(ensureTab('قرارات التنبيهات', ['المفتاح', 'النوع', 'القرار', 'الملاحظة', 'المستخدم', 'التاريخ']).getName());
@@ -1276,10 +1280,10 @@ function adminNames(exclude) {
 // Same table as the app's src/features/staff/domain/rolePerms.ts.
 const ROLE_OPT = {
   admin: [],
-  leader: ['export', 'reports', 'follow', 'dcheck', 'msgs'],
-  teacher: ['guardian', 'notes', 'coins', 'kids', 'assign', 'export', 'msgs', 'comp', 'prep', 'othersLessons'],
+  leader: ['export', 'reports', 'follow', 'dcheck', 'msgs', 'tripAdd', 'tripView'],
+  teacher: ['guardian', 'notes', 'coins', 'kids', 'assign', 'export', 'msgs', 'comp', 'prep', 'othersLessons', 'tripAdd', 'tripView'],
   parent: [],
-  priest: ['othersLessons', 'events'],
+  priest: ['othersLessons', 'events', 'tripAdd', 'tripView'],
 };
 function roleKeyOfUser(u) {
   if (!u) return 'teacher';
@@ -2513,10 +2517,15 @@ function handleCore(b) {
     if (roleAr === 'مسؤول' || roleAr === 'ولي أمر' || roleAr === 'أب كاهن') return { ok: false, error: 'bad_role' };
     if (b.on) {
       const st = String(b.stage || ''); const sx = String(b.sex || '');
-      if (STAGES.indexOf(st) === -1) return { ok: false, error: 'bad_stage' };
-      if (sx !== 'ولاد' && sx !== 'بنات') return { ok: false, error: 'bad_sex' };
-      if (!genderKey(row.v[15])) return { ok: false, error: 'staff_sex_required' };
-      if (genderKey(row.v[15]) !== genderKey(sx)) return { ok: false, error: 'gender_mismatch' };
+      // «كل المراحل» (his 12 Dec 11:58 brief): an أمين خدمة may be given every stage instead of one,
+      // so no stage+branch is picked and the branch check does not apply.
+      const allStages = st === 'كل المراحل';
+      if (STAGES.indexOf(st) === -1 && !allStages) return { ok: false, error: 'bad_stage' };
+      if (!allStages) {
+        if (sx !== 'ولاد' && sx !== 'بنات') return { ok: false, error: 'bad_sex' };
+        if (!genderKey(row.v[15])) return { ok: false, error: 'staff_sex_required' };
+        if (genderKey(row.v[15]) !== genderKey(sx)) return { ok: false, error: 'gender_mismatch' };
+      }
       const ush = sheet(TAB.users);
       if (!String(ush.getRange(1, 21).getValue() || '').trim()) ush.getRange(1, 21).setValue('مرحلة وفرع الأمين الأصلي');
       let orig = String(ush.getRange(row.row, 21).getValue() || '').trim();

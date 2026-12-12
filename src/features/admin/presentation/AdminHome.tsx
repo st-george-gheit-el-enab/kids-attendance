@@ -66,8 +66,9 @@ export function AdminHome(s: AdminHomeProps) {
                 follow: may('follow') || session?.role === 'servant',
                 dcheck: may('dcheck'),
                 archive: may('svcs'),
-                // الأب الكاهن بيتابع كل الرحلات، فالتايل بتاعه بيظهرله دايمًا (الإضافة لوحدها مربوطة بالصلاحية).
-                events: may('events') || r4 === 'priest',
+                // الرحلات: التايل بيظهر للي يقدر يشوف الرحلات أو يعملها (أدمن/أب كاهن دايمًا)،
+                // والصلاحيتين أوبشن للأستاذ وأمين الخدمة وأب الكاهن (12 ديسمبر).
+                events: may('tripView') || may('tripAdd') || may('events') || r4 === 'priest' || r4 === 'admin',
                 // الدروس والأنشطة: كل خادم بيفتحها.
                 lessons: r4 === 'admin' || r4 === 'leader' || r4 === 'teacher',
                 // تحضير الدروس: صفحته المستقلة، مربوطة بصلاحية «تحضير الدروس» (الأدمن والأمين عندهم دايمًا).
