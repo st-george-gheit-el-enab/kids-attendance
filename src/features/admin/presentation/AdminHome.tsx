@@ -59,7 +59,8 @@ export function AdminHome(s: AdminHomeProps) {
                 compaccess: may('compaccess'),
                 svcs: may('svcs'),
                 names: may('names'),
-                srvatt: may('svcs') || may('reports'),
+                // r510: أب كاهن sees the teachers-attendance tile only when he is granted the optional permission.
+                srvatt: r4 === 'priest' ? may('srvatt') : (may('svcs') || may('reports')),
                 // An أمين always reaches الافتقاد from this tile (his tab strip no longer carries it),
                 // even when his stored perms do not include follow — the role itself covers it.
                 follow: may('follow') || session?.role === 'servant',
