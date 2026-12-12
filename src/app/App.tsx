@@ -208,6 +208,7 @@ import type { Lesson, Perms, SrvUser } from '../features/staff/domain/permission
 import { FAKE_HYMNS, FAKE_PROG, INIT_AUDIT } from '../core/demoData';
 import { APP_VER, InstallCard } from '../core/pwa/install';
 import { PAGE_SIZE, PageBar, arDays, num } from '../core/ui/pager';
+import { fmtWeekday } from '../core/format/cairo';
 import { ageFrom, daysToBirthday, fmtDay, fmtDayW, fmtDayY, fmtFull, fmtNumDate, todayLocalIso } from '../core/format/dates';
 import { QUEUEABLE, addConflict, checkVerifier, enqueue, initQueue, readConflicts, readQueue, removeOps, saveVerifier, touchVerifier, writeConflicts } from '../core/offline/offline';
 import { DEMO_COMPS, DEMO_COMP_PTS, DEMO_QUESTIONS, QCATS, QUIZ_SECS, qCatLbl } from '../features/competitions/domain/competitions';
@@ -1186,6 +1187,13 @@ export function App() {
     const best = week.length ? Math.max(...week) : 0;
     const ar = lang === 'ar';
     const bestLabel = week.length ? (weekLabels[lang][Math.max(week.indexOf(best), 0)] || weekLabels[lang][weekLabels[lang].length - 1] || '') : '';
+    // «د/ش/س» back to ISO so the weekday can sit above the date, the way he wants every date shown.
+    const wdOf = (label: string) => {
+        const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(label || '').trim());
+        if (!m) return '';
+        const iso = m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+        return fmtWeekday(iso, ar ? 'ar-EG-u-nu-latn' : 'en-GB');
+    };
     const reportBody = <>
         <div className="att-section-t">{ar ? 'تقرير الحضور' : 'Attendance report'}</div>
         {week.length === 0
@@ -1194,11 +1202,11 @@ export function App() {
                 <div className="att-sub">{ar ? (week.length === 1 ? 'آخر يوم اتسجل فيه حضور (كل الخدمات مع بعض)' : week.length === 2 ? 'آخر يومين اتسجل فيهم حضور (كل الخدمات مع بعض)' : `آخر ${arDays(week.length)} اتسجل فيها حضور (كل الخدمات مع بعض)`) : (week.length === 1 ? 'The last day attendance was recorded (all services together)' : `Last ${week.length} days attendance was recorded (all services together)`)}</div>
                 <div className="att-rep-boxes">
                     <div className="att-rep-box"><div className="att-rep-bl">{ar ? 'متوسط الحاضرين في اليوم' : 'Average present per day'}</div><div className="att-rep-v">{num(avg, lang)} <small>{ar ? 'طفل' : 'kids'}</small></div><div className="att-rep-s">{ar ? `من ${num(kids.length, lang)} طفل مسجل` : `of ${kids.length} registered`}</div></div>
-                    <div className="att-rep-box"><div className="att-rep-bl">{ar ? 'أكتر يوم حضور' : 'Best day'}</div><div className="att-rep-v">{num(best, lang)} <small>{ar ? 'طفل' : 'kids'}</small></div><div className="att-rep-s"><span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{num(bestLabel, lang)}</span></div></div>
+                    <div className="att-rep-box"><div className="att-rep-bl">{ar ? 'أكتر يوم حضور' : 'Best day'}</div><div className="att-rep-v">{num(best, lang)} <small>{ar ? 'طفل' : 'kids'}</small></div><div className="att-rep-s">{wdOf(bestLabel)}<br /><span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{num(bestLabel, lang)}</span></div></div>
                 </div>
                 <div className="att-tbl">
                     <div className="att-tbl-h"><span>{ar ? 'اليوم' : 'Day'}</span><span>{ar ? 'حضروا' : 'Present'}</span><span>{ar ? 'غابوا' : 'Absent'}</span></div>
-                    {week.map((v, i) => <div className="att-tbl-r" key={i}><span dir="ltr" style={{ unicodeBidi: 'isolate', textAlign: 'start' }}>{num(weekLabels[lang][i] || '', lang)}</span><b style={{ color: 'var(--green)' }}>{num(v, lang)}</b><b style={{ color: 'var(--red)' }}>{num(weekAbs[i] || 0, lang)}</b></div>)}
+                    {week.map((v, i) => <div className="att-tbl-r" key={i}><span className="att-daycell"><b>{wdOf(weekLabels[lang][i] || '')}</b><span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{num(weekLabels[lang][i] || '', lang)}</span></span><b style={{ color: 'var(--green)' }}>{num(v, lang)}</b><b style={{ color: 'var(--red)' }}>{num(weekAbs[i] || 0, lang)}</b></div>)}
                 </div>
             </>}
         <Txt className="att-section-t"  s={14} style={{ marginTop: 6 }}>{ar ? 'عدد الأطفال في كل أسرة' : 'Kids in each family'}</Txt>
