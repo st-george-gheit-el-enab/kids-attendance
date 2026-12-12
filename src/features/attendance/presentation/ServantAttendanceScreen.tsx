@@ -63,10 +63,7 @@ export function ServantAttendanceScreen(s: ServantAttendanceScreenProps) {
     // the list is the teachers/leaders roll only, so the name and the counter both skip them.
     const staff = users.filter(u => u.role !== 'admin');
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileSrvAtt" subKey="srvAttSub">
-        {onOpenKids && <div className="att-chips" data-testid="att-sections" style={{ marginBottom: 2 }}>
-            <button type="button" className="att-chip" onClick={onOpenKids}>{lang === 'ar' ? 'حضور الأطفال' : 'Kids attendance'}</button>
-            <button type="button" className="att-chip on">{lang === 'ar' ? 'حضور الأساتذة' : 'Teacher attendance'}</button>
-        </div>}
+
         <div className="att-summary"><Txt s={15} w={800}>{num(staff.filter(u => srvMarks[u.id] === 'p').length, lang)} {t('presentOf', lang)} {num(staff.length, lang)}</Txt></div>
         {(() => {
             // r194: المرحلة → النوع → السنة → الأسرة (then الدور), each list driven by the choice before it.

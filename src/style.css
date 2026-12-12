@@ -1015,3 +1015,12 @@ body{margin:0;background:#FFF8EC;}
 .ev3-dot{width:6px; height:6px; border-radius:50%; background:var(--line); display:block;}
 .ev3-dot.on{background:var(--orange); width:16px; border-radius:3px;}
 @media (min-width:900px){ .ev3-strip-b{flex-basis:46%; max-width:46%;} .ev3-strip-b img{height:170px !important;} }
+
+/* r498 (his 12 Dec 04:20 note): attendance screen was too tall. Every selector
+   stays; only the shape tightens: smaller step labels, one horizontal scrolling
+   chip row instead of wrapping, less gap so the families show without scrolling. */
+.att-tight{gap:8px;}
+.att-tight .att-sub{font-size:11.5px;line-height:1.35;margin-bottom:0 !important;}
+.att-tight .att-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px;}
+.att-tight .att-chips::-webkit-scrollbar{display:none;}
+.att-tight .att-chips .att-chip{flex:0 0 auto;white-space:nowrap;}
