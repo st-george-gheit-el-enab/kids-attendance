@@ -189,7 +189,7 @@ import { AttendanceScreen } from '../features/attendance/presentation/Attendance
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useLocalState } from '../core/storage/localState';
-import { OWNER_USERNAME, ownerLockedFor } from '../features/auth/domain/session';
+import { isOwnerUsername, ownerLockedFor, setOwnerUsername } from '../features/auth/domain/session';
 import type { Lang, Role, Session } from '../features/auth/domain/session';
 import { PUSH_APP_ID, pushUnlink } from '../core/push';
 import { KIDS, evalLevelColor, evalLevelEn, kidWho, waDefaultMsg } from '../features/kids/domain/kid';
@@ -1986,7 +1986,9 @@ export function App() {
         const pull = async () => {
             try {
                 const r: any = await authData.session({ token: session.token, _bg: true });
-                if (stop || !r || !r.ok || !Array.isArray(r.perms)) return;
+                if (stop || !r || !r.ok) return;
+                setOwnerUsername(r.owner);
+                if (!Array.isArray(r.perms)) return;
                 const np: Record<string, boolean> = {};
                 r.perms.forEach((k: string) => { np[k] = true; });
                 if (JSON.stringify(np) === JSON.stringify(session.perms || {})) return;
@@ -2012,7 +2014,7 @@ export function App() {
     }, lang === 'ar' ? `هتعمل باسورد مؤقت جديد لـ«${u.name.ar}» (@${u.id}). الباسورد القديم هيتلغى ومحدش هيشوفه، والحساب هيتفتح بالجديد بس ويتغير أول دخول. متأكد؟` : `Create a new temporary password for '${u.name.en}' (@${u.id})? The old password stops working and is never shown; it must be changed at first login.`);
 
     return AppView({ userReset: {
-        canReset: (u: any) => !!session && (session.role === 'admin' || !!session.perms['users']) && !(u.role === 'admin' && session.username !== OWNER_USERNAME) && !ownerLockedFor(u.id, session.username) && u.id !== session.username,
+        canReset: (u: any) => !!session && (session.role === 'admin' || !!session.perms['users']) && !(u.role === 'admin' && !isOwnerUsername(session.username)) && !ownerLockedFor(u.id, session.username) && u.id !== session.username,
         onReset: (u: any) => resetUserFromSheet(u),
         temp: sheetReset,
         shown: sheetResetShown,

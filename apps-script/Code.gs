@@ -1304,7 +1304,7 @@ function setRolePermsAction(b, sess) {
   if (!ROLE_OPT.hasOwnProperty(rk)) return { ok: false, error: 'bad_role' };
   if (rk === 'parent' || rk === 'admin') return { ok: false, error: 'no_permission' };
   const want = (Array.isArray(b.perms) ? b.perms : []).filter(p => ROLE_OPT[rk].indexOf(p) !== -1);
-  const owner = String(OWNER_USERNAME).trim().toLowerCase();
+  const owner = ownerEmail_();
   let changed = 0;
   usersActive().filter(u => roleKeyOfUser(u) === rk && String(u.username).trim().toLowerCase() !== owner).forEach(u => {
     const row = findUserRow(u.username);
@@ -1726,13 +1726,48 @@ function handleInner_(b) {
 }
 
 // ===== Owner protection (v55): nobody except the owner may change the owner's account =====
-const OWNER_USERNAME = 'OWNER_EMAIL_1';
+// WHO the owner is now lives in the sheet, never in this file (his 12 Dec 11:00 decision):
+// the users tab carries a «مالك» column and the marked row is the owner. If the column or the
+// mark is missing, the earliest active admin is the owner, so the protection never silently
+// switches off. A change of owner is written to سجل العمليات.
+function ownerEmail_() {
+  try {
+    const t = table(TAB.users);
+    const hdr = (t.head || []).map(x => String(x || '').trim());
+    const col = hdr.indexOf('مالك');
+    let found = '';
+    if (col >= 0) {
+      for (let i = 0; i < t.data.length; i++) {
+        const v = String(t.data[i][col] || '').trim().toLowerCase();
+        if (v === 'نعم' || v === 'true' || v === '1' || v === 'yes' || v === '✓' || v === 'مالك') { found = String(t.data[i][0] || '').trim().toLowerCase(); break; }
+      }
+    }
+    if (!found) {
+      for (let i = 0; i < t.data.length; i++) {
+        if (String(t.data[i][2] || '').trim() === 'مسؤول' && String(t.data[i][5] || '').trim() === 'نشط') { found = String(t.data[i][0] || '').trim().toLowerCase(); break; }
+      }
+    }
+    return found;
+  } catch (e) { return ''; }
+}
+// Same value, but records a change of owner in the log the first time it is seen.
+function ownerEmailLive_() {
+  const cur = ownerEmail_();
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const prev = String(props.getProperty('ownerEmailLast') || '');
+    if (cur && cur !== prev) { props.setProperty('ownerEmailLast', cur); if (prev) auditLog('system', 'تغيير حساب المالك', prev + ' → ' + cur); }
+  } catch (e) {}
+  return cur;
+}
+function isOwnerName_(x) { const o = ownerEmail_(); return !!o && String(x || '').trim().toLowerCase() === o; }
 const OWNER_PROTECTED_ACTIONS = ['setPerms', 'setRole', 'setBlocked', 'setClass', 'setLeader', 'resetPassword', 'deleteUser', 'editUser',
   'famTeacherSet', 'famTeacherMove', 'compAccessSet', 'compAccessBulk', 'bulkDelete'];
 function ownerGuard(a, b, sess) {
   try {
     if (OWNER_PROTECTED_ACTIONS.indexOf(a) === -1) return null;
-    const owner = String(OWNER_USERNAME).trim().toLowerCase();
+    const owner = ownerEmail_();
+    if (!owner) return null;
     if (String(sess && sess.username || '').trim().toLowerCase() === owner) return null;
     if (a === 'bulkDelete' && String(b.kind || '') !== 'user') return null;
     // Any value anywhere in the request (target, teacher, ids, lists, nested) that equals the owner's username, in any letter case, counts as touching the owner.
@@ -1744,7 +1779,7 @@ function ownerGuard(a, b, sess) {
 }
 
 // ===== Owner-only forgot password by email (v56 design) =====
-// Only the owner account (OWNER_USERNAME, which is his email) can be reset here. Every email gets the same answer.
+// Only the owner account (the row marked «مالك» in the users tab) can be reset here. Every email gets the same answer.
 const OWNER_CODE_TTL_MS = 15 * 60 * 1000;
 function normEmail(x) { return String(x || '').trim().toLowerCase(); }
 function validEmailShape(x) { return x.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x); }
@@ -1772,9 +1807,9 @@ function ownerResetEmailHtml(code) {
     + '</table></div>';
 }
 // Reset-by-email: the owner, plus any NON-admin active account whose username is an email. Same answer for every address.
-function fgIsOwner(email) { return email === String(OWNER_USERNAME).toLowerCase(); }
+function fgIsOwner(email) { const o = ownerEmail_(); return !!o && email === o; }
 // Managing admin accounts (add, block, reset, delete, promote/demote) belongs to the owner alone.
-function ownerOnly(sess) { return !!sess && String(sess.username || '').trim().toLowerCase() === String(OWNER_USERNAME).trim().toLowerCase(); }
+function ownerOnly(sess) { return !!sess && isOwnerName_(sess.username); }
 function fgKeys(email) { if (fgIsOwner(email)) return { code: 'ownerFgCode', rate: 'ownerFgRate' }; const h = sha256('fg:' + email).slice(0, 24); return { code: 'fgc_' + h, rate: 'fgr_' + h }; }
 function fgEligibleRow(email) {
   const row = findUserRow(email);
@@ -1857,12 +1892,12 @@ function changeLoginEmailAction(b, sess) {
   // r523 (his 12 Dec 10:53 decision): every account changes its OWN login email from «حسابي»;
   // changing somebody else's stays owner-only. The owner row itself is still protected.
   const isSelf = !!me && oldU === me;
-  if (me !== String(OWNER_USERNAME).toLowerCase() && !isSelf) {
+  if (!isOwnerName_(me) && !isSelf) {
     try { auditLog(me, 'محاولة تغيير إيميل دخول', 'تم منعها: غير المالك'); } catch (e) {}
     return { ok: false, error: 'owner_only' };
   }
   if (!validEmailShape(newU)) return { ok: false, error: 'bad_email' };
-  if (newU === String(OWNER_USERNAME).toLowerCase() || oldU === String(OWNER_USERNAME).toLowerCase()) return { ok: false, error: 'owner_protected' };
+  if (isOwnerName_(newU) || isOwnerName_(oldU)) return { ok: false, error: 'owner_protected' };
   const row = findUserRow(oldU);
   if (!row) return { ok: false, error: 'no_user' };
   if (oldU === newU) return { ok: false, error: 'same_email' };
@@ -1877,7 +1912,7 @@ function changeLoginEmailAction(b, sess) {
   // Sessions: the owner renaming somebody else signs that person out everywhere. A person
   // renaming himself keeps THIS device signed in (his own token is re-stamped with the new
   // username) and is signed out of his other devices.
-  const keepTok = (isSelf && me !== String(OWNER_USERNAME).toLowerCase()) ? String(b.token || '') : '';
+  const keepTok = (isSelf && !isOwnerName_(me)) ? String(b.token || '') : '';
   try {
     const props = PropertiesService.getScriptProperties();
     props.deleteProperty('loginfail_' + oldU);
@@ -1956,7 +1991,7 @@ function handleCore(b) {
     // (1 year, sliding) duration: he wants people to stay logged in.
     const tokNew = newToken(sess, REMEMBER_TTL_DAYS);
     try { revokeUserSessions(sess.username, tokNew); } catch (err) {}
-    return { ok: true, token: tokNew, user: sess, mustChange: mustChange };
+    return { ok: true, token: tokNew, user: sess, mustChange: mustChange, owner: ownerEmailLive_() };
   }
 
   const sess = auth(b);
@@ -1967,7 +2002,7 @@ function handleCore(b) {
   { const og = ownerGuard(a, b, sess); if (og) return og; }
   // The live session check also returns the current permissions, so a permission change
   // reaches the person on his next app start / return to the app, without a re-login.
-  if (a === 'session') return { ok: true, perms: (sess.perms || []), role: sess.role, leader: !!sess.leader, leaderStage: sess.leaderStage || '', leaderSex: sess.leaderSex || '' };
+  if (a === 'session') return { ok: true, perms: (sess.perms || []), role: sess.role, leader: !!sess.leader, leaderStage: sess.leaderStage || '', leaderSex: sess.leaderSex || '', owner: ownerEmailLive_() };
 
   if (a === 'logout') {
     revokeToken(b.token);
@@ -2359,7 +2394,7 @@ function handleCore(b) {
     const row = findUserRow(b.target || b.username);
     if (!row) return { ok: false, error: 'no_user' };
     // No self-service: you can never edit your own permissions.
-    if (String(row.v[0]) === sess.username && sess.username !== OWNER_USERNAME) return { ok: false, error: 'cannot_edit_self' };
+    if (String(row.v[0]) === sess.username && !isOwnerName_(sess.username)) return { ok: false, error: 'cannot_edit_self' };
     if (!canManageUser(row)) return { ok: false, error: 'no_permission' };
     // A parent never carries a permission: he only sees his own child.
     if (String(row.v[2]).trim() === 'ولي أمر') return { ok: false, error: 'no_permission' };
@@ -4106,7 +4141,7 @@ function handleCore(b) {
     const rowSD = findUserRow(sess.username);
     if (!rowSD) return { ok: false, error: 'no_user' };
     // The owner account can never be deleted from inside the app, not even by the owner himself.
-    if (meSD === String(OWNER_USERNAME).trim().toLowerCase()) { try { auditLog(meSD, 'محاولة حذف حساب المالك', 'تم منعها'); } catch (e) {} return { ok: false, error: 'owner_protected' }; }
+    if (isOwnerName_(meSD)) { try { auditLog(meSD, 'محاولة حذف حساب المالك', 'تم منعها'); } catch (e) {} return { ok: false, error: 'owner_protected' }; }
     // The app must never be left with no admin at all.
     if (String(rowSD.v[2]).trim() === 'مسؤول') {
       const adminsSD = table(TAB.users).data.filter(r => String(r[2]).trim() === 'مسؤول' && String(r[5]).trim() === 'نشط').length;

@@ -14,7 +14,7 @@ import { EMAIL_RE, displayEmail, gmailOk } from '../../auth/domain/validation';
 import { apiCall } from '../../../core/api/client';
 import { copyBtnProps } from '../../../core/ui/clipboard';
 import { PAGE_SIZE, PageBar, num } from '../../../core/ui/pager';
-import { OWNER_USERNAME, ownerLockedFor } from '../../auth/domain/session';
+import { isOwnerUsername, ownerLockedFor } from '../../auth/domain/session';
 import { AdminScreen } from '../../../core/ui/AdminScreen';
 import { UsersFilters } from './UsersFilters';
 import { FamTree } from '../../families/presentation/FamTree';
@@ -184,7 +184,7 @@ export function UsersScreen(s: UsersScreenProps) {
     const phOf = (u: any) => String(u.phone || (u.role === 'parent' ? parentPhone(u) : '') || '');
     // Managing an admin account (delete, block, reset, promote/demote) belongs to the owner alone.
     // The server refuses it for anyone else; here the controls are hidden so it is never offered.
-    const amOwner = !!session && String(session.username || '').trim().toLowerCase() === String(OWNER_USERNAME).trim().toLowerCase();
+    const amOwner = !!session && isOwnerUsername(session.username);
     const adminLocked = (u: any) => u.role === 'admin' && !amOwner;
     // Permissions are a local draft per person: ticking never saves and never reloads.
     // One "حفظ الصلاحيات" writes the whole set. Locked (fixed) and never (refused) come from rolePerms.
@@ -379,7 +379,7 @@ export function UsersScreen(s: UsersScreenProps) {
                         <button type="button" className="att-savebtn" disabled={uBusy === u.id + ':pf' || !((dobEdits[u.id] !== undefined && dobEdits[u.id] !== (u.dob || '')) || (sexEdits[u.id] !== undefined && sexEdits[u.id] !== (u.sex || '')))} onClick={() => askConfirm('save', async () => { const sx = sexEdits[u.id] !== undefined ? sexEdits[u.id] : (u.sex || ''); const db = dobEdits[u.id] !== undefined ? dobEdits[u.id] : (u.dob || ''); if (u.role !== 'parent') { const bound = clsList.filter((c: any) => c.id === u.cls || famTeachers.some(x => x.teacher === u.id && x.cls === c.id)); for (const c of bound) { if (assignProblem(sx, c as any) === 'gender_mismatch') { flashErr('errMismatch'); return; } } } if (session) { if (uBusy) return; setUBusy(u.id + ':pf'); setUsers(us => us.map(x => x.id === u.id ? { ...x, ...(sx !== (u.sex || '') ? { sex: sx } : {}), dob: db } : x)); const r = await chainMut(() => runMut('editUser', { target: u.id, ...(sx !== (u.sex || '') ? { sex: sx } : {}), dob: db }, false)); setUBusy(null); refresh(true); } else setUsers(us => us.map(x => x.id === u.id ? { ...x, sex: sx, dob: db } : x)); }, lang === 'ar' ? `هتحفظ النوع وتاريخ الميلاد لـ«${u.name.ar}». متأكد؟` : `Save gender and date of birth for '${u.name.en}'?`)}>{t('alertSave', lang)}</button>
                     </div>
                 </div>}
-                {session && String(session.username || '').trim().toLowerCase() === OWNER_USERNAME && String(u.id).trim().toLowerCase() !== OWNER_USERNAME && <div>
+                {session && isOwnerUsername(session.username) && !isOwnerUsername(u.id) && <div>
                     {!(emEdit && emEdit.id === u.id) ? <button type="button" data-testid={'chg-email-' + u.id} className="att-mini att-mini-ghost" onClick={() => setEmEdit({ id: u.id, val: '', err: null, busy: false })}>{t('chgEmailBtn', lang)}</button>
                     : <div data-testid="chg-email-box" style={{ background: 'var(--chip)', border: '1px solid var(--line)', borderRadius: 12, padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
                         <div className="att-field"><label>{t('chgEmailLbl', lang)}</label><input data-testid="chg-email-input" dir="ltr" style={{ textAlign: 'left' }} type="email" inputMode="email" maxLength={120} value={emEdit.val} onChange={e => setEmEdit({ ...emEdit, val: e.target.value, err: null })} /></div>
@@ -390,7 +390,7 @@ export function UsersScreen(s: UsersScreenProps) {
                                 const nv = emEdit.val.trim().toLowerCase();
                                 if (!nv || nv.length > 120 || !EMAIL_RE.test(nv)) { setEmEdit({ ...emEdit, err: t('errEmailShape', lang) }); return; }
                                 if (nv === String(u.id).toLowerCase()) { setEmEdit({ ...emEdit, err: t('chgEmailSame', lang) }); return; }
-                                if (nv === OWNER_USERNAME) { setEmEdit({ ...emEdit, err: t('ownerProt', lang) }); return; }
+                                if (isOwnerUsername(nv)) { setEmEdit({ ...emEdit, err: t('ownerProt', lang) }); return; }
                                 if (users.some(x => String(x.id).trim().toLowerCase() === nv)) { setEmEdit({ ...emEdit, err: t('chgEmailTaken', lang) }); return; }
                                 setEmEdit({ ...emEdit, busy: true, err: null });
                                 const r = await authData.changeLoginEmail({ token: session.token, target: u.id, newEmail: nv }).catch(() => null);

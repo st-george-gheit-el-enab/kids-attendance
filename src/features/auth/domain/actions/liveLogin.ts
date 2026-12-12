@@ -1,4 +1,5 @@
 import { authData } from '../../data/authData';
+import { setOwnerUsername } from '../session';
 import { t } from '../../../../core/i18n/strings';
 import { Session } from '../session';
 import { checkVerifier, saveVerifier, touchVerifier } from '../../../../core/offline/offline';
@@ -28,6 +29,7 @@ export function makeLiveLogin(s: makeLiveLoginDeps) {
         try {
             const r = await authData.login({ username, password, remember, withBoot: true });
             if (!r.ok) return r.error === 'blocked' ? t('blockedMsg', lang) : (r.error ? t('wrongCreds', lang) : t('connErrOld', lang));
+            setOwnerUsername((r as any).owner);
             const sess: Session = { token: r.token, username: r.user.username, name: r.user.name, nameEn: r.user.nameEn || undefined, role: r.user.role, cls: r.user.cls, perms: Object.fromEntries((r.user.perms || []).map((p: string) => [p, true])), mustChange: r.mustChange, priest: !!r.user.priest, leader: !!r.user.leader, leaderStage: r.user.leaderStage || '', leaderSex: r.user.leaderSex || '' };
             saveVerifier(username, password, { ...sess, token: '' }).catch(() => {});
             setSession(sess);
