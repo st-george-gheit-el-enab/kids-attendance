@@ -1956,7 +1956,7 @@ export function App() {
         : adminView === 'dcheck' ? dcheckScreen
         : adminView === 'archive' ? archiveScreen
         : adminView === 'events' ? eventsScreen
-        : adminView === 'actlog' ? <ActivityLogScreen lang={lang} session={session as any} call={(a: string, pl?: any) => apiCall(a, { token: session ? session.token : '', ...(pl || {}) })} onBack={() => setAdminView('home')} />
+        : adminView === 'actlog' ? <ActivityLogScreen lang={lang} session={session as any} users={users as any[]} call={(a: string, pl?: any) => apiCall(a, { token: session ? session.token : '', ...(pl || {}) })} onBack={() => setAdminView('home')} />
         : (adminView === 'prep' || adminView === 'lessons') ? <LessonsScreen lang={lang} stageLbl={stageLbl} yearLbl={yearLbl} session={session as any} clsList={(clsList as any).filter((c: any) => !!c.stage)} svcTypes={svcTypes.filter(s2 => !s2.archived)} teachers={(users as any[]).filter((u: any) => !u.blocked && (role4Of(u) === 'teacher' || role4Of(u) === 'leader')).map((u: any) => {
             // A خادم's family is on his user row when it was set there, and otherwise in the
             // family→teacher table the families screen writes. The first one wins.

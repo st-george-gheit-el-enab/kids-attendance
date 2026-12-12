@@ -1024,3 +1024,9 @@ body{margin:0;background:#FFF8EC;}
 .att-tight .att-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px;}
 .att-tight .att-chips::-webkit-scrollbar{display:none;}
 .att-tight .att-chips .att-chip{flex:0 0 auto;white-space:nowrap;}
+
+/* r505: سجل الحركة — one readable line per action, wrapping on phones */
+.act-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:9px 12px; background:none; border:0; width:100%; text-align:start; cursor:pointer; color:var(--ink); font:inherit;}
+.act-row:hover{background:var(--chip);}
+.act-row .act-det{flex:1 1 220px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+@media (max-width:560px){ .act-row{gap:6px;} .act-row .act-det{flex:1 1 100%; white-space:normal;} }

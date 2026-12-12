@@ -15,6 +15,18 @@ import { Txt } from '../../../core/ui/Txt';
 type Lang = 'ar' | 'en';
 interface Row { t: string; who: string; act: string; det: string }
 
+/** Action kind, read from the action wording the log already stores. */
+function kindOf(act: string): 'add' | 'edit' | 'del' | 'other' {
+    const a = String(act || '');
+    if (/حذف|مسح|إلغاء|شطب|أزال/.test(a)) return 'del';
+    if (/أضاف|اضاف|إضافة|جديد|سجّل|تسجيل جديد/.test(a)) return 'add';
+    if (/عدّل|تعديل|غيّر|تغيير|حفظ|تحديث|تعيين|تحضير|بلّغ/.test(a)) return 'edit';
+    return 'other';
+}
+const KIND_ICON: Record<string, string> = { add: '+', edit: '✎', del: '−', other: '•' };
+const KIND_COLOR: Record<string, string> = { add: 'var(--green)', edit: 'var(--navy)', del: 'var(--red)', other: 'var(--muted)' };
+const KIND_BG: Record<string, string> = { add: 'var(--green-bg)', edit: 'var(--chip)', del: 'var(--red-bg)', other: 'var(--chip)' };
+
 const CATS: { id: string; ar: string; en: string; color: string }[] = [
     { id: 'all', ar: 'الكل', en: 'All', color: 'var(--navy)' },
     { id: 'family', ar: 'الأسر', en: 'Families', color: '#E8735A' },
@@ -68,9 +80,11 @@ export interface ActivityLogProps {
     session: any;
     call: (a: string, p?: any) => Promise<any>;
     onBack: () => void;
+    /** Staff list, only to print a person's name instead of the email prefix. */
+    users?: any[];
 }
 
-export function ActivityLogScreen({ lang, session, call, onBack }: ActivityLogProps) {
+export function ActivityLogScreen({ lang, session, call, onBack, users }: ActivityLogProps) {
     const ar = lang === 'ar';
     const [rows, setRows] = React.useState<Row[]>([]);
     const [busy, setBusy] = React.useState(true);
@@ -81,6 +95,7 @@ export function ActivityLogScreen({ lang, session, call, onBack }: ActivityLogPr
     const [actors, setActors] = React.useState<[string, number][]>([]);
     const [todayCount, setTodayCount] = React.useState(0);
     const [cat, setCat] = React.useState('all');
+    const [kind, setKind] = React.useState('all');
     const [who, setWho] = React.useState('');
     const [q, setQ] = React.useState('');
     const [from, setFrom] = React.useState('');
@@ -123,8 +138,19 @@ export function ActivityLogScreen({ lang, session, call, onBack }: ActivityLogPr
         else if (id === '30') { setFrom(daysAgo(29)); setTo(iso(new Date())); }
     };
 
+    // Name per account: the log stores the username (an email); the screen shows the person.
+    const nameOf = (who: string) => {
+        const w = String(who || '').toLowerCase();
+        if (!w) return '—';
+        const u = (users || []).find((x: any) => [x.username, x.email, x.staffId, x.id].some(v => String(v || '').toLowerCase() === w));
+        return u ? String((u.name && (u.name[lang] || u.name.ar)) || u.name || w) : w.split('@')[0];
+    };
+    const shownRows = kind === 'all' ? rows : rows.filter(r => kindOf(r.act) === kind);
+    const kindCounts: Record<string, number> = { all: rows.length };
+    rows.forEach(r => { const k = kindOf(r.act); kindCounts[k] = (kindCounts[k] || 0) + 1; });
+
     const groups: { day: string; items: Row[] }[] = [];
-    rows.forEach(r => {
+    shownRows.forEach(r => {
         const d = r.t.slice(0, 10);
         const last = groups[groups.length - 1];
         if (last && last.day === d) last.items.push(r);
@@ -178,6 +204,10 @@ export function ActivityLogScreen({ lang, session, call, onBack }: ActivityLogPr
                 {lang === 'ar' ? c.ar : c.en}{(counts[c.id] ? ' (' + counts[c.id] + ')' : '')}
             </button>)}
         </div>
+        <div className="att-chips" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} data-testid="audit-kind">
+            {([['all', ar ? 'كل الأنواع' : 'All types'], ['add', ar ? 'إضافة' : 'Add'], ['edit', ar ? 'تعديل' : 'Edit'], ['del', ar ? 'حذف' : 'Delete'], ['other', ar ? 'غير كده' : 'Other']] as [string, string][]).map(([id, label]) =>
+                <button type="button" key={id} style={chip(kind === id)} onClick={() => setKind(id)}>{label}{(kindCounts[id] ? ' (' + kindCounts[id] + ')' : '')}</button>)}
+        </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <select className="att-input" value={who} onChange={e => setWho(e.target.value)} style={{ flex: 1, minWidth: 160 }}>
                 <option value="">{ar ? 'كل الناس' : 'Everyone'}</option>
@@ -194,21 +224,19 @@ export function ActivityLogScreen({ lang, session, call, onBack }: ActivityLogPr
         {busy ? <LoadingState lang={lang} testid="audit-loading" /> : err ? <div className="att-card att-empty">
             <div className="att-sub" style={{ margin: 0 }}>{err}</div>
             <button type="button" className="att-btn att-btn-navy" style={{ width: 'auto', padding: '8px 16px', marginTop: 8 }} onClick={() => void load(0, false)}>{ar ? 'جرّب تاني' : 'Retry'}</button>
-        </div> : rows.length === 0 ? <Empty ic={<span aria-hidden="true">📋</span>} text={ar ? 'مفيش حركة في الفترة دي.' : 'No activity in this range.'} /> : <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        </div> : shownRows.length === 0 ? <Empty ic={<span aria-hidden="true">📋</span>} text={ar ? (rows.length ? 'مفيش حركة من النوع ده في الفترة دي.' : 'مفيش حركة في الفترة دي.') : 'No activity in this range.'} /> : <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {groups.map(g => <div key={g.day}>
-                <Txt className="att-section-t"  s={13} style={{ margin: '4px 0 6px' }}>{dayLabel(g.day, lang)}</Txt>
+                <Txt className="att-section-t"  s={13} style={{ margin: '4px 0 6px' }}>{dayLabel(g.day, lang)} · {g.items.length}</Txt>
                 <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 0, padding: 0 }}>
                     {g.items.map((r, i) => {
-                        const c = CATS.filter(x => x.id === catOf(r.act))[0] || CATS[CATS.length - 1];
-                        return <button type="button" key={i} onClick={() => setOpen(r)}
-                            style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px', background: 'none', border: 0, borderTop: i ? '1px solid var(--line)' : 0, textAlign: 'start', cursor: 'pointer', color: 'var(--ink)', width: '100%' }}>
-                            <span className="att-dot" style={{ background: c.color, width: 9, height: 9, marginTop: 6, flex: '0 0 auto' }} />
-                            <span style={{ flex: 1, minWidth: 0 }}>
-                                <Txt as="span"  s={14} w={700} style={{ display: 'block' }}>{r.act}</Txt>
-                                <span className="att-sub" style={{ margin: 0, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.det || '—'}</span>
-                                <Txt as="span" className="att-sub"  s={12} style={{ margin: 0, display: 'block' }}>{String(r.who || '').split('@')[0]}</Txt>
-                            </span>
-                            <Txt as="span" className="att-sub"  s={12} style={{ margin: 0, flex: '0 0 auto' }}>{timeOf(r.t)}</Txt>
+                        const k = kindOf(r.act);
+                        return <button type="button" key={i} onClick={() => setOpen(r)} className="act-row"
+                            style={{ borderTop: i ? '1px solid var(--line)' : 0 }}>
+                            <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: KIND_BG[k], color: KIND_COLOR[k], fontWeight: 900, fontSize: 13, flex: '0 0 auto' }}>{KIND_ICON[k]}</span>
+                            <Txt as="span" s={12} style={{ margin: 0, flex: '0 0 auto', color: 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>{timeOf(r.t)}</Txt>
+                            <Txt as="span" s={13} w={800} style={{ margin: 0, flex: '0 0 auto', maxWidth: '34%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(r.who)}</Txt>
+                            <Txt as="span" s={14} w={700} style={{ margin: 0, flex: '0 0 auto' }}>{r.act}</Txt>
+                            <span className="att-sub act-det" style={{ margin: 0 }}>{r.det || '—'}</span>
                         </button>;
                     })}
                 </div>
@@ -221,7 +249,7 @@ export function ActivityLogScreen({ lang, session, call, onBack }: ActivityLogPr
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div className="att-section-t" style={{ margin: 0 }}>{open.act}</div>
                 <div className="att-sub" style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{open.det || '—'}</div>
-                <div className="att-sub" style={{ margin: 0 }}>{ar ? 'اللي عملها: ' : 'By: '}{open.who || '—'}</div>
+                <div className="att-sub" style={{ margin: 0 }}>{ar ? 'اللي عملها: ' : 'By: '}{nameOf(open.who)}</div>
                 <div className="att-sub" style={{ margin: 0 }}>{ar ? 'الوقت: ' : 'Time: '}{open.t.replace('T', ' ')}</div>
                 <button type="button" className="att-btn att-btn-navy" onClick={() => setOpen(null)}>{ar ? 'تمام' : 'Close'}</button>
             </div>
