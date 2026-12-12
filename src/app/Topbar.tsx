@@ -304,6 +304,15 @@ export function Topbar(s: TopbarProps) {
                         const ar = lang === 'ar';
                         const isOwner = isOwnerUsername(session.username);
                         const isStaff = session.role !== 'parent';
+                        // His 12 Dec decision: a guardian never deletes himself. He files a request the admin
+                        // decides on (server kind delreq), and the account stays until that decision.
+                        const doDelRequest = async () => {
+                            if (delReq.busy) return;
+                            setDelReq({ ...delReq, busy: true, msg: '' });
+                            const r = await greqCall('greqCreate', { kind: 'delreq' }).catch(() => null);
+                            if (r && r.ok) { setDelReq({ busy: false, pw: '', msg: ar ? 'اتبعت طلب حذف حسابك للمسؤول، وحسابك شغال لحد ما يقرر.' : 'Your deletion request reached the admin; your account stays until they decide.' }); return; }
+                            setDelReq({ busy: false, pw: '', msg: (r && r.dup) ? (ar ? 'عندك طلب حذف مفتوح بالفعل.' : 'You already have an open deletion request.') : (ar ? 'ما اتبعتش. جرّب تاني.' : 'Not sent. Try again.') });
+                        };
                         const doSelfDelete = async () => {
                             if (delReq.busy) return;
                             if (!delReq.pw) { setDelReq({ ...delReq, msg: ar ? 'اكتب كلمة السر للتأكيد' : 'Type your password to confirm' }); return; }
@@ -324,12 +333,12 @@ export function Topbar(s: TopbarProps) {
                             {isOwner ? <Txt className="att-sub" data-testid="owner-del-note"  s={12} style={{ margin: 0 }}>{ar ? 'حساب المالك مش بيتحذف من التطبيق، حتى بكلمة السر.' : 'The owner account cannot be deleted from the app, not even with the password.'}</Txt> : <>
                                 <Txt className="att-sub"  s={12} style={{ margin: 0 }}>{isStaff
                                     ? (ar ? 'هيتحذف حسابك بس، ومش هينفع ترجع. الأطفال والأسر والحضور والكوينز بتفضل زي ما هي، وتكليف الأسر بتاعك هيتشال.' : 'Only your account is deleted, and it cannot be undone. Kids, families, attendance and coins stay as they are; your family assignments are removed.')
-                                    : (ar ? 'هيتحذف حسابك بس على طول، ومش هينفع ترجع. بيانات ابنك والحضور والكوينز بتفضل زي ما هي، وهنبعت تنبيه لأسرته والمسؤولين إنه مبقى لوش ولي أمر في التطبيق.' : 'Only your account is deleted, right away, and it cannot be undone. Your child data, attendance and coins stay as they are, and his family and the admins get an alert that he has no guardian in the app now.')}</Txt>
-                                <PwField lang={lang} testid="selfdel-pw" autoComplete="current-password" placeholder={ar ? 'كلمة السر' : 'Password'} value={delReq.pw} onChange={v => setDelReq({ ...delReq, pw: v, msg: '' })} inputStyle={{ background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: 12, padding: '11px 12px', fontSize: 14, color: 'var(--title)' }} />
+                                    : (ar ? 'هيتبعت طلب حذف حساب للمسؤول، وهو اللي يقرر. حسابك مش هيتمسح لوحده، وبيانات ابنك والحضور والكوينز بتفضل زي ما هي.' : 'A deletion request goes to the admin, who decides. Your account is not deleted on its own, and your child data, attendance and coins stay as they are.')}</Txt>
+                                {isStaff && <PwField lang={lang} testid="selfdel-pw" autoComplete="current-password" placeholder={ar ? 'كلمة السر' : 'Password'} value={delReq.pw} onChange={v => setDelReq({ ...delReq, pw: v, msg: '' })} inputStyle={{ background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: 12, padding: '11px 12px', fontSize: 14, color: 'var(--title)' }} />}
                                 {delReq.msg && <Txt data-testid="selfdel-msg"  s={12} w={700} style={{ color: '#FF8A80' }}>{delReq.msg}</Txt>}
-                                <button type="button" data-testid="selfdel-send" className="att-btn" style={{ background: 'var(--red)', color: '#fff' }} disabled={delReq.busy} onClick={() => askConfirm('del', () => void doSelfDelete(), isStaff
-                                    ? (ar ? 'هيتحذف حسابك نهائي ومش هينفع يرجع. الأطفال والأسر والحضور بتفضل زي ما هي، وتكليف الأسر بتاعك هيتشال. متأكد؟' : 'Your account is deleted for good. Kids, families and attendance stay; your family assignments are removed. Sure?')
-                                    : (ar ? 'هيتحذف حسابك نهائي ومش هينفع يرجع. بيانات ابنك بتفضل زي ما هي، وأسرته والمسؤولين هيتبعتلهم تنبيه. متأكد؟' : 'Your account is deleted for good. Your child data stays, and his family and the admins get an alert. Sure?'))}>{delReq.busy ? (ar ? 'بيتحذف…' : 'Deleting…') : (ar ? 'حذف حسابي نهائيًا' : 'Delete my account permanently')}</button>
+                                <button type="button" data-testid="selfdel-send" className="att-btn" style={{ background: 'var(--red)', color: '#fff' }} disabled={delReq.busy} onClick={() => isStaff
+                                    ? askConfirm('del', () => void doSelfDelete(), ar ? 'هيتحذف حسابك نهائي ومش هينفع يرجع. الأطفال والأسر والحضور بتفضل زي ما هي، وتكليف الأسر بتاعك هيتشال. متأكد؟' : 'Your account is deleted for good. Kids, families and attendance stay; your family assignments are removed. Sure?')
+                                    : askConfirm('del', () => void doDelRequest(), ar ? 'هيتبعت طلب حذف حسابك للمسؤول، وهو اللي هيقرر. حسابك مش هيتمسح لوحده. متأكد؟' : 'A deletion request goes to the admin, who decides. Your account is not deleted on its own. Sure?')}>{delReq.busy ? (ar ? 'بيتبعت…' : 'Sending…') : (ar ? 'إرسال طلب حذف الحساب' : 'Send account deletion request')}</button>
                             </>}
                         </div>;
                     })()}
