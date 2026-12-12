@@ -869,6 +869,29 @@ body{margin:0;background:#FFF8EC;}
   --surface:rgba(255,255,255,.10);--chip:rgba(255,255,255,.10);--bg:rgba(255,255,255,.07);--card:rgba(255,255,255,.10);
   --green:#7FE0B0;--green-bg:rgba(127,224,176,.16);--red:#FFB4AC;--red-t:#FFB4AC;--red-bg:rgba(255,154,144,.14);--warn-bg:rgba(242,140,40,.16);}
 .att-dark .ev3 .k-card{box-shadow:0 18px 40px rgba(0,0,0,.5);}
+
+/* r518 (his 12 Dec note: the add-trip form reads well in dark but not in light): in LIGHT mode the
+   same trips card uses the app's normal light surface - white card, navy text, light-bordered fields.
+   Dark mode is untouched: every rule below is scoped to .att-app:not(.att-dark). Orange stays as is. */
+.att-app:not(.att-dark) .ev3 .k-card{background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 26px rgba(31,58,95,.08);}
+.att-app:not(.att-dark) .ev3 .k-card .k-h{color:var(--title);}
+.att-app:not(.att-dark) .ev3 .ev3-name{color:var(--title);}
+.att-app:not(.att-dark) .ev3 .k-card .att-stat{background:var(--chip);border:1px solid var(--line);}
+.att-app:not(.att-dark) .ev3 .k-card .att-stat-v{color:var(--title);}
+.att-app:not(.att-dark) .ev3 .k-card .att-stat-l{color:var(--muted);}
+.att-app:not(.att-dark) .ev3 .k-card .k-item{background:var(--bg);border-color:var(--line);}
+.att-app:not(.att-dark) .ev3 .k-card .k-item b{color:var(--title);}
+.att-app:not(.att-dark) .ev3 .k-card .k-in{background:var(--surface);border-color:var(--line);color:var(--ink);}
+.att-app:not(.att-dark) .ev3 .k-card .k-in::placeholder{color:#98A2B3;}
+.att-app:not(.att-dark) .ev3 .k-card .k-lab{color:var(--muted);}
+.att-app:not(.att-dark) .ev3 .k-card .k-sub,.att-app:not(.att-dark) .ev3 .k-card .att-sub{color:var(--muted);}
+.att-app:not(.att-dark) .ev3 .k-card .att-mini{background:var(--chip);color:var(--title);}
+.att-app:not(.att-dark) .ev3 .k-card .k-b{background:var(--chip);color:var(--title);}
+.att-app:not(.att-dark) .ev3 .k-card .att-chip{background:var(--chip);border-color:transparent;color:var(--title);}
+.att-app:not(.att-dark) .ev3 .k-card .att-search{background:var(--surface);border-color:var(--line);box-shadow:none;color:var(--muted);}
+.att-app:not(.att-dark) .ev3 .k-card .att-search input{color:var(--ink);}
+.att-app:not(.att-dark) .ev3 .k-card .att-search input::placeholder{color:#98A2B3;}
+.att-app:not(.att-dark) .ev3 .ev3-fam{color:var(--title);}
 .ev3 .k-card .k-h{color:#fff;}
 .ev3 .ev3-name{font-family:var(--ev3-num);font-weight:700;color:#fff;font-size:17.5px;}
 .ev3 .k-card .att-stat{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14);border-radius:999px;box-shadow:none;padding:9px 8px;}
