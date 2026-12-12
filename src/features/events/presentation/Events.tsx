@@ -269,7 +269,7 @@ export const EventsPage: React.FC<{
         clearTimeout(slowT); setSlowSave(false); setBusy(false);
     };
     const remove = async (id: string) => {
-        if (!(await confirm({ msg: L(lang, 'تحذف الرحلة نهائيًا؟ مفيش إشعار هيتبعت.', 'Delete this trip for good? No notification is sent.'), danger: true, cls: 'ev3-dialog', confirmLabel: L(lang, 'حذف الرحلة', 'Delete trip'), cancelLabel: L(lang, 'رجوع', 'Back'), lang }))) return;
+        if (!(await confirm({ msg: L(lang, 'هتتنقل الرحلة للأرشيف، وتقدر ترجعها من شاشة الأرشيف. مفيش إشعار هيتبعت.', 'The trip moves to the archive, and you can bring it back from the archive screen. No notification is sent.'), danger: true, cls: 'ev3-dialog', confirmLabel: L(lang, 'أيوه، احذف', 'Yes, delete'), cancelLabel: L(lang, 'رجوع', 'Back'), lang }))) return;
         doRemove(id);
     };
     // Deleting used to run with no sign on the screen and to swallow every error, so a slow or failed

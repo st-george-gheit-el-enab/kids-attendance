@@ -132,11 +132,11 @@ export function Contests2(props: Ct2Props) {
                     const refs = (r && r.ok && r.board) ? r.board.map((x: any) => x.ref) : [];
                     setEdit({ id: c.id, name: c.name, mode: c.mode, refs });
                 }}>{icons.pencil}</button>
-                <button type="button" className="att-mini att-mini-red" data-testid="ct2-card-del" title={T(lang, 'حذف', 'Delete')} onClick={() => ask(async () => {
+                <button type="button" className="att-mini att-mini-red" data-testid="ct2-card-del" title={T(lang, 'حذف', 'Delete')} onClick={() => (props.askDel || ask)(async () => {
                     const r = await api('ct2Delete', { token: tok, id: c.id }).catch(() => null);
                     if (!r || !r.ok) { setErr(errMsg(r, lang)); return; }
                     await loadList();
-                }, T(lang, 'هتمسح مسابقة «' + c.name + '» بالكامل بنقاطها ومشتركينها. مش هترجع تاني. متأكد؟', 'This deletes the contest “' + c.name + '” completely with its points and players. It cannot be undone. Sure?'))}>{icons.trash}</button>
+                }, T(lang, 'هتتنقل مسابقة «' + c.name + '» للأرشيف، وتقدر ترجعها من شاشة الأرشيف.', 'The contest “' + c.name + '” moves to the archive, and you can bring it back from the archive screen.'))}>{icons.trash}</button>
             </span>}
             <span className="c2-chev">{lang === 'ar' ? '‹' : '›'}</span>
         </div>)}
