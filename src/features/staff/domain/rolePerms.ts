@@ -51,7 +51,7 @@ export const GROUPS: { ar: string; en: string; rows: Row[] }[] = [
         { key: 'prep', ar: 'الدروس والأنشطة', en: 'Lessons & activities', s: R('lock', 'lock', 'lock', 'never', 'opt') },
     ] },
     { ar: 'النظام (للأدمن فقط)', en: 'System (admin only)', rows: [
-        { key: 'kidscls', ar: 'الأطفال والفصول', en: 'Kids and classes', s: R('lock', 'never', 'never', 'never') },
+        { key: 'kidscls', ar: 'الأطفال والفصول', en: 'Kids and classes', s: R('lock', 'never', 'never', 'never', 'opt') },
         { key: 'svcs', ar: 'أنواع الخدمات والإعدادات', en: 'Service types and settings', s: R('lock', 'never', 'never', 'never') },
         { key: 'bcast', ar: 'الرسائل الجماعية والنقاط', en: 'Broadcast and points', s: R('lock', 'never', 'never', 'never') },
         { key: 'names', ar: 'الأسماء والتقارير العامة', en: 'Names and overall reports', s: R('lock', 'never', 'never', 'never') },

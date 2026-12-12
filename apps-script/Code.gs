@@ -24,6 +24,7 @@ const PERM_AR = {
   tripView: 'يشوف الرحلات',
   famtimes: 'إعدادات الخدمة',
   gview: 'أولياء أمور أسرته',
+  kidscls: 'الأطفال والفصول',
 };
 const ALL_PERMS = Object.keys(PERM_AR);
 // Permissions an أمين/أمينة may grant at creation: his own effective
@@ -34,7 +35,7 @@ const LEADER_GRANTABLE = ['viewAtt', 'recAtt', 'guardian', 'notes', 'coins'];
 const PRIEST_PERMS = ['viewAtt', 'guardian', 'reports', 'follow', 'dcheck', 'msgs'];
 // The permissions an أب كاهن may also be given on top of his fixed set (his 2026-12-07 rule:
 // «دروس الآخرين» stays optional, and the admin's tick at creation must actually be saved).
-const PRIEST_OPTIONAL = ['export', 'prep', 'events', 'srvatt', 'tripAdd', 'tripView', 'famtimes', 'users'];
+const PRIEST_OPTIONAL = ['export', 'prep', 'events', 'srvatt', 'tripAdd', 'tripView', 'famtimes', 'users', 'kidscls'];
 // Sibling add/link/unlink: admin, or an account granted the dedicated siblings permission
 // (kidScopeOk still applies). NOT implied by users and NOT implied by the leader rank.
 function canSibling(sess) { return !!sess && (sess.role === 'admin' || need(sess, 'siblings')); }
@@ -964,6 +965,8 @@ function leaderScoped(sess) {
 // A scoped leader holding the legacy users permission must still stay inside his stage+branch for kid
 // add/edit/delete (his «لا مينفعش» rule). An ordinary ostaz is limited to his assigned families. Admins are never restricted.
 function kidScopeOk(sess, clsId) {
+  // 12 Dec: a priest reaches the kids only when «الأطفال والفصول» is granted to him (all kids).
+  if (sess && sess.priest) return need(sess, 'kidscls');
   if (sess && sess.role === 'servant' && !sess.priest) {
     if (leaderScoped(sess)) return leaderCovers(sess, String(clsId || ''));
     // Ordinary ostaz: only the families he is assigned to (his own service).
@@ -1121,7 +1124,7 @@ function kidsForLive(sess) {
   if (sess.role === 'servant' && !leaderScoped0) famTeachersList().forEach(x => { if (x.teacher === sess.username) assignedCls[x.cls] = true; });
   // أمين/أمينة sees every family of his stage + branch, above assignments.
   if (sess.role === 'servant' && sess.leader) classesList().forEach(c => { if (c.stage && c.sex && leaderCovers(sess, c.id)) assignedCls[c.id] = true; });
-  if (sess.role !== 'admin' && !sess.priest) {
+  if (sess.role !== 'admin' && !(sess.priest && need(sess, 'kidscls'))) {
     visible = {};
     t.data.forEach(r => {
       if (!r[0]) return;
@@ -1285,7 +1288,7 @@ const ROLE_OPT = {
   leader: ['export', 'reports', 'follow', 'dcheck', 'msgs', 'tripAdd', 'tripView'],
   teacher: ['guardian', 'notes', 'coins', 'kids', 'assign', 'export', 'msgs', 'comp', 'prep', 'tripAdd', 'tripView'],
   parent: [],
-  priest: ['events', 'tripAdd', 'tripView'],
+  priest: ['prep', 'famtimes', 'users', 'kidscls', 'srvatt', 'export', 'events', 'tripAdd', 'tripView'],
 };
 function roleKeyOfUser(u) {
   if (!u) return 'teacher';
