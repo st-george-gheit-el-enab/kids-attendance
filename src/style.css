@@ -869,6 +869,63 @@ body{margin:0;background:#FFF8EC;}
   --surface:rgba(255,255,255,.10);--chip:rgba(255,255,255,.10);--bg:rgba(255,255,255,.07);--card:rgba(255,255,255,.10);
   --green:#7FE0B0;--green-bg:rgba(127,224,176,.16);--red:#FFB4AC;--red-t:#FFB4AC;--red-bg:rgba(255,154,144,.14);--warn-bg:rgba(242,140,40,.16);}
 .att-dark .ev3 .k-card{box-shadow:0 18px 40px rgba(0,0,0,.5);}
+
+/* r519 (his 12 Dec note): in LIGHT mode the trips card is a normal light card. The navy card works by
+   redefining the app's colour tokens inside it, so light mode simply puts the light tokens back and the
+   whole card - labels, inputs, time/date fields, family list, buttons, helper text - follows at once.
+   Dark mode is untouched: every rule here is scoped to .att-app:not(.att-dark). Orange stays as is. */
+.att-app:not(.att-dark) .ev3 .k-card{
+  background:var(--surface); border:1px solid var(--line); box-shadow:0 10px 26px rgba(31,58,95,.08);
+  --title:#1F3A5F; --muted:#6B7280; --ink:#2B2B2B; --sub:#6B7280; --line:#EFE6D4;
+  --surface:#fff; --chip:#F3EBDD; --bg:#FFF8EC; --card:#fff;
+  --green:#2E7D5B; --green-bg:#E7F4EE; --red:#C0392B; --red-t:#C0392B; --red-bg:#F6E7E4; --warn-bg:#FFF3DF;
+}
+.att-app:not(.att-dark) .ev3 .k-card .k-h,
+.att-app:not(.att-dark) .ev3 .ev3-name,
+.att-app:not(.att-dark) .ev3 .k-card .att-stat-v,
+.att-app:not(.att-dark) .ev3 .k-card .k-item b,
+.att-app:not(.att-dark) .ev3 .k-card .att-mini,
+.att-app:not(.att-dark) .ev3 .k-card .k-b,
+.att-app:not(.att-dark) .ev3 .k-card .att-chip,
+.att-app:not(.att-dark) .ev3 .ev3-drop-h,
+.att-app:not(.att-dark) .ev3 .ev3-kid-who b,
+.att-app:not(.att-dark) .ev3 .ev3-amt{color:#1F3A5F;}
+.att-app:not(.att-dark) .ev3 .k-card .att-stat,
+.att-app:not(.att-dark) .ev3 .k-card .k-item,
+.att-app:not(.att-dark) .ev3 .k-card .att-mini,
+.att-app:not(.att-dark) .ev3 .k-card .k-b,
+.att-app:not(.att-dark) .ev3 .k-card .att-chip{background:#F3EBDD; border-color:#EFE6D4;}
+.att-app:not(.att-dark) .ev3 .k-card .k-in,
+.att-app:not(.att-dark) .ev3 .k-card .ev3-ta,
+.att-app:not(.att-dark) .ev3 .k-card .sch-in{background:#fff !important; border-color:#EFE6D4 !important; color:#2B2B2B !important;}
+.att-app:not(.att-dark) .ev3 .k-card .k-in::placeholder,
+.att-app:not(.att-dark) .ev3 .k-card .ev3-ta::placeholder{color:#98A2B3;}
+.att-app:not(.att-dark) .ev3 .ev3-drop{border-color:#EFE6D4; background:#FBF7EF;}
+.att-app:not(.att-dark) .ev3 .ev3-drop-h .ev3-drop-n,
+.att-app:not(.att-dark) .ev3 .ev3-drop-h .ev3-chev{color:#6B7280;}
+.att-app:not(.att-dark) .ev3 .k-card .att-search{background:#fff; border-color:#EFE6D4; box-shadow:none; color:#6B7280;}
+.att-app:not(.att-dark) .ev3 .k-card .att-search input{color:#2B2B2B;}
+.att-app:not(.att-dark) .ev3 .k-card .att-search input::placeholder{color:#98A2B3;}
+.att-app:not(.att-dark) .ev3-kid{background:#FBF7EF; border-color:#EFE6D4; box-shadow:none;}
+.att-app:not(.att-dark) .ev3-kid-pay{border-top-color:#EFE6D4;}
+.att-app:not(.att-dark) .ev3-kid-meta,
+.att-app:not(.att-dark) .ev3-amt small,
+.att-app:not(.att-dark) .ev3-amt-off,
+.att-app:not(.att-dark) .ev3-gal-h span{color:#6B7280;}
+.att-app:not(.att-dark) .ev3-gal-h{color:#1F3A5F;}
+.att-app:not(.att-dark) .ev3-gal img{border-color:#EFE6D4;}
+.att-app:not(.att-dark) .ev3-gal-empty{border-color:#D9CFBB; color:#6B7280;}
+.att-app:not(.att-dark) .ev3-pill.full{background:#E7F4EE; color:#2E7D5B;}
+.att-app:not(.att-dark) .ev3-pill.part{background:#FFF3DF; color:#B4661A;}
+.att-app:not(.att-dark) .ev3-pill.none{background:#F6E7E4; color:#C0392B;}
+.att-app:not(.att-dark) .ev3-pill.off{background:#F3EBDD; color:#6B7280;}
+.att-app:not(.att-dark) .ev3-btns .ev3-b{background:#F3EBDD; color:#1F3A5F;}
+.att-app:not(.att-dark) .ev3-btns .ev3-b-main{background:var(--orange); color:#1D2B47;}
+.att-app:not(.att-dark) .ev3-btns .ev3-b-red{background:#F6E7E4; color:#C0392B;}
+.att-app:not(.att-dark) .att-confirm-card.ev3-dialog{background:#fff;}
+.att-app:not(.att-dark) .att-confirm-card.ev3-dialog .att-confirm-t{color:#1F3A5F;}
+.att-app:not(.att-dark) .att-confirm-card.ev3-dialog .att-confirm-m{color:#6B7280;}
+.att-app:not(.att-dark) .att-confirm-card.ev3-dialog .att-confirm-no{background:#F3EBDD; color:#1F3A5F;}
 .ev3 .k-card .k-h{color:#fff;}
 .ev3 .ev3-name{font-family:var(--ev3-num);font-weight:700;color:#fff;font-size:17.5px;}
 .ev3 .k-card .att-stat{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14);border-radius:999px;box-shadow:none;padding:9px 8px;}
