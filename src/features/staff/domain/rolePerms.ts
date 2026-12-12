@@ -9,7 +9,7 @@ export type PKey =
     | 'export' | 'reports' | 'follow' | 'dcheck' | 'msgs'
     | 'team' | 'users' | 'compaccess' | 'grant' | 'admins'
     | 'comps' | 'famtimes' | 'events' | 'famevents' | 'ownkid'
-    | 'kidscls' | 'svcs' | 'bcast' | 'names' | 'churchpay';
+    | 'kidscls' | 'svcs' | 'bcast' | 'names' | 'churchpay' | 'srvatt';
 export type Row = { key: PKey; ar: string; en: string; s: Record<Role4, PState> };
 const R = (admin: PState, leader: PState, teacher: PState, parent: PState, priest: PState = 'never'): Record<Role4, PState> => ({ admin, leader, teacher, parent, priest });
 
@@ -17,6 +17,7 @@ export const GROUPS: { ar: string; en: string; rows: Row[] }[] = [
     { ar: 'الحضور', en: 'Attendance', rows: [
         { key: 'viewAtt', ar: 'مشاهدة الحضور', en: 'View attendance', s: R('lock', 'lock', 'lock', 'never', 'lock') },
         { key: 'recAtt', ar: 'تسجيل الحضور', en: 'Record attendance', s: R('lock', 'lock', 'lock', 'never') },
+        { key: 'srvatt', ar: 'حضور الأساتذة (قراءة فقط)', en: 'Teachers attendance (read only)', s: R('lock', 'lock', 'never', 'never', 'opt') },
     ] },
     { ar: 'بيانات الأطفال والأسر', en: 'Kids and families data', rows: [
         { key: 'guardian', ar: 'بيانات الأهالي', en: 'Guardian contacts', s: R('lock', 'lock', 'opt', 'never', 'lock') },
@@ -67,7 +68,7 @@ export const STORE: Partial<Record<PKey, string>> = {
     viewAtt: 'viewAtt', recAtt: 'recAtt', guardian: 'guardian', notes: 'notes', coins: 'coins',
     kids: 'kids', siblings: 'siblings', fams: 'nurseryFam', assign: 'assign',
     export: 'export', reports: 'reports', follow: 'follow', dcheck: 'dcheck', msgs: 'msgs',
-    users: 'users', compaccess: 'comp', prep: 'prep', othersLessons: 'othersLessons', events: 'events', churchpay: 'churchPay',
+    users: 'users', compaccess: 'comp', prep: 'prep', othersLessons: 'othersLessons', events: 'events', churchpay: 'churchPay', srvatt: 'srvatt',
 };
 
 export const role4Of = (u: { role?: string; leader?: boolean; priest?: boolean } | null | undefined): Role4 => {

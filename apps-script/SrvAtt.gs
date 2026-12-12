@@ -52,11 +52,15 @@ function srvAttHandle(b) {
   const sess = auth(b);
   if (!sess) return { ok: false, error: 'not_logged_in' };
   if (sess.mustChange) return { ok: false, error: 'must_change' };
-  if (!(sess.role === 'admin' || sess.leader)) return { ok: false, error: 'no_permission' };
+  // r509: أب كاهن reaches this screen only when the admin grants him the optional «حضور الأساتذة»
+  // permission, and then read-only (a priest never writes).
+  const srvPriest = !!(sess.priest && Array.isArray(sess.perms) && sess.perms.indexOf('srvatt') >= 0);
+  if (!(sess.role === 'admin' || sess.leader || srvPriest)) return { ok: false, error: 'no_permission' };
+  if (srvPriest && a === 'srvAttSave') return { ok: false, error: 'no_permission' };
   const date = String(b.date || '').trim() || srvAttToday_();
   // Today only, decided server-side: a client-supplied date other than today is rejected.
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date !== srvAttToday_()) return { ok: false, error: 'bad_date' };
-  const scope = srvAttScope_(sess);
+  const scope = srvPriest ? null : srvAttScope_(sess);
   if (a === 'srvAttList') return srvAttList_(date, scope);
   return srvAttSave_(sess, date, b.marks, scope);
 }

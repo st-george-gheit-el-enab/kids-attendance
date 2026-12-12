@@ -1234,7 +1234,7 @@ export function App() {
         { id: 'settings', key: 'tileSettings', icon: TI.settings, bg: '#F6EBDD' },
     ];
 
-    const permKeys: (keyof Perms)[] = ['viewAtt', 'recAtt', 'guardian', 'notes', 'export', 'users', 'siblings', 'msgs', 'coins', 'nurseryFam', 'prep', 'othersLessons'];
+    const permKeys: (keyof Perms)[] = ['viewAtt', 'recAtt', 'guardian', 'notes', 'export', 'users', 'siblings', 'msgs', 'coins', 'nurseryFam', 'prep', 'othersLessons', 'srvatt'];
     // أمين خدمة by rank: every family power, on top of his personal perms.
     // (Contests are open to every ostaz, so no comp grant is inherited.)
     const LEADER_EFF = ['viewAtt', 'recAtt', 'guardian', 'notes', 'coins'];

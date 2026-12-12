@@ -181,6 +181,7 @@ export const T = {
     perm_prep: { ar: 'تحضير الدروس', en: 'Prepare lessons' },
     perm_othersLessons: { ar: 'دروس الآخرين', en: "Other teachers' lessons" },
     perm_nurseryFam: { ar: 'إضافة أسر في الحضانة', en: 'Add nursery families' },
+    perm_srvatt: { ar: 'حضور الأساتذة', en: 'Teachers attendance' },
     perm_coins: { ar: 'إضافة الكوينز', en: 'Give coins' },
     hymnGroupT: { ar: 'مجموعة الألحان', en: 'Hymns group' },
     hymnAllKidsGroup: { ar: 'مجموعة كل الأطفال', en: 'All-children group' },
