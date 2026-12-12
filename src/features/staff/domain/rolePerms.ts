@@ -9,7 +9,8 @@ export type PKey =
     | 'export' | 'reports' | 'follow' | 'dcheck' | 'msgs'
     | 'team' | 'users' | 'compaccess' | 'grant'
     | 'famtimes' | 'events' | 'tripAdd' | 'tripView'
-    | 'kidscls' | 'svcs' | 'bcast' | 'names' | 'churchpay' | 'srvatt' | 'svctypes' | 'bdays' | 'gview';
+    | 'kidscls' | 'svcs' | 'bcast' | 'names' | 'churchpay' | 'srvatt' | 'svctypes' | 'bdays' | 'gview'
+    | 'points' | 'namesEn' | 'settings' | 'archive' | 'actlog' | 'retention';
 export type Row = { key: PKey; ar: string; en: string; s: Record<Role4, PState> };
 const R = (admin: PState, leader: PState, teacher: PState, parent: PState, priest: PState = 'never'): Record<Role4, PState> => ({ admin, leader, teacher, parent, priest });
 
@@ -57,6 +58,13 @@ export const GROUPS: { ar: string; en: string; rows: Row[] }[] = [
         { key: 'names', ar: 'الأسماء والتقارير العامة', en: 'Names and overall reports', s: R('lock', 'never', 'never', 'never') },
         { key: 'svctypes', ar: 'أنواع الخدمة', en: 'Service types', s: R('lock', 'never', 'never', 'never', 'lock') },
         { key: 'bdays', ar: 'أعياد الميلاد', en: 'Birthdays', s: R('lock', 'lock', 'lock', 'never', 'lock') },
+        // 12 Dec: أب كاهن بلا ✗ — كل صف كان مقفول عليه بقى اختياري.
+        { key: 'points', ar: 'النقط والجوائز', en: 'Points and awards', s: R('lock', 'opt', 'opt', 'never', 'opt') },
+        { key: 'namesEn', ar: 'الأسماء بالإنجليزي', en: 'English names', s: R('lock', 'never', 'never', 'never', 'opt') },
+        { key: 'settings', ar: 'الإعدادات والنسخ', en: 'Settings and backups', s: R('lock', 'never', 'never', 'never', 'opt') },
+        { key: 'archive', ar: 'المحذوفات', en: 'Deleted items', s: R('lock', 'never', 'never', 'never', 'opt') },
+        { key: 'actlog', ar: 'سجل الحركة', en: 'Activity log', s: R('lock', 'never', 'never', 'never', 'opt') },
+        { key: 'retention', ar: 'مدة حفظ الملفات', en: 'File retention', s: R('lock', 'never', 'never', 'never', 'opt') },
     ] },
 ];
 export const ROWS: Row[] = GROUPS.flatMap(g => g.rows);

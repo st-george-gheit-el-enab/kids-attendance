@@ -35,7 +35,7 @@ function auditListHandle_(b) {
     if (!b || b.action !== 'auditList') return null;
     const sess = auth(b);
     if (!sess) return { ok: false, error: 'not_logged_in' };
-    if (sess.role !== 'admin') return { ok: false, error: 'no_permission' };
+    if (sess.role !== 'admin' && !need(sess, 'actlog')) return { ok: false, error: 'no_permission' };
     const sh = sheet(TAB.audit);
     const v = sh ? sh.getDataRange().getValues() : [];
     // The time column is written as Cairo wall-clock text but Sheets may hand it back as a Date,

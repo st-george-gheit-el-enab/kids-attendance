@@ -57,7 +57,8 @@ function schedHandle(b) {
   if (a === 'evMine') return evMine_(sess);
   if (sess.role === 'parent') return { ok: false, error: 'no_permission' };
   if (a === 'cleanGet' || a === 'cleanSet') {
-    if (sess.role !== 'admin') return { ok: false, error: 'no_permission' };
+    // 12 Dec: «مدة حفظ الملفات» optional for أب كاهن.
+    if (sess.role !== 'admin' && !need(sess, 'retention')) return { ok: false, error: 'no_permission' };
     if (a === 'cleanSet') {
       const dd = Math.max(30, Math.min(3650, Math.floor(Number(b.delDays)) || 90));
       const rr = Math.max(7, Math.min(3650, Math.floor(Number(b.retDays)) || 30));

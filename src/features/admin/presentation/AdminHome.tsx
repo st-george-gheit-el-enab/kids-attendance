@@ -58,14 +58,15 @@ export function AdminHome(s: AdminHomeProps) {
                 families: may('fams'),
                 compaccess: may('compaccess'),
                 svcs: may('svctypes'),
-                names: may('names'),
+                // 12 Dec: كل صف مقفول على الأب الكاهن بقى اختياري (مفيش ✗ عنده).
+                names: may('names') || may('namesEn'),
                 // r510: أب كاهن sees the teachers-attendance tile only when he is granted the optional permission.
                 srvatt: r4 === 'priest' ? may('srvatt') : (may('svcs') || may('reports')),
                 // An أمين always reaches الافتقاد from this tile (his tab strip no longer carries it),
                 // even when his stored perms do not include follow — the role itself covers it.
                 follow: may('follow') || session?.role === 'servant',
                 dcheck: may('dcheck'),
-                archive: may('svcs'),
+                archive: may('svcs') || may('archive'),
                 // الرحلات: التايل بيظهر للي يقدر يشوف الرحلات أو يعملها (أدمن/أب كاهن دايمًا)،
                 // والصلاحيتين أوبشن للأستاذ وأمين الخدمة وأب الكاهن (12 ديسمبر).
                 events: may('tripView') || may('tripAdd') || may('events') || r4 === 'priest' || r4 === 'admin',
@@ -75,14 +76,14 @@ export function AdminHome(s: AdminHomeProps) {
                 // تحضير الدروس: صفحته المستقلة، مربوطة بصلاحية «تحضير الدروس» (الأدمن والأمين عندهم دايمًا).
                 bdays: may('bdays'),
                 broadcast: may('bcast') || may('msgs'),
-                points: may('bcast') || may('coins'),
+                points: may('bcast') || may('coins') || may('points'),
                 reports: may('reports'),
                 perms: may('grant'),
                 files: may('kidscls'),
                 sched: may('svcs') || may('famtimes'),
-                settings: may('svcs'),
+                settings: may('svcs') || may('settings'),
                 // سجل الحركة: admin only for now (his 2026-12-07 rule: no أمين yet).
-                actlog: r4 === 'admin',
+                actlog: r4 === 'admin' || may('actlog'),
             };
             const shown = adminTiles.filter(tile => !!tileOk[tile.id as string]);
             const groups: { k: string; ar: string; en: string; ids: string[] }[] = [

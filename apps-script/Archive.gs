@@ -100,7 +100,8 @@ function archHandle(b) {
   const sess = auth(b);
   if (!sess) return { ok: false, error: 'not_logged_in' };
   if (sess.mustChange) return { ok: false, error: 'must_change' };
-  if (sess.role !== 'admin') return { ok: false, error: 'no_permission' };
+  // 12 Dec: «المحذوفات» is optional for أب كاهن too (his «مفيش ✗» rule).
+  if (sess.role !== 'admin' && !need(sess, 'archive')) return { ok: false, error: 'no_permission' };
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(800)) return { ok: false, error: 'busy' };
   try { return archRun_(a, b, sess); } finally { try { lock.releaseLock(); } catch (e) {} }
