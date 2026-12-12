@@ -61,7 +61,9 @@ export function ServantAttendanceScreen(s: ServantAttendanceScreenProps) {
     const { aqBox, clsList, lang, onOpenKids, runMut, scopeSecs, session, setAdminView, setSelectedUser, setSrvBusy, setSrvInfo, setSrvMarks, setSrvPg, setSrvSaved, setSvFams, setSvGnd, setSvRoles, setSvStages, setSvYears, srvBusy, srvInfo, srvLoaded, srvMarks, srvPages, srvPgC, srvSaved, srvShown, svFams, svGnd, svRoles, svStages, svYears, users } = s;
     // r500: the admin accounts are auto-present and never listed here (his 12 Dec request):
     // the list is the teachers/leaders roll only, so the name and the counter both skip them.
-    const staff = users.filter(u => u.role !== 'admin');
+    // r502 (his 12 Dec 04:28 note): guardians are never in this list - it is
+    // teachers and أمناء only. Admins are auto-present and skipped too.
+    const staff = users.filter(u => u.role === 'teacher' || u.role === 'servant');
     return <AdminScreen lang={lang} onBack={() => setAdminView('home')} titleKey="tileSrvAtt" subKey="srvAttSub">
 
         <div className="att-summary"><Txt s={15} w={800}>{num(staff.filter(u => srvMarks[u.id] === 'p').length, lang)} {t('presentOf', lang)} {num(staff.length, lang)}</Txt></div>
