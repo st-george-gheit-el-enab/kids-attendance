@@ -41,6 +41,9 @@ export function makeRunBdel(s: makeRunBdelDeps) {
             else if (bdel.kind === 'user') setUsers(us => us.filter(x => x.id !== id));
             else { setKids(ks => ks.filter(x => x.cls !== id)); setClsList(cs => { const n = cs.filter(x => x.id !== id); setClassesLive(n); return n; }); }
         };
+        // r508 (his 12 Dec order): the rows leave the screen the moment he confirms, under the «جاري الحذف»
+        // line, instead of waiting for the server. A failure puts them back by reloading the real state.
+        ids.forEach(dropLocal);
         if (session) {
             // One server call for the whole selection; the server answers with what it did and what is left
             // (it stops after about 2.5 minutes, so a very large selection continues in the next call).
