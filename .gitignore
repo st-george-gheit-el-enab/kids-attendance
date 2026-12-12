@@ -3,3 +3,9 @@ backups/
 *.log
 .DS_Store
 dist/
+b5*.js
+b5*.css
+i5*.html
+old.js
+old.css
+index_old.html
