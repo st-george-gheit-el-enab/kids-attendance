@@ -1118,3 +1118,5 @@ body{margin:0;background:#FFF8EC;}
 .att-app:not(.att-dark) .ev3 .k-card .ev3-name{color:#1F3A5F !important;}
 .att-app:not(.att-dark) .ev3 .k-card .ev3-fam{color:#6B7280 !important;opacity:1 !important;}
 .att-app:not(.att-dark) .ev3 .k-card .ev3-kid{background:#FFF8EC !important;border-color:#EFE3CE !important;box-shadow:none !important;}
+
+@media (max-width:560px){ .ev-actions{flex-wrap:wrap;} .ev-actions > button{flex:1 1 100% !important; padding-top:13px !important; padding-bottom:13px !important;} }
