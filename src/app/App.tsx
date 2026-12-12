@@ -1200,10 +1200,12 @@ export function App() {
             ? <EmptyState ic={I.chart} text={ar ? 'لسه مفيش حضور متسجل. التقرير هيظهر بعد أول تسجيل.' : 'No attendance recorded yet. The report appears after the first recording.'} />
             : <>
                 <div className="att-sub">{ar ? (week.length === 1 ? 'آخر يوم اتسجل فيه حضور (كل الخدمات مع بعض)' : week.length === 2 ? 'آخر يومين اتسجل فيهم حضور (كل الخدمات مع بعض)' : `آخر ${arDays(week.length)} اتسجل فيها حضور (كل الخدمات مع بعض)`) : (week.length === 1 ? 'The last day attendance was recorded (all services together)' : `Last ${week.length} days attendance was recorded (all services together)`)}</div>
-                <div className="att-rep-boxes">
-                    <div className="att-rep-box"><div className="att-rep-bl">{ar ? 'متوسط الحاضرين في اليوم' : 'Average present per day'}</div><div className="att-rep-v">{num(avg, lang)} <small>{ar ? 'طفل' : 'kids'}</small></div><div className="att-rep-s">{ar ? `من ${num(kids.length, lang)} طفل مسجل` : `of ${kids.length} registered`}</div></div>
-                    <div className="att-rep-box"><div className="att-rep-bl">{ar ? 'أكتر يوم حضور' : 'Best day'}</div><div className="att-rep-v">{num(best, lang)} <small>{ar ? 'طفل' : 'kids'}</small></div><div className="att-rep-s">{wdOf(bestLabel)}<br /><span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{num(bestLabel, lang)}</span></div></div>
+                <div className="att-rep-figs">
+                    <div className="att-rep-fig"><div className="att-rep-lb">{ar ? 'حضروا' : 'Present'}</div><div className="att-rep-n" style={{ color: 'var(--green)' }}>{num(best, lang)} <small>{ar ? 'طفل' : 'kids'}</small></div></div>
+                    <div className="att-rep-fig"><div className="att-rep-lb">{ar ? 'غابوا' : 'Absent'}</div><div className="att-rep-n" style={{ color: 'var(--red)' }}>{num(weekAbs[Math.max(week.indexOf(best), 0)] || 0, lang)} <small>{ar ? 'طفل' : 'kids'}</small></div></div>
+                    <div className="att-rep-fig"><div className="att-rep-lb">{ar ? 'المتوسط' : 'Average'}</div><div className="att-rep-n" style={{ color: 'var(--orange)' }}>{num(avg, lang)} <small>{ar ? `من ${num(kids.length, lang)}` : `of ${kids.length}`}</small></div></div>
                 </div>
+                <div className="att-rep-best"><span>{ar ? 'أكثر يوم حضور: ' : 'Busiest day: '}<b>{wdOf(bestLabel)} {num(bestLabel, lang)}</b></span><span className="att-rep-bestn">{num(best, lang)} {ar ? 'طفل' : 'kids'}</span></div>
                 <div className="att-tbl">
                     <div className="att-tbl-h"><span>{ar ? 'اليوم' : 'Day'}</span><span>{ar ? 'حضروا' : 'Present'}</span><span>{ar ? 'غابوا' : 'Absent'}</span></div>
                     {week.map((v, i) => <div className="att-tbl-r" key={i}><span className="att-daycell"><b>{wdOf(weekLabels[lang][i] || '')}</b><span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{num(weekLabels[lang][i] || '', lang)}</span></span><b style={{ color: 'var(--green)' }}>{num(v, lang)}</b><b style={{ color: 'var(--red)' }}>{num(weekAbs[i] || 0, lang)}</b></div>)}
