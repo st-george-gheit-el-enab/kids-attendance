@@ -2154,9 +2154,13 @@ function handleCore(b) {
     resp.hymnProg = hymnProgMap();
     resp.comp = compConfig();
     resp.comps = compsList();
-    resp.hymnGroups = hymnGroupsList();
+    // 12 Dec (speed): a parent's home never shows hymn groups, the staff English names,
+    // the quiz bank state or the service-type list. Every one of those is a separate
+    // sheet read inside the one call the parent waits on at login, so they are skipped
+    // for role 'parent' only. Staff roles are unchanged.
+    const isParent0 = sess.role === 'parent';
+    if (!isParent0) { resp.hymnGroups = hymnGroupsList(); resp.staffNamesEn = staffEnMap(); }
     resp.namesEn = namesEnMap();
-    resp.staffNamesEn = staffEnMap();
     if (sess.role === 'admin' || need(sess, 'users')) resp.hymnLessons = hymnLessonNames();
     resp.alertThreshold = parseInt(settingGet('alertThreshold', '4'), 10) || 4;
     // Data-alert decisions («سيبه زي ما هو» / «احذف») — his voice 2026-11-30:
@@ -2172,11 +2176,13 @@ function handleCore(b) {
     if (sess.role !== 'parent') { const visE = {}; kidsFor(sess).forEach(k => { visE[k.code] = true; }); const todayE = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd'); const te = {}; kidEvalsList().forEach(x => { if (x.d === todayE && visE[x.code]) { (te[x.code] = te[x.code] || {})[x.kind] = x.level; } }); resp.todayEvals = te; }
     // Question bank carries the answers: staff only, never parents (2026-12-02 review).
     if (sess.role !== 'parent') resp.questions = questionsList();
-    resp.qcats = qCatsList();
-    { const qa = {}; table(ensureTab('إجابات المسابقات', ['المفتاح', 'المسابقة', 'الجولة', 'السؤال', 'الطفل', 'بواسطة', 'الوقت', 'النقاط']).getName()).data.forEach(r => { if (r[0]) qa[String(r[0])] = '1'; });
-      resp.quizAnswers = qa; }
-    { const sv = {}; table(ensureTab('أسئلة معروضة', ['المفتاح', 'المسابقة', 'السؤال', 'بواسطة', 'الوقت']).getName()).data.forEach(r => { if (r[0]) sv[String(r[0])] = '1'; });
-      resp.quizServed = sv; }
+    if (!isParent0) {
+      resp.qcats = qCatsList();
+      { const qa = {}; table(ensureTab('إجابات المسابقات', ['المفتاح', 'المسابقة', 'الجولة', 'السؤال', 'الطفل', 'بواسطة', 'الوقت', 'النقاط']).getName()).data.forEach(r => { if (r[0]) qa[String(r[0])] = '1'; });
+        resp.quizAnswers = qa; }
+      { const sv = {}; table(ensureTab('أسئلة معروضة', ['المفتاح', 'المسابقة', 'السؤال', 'بواسطة', 'الوقت']).getName()).data.forEach(r => { if (r[0]) sv[String(r[0])] = '1'; });
+        resp.quizServed = sv; }
+    }
     const att = table(TAB.att);
     // Exclusivity at the payload level too: an ostaz receives rows only for
     // kids visible to him (assigned families), so the stats, streaks,
@@ -2193,7 +2199,7 @@ function handleCore(b) {
       const qaV = {};
       for (const key in resp.quizAnswers) { const p = key.split('|'); if (p.length === 4 && (vis0[p[3]] || visFam[p[3]])) qaV[key] = '1'; }
       resp.quizAnswers = qaV; }
-    resp.serviceTypes = serviceTypesList();
+    if (!isParent0) resp.serviceTypes = serviceTypesList();
     if (need(sess, 'users') || (sess.role === 'servant' && sess.leader) || (sess.role === 'servant' && need(sess, 'gview'))) {
       if (sess.role === 'admin') ensureStaffIds();
       resp.users = usersListFor_(sess);

@@ -814,14 +814,14 @@ export function App() {
     // foreign cache is never rendered (account switching on a shared device).
     const cacheOwner = makeCacheOwner({  });
 
-    const liveLogin = makeLiveLogin({ cacheOwner, cacheSaved, lang, lsCache, marksDirtyRef, sessSaved, setLsCache, setLsSession, setMustChange, setOffline, setRole, setSession, get applyBootstrap() { return applyBootstrap; }, get bootstrap() { return bootstrap; } });
+    const liveLogin = makeLiveLogin({ flashErr, cacheOwner, cacheSaved, lang, lsCache, marksDirtyRef, sessSaved, setLsCache, setLsSession, setMustChange, setOffline, setRole, setSession, get applyBootstrap() { return applyBootstrap; }, get bootstrap() { return bootstrap; } });
     const applyBootstrap = makeApplyBootstrap({ alertDirtyRef, attKindRef, kids, lsQueue, marksDirtyRef, marksInitRef, marksRef, setAbsenceAcks, setAlertDec, setAlertDraft, setAlertThreshold, setAssignIssues, setAttRows, setAudit, setBestEver, setClassAtt, setClsList, setCompAccess, setCompName, setCompPts, setComps, setFamTeachers, setFollowSt, setHymnAtt, setHymnGroups, setHymnLessons, setHymnProg, setHymns, setKids, setMainRoundPts, setMarks, setNamesV, setNotifLoaded, setNotifs, setParCmtDates, setParOccByType, setParentDates, setParentEvents, setParentHymnOcc, setParentKid, setParentMyKids, setParentOcc, setParentPresentOcc, setPoints, setQcats, setQuestions, setQuizAwards, setQuizOutcomes, setQuizServed, setSvcTypes, setTodayEvals, setTodayIso, setUsers, setWeek, setWeekAbs, setWeekLabels });
     // A stray not_logged_in right after login can be a momentary server lag, not a real
     // second device. Before locking the device out, wait a few seconds and confirm once
     // (his 2026-12-01 approval). A network error means "can't confirm" — never a kick.
     const confirmKick = makeConfirmKick({  });
     const doKick = makeDoKick({ setLsSession, setRole, setSession });
-    const bootstrap = makeBootstrap({ applyBootstrap, cacheOwner, cacheSaved, confirmKick, doKick, lsCache, setLsCache, setOffline });
+    const bootstrap = makeBootstrap({ onLoadFail: () => flashErr(t('connErr', lang)), applyBootstrap, cacheOwner, cacheSaved, confirmKick, doKick, lsCache, setLsCache, setOffline });
     // Restore a previous signed-in session on page load. Sessions still pending a
     // forced password change are dropped: the old password is never kept on the device,
     // so a fresh login is required for them.
