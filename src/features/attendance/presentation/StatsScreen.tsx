@@ -91,7 +91,14 @@ export function StatsScreen(s: StatsScreenProps) {
                 .filter(x => x.n > 0)
                 .sort((a, b) => b.n - a.n || a.k.name[lang].localeCompare(b.k.name[lang], 'ar'))
                 .slice(0, 3);
-            if (!pool.length) return null;
+            // Never vanish: the filter lives inside this card, so returning null on an empty
+            // selection took the filter away with it and the screen looked broken (his 12 Dec note).
+            if (!pool.length) return <div className="att-card" style={{ padding: 12 }}>
+                <div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--orange)' }}>{I.trophy}{t('attBestTitle', lang)}</div>
+                <Txt s={10} color="var(--muted)" style={{ marginTop: -4, marginBottom: 8 }}>{t('attBestSub', lang)}</Txt>
+                <div style={{ marginBottom: 10 }}><FamTree lang={lang} testid="best-tree" value={attTopCls} onChange={setAttTopCls} fams={visibleClasses as any} allLabel={t('allClasses', lang)} countOf={id => kids.filter(k => k.cls === id).length} /></div>
+                <Empty compact ic={I.trophy} text={ar ? 'لسه مفيش حضور متسجل في الاختيار ده' : 'No attendance recorded for this selection yet'} />
+            </div>;
             const pod = [
                 { medal: '#F5B921', deep: '#B8860B', lbl: t('compGold', lang), av: 76, ped: 62, crown: true },
                 { medal: '#C9D3E0', deep: '#8E99A8', lbl: t('compSilver', lang), av: 58, ped: 42, crown: false },
