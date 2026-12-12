@@ -2,7 +2,7 @@
 // Shell files are cached so the app opens offline; everything is network-first
 // when online so updates arrive without a version dance. Cross-origin calls
 // (the Apps Script API) are never intercepted; the app itself queues offline.
-const CACHE = 'att-shell-v520';
+const CACHE = 'att-shell-v521';
 const ASSETS = [
   './',
   'index.html',

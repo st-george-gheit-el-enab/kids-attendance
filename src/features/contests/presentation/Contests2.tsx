@@ -114,7 +114,7 @@ export function Contests2(props: Ct2Props) {
     if (open) return <Contest {...props} sexOf={sexOfRef} id={open} label={label} colorOf={colorOf} modeLbl={modeLbl} onBack={() => setOpen(null)} onEdit={(c, refs) => setEdit({ id: c.id, name: c.name, mode: c.mode, refs })} />;
     return <div className="att-shell c2" data-testid="ct2-list">
         <div className="c2-hero">
-            <div className="c2-hero-row"><span className="c2-hero-ic">{icons.trophy}</span><div style={{ flex: 1, minWidth: 0 }}><div className="c2-hero-t">{T(lang, 'المسابقات', 'Contests')}</div><div className="c2-hero-s">{T(lang, 'اختار مسابقة تلعبها أو شوف النتيجة', 'Pick a contest to play or see the results')}</div></div></div>
+            <div className="c2-hero-row"><span className="c2-hero-ic">{icons.trophy}</span><div style={{ flex: 1, minWidth: 0 }}><div className="c2-hero-t">{T(lang, 'المسابقات', 'Contests')}</div><div className="c2-hero-s">{T(lang, 'اختار مسابقة تلعبها أو شوف النتيجة', 'Pick a contest to play or see the results')}</div><div className="c2-hero-s" style={{ marginTop: 3 }}>{T(lang, 'المسابقة = أسئلة بتتسأل للأطفال، وكل إجابة صح بتتحسب للأسرة أو للاعب.', 'A contest is a set of questions; every right answer scores for the family or player.')}</div></div></div>
             {can.create && <button type="button" className="c2-hero-btn" data-testid="ct2-new" onClick={() => setEdit({ id: '', name: '', mode: classes.length >= 2 ? 'family' : 'individual', refs: [] })}>＋ {T(lang, 'مسابقة جديدة', 'New contest')}</button>}
         </div>
         <StatusToast msg={err} kind="err" lang={lang} />
@@ -124,7 +124,7 @@ export function Contests2(props: Ct2Props) {
             <span className="c2-card-ic">{icons.trophy}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="c2-card-t">{c.name}</div>
-                <div className="c2-pills"><span className="c2-pill">{modeLbl(c.mode)}</span><span className="c2-pill" style={c.n ? undefined : { opacity: .7 }}>{c.n ? `${num(c.n, lang)} ${c.mode === 'family' ? T(lang, 'أسرة', 'families') : T(lang, 'لاعب', 'players')}` : (c.mode === 'family' ? T(lang, 'لا توجد أسر بعد', 'No families yet') : T(lang, 'لا يوجد لاعبين بعد', 'No players yet'))}</span>{c.finished ? <span className="c2-pill c2-pill-ok">{T(lang, 'خلصت', 'Finished')}</span> : <span className="c2-pill c2-pill-ok">{T(lang, 'جارية', 'Ongoing')}</span>}</div>
+                <div className="c2-pills"><span className="c2-pill">{T(lang, 'النوع: ', 'Type: ')}{modeLbl(c.mode)}</span><span className="c2-pill" style={c.n ? undefined : { opacity: .7 }}>{c.n ? `${num(c.n, lang)} ${c.mode === 'family' ? T(lang, 'أسرة', 'families') : T(lang, 'لاعب', 'players')}` : (c.mode === 'family' ? T(lang, 'لا توجد أسر بعد', 'No families yet') : T(lang, 'لا يوجد لاعبين بعد', 'No players yet'))}</span>{c.finished ? <span className="c2-pill c2-pill-ok">{T(lang, 'الحالة: خلصت', 'Status: finished')}</span> : <span className="c2-pill c2-pill-ok">{T(lang, 'الحالة: جارية', 'Status: ongoing')}</span>}</div>
             </div>
             <span className="c2-chev">{lang === 'ar' ? '‹' : '›'}</span>
         </div>)}
@@ -227,15 +227,19 @@ function Contest(p: Ct2Props & { sexOf: (ref: string) => string; id: string; lab
                 {c.mode === 'individual' && <Txt as="span" className="att-sub"  s={12}>{T(lang, 'اللاعبين ممكن يكونوا من نفس الأسرة أو من أسر مختلفة', 'Players can be from the same family or different families')}</Txt>}
                 {finished && <Txt as="span" className="att-perm"  w={800} style={{ background: 'var(--p-off-bg)', color: 'var(--green)' }}>{T(lang, 'المسابقة خلصت', 'Finished')}</Txt>}
             </div>
+            <Txt className="att-sub"  s={12} style={{ marginTop: 6, lineHeight: 1.9 }}>{finished
+                ? T(lang, 'المسابقة دي خلصت والنتيجة تحت. لو عايز تكمل أسئلة تاني، دوس «إعادة فتح المسابقة».', 'This contest is finished; the result is below. Tap “Reopen the contest” to carry on.')
+                : T(lang, 'الخطوات بالترتيب: ١) اختار الأسر أو اللاعبين ٢) ضيف الفئات والأسئلة ٣) اسأل وسجّل مين جاوب صح ٤) أنهي المسابقة واعلن الفائزين.', 'Steps in order: 1) pick families or players 2) add categories and questions 3) ask and record who answered 4) finish and announce the winners.')}</Txt>
         </div>
         <StatusToast msg={err} kind="err" lang={lang} />
         {finished && <div className="att-card" style={{ borderColor: 'var(--orange)' }} data-testid="ct2-winners">
             <div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--orange)' }}>{icons.trophy}{T(lang, 'الفائزين', 'The winners')}</div>
-            {winners.length ? <Txt  s={15} w={800} style={{ lineHeight: 1.8 }}>{winners.map(w => w.name).join(T(lang, ' و ', ' & '))} · {num(winners[0].pts, lang)} {T(lang, 'نقطة', 'pts')}</Txt> : <div className="att-sub">{T(lang, 'مفيش نقاط اتسجلت.', 'No points were recorded.')}</div>}
+            {winners.length ? <Txt  s={15} w={800} style={{ lineHeight: 1.8 }}>{winners.map(w => w.name).join(T(lang, ' و ', ' & '))} · {num(winners[0].pts, lang)} {T(lang, 'نقطة', 'pts')}</Txt> : <div className="att-sub">{T(lang, 'لسه مفيش نقاط. النقاط بتتحسب لما تسأل سؤال وتدوس على اسم اللي جاوب صح.', 'No points yet. Points count when you ask a question and tap the name of whoever answered correctly.')}</div>}
         </div>}
         <Podium rows={rows} sexOf={p.sexOf} lang={lang} num={num} color={colorOf(c.mode)} title={<div className="att-section-t" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--orange)' }}>{icons.trophy}{T(lang, 'المنصة', 'The podium')}</div>} />
         <div className="att-card">
-            <div className="att-section-t">{T(lang, 'الترتيب', 'Standings')} · {num(d.asked, lang)} {T(lang, 'سؤال اتسأل', 'questions asked')}</div>
+            <div className="att-section-t">{T(lang, 'ترتيب الأسر واللاعبين', 'Standings')} · {T(lang, 'اتسأل', 'asked')} {num(d.asked, lang)} {T(lang, 'سؤال', 'questions')}</div>
+            <Txt className="att-sub"  s={11.5} style={{ marginBottom: 4 }}>{T(lang, 'نفس الرقم معناه مركز مشترك — يعني نفس عدد النقاط.', 'The same number means a shared place: the same score.')}</Txt>
             {rows.length === 0 && <Empty compact ic={TI.kids} text={T(lang, 'لسه مفيش مشتركين. دوس تعديل وضيفهم.', 'No participants yet. Tap Edit and add them.')} />}
             {rows.map((x, i) => { const rk = 1 + rows.filter(o => o.pts > x.pts).length; return <div key={x.ref} data-testid="ct2-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: i ? '1px solid var(--line)' : 'none' }}>
                 <Txt  w={800} style={{ width: 26, textAlign: 'center', color: rk <= 3 && x.pts > 0 ? 'var(--orange)' : 'var(--muted)' }}>{num(rk, lang)}</Txt>
@@ -466,6 +470,7 @@ function Editor(p: Ct2Props & { edit: { id: string; name: string; mode: 'individ
             </button>)}
             {items.length === 0 && <Empty compact ic={I.search} text={T(lang, 'مفيش نتايج.', 'No results.')} />}
         </div>
+        <Txt className="att-sub"  s={12}>{T(lang, 'الفئة = مجموعة أسئلة (مثلاً: العهد القديم). جوّه كل فئة أسئلة بتلات مستويات: سهل، متوسط، صعب.', 'A category is a set of questions (e.g. the Old Testament). Each category has three levels: easy, medium, hard.')}</Txt>
         {session && ['admin', 'servant'].includes((session as any).role) && p.setQcats && <QBank lang={lang} token={session.token} api={api} num={num} ask={p.askDel || p.ask} icons={icons} qcats={p.qcats || []} setQcats={p.setQcats} />}
         <StatusToast msg={err} kind="err" lang={lang} />
         <button type="button" className="att-btn att-btn-orange" data-testid="ct2-save" disabled={busy} onClick={save}>{T(lang, 'حفظ', 'Save')}</button>
