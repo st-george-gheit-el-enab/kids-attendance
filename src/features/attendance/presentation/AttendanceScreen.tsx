@@ -12,6 +12,8 @@ import { apiCall } from '../../../core/api/client';
 import { enqueue } from '../../../core/offline/offline';
 import { TodayBanner } from '../../schedule/presentation/Schedule';
 import { FamilyPicker, IdTag } from '../../families/presentation/FamilyPicker';
+import { AttFilter } from './AttFilter';
+import { PICK_STAGES } from '../../families/domain/families';
 import { DayCalendar } from './DayCalendar';
 import { Empty } from '../../../core/ui/Empty';
 import type { Kid } from '../../kids/domain/kid';
@@ -95,6 +97,35 @@ export interface AttendanceScreenProps {
 
 export function AttendanceScreen(s: AttendanceScreenProps) {
     const { activeCls, alertThreshold, allInClass, attStage, canRecStage, onSetAttStage, stageOpts, attClasses, attKind, attRows, calDates, calOpen, canRecHere, classKids, clsList, currentCls, effCan, effKind, flashErr, histOf, hymnAtt, isPast, kids, kindOfRow, lang, mark, marks, marksDirtyRef, marksInitRef, mixedActive, onOpenSrvAtt, pastDates, pickerShown, presentCount, query, queued, refresh, role, saveBusy, saved, schedD, session, setActiveCls, setAttKind, setCalOpen, setLsQueue, setMarks, setOffline, setQrOpen, setQuery, setQueued, setSaveBusy, setSaved, setSchedOpen, setSelectedKid, setViewDate, stepDay, svcTypes, todayIso, todayStr, viewDate, viewMarks, visibleClasses, youthMixedOk, youthRecFams } = s;
+    // r498 (his 12 Dec 04:20 note): the admin filter uses the same compact
+    // users-screen filter shape (core/ui/FilterBlock) instead of stacked chip rows:
+    // one row of dropdowns - service, stage (full list), gender, family - and the
+    // chosen values as removable chips right under it, so families are reachable
+    // without scrolling.
+    const svcSec: FSec = {
+        key: 'svc', label: lang === 'ar' ? 'الخدمة' : 'Service', allLabel: lang === 'ar' ? 'الكل' : 'All', allOn: false, allHidden: true, onAll: () => setAttKind('school'),
+        opts: svcTypes.filter(s2 => !s2.archived).map(s2 => ({ id: s2.id, label: nm('svc', s2.id, s2.name, lang) })),
+        sel: [effKind],
+        onToggle: (id) => { setAttKind(id); setViewDate(''); if (id !== 'school' && activeCls === YOUTH_MIXED && youthRecFams.length) setActiveCls(youthRecFams[0].id); const tm: Record<string, Mark> = {}; kids.forEach(k => { tm[k.id] = null; }); if (id === 'hymn') kids.forEach(k => { const hx = (hymnAtt[k.id] || []).find(x => x.d === todayStr); if (hx) tm[k.id] = hx.status === 'غائب' ? 'a' : 'p'; }); else attRows.forEach(rw => { if (rw[0] === todayStr && kindOfRow(rw) === id) tm[rw[1]] = rw[2] as Mark; }); setMarks(tm); setSaved(false); setQueued(false); },
+    };
+    const stageSec: FSec = {
+        key: 'stage', label: lang === 'ar' ? 'المرحلة' : 'Stage', allLabel: lang === 'ar' ? 'كل المراحل' : 'All stages', allOn: !attStage, onAll: () => onSetAttStage && onSetAttStage(''),
+        opts: (role === 'admin' ? PICK_STAGES.map(x => x.ar) : [...new Set((attClasses as any[]).map(c => String(c.stage || '')).filter(Boolean))] as string[]).map(st => ({ id: st, label: (PICK_STAGES.find(x => x.ar === st) as any)?.[lang] || st })),
+        sel: attStage ? [attStage] : [],
+        onToggle: (id) => { if (!onSetAttStage) return; onSetAttStage(attStage === id ? '' : id); },
+    };
+    const sexSec: FSec = {
+        key: 'gnd', label: lang === 'ar' ? 'النوع' : 'Gender', allLabel: lang === 'ar' ? 'الكل' : 'All', allOn: !attSex, onAll: () => onSetAttSex && onSetAttSex(''),
+        opts: [{ id: 'ولاد', label: t('sexBoys', lang) }, { id: 'بنات', label: t('sexGirls', lang) }],
+        sel: attSex ? [attSex] : [],
+        onToggle: (id) => { if (!onSetAttSex) return; onSetAttSex(attSex === id ? '' : id); },
+    };
+    const famSec: FSec = {
+        key: 'fam', label: lang === 'ar' ? 'الأسرة' : 'Family', allLabel: lang === 'ar' ? 'كل الأسر' : 'All families', allOn: !currentCls, onAll: () => setActiveCls(''),
+        opts: (attClasses as any[]).filter(c => (!attStage || String(c.stage) === attStage) && (!attSex || String(c.sex || '') === attSex)).map(c => ({ id: c.id, label: (lang === 'ar' ? 'أسرة ' : '') + c.name[lang], color: c.color })),
+        sel: currentCls && currentCls !== YOUTH_MIXED ? [currentCls] : [],
+        onToggle: (id) => { if (attStage && onSetAttStage) onSetAttStage(''); setActiveCls(currentCls === id ? '' : id); },
+    };
     return <div className="att-shell att-tight">
         <div className="att-topbar">
             <div>
@@ -108,13 +139,7 @@ export function AttendanceScreen(s: AttendanceScreenProps) {
             </div>
         </div>
         {!isPast && schedD && session && role !== 'parent' && <TodayBanner lang={lang} d={schedD} classes={clsList as any} role={role || ''} kind={effKind} svcName={(svcTypes.find(s2 => s2.id === effKind) || { name: '' }).name} kids={kids as any} attRows={attRows as any} onOpen={() => setSchedOpen(0)} />}
-        <div>
-            <Txt className="att-sub"  w={700} style={{ marginBottom: 2 }}>{t('pickKind', lang)}</Txt>
-            <div className="att-chips">
-            {svcTypes.filter(s2 => !s2.archived).map(s2 => <button key={s2.id} type="button" className={effKind === s2.id ? 'att-chip on' : 'att-chip'} onClick={() => { setAttKind(s2.id); setViewDate(''); if (s2.id !== 'school' && activeCls === YOUTH_MIXED && youthRecFams.length) setActiveCls(youthRecFams[0].id); { const tm: Record<string, Mark> = {}; kids.forEach(k => { tm[k.id] = null; }); if (s2.id === 'hymn') kids.forEach(k => { const hx = (hymnAtt[k.id] || []).find(x => x.d === todayStr); if (hx) tm[k.id] = hx.status === 'غائب' ? 'a' : 'p'; }); else attRows.forEach(rw => { if (rw[0] === todayStr && kindOfRow(rw) === s2.id) tm[rw[1]] = rw[2] as Mark; }); setMarks(tm); setSaved(false); setQueued(false); } }}>{nm('svc', s2.id, s2.name, lang)}</button>)}
-            </div>
-        </div>
-        {pickerShown && !attStage && <FamilyPicker classes={attClasses} current={currentCls} onPick={setActiveCls} lang={lang} allStages={role === 'admin'} mixedOn={currentCls === YOUTH_MIXED} extraFor="شباب" extra={effKind === 'school' && youthMixedOk ? <button type="button" className={currentCls === YOUTH_MIXED ? 'att-chip on' : 'att-chip'} onClick={() => setActiveCls(currentCls === YOUTH_MIXED ? (youthRecFams[0]?.id || 'sky') : YOUTH_MIXED)}>{t('allYouth', lang)}</button> : null} />}
+        <AttFilter lang={lang} testid="att-filter" secs={famSec.opts.length > 1 ? [svcSec, stageSec, sexSec, famSec] : [svcSec, stageSec, sexSec]} />
         {visibleClasses.length > 0 && visibleClasses.some((c: any) => !c.stage) && (role === 'admin' || attClasses.length === 0) && <div className="att-banner" style={{ color: 'var(--title)' }}>{I.warn}<div style={{ flex: 1 }}>{role === 'admin' ? t('unclassHintAdmin', lang) : t('unclassHintUser', lang)}</div></div>}
         {(pastDates.length > 0 || calDates.length > 0) && <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {attKind === 'school' && pastDates.length > 0 && <button type="button" className="att-iconbtn" onClick={() => stepDay(-1)} disabled={isPast && pastDates.indexOf(viewDate) === 0} style={lang === 'ar' ? {} : { transform: 'scaleX(-1)' }}>{I.back}</button>}
