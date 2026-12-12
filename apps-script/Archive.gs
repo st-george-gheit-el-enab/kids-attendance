@@ -25,6 +25,8 @@ function archTypeOf_(src, target) {
   if (src === 'حذف أسرة' || src === TAB.classes) return 'family';
   if (src === TAB.kids) return 'kid';
   if (src === 'المسابقات' || src === 'نقاط المسابقات') return 'comp';
+  if (src === 'حذف مسابقة' || String(target || '').indexOf('@ ' + CT2.c) !== -1) return 'contest';
+  if (src === 'حذف فعالية') return 'event';
   return 'other';
 }
 
@@ -76,6 +78,8 @@ function archSummary_(g) {
     else if (g.type === 'kid') { name = String(vals[1] || ''); detail = String(vals[0] || ''); }
     else if (g.type === 'family') { name = String(vals[1] || ''); detail = String(vals[0] || ''); }
     else if (g.type === 'comp') { name = String(vals[1] || vals[0] || ''); }
+    else if (g.type === 'contest') { name = String(vals[1] || vals[0] || ''); }
+    else if (g.type === 'event') { const ev = vals.ev || {}; name = String(ev.name || ''); detail = String(ev.date || ''); }
     else { name = g.rep.src; detail = g.rep.target; }
   } catch (e) { name = g.rep.target || g.rep.src; }
   return { group: g.id, time: g.time, type: g.type, count: g.count, name: name, detail: detail, src: g.rep.src };
@@ -128,13 +132,26 @@ function archRun_(a, b, sess) {
 
   if (a === 'archRestore') {
     // parents first (families), then kids, then users, then everything else
-    const pri = { family: 0, user: 1, kid: 2, other: 3, comp: 3 };
+    const pri = { family: 0, user: 1, kid: 2, contest: 3, event: 3, comp: 3, other: 4 };
     const items = g.items.slice().sort((x, y) => (pri[x.type] - pri[y.type]));
     const out = { ok: true, restored: 0, skipped: [], left: 0 };
     const doneRows = [];
     items.forEach(x => {
       let vals;
       try { vals = JSON.parse(x.json); } catch (e) { out.skipped.push({ row: x.row, reason: 'bad_json' }); return; }
+      // Trips live in a settings JSON, not a tab: put the trip object back and pull
+      // its photos out of the trash (only the files that still exist).
+      if (x.type === 'event') {
+        const ev = vals.ev || null;
+        if (!ev || !ev.id) { out.skipped.push({ row: x.row, reason: 'bad_json' }); return; }
+        const cur = evLoad_();
+        if (cur.some(z => z.id === ev.id)) { out.skipped.push({ row: x.row, reason: 'exists', name: ev.name }); return; }
+        ev.photos = (ev.photos || []).filter(fid => { try { const f = DriveApp.getFileById(fid); if (f.isTrashed()) f.setTrashed(false); return true; } catch (eP) { return false; } });
+        cur.push(ev);
+        settingSet(EV_KEY, JSON.stringify(cur));
+        try { evRestoreSvcs_(ev.id); } catch (eS) {}
+        out.restored++; doneRows.push(x.row); return;
+      }
       const stripM = /\[(strip)\]/.exec(x.src);
       const tab = archTargetTab_(x);
       if (!tab) { out.skipped.push({ row: x.row, reason: 'no_tab' }); return; }

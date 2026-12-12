@@ -21,7 +21,7 @@ export interface ArchiveScreenProps {
     archPages: number;
     archPgC: number;
     archPurgeId: string | null;
-    archType: "all" | "user" | "kid" | "family";
+    archType: "all" | "user" | "kid" | "family" | "contest" | "event";
     archSel: string[] | null;
     setArchSel: (value: React.SetStateAction<string[] | null>) => void;
     archBulkAsk: boolean;
@@ -34,7 +34,7 @@ export interface ArchiveScreenProps {
     setArchBusy: (value: React.SetStateAction<boolean>) => void;
     setArchPg: (value: React.SetStateAction<number>) => void;
     setArchPurgeId: (value: React.SetStateAction<string | null>) => void;
-    setArchType: (value: React.SetStateAction<"all" | "user" | "kid" | "family">) => void;
+    setArchType: (value: React.SetStateAction<"all" | "user" | "kid" | "family" | "contest" | "event">) => void;
 }
 
 export function ArchiveScreen(s: ArchiveScreenProps) {
@@ -43,9 +43,9 @@ export function ArchiveScreen(s: ArchiveScreenProps) {
         <FilterBlock lang={lang} testid="arch-filter" sizeToContent secs={[{
             key: 'type', label: lang === 'ar' ? 'النوع' : 'Type', allLabel: lang === 'ar' ? 'الكل' : 'All', allOn: archType === 'all',
             onAll: () => setArchType('all'),
-            opts: ([['family', lang === 'ar' ? 'أسر' : 'Families'], ['user', lang === 'ar' ? 'مستخدمين' : 'Users'], ['kid', lang === 'ar' ? 'أطفال' : 'Kids']] as const).map(([v, l]) => ({ id: v, label: l + (arch.counts[v] ? ` (${num(arch.counts[v], lang)})` : ''), count: arch.counts[v] })),
+            opts: ([['family', lang === 'ar' ? 'أسر' : 'Families'], ['user', lang === 'ar' ? 'مستخدمين' : 'Users'], ['kid', lang === 'ar' ? 'أطفال' : 'Kids'], ['contest', lang === 'ar' ? 'مسابقات' : 'Contests'], ['event', lang === 'ar' ? 'رحلات' : 'Trips']] as const).map(([v, l]) => ({ id: v, label: l + (arch.counts[v] ? ` (${num(arch.counts[v], lang)})` : ''), count: arch.counts[v] })),
             sel: archType === 'all' ? [] : [archType],
-            onToggle: id => setArchType((archType === id ? 'all' : id) as 'all' | 'user' | 'kid' | 'family'),
+            onToggle: id => setArchType((archType === id ? 'all' : id) as 'all' | 'user' | 'kid' | 'family' | 'contest' | 'event'),
         }]} />
         {arch.items.length > 0 && archSel === null && <button type="button" data-testid="arch-sel-start" className="att-mini att-mini-ghost" style={{ width: '100%', padding: '10px' }} disabled={archBusy} onClick={() => { setArchSel([]); }}>{lang === 'ar' ? 'تحديد عدة عناصر للحذف' : 'Select several to delete'}</button>}
         {archSel !== null && <div className="att-card" data-testid="arch-sel-bar" style={{ display: 'flex', flexDirection: 'column', gap: 8, border: '1.5px solid var(--orange)' }}>
@@ -73,9 +73,9 @@ export function ArchiveScreen(s: ArchiveScreenProps) {
         {archBusy && arch.items.length === 0 && <LoadingState lang={lang} testid="arch-loading" />}
         {!archBusy && arch.items.length === 0 && <Empty ic={I.trash} text={lang === 'ar' ? 'الأرشيف فاضي' : 'Archive is empty'} />}
         {arch.items.slice((archPgC - 1) * PAGE_SIZE, archPgC * PAGE_SIZE).map(g => {
-            const ic = g.type === 'family' ? TI.families : g.type === 'user' ? TI.users : TI.kids;
-            const bg = g.type === 'family' ? 'var(--navy)' : g.type === 'user' ? 'var(--orange)' : '#7e6bc9';
-            const tp = g.type === 'family' ? (lang === 'ar' ? 'أسرة' : 'Family') : g.type === 'user' ? (lang === 'ar' ? 'مستخدم' : 'User') : g.type === 'kid' ? (lang === 'ar' ? 'طفل' : 'Kid') : (lang === 'ar' ? 'عنصر' : 'Item');
+            const ic = g.type === 'family' ? TI.families : g.type === 'user' ? TI.users : g.type === 'contest' ? TI.trophy : g.type === 'event' ? TI.sched : TI.kids;
+            const bg = g.type === 'family' ? 'var(--navy)' : g.type === 'user' ? 'var(--orange)' : g.type === 'contest' ? '#C9852B' : g.type === 'event' ? '#2E9E6B' : '#7e6bc9';
+            const tp = g.type === 'family' ? (lang === 'ar' ? 'أسرة' : 'Family') : g.type === 'user' ? (lang === 'ar' ? 'مستخدم' : 'User') : g.type === 'kid' ? (lang === 'ar' ? 'طفل' : 'Kid') : g.type === 'contest' ? (lang === 'ar' ? 'مسابقة' : 'Contest') : g.type === 'event' ? (lang === 'ar' ? 'رحلة' : 'Trip') : (lang === 'ar' ? 'عنصر' : 'Item');
             const when = g.time ? fmtFull(String(g.time).split(/[ T]/)[0], lang) : '';
             return <div key={g.group} className="att-card" data-testid={'arch-row-' + g.group} onClick={archSel !== null ? () => { setArchSel(p => { const c = p || []; return c.includes(g.group) ? c.filter(x => x !== g.group) : [...c, g.group]; }); } : undefined} style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 2, padding: 12, cursor: archSel !== null ? 'pointer' : undefined }}>
                 {archSel !== null && <Txt as="span" aria-hidden="true" data-testid={'arch-chk-' + g.group}  s={14} w={900} style={{ flexShrink: 0, width: 22, height: 22, borderRadius: 7, border: '2px solid ' + (archSel.includes(g.group) ? 'var(--orange)' : 'var(--muted)'), background: archSel.includes(g.group) ? 'var(--orange)' : 'transparent', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{archSel.includes(g.group) ? '\u2713' : ''}</Txt>}

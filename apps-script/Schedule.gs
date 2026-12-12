@@ -553,6 +553,13 @@ function evHandle_(a, b, sess, mine, today) {
   }
   if (a === 'evRemove') {
     if (!isAdmin) return { ok: false, error: 'no_permission' };
+    // Archive FIRST (12 Dec) so a deleted trip can come back from «أرشيف الحذف»:
+    // the whole trip object is kept, photos included (they go to the trash, not away).
+    try {
+      const stE = new Date().toISOString();
+      const shE = archSheet_();
+      shE.getRange(shE.getLastRow() + 1, 1, 1, 6).setValues([[stE, 'حذف فعالية', e.name + ' ' + e.date, JSON.stringify({ ev: e }), stE + '|حذف فعالية', 'event']]);
+    } catch (xE) { return { ok: false, error: 'archive_failed' }; }
     // A deleted trip takes its photos with it: leaving the Drive files and their ملفات الأهل rows behind
     // shows up as orphan files nobody can open.
     try { evPhotosWipe_(e.photos); } catch (x) {}

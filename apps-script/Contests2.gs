@@ -214,6 +214,20 @@ function ct2Handle_(b, a) {
     const mode = String(cur[2]);
     if (a === 'ct2Board') return ct2BoardResp_(id, cur, mode, mgr, can);
     if (a === 'ct2Delete') {
+      // Archive FIRST (12 Dec): a deleted contest must be restorable from «أرشيف الحذف»
+      // exactly like users/families/kids — contest row, its families and its points.
+      const stA = new Date().toISOString();
+      const grpA = stA + '|حذف مسابقة';
+      const archA = [];
+      ['c', 'p', 's'].forEach(k => {
+        ct2Rows_(k).forEach(r => {
+          if (String(r[0]) !== id) return;
+          archA.push([stA, 'حذف مسابقة', String(cur[1]) + ' @ ' + CT2[k], JSON.stringify(r.map(isoDate)), grpA, 'contest']);
+        });
+      });
+      try {
+        if (archA.length) { const shA = archSheet_(); shA.getRange(shA.getLastRow() + 1, 1, archA.length, 6).setValues(archA); }
+      } catch (eA) { return { ok: false, error: 'archive_failed' }; }
       const removed = ct2DelRows_('s', r => String(r[0]) === id);
       ct2DelRows_('p', r => String(r[0]) === id);
       ct2DelRows_('c', r => String(r[0]) === id);

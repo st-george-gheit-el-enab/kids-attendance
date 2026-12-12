@@ -291,7 +291,7 @@ export function App() {
     const [delReq, setDelReq] = useState({ busy: false, pw: '', msg: '' });
     const [delreqConfirm, setDelreqConfirm] = useState<string | null>(null);
     const [arch, setArch] = useState<{ items: { group: string; time: string; type: string; count: number; name: string; detail: string }[]; counts: Record<string, number>; forType?: string }>({ items: [], counts: {} });
-    const [archType, setArchType] = useState<'all' | 'family' | 'user' | 'kid'>('all');
+    const [archType, setArchType] = useState<'all' | 'family' | 'user' | 'kid' | 'contest' | 'event'>('all');
     const [archBusy, setArchBusy] = useState(false);
     const [archPurgeId, setArchPurgeId] = useState<string | null>(null);
     const [archSel, setArchSel] = useState<string[] | null>(null);
