@@ -96,6 +96,10 @@ function ct2KidCls_() {
 // Who sees a contest (his 12:13 rule): an admin and an أب كاهن see every contest;
 // an أمين خدمة sees the contests of his stages; an ostaz sees ANY contest one of his
 // own families is in, whether he created it or not. No grants, no «صلاحيات المسابقة».
+function ct2RefOk_(sess, mode, ref, kc) {
+  if (sess.role === 'admin') return true;
+  return mode === 'family' ? kidScopeOk(sess, ref) : kidScopeOk(sess, kc[ref] || '');
+}
 function ct2Access_(sess, c, parts, kc) {
   if (sess.role === 'admin') return true;
   if (sess.priest) return true;
