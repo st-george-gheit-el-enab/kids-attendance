@@ -1960,6 +1960,8 @@ function handleCore(b) {
       id: s1.username, name: s1.name, nameEn: s1.nameEn || '', phone: s1.phone || '',
       dob: validIsoDob(row.v[16]) || '', cls: s1.cls || '', role: s1.role, priest: !!s1.priest,
       leader: !!s1.leader, leaderStage: s1.leaderStage || '', leaderSex: s1.leaderSex || '',
+      // 12 Dec: «حسابي» shows the guardian's own النوع and العنوان back after a save.
+      sex: String(row.v[15] || '').trim(), address: s1.address || '',
     } };
   }
   // Reads get the per-invocation memo (bootstrap used to cost 1,200+ sheet
